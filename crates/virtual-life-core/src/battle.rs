@@ -25,6 +25,24 @@ pub struct BattleInput {
 #[serde(rename_all="camelCase")]
 pub struct BattleCard {pub kind:i8,pub attack:i32,pub defense:i32}
 impl Default for BattleCard {fn default()->Self{Self{kind:0,attack:0,defense:0}}}
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BattlePointerSample {
+    pub point: (i32, i32),
+    pub left_released: bool,
+    pub left_held: bool,
+}
+impl BattlePointerSample {
+    fn covers(self, origin: (i64, i64), size: (i64, i64), inclusive: bool) -> bool {
+        let x = i64::from(self.point.0) - origin.0;
+        let y = i64::from(self.point.1) - origin.1;
+        if inclusive {
+            (0..=size.0).contains(&x) && (0..=size.1).contains(&y)
+        } else {
+            (1..size.0).contains(&x) && (1..size.1).contains(&y)
+        }
+    }
+}
 #[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
 #[serde(rename_all="camelCase")]
 pub struct BattleEnemy {pub hp:i16,pub respawn_level:i16,pub encounters:i16,pub wins:i16,pub rank:i16}
@@ -38,6 +56,45 @@ impl BattlePersistent {
 #[derive(Clone,Copy,Debug,Serialize,Deserialize,PartialEq,Eq)]
 #[serde(rename_all="camelCase")]
 pub enum BattlePhase {Opening,Intro,Playing,Result,Reward,Finished}
+#[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
+#[serde(rename_all="camelCase")]
+pub struct BattleSceneDraw {pub phase:BattlePhase,pub text:String}
+#[derive(Clone,Debug,Serialize,Deserialize,PartialEq)]
+#[serde(rename_all="camelCase")]
+pub struct BattleHelpDraw {pub page:usize,pub animation:CompetitionAnimation}
+fn is_false(value:&bool)->bool{!*value}
+#[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
+#[serde(rename_all="camelCase")]
+pub struct BattleHandDraw {pub slot:usize,pub kind:i8,pub selected:bool,pub x:i16}
+#[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
+#[serde(rename_all="camelCase")]
+pub struct BattleUsedCardDraw {pub slot:usize,pub kind:i8}
+#[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
+pub struct BattleHoverDraw {
+    pub slot: usize,
+    pub card: BattleCard,
+}
+#[derive(Clone,Debug,Default,Serialize,Deserialize,PartialEq,Eq)]
+#[serde(rename_all="camelCase")]
+pub struct BattleBitmapDraws {
+    pub hand:Vec<BattleHandDraw>,pub used:Vec<BattleUsedCardDraw>,pub combo_count:usize,pub god_effect:Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hovered: Option<BattleHoverDraw>,
+}
+#[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
+#[serde(rename_all="camelCase")]
+pub struct BattleHudDraws {
+    // Player, enemy. HP is read before smoothing, tenths before attack resets.
+    pub hp:[i32;2],pub tenths:[i16;2],pub attack_button:bool,pub attack_button_pressed:bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attack_button_frame: Option<u8>,
+    // A missing outer value is old-save history. An inner None means the
+    // original HUD did not draw damage for that side on this iteration.
+    #[serde(default,skip_serializing_if="Option::is_none")]pub damage:Option<[Option<i16>;2]>,
+    // 00433E3D/00433E61 submit the preview before an accepted attack can
+    // recalculate its equipped values. Inner None records no submitted label.
+    #[serde(default,skip_serializing_if="Option::is_none")]pub powers:Option<[Option<i16>;2]>,
+}
 #[derive(Clone,Debug,Serialize,Deserialize,PartialEq)]
 #[serde(rename_all="camelCase")]
 pub struct BattleGame {
@@ -55,6 +112,31 @@ pub struct BattleGame {
     pub displayed_hp:i32,pub displayed_enemy_hp:i32,pub player_damage:i16,pub enemy_damage:i16,
     pub player_damage_frames:i16,pub enemy_damage_frames:i16,pub shown_player_damage:bool,pub shown_enemy_damage:bool,pub hovered_card:Option<usize>,pub palette_resource:String,
     pub tracks:BTreeMap<String,CompetitionAnimation>,pub layers:Vec<CompetitionAnimation>,pub sounds:Vec<String>,pub sound_stops:Vec<String>,
+    // Call identity is independent of milliseconds: the original can accept
+    // another card/attack on a second visible iteration at the same clock.
+    // Older snapshots acquire this only when they submit a new native call.
+    #[serde(default,skip_serializing_if="Option::is_none")]pub sound_serial:Option<u32>,
+    // Actual 0042F340/0042F3A0 bitmap draws, before the caller changes phase.
+    // None preserves old serialized games until their next real tick.
+    #[serde(default,skip_serializing_if="Option::is_none")]pub drawn_titles:Option<[u8;2]>,
+    // 00432878/00431ED5/0042F1F0 draw before hand compaction and phase changes.
+    // Missing history in old web saves is retained until a real tick.
+    #[serde(default,skip_serializing_if="Option::is_none")]pub drawn_bitmaps:Option<BattleBitmapDraws>,
+    // Native HP quotient/remainder caches are independent of displayed_hp:
+    // 00433F76 resets that scalar without updating 004BA6EC/004BA6EE.
+    #[serde(default,skip_serializing_if="Option::is_none")]pub hp_bars:Option<[i32;2]>,
+    #[serde(default,skip_serializing_if="Option::is_none")]pub drawn_hud:Option<BattleHudDraws>,
+    // The original submits its last Intro/Result view before returning to the
+    // caller. Only transition frames need a view distinct from settled state.
+    #[serde(default,skip_serializing_if="Option::is_none")]pub drawn_scene:Option<BattleSceneDraw>,
+    #[serde(default,skip_serializing_if="is_false")]pub pending_start:bool,
+    #[serde(default,skip_serializing_if="is_false")]pub pending_help:bool,
+    #[serde(default,skip_serializing_if="is_false")]pub pending_help_next:bool,
+    // HELP is a nested loop. Its last submit precedes the suspended caller's
+    // draw, whose local clock remains the value sampled before entering HELP.
+    #[serde(default,skip_serializing_if="Option::is_none")]pub help_caller_clock:Option<u32>,
+    #[serde(default,skip_serializing_if="Option::is_none")]pub drawn_help:Option<BattleHelpDraw>,
+    #[serde(default,skip_serializing_if="Option::is_none")]pub help_backdrop:Option<BattleHelpDraw>,
     pub bonus:Option<BonusAnimation>,pub bonus_kind:u8,pub reward_queue:Vec<(u8,i32,i32)>,
     #[serde(default)]pub help:bool,#[serde(default)]pub help_page:usize,#[serde(default)]pub help_since:u32,#[serde(default)]pub pending_select:Option<usize>,#[serde(default)]pub pending_attack:bool,#[serde(default)]pub pending_skip:bool,
 }
@@ -91,7 +173,7 @@ impl BattleGame {
             player_cooldown,enemy_cooldown,player_tenths:player_cooldown*10,enemy_tenths:0,player_seconds:player_cooldown,enemy_seconds:0,last_tenth:0,last_second:0,remaining:80,
             attack_power:0,defense_power:0,enemy_attack:0,enemy_defense:0,bank_player_attack:0,bank_player_defense:0,bank_enemy_attack:0,bank_enemy_defense:0,attack_phase:0,player_attacking:false,enemy_attacking:false,
             player_actor:0,enemy_actor:0,enemy_effect:0,combo_count:0,attack_kind:0,repeat_count:0,attack_repeats,reflection:-1,strong_attack:false,strong_enemy:false,god_effect:0,used_cards:vec![BattleCard::default();5],used_selected:vec![false;5],player_portrait_timers:vec![0,1,2,3],enemy_portrait_timers:vec![0,1,2,3],loss_y:0,won,lost:false,result_started:false,
-            return_code:None,text,displayed_hp:0,displayed_enemy_hp:i32::from(enemy_hp),player_damage:0,enemy_damage:0,player_damage_frames:0,enemy_damage_frames:0,shown_player_damage:false,shown_enemy_damage:false,hovered_card:None,palette_resource:String::new(),tracks:BTreeMap::new(),layers:vec![],sounds:vec![],sound_stops:vec![],bonus:None,bonus_kind:0,reward_queue:vec![],help:false,help_page:0,help_since:0,pending_select:None,pending_attack:false,pending_skip:false};
+            return_code:None,text,displayed_hp:0,displayed_enemy_hp:i32::from(enemy_hp),player_damage:0,enemy_damage:0,player_damage_frames:0,enemy_damage_frames:0,shown_player_damage:false,shown_enemy_damage:false,hovered_card:None,palette_resource:String::new(),tracks:BTreeMap::new(),layers:vec![],sounds:vec![],sound_stops:vec![],sound_serial:None,drawn_titles:Some([0,0]),drawn_bitmaps:Some(BattleBitmapDraws::default()),hp_bars:None,drawn_hud:None,drawn_scene:None,pending_start:false,pending_help:false,pending_help_next:false,help_caller_clock:None,drawn_help:None,help_backdrop:None,bonus:None,bonus_kind:0,reward_queue:vec![],help:false,help_page:0,help_since:0,pending_select:None,pending_attack:false,pending_skip:false};
         result.displayed_hp=i32::from(result.hp);if result.input.hp==0{result.return_code=Some(2);result.money=result.input.money;result.won=false;result.mission_started=false;result.persistent=original_persistent;*rng=original_rng;}result.load_tracks()?;Ok(result)
     }
     fn level(&self,id:i16)->usize{self.input.carried.iter().find(|item|item.id==id).map_or(0,|item|item.level)as usize}
@@ -112,10 +194,17 @@ impl BattleGame {
         if self.player_attacking||self.dealing||index>=self.card_count{return;}self.sounds.push("card".into());if self.selected[index]{self.selected[index]=false;return;}
         let kind=self.cards[index].kind;if kind<4{for i in 0..self.card_count{if self.cards[i].kind<4&&self.cards[i].kind!=kind{self.selected[i]=false;}}}self.selected[index]=true;
     }
-    pub fn select_card(&mut self,index:usize)->Result<(),String>{if self.phase!=BattlePhase::Playing||self.player_attacking||self.dealing||index>=self.card_count{return Err("Battle card cannot be selected now".into());}self.pending_select=Some(index);Ok(())}
+    pub fn select_card(&mut self, index: usize) -> Result<(), String> {
+        if self.phase != BattlePhase::Playing || self.help || self.player_attacking || self.dealing || index >= self.card_count {
+            return Err("Battle card cannot be selected now".into());
+        }
+        self.pending_select = Some(index);
+        Ok(())
+    }
     pub fn hover_card(&mut self,index:Option<usize>)->Result<(),String>{if index.is_some_and(|index|index>=self.card_count){return Err("Unknown battle card".into());}self.hovered_card=index;Ok(())}
     pub fn attack(&mut self)->Result<(),String>{if !self.can_attack(){return Err("Original battle attack is not ready".into());}self.pending_attack=true;Ok(())}
-    pub fn can_attack(&self)->bool{self.phase==BattlePhase::Playing&&!self.help&&!self.result_started&&!self.won&&!self.lost&&!self.player_attacking&&!self.enemy_attacking&&!self.dealing&&self.selected.iter().any(|&v|v)&&self.player_cooldown<self.player_tenths/10&&self.player_cooldown<=self.player_seconds}
+    fn attack_button_visible(&self)->bool{self.phase==BattlePhase::Playing&&!self.help&&!self.result_started&&!self.won&&!self.lost&&!self.player_attacking&&!self.dealing&&self.player_cooldown<self.player_tenths/10&&self.player_cooldown<=self.player_seconds}
+    pub fn can_attack(&self)->bool{self.attack_button_visible()&&!self.enemy_attacking&&self.selected.iter().any(|&v|v)}
     pub fn calculate_player(&mut self,commit:bool){
         let mut bases=0;let mut last_base=0;let mut modifier=0;let mut add_attack=0i16;let mut add_defense=0i16;let mut attack=0i16;let mut defense=0i16;
         for index in 0..self.card_capacity{if self.selected[index]{let card=&self.cards[index];if card.kind<4{bases+=1;last_base=card.kind as usize;}else{modifier=card.kind;add_attack=add_attack.wrapping_add(self.rules.modifiers[card.kind as usize][0]);add_defense=add_defense.wrapping_add(self.rules.modifiers[card.kind as usize][1]);}attack=attack.wrapping_add(card.attack as i16);defense=defense.wrapping_add(card.defense as i16);}}
@@ -149,13 +238,88 @@ impl BattleGame {
     fn last(&self,name:&str)->bool{self.tracks[name].last()}
     fn reset(&mut self,name:&str){self.tracks.get_mut(name).unwrap().reset();}
     fn effect_palette(&mut self,name:&str){self.palette_resource=self.tracks[name].resource.clone();}
+    /// Sample a visible UI request in the next Intro iteration, after actors.
+    /// `start` remains the synchronous continuation used by older recordings.
+    pub fn request_start(&mut self)->Result<(),String>{
+        if self.phase!=BattlePhase::Intro||self.help{return Err("Original battle intro is not accepting start input".into());}
+        self.pending_start=true;Ok(())
+    }
     pub fn start(&mut self)->Result<(),String>{
-        if self.help{self.help_page+=1;self.help_since=self.clock_ms;self.reset(&format!("help{}",self.help_page));if self.help_page>=9{self.help=false;self.phase_since=self.clock_ms;}return Ok(());}
+        if self.help {
+            self.pending_help_next = false;
+            self.help_page += 1;
+            self.help_since = self.clock_ms;
+            self.reset(&format!("help{}", self.help_page));
+            if self.help_page >= 9 {
+                // Older continuations can contain clicks queued before help opened.
+                self.clear_pending_combat_input();
+                self.help = false;
+                if self.phase == BattlePhase::Intro {
+                    self.phase_since = self.clock_ms;
+                }
+            }
+            return Ok(());
+        }
         if self.phase!=BattlePhase::Intro{return Err("Original battle intro has already ended".into());}
+        self.pending_start=false;self.drawn_scene=Some(BattleSceneDraw{phase:self.phase,text:self.text.clone()});
         self.effect_palette("strong");if self.won{self.begin_rewards();}else{self.phase=BattlePhase::Playing;self.text.clear();}Ok(())
     }
-    pub fn show_help(&mut self)->Result<(),String>{if !matches!(self.phase,BattlePhase::Playing|BattlePhase::Result){return Err("Original battle help is unavailable now".into());}self.help=true;self.help_page=0;self.help_since=self.clock_ms;Ok(())}
+    pub fn show_help(&mut self) -> Result<(), String> {
+        if !matches!(self.phase, BattlePhase::Playing | BattlePhase::Result) {
+            return Err("Original battle help is unavailable now".into());
+        }
+        self.clear_pending_combat_input();
+        self.pending_help = false;
+        self.pending_help_next = false;
+        self.drawn_scene = None;
+        self.drawn_help = None;
+        self.help_backdrop = None;
+        self.help = true;
+        self.help_page = 0;
+        self.help_since = self.clock_ms;
+        Ok(())
+    }
+    fn clear_pending_combat_input(&mut self) {
+        self.pending_select = None;
+        self.pending_attack = false;
+    }
+    pub fn request_help(&mut self)->Result<(),String>{
+        if self.help||!matches!(self.phase,BattlePhase::Playing|BattlePhase::Result){return Err("Original battle help is unavailable now".into());}
+        self.pending_help=true;Ok(())
+    }
+    pub fn request_help_next(&mut self)->Result<(),String>{
+        if !self.help{return Err("Original battle help is not accepting page input".into());}
+        self.pending_help_next=true;Ok(())
+    }
     pub fn skip_reward(&mut self){self.pending_skip=true;}
+    fn draw_help_page(&mut self) {
+        let name = format!("help{}", self.help_page);
+        if !self.last(&name) {
+            self.tick_track(&name);
+        }
+        self.layer(&name);
+        self.drawn_help = Some(BattleHelpDraw {
+            page: self.help_page,
+            animation: self.tracks[&name].clone(),
+        });
+    }
+    fn draw_help_entry(&mut self) {
+        // 00432E66 runs before the first HELP flip. The executable's clock
+        // starts at system uptime, while clock_ms is local to this battle.
+        let track = self.tracks.get_mut("help0").unwrap();
+        if track.initial_frame && !track.last() {
+            track.initial_frame = false;
+            track.last_tick = self.clock_ms;
+        }
+        self.draw_help_page();
+    }
+    fn draw_intro_handoff(&mut self) {
+        self.actor_layers();
+        self.drawn_scene = Some(BattleSceneDraw {
+            phase: self.phase,
+            text: self.text.clone(),
+        });
+    }
     fn begin_player_attack(&mut self){
         self.displayed_hp=i32::from(self.hp);self.repeat_count=self.attack_repeats;self.combo_count=self.selected.iter().filter(|&&v|v).count();
         self.attack_kind=4;for i in 0..self.card_count{if self.selected[i]&&self.cards[i].kind<4{self.attack_kind=self.cards[i].kind as usize;}}
@@ -174,11 +338,14 @@ impl BattleGame {
     }
     fn animate_attacks(&mut self,rng:&mut ReplayRng){
         if self.player_attacking{
-            if self.attack_phase==0{let name=format!("combo{}",self.combo_count);self.sounds.push(format!("combo{}",self.combo_count));self.draw_track(&name);
+            if self.attack_phase==0{
+                let draws=self.drawn_bitmaps.get_or_insert_with(BattleBitmapDraws::default);draws.combo_count=self.combo_count;
+                for slot in 0..self.card_count{if self.used_selected[slot]{draws.used.push(BattleUsedCardDraw{slot,kind:self.used_cards[slot].kind});}}
+                let name=format!("combo{}",self.combo_count);self.sounds.push(format!("combo{}",self.combo_count));self.draw_track(&name);
                 if self.last(&name){self.sound_stops.push(name);self.strong_attack=(self.card_capacity/2+1)*20<=self.attack_power.max(0)as usize;self.player_actor=if self.strong_attack{2}else{1};self.attack_phase=1;if self.reflection<0{self.sounds.push(if self.strong_attack{"playerStrong"}else{"playerWeak"}.into());}self.reset(&format!("player{}",self.player_actor));}
             }
             if self.attack_phase==1{
-                if self.strong_attack{for timer in &mut self.player_portrait_timers{*timer=(*timer-1).max(0);}}
+                if self.strong_attack{for (slot,timer) in self.player_portrait_timers.iter_mut().enumerate(){*timer=(*timer-1).max(0);if *timer==0&&slot<4{self.drawn_titles.get_or_insert([0,0])[0]|=1<<slot;}}}
                 if self.last(&format!("player{}",self.player_actor)){
                     self.player_actor=0;self.attack_phase=2;
                     if self.reflection<0{self.sounds.push("enemyDefence".into());if !self.strong_attack{let name=format!("element{}",self.attack_kind);self.reset(&name);self.effect_palette(&name);}else if !(self.input.sex==0&&self.player_class==18){self.reset("strong");self.effect_palette("strong");}}
@@ -194,12 +361,13 @@ impl BattleGame {
                     if self.last(&name){self.player_seconds=0;self.player_tenths=0;self.repeat_count=0;self.damage_enemy();self.attack_phase=0;self.player_attacking=false;}
                 }
             }else if self.attack_phase==9{
+                self.drawn_bitmaps.get_or_insert_with(BattleBitmapDraws::default).god_effect=Some(self.god_effect);
                 let name=format!("god{}",self.god_effect);self.draw_track(&name);if self.last(&name){self.attack_phase=0;self.player_attacking=false;let before=self.enemy_hp;self.enemy_hp=self.enemy_hp.wrapping_sub(match self.god_effect{0=>self.enemy_max_hp/4,1=>self.enemy_max_hp/2,_=>self.enemy_max_hp}).max(0);self.enemy_damage=before.wrapping_sub(self.enemy_hp);self.enemy_damage_frames=60;if self.enemy_hp==0{self.won=true;}}
             }
         }
         if self.enemy_attacking{
             if self.attack_phase==3{if self.last(&format!("enemy{}",self.enemy_actor)){self.sounds.push("playerHit".into());self.enemy_effect=usize::from(self.strong_enemy);self.attack_phase=4;self.enemy_actor=0;let name=format!("enemyEffect{}",self.enemy_effect);self.reset(&name);self.effect_palette(&name);}}
-            else if self.attack_phase==4{let name=format!("enemyEffect{}",self.enemy_effect);self.draw_track(&name);if self.enemy_effect==1{for timer in &mut self.enemy_portrait_timers{*timer=(*timer-1).max(0);}}
+            else if self.attack_phase==4{let name=format!("enemyEffect{}",self.enemy_effect);self.draw_track(&name);if self.enemy_effect==1{for (slot,timer) in self.enemy_portrait_timers.iter_mut().enumerate(){*timer=(*timer-1).max(0);if *timer==0&&slot<4{self.drawn_titles.get_or_insert([0,0])[1]|=1<<slot;}}}
                 if self.last(&name){self.attack_phase=0;self.enemy_attacking=false;self.enemy_seconds=0;self.enemy_tenths=0;self.damage_player();}
             }
         }
@@ -212,15 +380,39 @@ impl BattleGame {
         self.draw_track(&enemy);
     }
     fn update_bars(&mut self){
+        let mut hp_bars=self.hp_bars.unwrap_or([self.displayed_hp,self.displayed_enemy_hp]);
+        self.drawn_hud=Some(BattleHudDraws{hp:hp_bars,tenths:[self.player_tenths,self.enemy_tenths],attack_button:false,attack_button_pressed:false,attack_button_frame:None,
+            damage:Some([(self.player_damage_frames>0).then_some(self.player_damage),(self.enemy_damage_frames>0).then_some(self.enemy_damage)]),powers:Some([None,None])});
         self.shown_player_damage=self.player_damage_frames>0;self.shown_enemy_damage=self.enemy_damage_frames>0;if self.shown_player_damage{self.player_damage_frames-=1;}if self.shown_enemy_damage{self.enemy_damage_frames-=1;}
-        if self.displayed_hp>i32::from(self.hp){self.displayed_hp=(self.displayed_hp-i32::from((self.player_damage/20+1)as i8)).max(i32::from(self.hp));}
-        if self.displayed_enemy_hp>i32::from(self.enemy_hp){self.displayed_enemy_hp=(self.displayed_enemy_hp-i32::from((self.enemy_damage/20+1)as i8)).max(i32::from(self.enemy_hp));}
+        if self.displayed_hp>i32::from(self.hp){self.displayed_hp=(self.displayed_hp-i32::from((self.player_damage/20+1)as i8)).max(i32::from(self.hp));hp_bars[0]=self.displayed_hp;}
+        if self.displayed_enemy_hp>i32::from(self.enemy_hp){self.displayed_enemy_hp=(self.displayed_enemy_hp-i32::from((self.enemy_damage/20+1)as i8)).max(i32::from(self.enemy_hp));hp_bars[1]=self.displayed_enemy_hp;}
+        self.hp_bars=Some(hp_bars);
         if i32::from(self.player_tenths)>=i32::from(self.player_cooldown)*10{if self.attack_phase==0&&!self.player_attacking{self.sounds.push("cooldownReady".into());}else{self.sound_stops.push("cooldownReady".into());}self.draw_track("ready1");}else{self.sound_stops.push("cooldownReady".into());}
         if self.enemy_tenths>=self.enemy_cooldown.wrapping_mul(10){self.draw_track("ready0");}
     }
     fn deal_cards(&mut self){
         self.dealing=false;
-        for i in 0..self.card_count{let target=self.rules.card_positions[i][0];if self.card_x[i]!=target{self.dealing=true;self.card_x[i]=(self.card_x[i]-80).max(target);break;}}
+        for i in 0..self.card_count{let target=self.rules.card_positions[i][0];if self.card_x[i]!=target{self.dealing=true;self.card_x[i]=(self.card_x[i]-80).max(target);self.record_hand_card(i,false);break;}}
+        // Native draws the moving card first, then every settled card. A card
+        // that just reached its target is drawn twice; future cards stay hidden.
+        if self.dealing{for i in 0..self.card_count{if self.card_x[i]==self.rules.card_positions[i][0]{self.record_hand_card(i,false);}}}
+    }
+    fn record_hand_card(&mut self,slot:usize,selected:bool){
+        self.drawn_bitmaps.get_or_insert_with(BattleBitmapDraws::default).hand.push(BattleHandDraw{slot,kind:self.cards[slot].kind,selected,x:self.card_x[slot]});
+    }
+    fn card_at(&self, pointer: BattlePointerSample, inclusive: bool) -> Option<usize> {
+        self.rules.card_positions.iter().take(self.card_count).position(|position| {
+            pointer.covers((i64::from(position[0]), i64::from(position[1])), (48, 60), inclusive)
+        })
+    }
+    fn attack_pointer(&self, pointer: BattlePointerSample) -> Option<(bool, u8)> {
+        let button = &self.rules.rendering["attackButton"];
+        let origin = (button["x"].as_i64()?, button["y"].as_i64()?);
+        let size = (button["width"].as_i64()?, button["height"].as_i64()? / 3);
+        let release = pointer.left_released && pointer.covers(origin, size, true);
+        let hover = pointer.covers(origin, size, false);
+        let frame = if release || hover && pointer.left_held { 2 } else { u8::from(hover) };
+        Some((release, frame))
     }
     fn begin_result(&mut self){
         if self.result_started{return;}
@@ -238,6 +430,7 @@ impl BattleGame {
         if self.result_started{self.phase=BattlePhase::Result;self.phase_since=self.clock_ms;}
     }
     fn begin_rewards(&mut self){
+        if self.drawn_scene.is_none()&&matches!(self.phase,BattlePhase::Intro|BattlePhase::Result){self.drawn_scene=Some(BattleSceneDraw{phase:self.phase,text:self.text.clone()});}
         self.experience=self.experience.min(9999);self.money=self.money.min(99_999_999);self.reward_queue.clear();
         if self.money!=self.input.money{self.reward_queue.push((0,self.input.money,self.money-self.input.money));}
         if self.experience!=i32::from(self.input.experience){self.reward_queue.push((1,i32::from(self.input.experience),self.experience-i32::from(self.input.experience)));}
@@ -248,6 +441,7 @@ impl BattleGame {
         if self.reward_queue.is_empty(){self.finish();return;}let(kind,value,delta)=self.reward_queue.remove(0);self.bonus_kind=kind;self.bonus=Some(BonusAnimation::new(value,delta));
     }
     fn finish(&mut self){
+        self.pending_start=false;
         self.hp=self.hp.min(self.max_hp);let record=&mut self.persistent.enemies[self.enemy];record.hp=self.enemy_hp.min(self.rules.enemy_hp[self.enemy][4]);record.encounters=record.encounters.wrapping_add(1);
         self.persistent.visits=self.persistent.visits.min(4)+1;self.persistent.cards=self.cards[..self.card_count].to_vec();
         self.return_code=Some(if self.won{1}else if self.lost&&self.remaining!=0{2}else{0});if self.lost&&self.remaining==0&&!self.won{self.hp=1;}
@@ -256,28 +450,128 @@ impl BattleGame {
         self.phase=BattlePhase::Finished;self.bonus=None;
     }
     pub fn tick(&mut self,elapsed_ms:u32,rng:&mut ReplayRng){
-        if self.phase==BattlePhase::Finished{return;}self.clock_ms=self.clock_ms.wrapping_add(elapsed_ms);self.layers.clear();self.sounds.clear();self.sound_stops.clear();
+        self.tick_with_pointer(elapsed_ms, rng, None);
+    }
+    pub fn tick_with_pointer(&mut self, elapsed_ms: u32, rng: &mut ReplayRng, pointer: Option<BattlePointerSample>) {
+        self.drawn_scene=None;self.drawn_help=None;self.help_backdrop=None;
+        if self.phase==BattlePhase::Finished{return;}self.clock_ms=self.clock_ms.wrapping_add(elapsed_ms);self.layers.clear();self.sounds.clear();self.sound_stops.clear();self.drawn_titles=Some([0,0]);self.drawn_bitmaps=Some(BattleBitmapDraws::default());self.drawn_hud=None;
         self.show_opening=false;
-        if self.phase==BattlePhase::Opening{self.show_opening=true;self.opening_left_x=(self.opening_left_x+16).min(0);self.opening_right_x=(self.opening_right_x-16).max(228);if self.opening_left_x==0&&self.opening_right_x==228{self.phase=BattlePhase::Intro;self.phase_since=self.clock_ms;self.help=self.persistent.visits==0;self.help_since=self.clock_ms;}return;}
-        if self.help{let name=format!("help{}",self.help_page);if !self.last(&name){self.tick_track(&name);}self.layer(&name);if self.clock_ms.wrapping_sub(self.help_since)>=10000{let _=self.start();}return;}
-        if self.phase==BattlePhase::Intro{self.actor_layers();if self.clock_ms.wrapping_sub(self.phase_since)>10000{let _=self.start();}return;}
+        if self.phase == BattlePhase::Opening {
+            self.show_opening = true;
+            self.opening_left_x = (self.opening_left_x + 16).min(0);
+            self.opening_right_x = (self.opening_right_x - 16).max(228);
+            if self.opening_left_x == 0 && self.opening_right_x == 228 {
+                self.phase = BattlePhase::Intro;
+                self.phase_since = self.clock_ms;
+                self.help = self.persistent.visits == 0;
+                self.help_since = self.clock_ms;
+                if self.help {
+                    self.draw_help_entry();
+                } else {
+                    self.draw_intro_handoff();
+                }
+            }
+            return;
+        }
+        if self.help {
+            self.draw_help_page();
+            let next = std::mem::take(&mut self.pending_help_next);
+            if next || self.clock_ms >= self.help_since.wrapping_add(10000) {
+                let _ = self.start();
+            }
+            if !self.help {
+                if let Some(sampled_clock) = self.help_caller_clock.take() {
+                    self.help_backdrop = self.drawn_help.clone();
+                    self.layers.clear();
+                    // Restore the live hover without reusing the help page's click.
+                    let hover = pointer.map(|sample| BattlePointerSample { left_released: false, ..sample });
+                    self.tick_caller(sampled_clock, rng, hover);
+                } else if self.phase == BattlePhase::Intro {
+                    // 00432F19 returns from HELP into the first dialogue poll.
+                    self.layers.clear();
+                    self.draw_intro_handoff();
+                }
+            }
+            return;
+        }
+        if self.phase==BattlePhase::Intro{self.actor_layers();if std::mem::take(&mut self.pending_start)||self.clock_ms.wrapping_sub(self.phase_since)>10000{let _=self.start();}return;}
         if self.phase==BattlePhase::Reward{let skip=std::mem::take(&mut self.pending_skip);if let Some(bonus)=&mut self.bonus{if !bonus.tick(self.clock_ms,rng,skip){self.next_reward();}}return;}
         if !self.result_started{if self.clock_ms>=self.last_tenth.wrapping_add(100){self.player_tenths=self.player_tenths.wrapping_add(1);self.enemy_tenths=self.enemy_tenths.wrapping_add(1);self.last_tenth=self.clock_ms;}if self.clock_ms>=self.last_second.wrapping_add(1000){self.player_seconds=self.player_seconds.wrapping_add(1);self.enemy_seconds=self.enemy_seconds.wrapping_add(1);if self.remaining>0{self.remaining-=1;}self.last_second=self.clock_ms;}}
+        let combat_intent = self.phase == BattlePhase::Playing && !self.result_started && !self.player_attacking
+            && (self.pending_select.is_some() || self.pending_attack || pointer.is_some_and(|sample| {
+                sample.left_released && (self.card_at(sample, true).is_some()
+                    || self.can_attack() && self.attack_pointer(sample).is_some_and(|(released, _)| released))
+            }));
+        if !combat_intent && std::mem::take(&mut self.pending_help) {
+            let _ = self.show_help();
+            self.help_caller_clock = Some(self.clock_ms);
+            self.draw_help_entry();
+            return;
+        }
+        self.tick_caller(self.clock_ms, rng, pointer);
+        if !matches!(self.phase, BattlePhase::Playing | BattlePhase::Result) {
+            self.pending_help = false;
+        }
+    }
+    fn tick_caller(&mut self, sampled_clock: u32, rng: &mut ReplayRng, pointer: Option<BattlePointerSample>) {
         self.update_bars();self.actor_layers();
         if !self.result_started{
-            self.refill(rng);self.deal_cards();if let Some(index)=self.pending_select.take(){self.select_now(index);}for i in 0..self.card_count{if self.selected[i]{self.draw_track(&format!("selected{i}"));}}
-            if !self.dealing{if let Some(index)=self.hovered_card{if index<self.card_count{self.draw_track(&format!("hover{index}"));}}}
+            self.refill(rng);
+            self.deal_cards();
+            // 00432580 advances the deal before testing release and hover.
+            let selected = self.pending_select.take().or_else(|| {
+                pointer.filter(|sample| sample.left_released && self.phase == BattlePhase::Playing)
+                    .and_then(|sample| self.card_at(sample, true))
+            });
+            if let Some(index) = selected {
+                self.select_now(index);
+            }
+            if let Some(sample) = pointer {
+                self.hovered_card = if self.dealing { None } else { self.card_at(sample, false) };
+            }
+            for slot in 0..self.card_count {
+                if !self.dealing {
+                    self.record_hand_card(slot, self.selected[slot]);
+                }
+                if self.selected[slot] {
+                    self.draw_track(&format!("selected{slot}"));
+                }
+            }
+            if !self.dealing && let Some(slot) = self.hovered_card.filter(|&slot| slot < self.card_count) {
+                self.draw_track(&format!("hover{slot}"));
+                if pointer.is_some() {
+                    self.drawn_bitmaps.get_or_insert_with(BattleBitmapDraws::default).hovered =
+                        Some(BattleHoverDraw { slot, card: self.cards[slot].clone() });
+                }
+            }
             self.animate_attacks(rng);if !self.player_attacking{self.calculate_player(false);}
+            if let Some(draw)=&mut self.drawn_hud{draw.powers=Some([Some(self.attack_power),Some(self.defense_power)]);}
         }
-        let attack=std::mem::take(&mut self.pending_attack);if attack&&self.can_attack(){self.begin_player_attack();}
+        // 00433F0E draws the button before the accepted release and result guards.
+        let button_visible = self.attack_button_visible();
+        let pointer_button = pointer.and_then(|sample| self.attack_pointer(sample));
+        let attack = std::mem::take(&mut self.pending_attack) || pointer_button.is_some_and(|(released, _)| released);
+        if let Some(draw) = &mut self.drawn_hud {
+            draw.attack_button = button_visible;
+            draw.attack_button_pressed = button_visible
+                && (attack || pointer_button.is_some_and(|(_, frame)| frame == 2));
+            if button_visible {
+                draw.attack_button_frame = pointer_button.map(|(_, frame)| if attack { 2 } else { frame });
+            }
+        }
+        if attack && self.can_attack() {
+            self.begin_player_attack();
+        }
         if self.enemy_cooldown<=self.enemy_tenths/10&&self.enemy_cooldown<=self.enemy_seconds&&!self.enemy_attacking&&!self.player_attacking&&!self.won&&!self.lost&&self.remaining>0{
             self.enemy_portrait_timers=vec![0,1,2,3];self.calculate_enemy(rng);if self.strong_enemy{self.sounds.push("enemyStrong".into());}self.enemy_actor=usize::from(self.strong_enemy)+1;self.reset(&format!("enemy{}",self.enemy_actor));self.enemy_attacking=true;self.attack_phase=3;
         }
         if self.result_started{
             if self.won{if self.last(&format!("enemy{}",self.enemy_actor)){self.begin_rewards();}}
             else if self.lost&&self.remaining!=0{self.loss_y=(self.loss_y+10).min(200);if self.last(&format!("player{}",self.player_actor)){self.begin_rewards();}}
-            else if self.clock_ms>=self.phase_since.wrapping_add(4000){self.begin_rewards();}
+            else if sampled_clock>=self.phase_since.wrapping_add(4000){self.begin_rewards();}
         }else{self.begin_result();}
+        let calls=(self.sounds.len()+self.sound_stops.len())as u32;
+        if calls!=0{self.sound_serial=Some(self.sound_serial.unwrap_or(0).wrapping_add(calls));}
     }
 }
 

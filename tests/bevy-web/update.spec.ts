@@ -6,7 +6,7 @@ import { createReadStream, readFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { control, diagnostic, freeze, importScenario, open, ready, saveSelected } from './helpers';
+import { openSaves, loadSelected, control, diagnostic, freeze, importScenario, open, ready, saveSelected } from './helpers';
 
 interface SaveRecord { format: string; version: number; contentId: string; payload: string; checksum: string; savedAt: string }
 interface WorkerState { scope: string | null; active: string | null; waiting: string | null; installing: string | null; caches: string[]; controller: boolean }
@@ -24,6 +24,11 @@ async function versionedSite(): Promise<VersionedSite> {
     try {
       if (!['GET', 'HEAD'].includes(request.method ?? '')) { response.writeHead(405).end(); return; }
       const url = new URL(request.url ?? '/', 'http://127.0.0.1');
+      if (url.pathname === '/qa-worker-observer') {
+        response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+          .end('<!doctype html><title>Service worker observer</title>');
+        return;
+      }
       if (!url.pathname.startsWith(base)) { response.writeHead(404).end(); return; }
       const relative = decodeURIComponent(url.pathname.slice(base.length)) || 'index.html';
       const file = path.resolve(root, relative);
@@ -77,10 +82,10 @@ async function workerState(page: Page, scope: string): Promise<WorkerState> {
 }
 async function record(page: Page): Promise<SaveRecord | null> {
   return page.evaluate(() => new Promise((resolve, reject) => {
-    const opening = indexedDB.open('virtual-life-bevy', 2);
+    const opening = indexedDB.open('virtual-life-bevy', 3);
     opening.onerror = () => reject(opening.error);
     opening.onsuccess = () => {
-      const db = opening.result, transaction = db.transaction('saves'), request = transaction.objectStore('saves').get('slot-1');
+      const db = opening.result, transaction = db.transaction('saves'), request = transaction.objectStore('saves').get('native-0');
       request.onsuccess = () => resolve(request.result ?? null);
       request.onerror = () => reject(request.error);
       transaction.oncomplete = () => db.close();
@@ -89,12 +94,11 @@ async function record(page: Page): Promise<SaveRecord | null> {
 }
 async function saveCurrent(page: Page): Promise<void> {
   const previous = (await record(page))?.savedAt;
-  await page.keyboard.press('F6');
-  await expect.poll(async () => (await diagnostic(page)).screen).toBe('Saves');
+  await openSaves(page);
   await saveSelected(page);
   await expect.poll(async () => (await record(page))?.savedAt).not.toBe(previous);
   await expect.poll(async () => (await diagnostic(page)).notice).toContain('进度已保存');
-  await page.keyboard.press('F6');
+  await control(page,'返回');await control(page,'返回');
   await expect.poll(async () => (await diagnostic(page)).screen).toBe('Game');
   await ready(page);
 }
@@ -110,24 +114,27 @@ test('a real SW update waits for both old game pages to close and preserves disc
     await saveCurrent(page1);
 
     const page2 = await context.newPage();
-    const errors2 = await open(page2); await freeze(page2); await control(page2, '继续游戏'); await control(page2, '读取选中槽位'); await ready(page2);
+    const errors2 = await open(page2); await freeze(page2); await control(page2, '继续游戏'); await loadSelected(page2); await ready(page2);
     await expect.poll(async () => !!(await page2.evaluate(() => navigator.serviceWorker.controller))).toBe(true);
     await saveCurrent(page2);
     const before = (await diagnostic(page2)).snapshot;
     const oldController = await page2.evaluateHandle(() => navigator.serviceWorker.controller);
 
-    // A normal 404 document outside /VirtualLife/ observes the real origin's
+    // A same-origin document outside /VirtualLife/ observes the real origin's
     // registration. It has no controller and cannot keep the old worker alive.
     const observer = await context.newPage();
     await observer.goto(new URL('/qa-worker-observer', site.url).href);
+    await expect(observer).toHaveTitle('Service worker observer');
+    expect(new URL(observer.url()).origin).toBe(new URL(site.url).origin);
+    expect(new URL(observer.url()).pathname.startsWith(new URL(site.url).pathname)).toBe(false);
     expect(await observer.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
     const oldActive = await observer.evaluateHandle(async scope => (await navigator.serviceWorker.getRegistration(scope))!.active, site.url);
     await expect.poll(async () => (await workerState(observer, site.url)).active).toBe('activated');
     expect((await workerState(observer, site.url)).caches).toContain('virtual-life-shell-qa-old');
     expect((await workerState(observer, site.url)).waiting).toBeNull();
     const savedBefore = (await record(observer))!;
-    expect(savedBefore).toMatchObject({ format: 'virtual-life-bevy-save', version: 1 });
-    const domainBefore = JSON.parse(savedBefore.payload).state;
+    expect(savedBefore).toMatchObject({ format: 'virtual-life-native-save', version: 1 });
+    const domainBefore = savedBefore.payload;
     const discBefore = await observer.evaluate(async () => (await (await caches.open('virtual-life-disc-v1')).keys()).map(request => request.url).sort());
     expect(discBefore.length).toBeGreaterThan(0);
 
@@ -167,8 +174,8 @@ test('a real SW update waits for both old game pages to close and preserves disc
     await oldActive.dispose();
 
     const after = (await record(observer))!;
-    expect(after).toMatchObject({ format: 'virtual-life-bevy-save', version: 1, contentId: savedBefore.contentId });
-    expect(JSON.parse(after.payload).state).toEqual(domainBefore);
+    expect(after).toMatchObject({ format: 'virtual-life-native-save', version: 1, contentId: savedBefore.contentId });
+    expect(after.payload).toEqual(domainBefore);
     expect(createHash('sha256').update(after.payload).digest('hex')).toBe(after.checksum);
     const discAfter = await observer.evaluate(async () => (await (await caches.open('virtual-life-disc-v1')).keys()).map(request => request.url));
     expect(discAfter).toEqual(expect.arrayContaining(discBefore));
@@ -176,8 +183,8 @@ test('a real SW update waits for both old game pages to close and preserves disc
     const current = await context.newPage();
     const errors3 = await open(current); await freeze(current);
     await expect.poll(async () => !!(await current.evaluate(() => navigator.serviceWorker.controller))).toBe(true);
-    await control(current, '继续游戏'); await control(current, '读取选中槽位'); await ready(current);
-    expect((await diagnostic(current)).snapshot).toEqual(before);
+    await control(current, '继续游戏'); await loadSelected(current); await ready(current);
+    expect((await diagnostic(current)).snapshot).toMatchObject({mapId:before.mapId,tileId:before.tileId,stats:before.stats,life:before.life});
     const final = await workerState(current, site.url);
     expect(final).toMatchObject({ active: 'activated', waiting: null, controller: true });
     expect(final.caches.filter(name => name.startsWith('virtual-life-shell-'))).toEqual(['virtual-life-shell-qa-new']);
@@ -189,22 +196,19 @@ test('a real SW update waits for both old game pages to close and preserves disc
   }
 });
 
-test('real F11 presses enter and leave DOM fullscreen without changing the frozen game domain', async ({ page }, info) => {
-  test.setTimeout(180_000);
-  const errors = await open(page); await freeze(page); await importScenario(page, 'map-seed-1');
-  const before = (await diagnostic(page)).snapshot;
-  expect(await page.evaluate(() => document.fullscreenEnabled), 'Configured browser must support the actual Fullscreen API').toBe(true);
-  expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
-  await page.locator('#game-canvas').focus();
-  await page.keyboard.press('F11');
-  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.tagName ?? null)).toBe('HTML');
-  await ready(page);
+test('F11 remains a browser key and never calls game DOM fullscreen',async({page},info)=>{
+  await page.addInitScript(()=>{
+    const seen:boolean[]=[];Object.defineProperty(window,'__f11Default',{value:seen});
+    window.addEventListener('keydown',event=>{if(event.code==='F11')setTimeout(()=>seen.push(event.defaultPrevented),0);});
+  });
+  const errors=await open(page);await freeze(page);await importScenario(page,'map-seed-1');
+  const before=(await diagnostic(page)).snapshot;
+  await page.locator('#game-canvas').focus();await page.keyboard.press('F11');
+  await expect.poll(()=>page.evaluate(()=>Reflect.get(window,'__f11Default'))).toEqual([false]);
+  expect(await page.evaluate(()=>document.fullscreenElement)).toBeNull();
   expect((await diagnostic(page)).snapshot).toEqual(before);
-  await page.locator('#game-canvas').screenshot({ path: info.outputPath('f11-fullscreen.png') });
+  await page.locator('#game-canvas').screenshot({path:info.outputPath('browser-owned-f11.png')});
   await page.keyboard.press('F11');
-  await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull();
-  await ready(page);
-  expect((await diagnostic(page)).snapshot).toEqual(before);
-  expect((await diagnostic(page)).screen).toBe('Game');
-  expect(errors).toEqual([]);
+  await expect.poll(()=>page.evaluate(()=>Reflect.get(window,'__f11Default'))).toEqual([false,false]);
+  expect((await diagnostic(page)).snapshot).toEqual(before);expect(errors).toEqual([]);
 });

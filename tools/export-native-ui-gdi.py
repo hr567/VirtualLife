@@ -86,6 +86,83 @@ def resources(value):
     elif isinstance(value,list):
         for v in value:yield from resources(v)
 def resolve(resource):return resource if resource in manifest['resources']else'install/'+resource
+
+if '--final-battle' in sys.argv or '--final-items' in sys.argv:
+    reference = json.loads((ROOT/'tests/fixtures/final-battle-gdi-color-map.json').read_text(encoding='utf8'))
+    exe = reference['nativeSource']['originalExe']
+    assert digest((ROOT/exe['path']).read_bytes()) == exe['sha256']
+    for asset in reference['sourceAssets']:
+        assert digest(path(asset['resource']).read_bytes()) == asset['sha256']
+
+    # 00443F16 installs XW02 indices 1..255 before the combat bitmap constructors.
+    target = palette('install/endfight/xw02.flc')
+    target[:4] = palette('install/endfight/pm0x01.bmp')[:4]
+    assert digest(target) == reference['paletteRgbaSha256']
+    resources_by_address = rules['finalBattle']['resourcesByAddress']
+    combat_bitmaps = [
+        resources_by_address[f'0x{address + index * 4:08x}']['resource']
+        for address, count in [(0x495fc8, 10), (0x496100, 10), (0x4960f0, 4), (0x496128, 4), (0x4960c0, 1)]
+        for index in range(count)
+    ]
+    assert len(set(combat_bitmaps)) == 29
+    index_maps = {}
+    for resource in combat_bitmaps:
+        observed = translate(resource, target)
+        assert observed['sourceSha256'] == manifest['resources'][resource]['sha256']
+        index_maps[resource] = [[src, dst] for src, dst in observed['indexMap'] if src != dst]
+    catalog = {
+        'sourceSha256': exe['sha256'],
+        'paletteRgbaSha256': digest(target),
+        'indexMaps': index_maps,
+    }
+    destination = ROOT/'assets/catalog/native-final-battle-gdi.json'
+    if '--check' in sys.argv:
+        if json.loads(destination.read_text(encoding='utf8')) != catalog:
+            raise SystemExit('Final battle GDI observations differ from the saved catalog')
+    else:
+        rows = ',\n'.join(f'    {json.dumps(resource)}: {json.dumps(indices, separators=(",", ":"))}'
+                          for resource, indices in index_maps.items())
+        output = f'{{\n  "sourceSha256": "{exe["sha256"]}",\n  "paletteRgbaSha256": "{digest(target)}",\n'
+        output += f'  "indexMaps": {{\n{rows}\n  }}\n}}\n'
+        destination.write_text(output, encoding='utf8')
+    print(json.dumps({'images': len(index_maps), 'paletteRgbaSha256': digest(target)}))
+    raise SystemExit(0)
+
+if '--shell' in sys.argv:
+    shell=json.loads((ROOT/'assets/catalog/native-shell.json').read_text(encoding='utf8'))
+    options=rules['optionsRendering'];contexts={}
+    back={'resource':options['back'][0]['resource'],'first':162,'last':190}
+    menu={'background':{'resource':'install/bmp/pm0201.bmp'},'buttons':[{'resource':f'install/bmp/pm020{i}.bmp'}for i in range(2,6)],**shell['menu']}
+    for kind,meta,base,sections in [
+        ('menu',menu,'install/bmp/pm0201.bmp',[]),
+        ('mainOptions',shell['mainOptions'],shell['mainOptions']['background']['resource'],[]),
+        ('mainLoad',shell['mainLoad'],shell['mainLoad']['background']['resource'],[]),
+        ('profileCursor',shell['cursors']['profile'],'install/bmp/pm0301.bmp',[]),
+        ('options',{k:options[k]for k in ['background','buttons','cursor']},options['background']['resource'],[]),
+        ('volume',options['volume'],options['background']['resource'],[back]),
+        ('save',options['save'],options['background']['resource'],[back,{'resource':options['save']['confirm']['background']['resource'],'first':141,'last':158}]),
+        ('load',options['load'],options['background']['resource'],[back,{'resource':options['load']['confirm']['background']['resource'],'first':141,'last':158}]),
+        ('exit',options['exit'],options['background']['resource'],[back]),
+    ]:
+        target=palette(base)
+        for part in sections:
+            colors=palette(part['resource']);a=part['first']*4;b=(part['last']+1)*4;target[a:b]=colors[a:b]
+        contexts[kind]={'basePalette':base,'targetPaletteSha256':digest(target),'targetPalette':list(target),'constructionSections':sections,
+                        'displaySections':[back]if kind=='options'else sections,
+                        'images':{r:translate(r,target)for r in sorted(set(resources(meta)))}}
+    observed={'formatVersion':1,'sourceSha256':shell['sourceSha256'],'platform':platform.platform(),
+        'method':'Original LoadImageA(0x2010) -> StretchBlt(SRCCOPY) into 8-bit DIB with construction-time primary palette.',
+        'evidence':['0x00420ef0','0x00422740','0x00422ef0','0x00402e70','0x004032a0','0x00403510','0x00403c60','0x004043b0','0x004250d0','0x00456d30'],
+        'savePaletteInstructionBytes':'689e000000 (push 158), 688d000000 (push 141), file pointer, call 0x456d30',
+        'backPaletteInstructionBytes':'0x0040308c: 68be00000068a200000052e8343d0500 (backa.flc, first 162, last 190)',
+        'contexts':contexts}
+    destination=ROOT/'tests/fixtures/original-native-shell-gdi.json'
+    if '--check'in sys.argv:
+        if json.loads(destination.read_text(encoding='utf8'))!=observed:raise SystemExit('Native shell GDI observations differ from this Windows baseline')
+    else:destination.write_text(json.dumps(observed,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+    print(json.dumps({'contexts':len(contexts),'images':sum(len(v['images'])for v in contexts.values())}))
+    raise SystemExit(0)
+
 contexts={}
 for kind in ['statShop','itemShop','equipmentWorkshop','career','school']:
     meta=school if kind=='school'else native[kind]
@@ -96,11 +173,42 @@ for kind in ['statShop','itemShop','equipmentWorkshop','career','school']:
     sections=[v for v in meta.get('paletteSections',[])if v['resource'].endswith('.bmp')]
     for section in sections:
         colors=palette(section['resource']);a=section['first']*4;b=(section['last']+1)*4;target[a:b]=colors[a:b]
-    images=set(resources(meta))
+    images=set(resources({key:value for key,value in meta.items() if key!='growth'}))
     if kind!='school':images.update(resources(native['common']))
     if kind=='statShop':images.update(resolve(v['resource'])for stage in ['young','adult']for group in rules['statShops'][stage]for v in group)
     contexts[kind]={'targetPaletteSha256':digest(target),'targetPalette':list(target),
                     'constructionSections':sections,'images':{r:translate(r,target)for r in sorted(images)}}
+# The growth digits are constructed after the shop has installed YES_A's
+# palette range. The growth FLC decodes into its own surface without installing
+# its private palette on the primary/back surfaces.
+meta=native['statShop'];target=bytearray(contexts['statShop']['targetPalette'])
+yes=next(v for v in meta['paletteSections']if v['resource'].endswith('.flc'))
+colors=palette(yes['resource']);target[yes['first']*4:(yes['last']+1)*4]=colors[yes['first']*4:(yes['last']+1)*4]
+contexts['statShopGrowth']={'targetPaletteSha256':digest(target),'targetPalette':list(target),
+    'constructionSections':[*contexts['statShop']['constructionSections'],yes],
+    'images':{r:translate(r,target)for r in (f'install/public/{i}.bmp' for i in range(10))}}
+# 0043B040 restores the shop palette before 0043BF80 constructs the digits.
+# The selected furniture FLC owns indices 2..141 at that point.
+meta=native['itemShop']
+base_palette=bytearray(contexts['itemShop']['targetPalette'])
+yes=next(v for v in meta['paletteSections']if v['resource'].endswith('.flc'))
+first,last=yes['first']*4,(yes['last']+1)*4
+base_palette[first:last]=palette(yes['resource'])[first:last]
+furniture_growth_digit_maps=[]
+for furniture in rules['itemShop']['furniture']:
+    target=base_palette[:]
+    target[8:568]=palette(resolve(furniture['resource']))[8:568]
+    mappings={}
+    for digit in range(10):
+        for source,dest in translate(f'install/public/{digit}.bmp',target)['indexMap']:
+            assert source not in mappings or mappings[source]==dest
+            mappings[source]=dest
+    index_map=[list(pair) for pair in sorted(mappings.items())]
+    index=furniture['index']
+    if furniture_growth_digit_maps and furniture_growth_digit_maps[-1]['last']==index-1 and furniture_growth_digit_maps[-1]['indexMap']==index_map:
+        furniture_growth_digit_maps[-1]['last']=index
+    else:
+        furniture_growth_digit_maps.append({'first':index,'last':index,'indexMap':index_map})
 # FUN_0043cf70 creates the research icon buttons after FUN_0043cb10 and
 # the initial yes animation palette (43d2c6), before research FLC 2..161.
 meta=native['equipmentWorkshop'];target=bytearray(contexts['equipmentWorkshop']['targetPalette'])
@@ -124,7 +232,7 @@ observed={'formatVersion':1,'sourceSha256':native['sourceSha256'],'platform':pla
     'method':'Original LoadImageA(0x2010) -> StretchBlt(SRCCOPY) into 8-bit DIB with construction-time primary palette; later FLC palette updates are separate.',
     'evidence':['0x004589c0','0x0045cf40','0x0045d150','0x00456d30','0x00456dd0'],
     'sourceInstructions':[code(va,size)for va,size in [(0x456d30,149),(0x456dd0,90),(0x458b20,45),(0x42c9c0,143),(0x43b640,73),(0x43d260,109),(0x43f189,56)]],
-    'contexts':contexts}
+    'contexts':contexts,'furnitureGrowthDigitMaps':furniture_growth_digit_maps}
 destination=ROOT/'tests/fixtures/original-native-ui-gdi.json'
 if '--check'in sys.argv:
     if json.loads(destination.read_text(encoding='utf8'))!=observed:raise SystemExit('Native UI GDI observations differ from this Windows baseline')

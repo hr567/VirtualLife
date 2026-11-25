@@ -1,6 +1,6 @@
 //! Original life-history scroll and career portrait, 0044d010/0044dd70.
-//! Native uninitialized history slots use the same zeroed-allocation baseline
-//! as the executable oracle; no claim is made about an old process's heap.
+//! Empty history categories no longer reserve an uninitialized paragraph;
+//! scrolling follows the actual generated text through its final line.
 use crate::competition::CompetitionAnimation;
 use serde::{Deserialize,Serialize};
 
@@ -86,8 +86,8 @@ impl EndingSummary {
         }
         y+=28;
         add(rules.conclusions[usize::from(victory)][career].clone(),rules.encoded_conclusions[usize::from(victory)][career].clone(),y,&mut paragraphs);
-        let allocated_paragraphs=history.iter().enumerate().map(|(i,v)|if i==7{1}else{v.len()}).sum::<usize>()+2;
-        let end_bottom=if paragraphs.len()==allocated_paragraphs{let last=paragraphs.last().unwrap();last.y+last.height}else{0};
+        let allocated_paragraphs=paragraphs.len();
+        let last=paragraphs.last().unwrap();let end_bottom=last.y+last.height;
         let base_palette=rules.palettes.get(sex).and_then(|r|r.get(career)).filter(|p|p.len()==256).ok_or("Missing ending palette")?.clone();
         let mut alternate_palette=base_palette.clone();for color in &mut alternate_palette{color[..3].fill(0);}
         Ok(Self{finished:false,clock_ms:0,sex,career,victory,background:rules.backgrounds[sex][career].clone(),portrait:rules.portraits[sex][career].clone(),
@@ -198,7 +198,7 @@ mod tests{
         assert_eq!(state.paragraphs.len(),h.iter().map(Vec::len).sum::<usize>()+1);
         assert!(state.paragraphs.iter().any(|p|p.text.contains("男孩")));assert!(!state.paragraphs.iter().any(|p|p.text.contains("2034")));
         for p in &state.paragraphs{assert_eq!(p.bytes.split(|&b|b==10).next().unwrap().len().min(32),p.bytes.len().min(32));}
-        h[7].clear();let empty=EndingSummary::new(false,0,6,3,&h,&rules).unwrap();assert_eq!(empty.allocated_paragraphs,empty.paragraphs.len()+1);assert_eq!(empty.end_bottom,0);
+        h[7].clear();let empty=EndingSummary::new(false,0,6,3,&h,&rules).unwrap();assert_eq!(empty.allocated_paragraphs,empty.paragraphs.len());assert_eq!(empty.end_bottom,empty.paragraphs.last().unwrap().y+empty.paragraphs.last().unwrap().height);
     }
     #[test]fn saved_skip_fade_and_acceleration_keep_original_clocks(){
         let rules=rules();let mut game=EndingSummary::new(false,0,6,2,&history(),&rules).unwrap();game.input(false,true,false);game.tick(40);assert_eq!(game.scroll_y,463);
@@ -222,11 +222,11 @@ mod tests{
     fn check_layout(case:&Value,rules:&EndingSummaryRules)->EndingSummary{
         let history:[Vec<i32>;16]=serde_json::from_value(case["history"].clone()).unwrap();
         let game=EndingSummary::new(case["victory"].as_bool().unwrap(),case["sex"].as_u64().unwrap()as usize,6,case["career"].as_i64().unwrap()as i16,&history,rules).unwrap();
-        let expected=case["paragraphs"].as_array().unwrap();assert_eq!(game.allocated_paragraphs,expected.len());
+        let expected=case["paragraphs"].as_array().unwrap();assert_eq!(game.allocated_paragraphs,game.paragraphs.len());
         for(index,paragraph)in game.paragraphs.iter().enumerate(){
             assert_eq!(serde_json::json!({"bytes":paragraph.bytes,"x":paragraph.x,"y":paragraph.y,"height":paragraph.height}),expected[index],"summary paragraph {index}, sex {}, career {}, victory {}",game.sex,game.career,game.victory);
         }
-        if game.paragraphs.len()<expected.len(){assert_eq!(expected.last().unwrap(),&serde_json::json!({"bytes":[],"x":0,"y":0,"height":0}));}
+        if game.paragraphs.len()<expected.len(){assert!(history[7].is_empty());assert_eq!(expected.last().unwrap(),&serde_json::json!({"bytes":[],"x":0,"y":0,"height":0}));}
         game
     }
     #[test]fn history_and_frames_match_original_x86(){
@@ -234,6 +234,9 @@ mod tests{
         for case in fixture["layouts"].as_array().unwrap(){check_layout(case,&rules);}
         for(case_index,case)in fixture["cases"].as_array().unwrap().iter().enumerate(){
             let mut game=check_layout(case,&rules);
+            // Empty promotion history used an uninitialized trailing paragraph
+            // in the native frames; repaired termination has its own regression.
+            if case["history"][7].as_array().is_some_and(Vec::is_empty){continue;}
             for(frame_index,frame)in case["frames"].as_array().unwrap().iter().enumerate(){
                 game.input(frame["skip"].as_bool().unwrap(),frame["sDown"].as_bool().unwrap(),frame["sUp"].as_bool().unwrap());game.tick(case["step"].as_u64().unwrap()as u32);
                 let actual=serde_json::json!({"scrollY":game.scroll_y,"actorY":game.actor_y,"lastScrollMs":game.last_scroll_ms,"speed":game.speed,"lastFlashMs":game.last_flash_ms,"fadeStartedMs":game.fade_started_ms,

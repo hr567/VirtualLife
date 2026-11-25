@@ -11,6 +11,12 @@ pub enum FirePhase {Ready,Playing,Finished}
 #[serde(rename_all="camelCase")]
 pub enum FireInput {Left,Right,ReleaseLeft,ReleaseRight}
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct FireButtons {
+    pub left: bool,
+    pub right: bool,
+}
+
 #[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
 #[serde(rename_all="camelCase")]
 pub struct FireTrack {pub frame:u32,pub last_tick:u32,pub first:bool}
@@ -114,6 +120,10 @@ impl FireGame {
     /// release-right in that order and handles one event per render iteration.
     pub fn input(&mut self,input:FireInput)->Result<(),String> {
         if self.phase!=FirePhase::Playing {return Err("Fire game is not playing".into());}
+        self.apply_input(input);
+        Ok(())
+    }
+    fn apply_input(&mut self, input: FireInput) {
         match input {
             FireInput::Left if !self.hand=>{self.hand=true;self.body_rest=1;self.spark();}
             FireInput::Right if self.hand=>{self.hand=false;self.body_rest=2;self.spark();}
@@ -121,7 +131,25 @@ impl FireGame {
             FireInput::ReleaseRight if self.body_rest==2=>self.body_rest=0,
             _=>{}
         }
-        Ok(())
+    }
+    pub(crate) fn poll_mouse(&mut self, buttons: FireButtons) {
+        if self.phase != FirePhase::Playing {
+            return;
+        }
+        // 0044FD20 samples the opposite button to rearm the current hand.
+        let (pressed, opposite, press, release) = if self.hand {
+            (buttons.right, buttons.left, FireInput::Right, FireInput::ReleaseLeft)
+        } else {
+            (buttons.left, buttons.right, FireInput::Left, FireInput::ReleaseRight)
+        };
+        if !opposite {
+            self.apply_input(release);
+            self.mouse_armed = true;
+        }
+        if pressed && self.mouse_armed {
+            self.apply_input(press);
+            self.mouse_armed = false;
+        }
     }
     fn spark(&mut self) {if self.gauge<1000 {self.sparks_pending=true;self.gauge=self.gauge.wrapping_add(10);}}
     pub fn body_sprite_frame(&self)->u32 {

@@ -5,6 +5,7 @@ pub mod bonus;
 pub mod character;
 pub mod competition;
 pub mod competition_run;
+pub mod corrections;
 pub mod ending_summary;
 pub mod engine;
 pub mod epilogue;

@@ -73,21 +73,22 @@ impl SpiritDigit {
 pub struct SpiritLottery {
     pub spirit:usize,pub positive_money:bool,pub phase:SpiritLotteryPhase,pub clock_ms:u32,pub result_at:u32,
     pub digits:[SpiritDigit;4],pub attribute:SpiritDigit,pub stopping_digit:i8,pub changes:i16,pub delay:i32,pub leading_range:[i32;2],
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    stop_requested: bool,
 }
 impl SpiritLottery {
     pub fn new(spirit:usize,positive_money:bool,rng:&mut ReplayRng)->Result<Self,String>{
         if !(2..=4).contains(&spirit){return Err("This original spirit has no slot effect".into());}
         Ok(Self{spirit,positive_money,phase:SpiritLotteryPhase::Spinning,clock_ms:0,result_at:0,
             digits:std::array::from_fn(|_|SpiritDigit::new((rng.next_rand()%10)as i32,40,10)),attribute:SpiritDigit::new(0,100,4),
-            stopping_digit:3,changes:0,delay:0,leading_range:[0,0]})
+            stopping_digit:3,changes:0,delay:0,leading_range:[0,0],stop_requested:false})
     }
-    pub fn stop(&mut self,rng:&mut ReplayRng)->Result<(),String>{
+    pub fn request_stop(&mut self)->Result<(),String>{
         if self.phase!=SpiritLotteryPhase::Spinning{return Err("Spirit slots have already stopped".into());}
-        let roll=rng.next_rand()%1000;
-        self.leading_range=match roll{0..=499=>[1,2],500..=799=>[3,4],800..=899=>[5,5],900..=949=>[6,9],_=>[0,0]};
-        self.phase=SpiritLotteryPhase::Stopping;Ok(())
+        self.stop_requested = true;
+        Ok(())
     }
-    pub fn tick(&mut self,elapsed_ms:u32)->Result<(),String>{
+    pub fn tick(&mut self,elapsed_ms:u32,rng:&mut ReplayRng)->Result<(),String>{
         if self.phase==SpiritLotteryPhase::Finished{return Err("Spirit slots have finished".into());}
         self.clock_ms=self.clock_ms.wrapping_add(elapsed_ms);
         if self.phase==SpiritLotteryPhase::Result{
@@ -98,6 +99,18 @@ impl SpiritLottery {
         if self.phase==SpiritLotteryPhase::Spinning{
             if self.spirit!=2{self.attribute.tick(self.clock_ms);}
             for digit in &mut self.digits[first..]{digit.tick(self.clock_ms);}
+            // 0041FAA6 submits the final spinning digits before the stop
+            // is accepted. Their current positions seed the slowdown.
+            if std::mem::take(&mut self.stop_requested) {
+                self.leading_range = match rng.next_rand() % 1000 {
+                    0..=499 => [1, 2],
+                    500..=799 => [3, 4],
+                    800..=899 => [5, 5],
+                    900..=949 => [6, 9],
+                    _ => [0, 0],
+                };
+                self.phase = SpiritLotteryPhase::Stopping;
+            }
         }else{
             for index in first..=self.stopping_digit as usize{
                 let digit=&mut self.digits[index];let previous=digit.value;digit.tick(self.clock_ms);
@@ -178,10 +191,14 @@ mod tests{
     fn spirit_slots_save_and_resume_keep_the_next_gameplay_random_value(){
         for spirit in 2..=4{
             let mut rng=ReplayRng::new(7);let mut game=SpiritLottery::new(spirit,true,&mut rng).unwrap();assert_eq!(rng.draws,4);
-            for _ in 0..20{game.tick(17).unwrap();}game.stop(&mut rng).unwrap();assert_eq!(rng.draws,5);
+            for _ in 0..20{game.tick(17,&mut rng).unwrap();}
+            game.request_stop().unwrap();
+            assert_eq!(rng.draws,4);
             let mut restored:SpiritLottery=serde_json::from_str(&serde_json::to_string(&game).unwrap()).unwrap();
-            for _ in 0..5000{if game.phase==SpiritLotteryPhase::Finished{break;}game.tick(17).unwrap();restored.tick(17).unwrap();}
+            let mut restored_rng=rng.clone();
+            for _ in 0..5000{if game.phase==SpiritLotteryPhase::Finished{break;}game.tick(17,&mut rng).unwrap();restored.tick(17,&mut restored_rng).unwrap();}
             assert_eq!(game,restored);assert_eq!(game.phase,SpiritLotteryPhase::Finished);assert_eq!(rng.draws,5);
+            assert_eq!(rng.next_rand(),restored_rng.next_rand());
             if spirit!=2{assert!((game.leading_range[0]..=game.leading_range[1]).contains(&game.digits[1].value));}
         }
     }

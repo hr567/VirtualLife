@@ -112,6 +112,11 @@ impl LegacyPlayer {
     /// Travel turns do not age the character. Stage transitions and competitions
     /// are separate effects: this method never silently skips their handlers.
     pub fn settle_turn_numbers(&mut self)->Result<TurnOutcome,String> {
+        let outcome=self.settle_turn_experience()?;
+        self.settle_turn_clock_and_recovery(outcome)
+    }
+    /// Original level settlement precedes the low-HP check and zero-HP recovery.
+    pub(crate) fn settle_turn_experience(&mut self)->Result<TurnOutcome,String> {
         let mut outcome=TurnOutcome::default();
         let experience=self.i16(0x4b6488)?.min(9999);self.set_i16(0x4b6488,experience)?;
         let old_level=self.i16(0x4b64a4)?;
@@ -121,6 +126,9 @@ impl LegacyPlayer {
             self.add_i16(0x4b6484,outcome.levels_gained*18)?;self.set_i16(0x4b64a4,new_level)?;
             if self.i16(0x4b6486)?>0 {self.set_i16(0x4b6486,self.i16(0x4b6484)?)?;}
         }
+        Ok(outcome)
+    }
+    pub(crate) fn settle_turn_clock_and_recovery(&mut self,mut outcome:TurnOutcome)->Result<TurnOutcome,String> {
         let traveling=self.i16(0x4b64ac)?==1;
         if self.i16(0x4b6486)?<1 {
             self.set_i32(0x4b648a,self.i32(0x4b648a)?/2)?;

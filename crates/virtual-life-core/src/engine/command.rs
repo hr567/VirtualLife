@@ -24,6 +24,12 @@ pub enum GameCommand {
         seq: u64,
         profile: Profile,
         seed: u64,
+        #[serde(default)]
+        length_preset: Option<u16>,
+    },
+    Cheat {
+        seq: u64,
+        code: String,
     },
     RollDice {
         seq: u64,
@@ -44,6 +50,8 @@ pub enum GameCommand {
     MinigameTick {
         seq: u64,
         elapsed_ms: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fire_buttons: Option<crate::fire::FireButtons>,
     },
     MinigameAction {
         seq: u64,
@@ -61,10 +69,13 @@ pub enum GameCommand {
         elapsed_ms: u32,
         hover_index: Option<usize>,
     },
+    #[serde(rename_all = "camelCase")]
     RelationshipAction {
         seq: u64,
         action: String,
         index: Option<usize>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        hover_index: Option<usize>,
     },
     #[serde(rename_all = "camelCase")]
     CompetitionTick {
@@ -90,6 +101,8 @@ pub enum GameCommand {
     BattleTick {
         seq: u64,
         elapsed_ms: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pointer: Option<crate::battle::BattlePointerSample>,
     },
     BattleAction {
         seq: u64,
@@ -135,6 +148,7 @@ impl GameCommand {
             | Self::InspectTile { seq, .. }
             | Self::FollowLink { seq, .. }
             | Self::NewGame { seq, .. }
+            | Self::Cheat { seq, .. }
             | Self::RollDice { seq, .. }
             | Self::AdvanceEvent { seq }
             | Self::ChooseOption { seq, .. }
@@ -167,6 +181,7 @@ impl GameCommand {
             | Self::InspectTile { seq, .. }
             | Self::FollowLink { seq, .. }
             | Self::NewGame { seq, .. }
+            | Self::Cheat { seq, .. }
             | Self::RollDice { seq, .. }
             | Self::AdvanceEvent { seq, .. }
             | Self::ChooseOption { seq, .. }

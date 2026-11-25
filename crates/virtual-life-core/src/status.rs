@@ -38,11 +38,22 @@ pub struct OverviewAnimation {pub clock_ms:u32,pub back_tracks:[crate::inventory
 #[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
 #[serde(rename_all="camelCase")]
 pub struct StatusPanel {pub page:StatusPage,pub scroll:usize,pub clock_ms:u32,pub back_tracks:[crate::inventory_view::InventoryTrack;2],
+    #[serde(default,skip_serializing_if="std::ops::Not::not")]pub uses_map_cursor:bool,
     #[serde(default,skip_serializing_if="Option::is_none")]pub transition:Option<NativeTransition>,
+    #[serde(default,skip_serializing_if="Option::is_none")]pub opening_mosaic:Option<NativeTransition>,
     #[serde(default,skip_serializing_if="Option::is_none")]pub overview_animation:Option<OverviewAnimation>}
 impl Default for StatusPanel {fn default()->Self{Self{page:StatusPage::Overview,scroll:0,clock_ms:0,
-    back_tracks:std::array::from_fn(|_|crate::inventory_view::InventoryTrack{frame:0,last_tick:0,first:true}),transition:None,overview_animation:None}}}
+    back_tracks:std::array::from_fn(|_|crate::inventory_view::InventoryTrack{frame:0,last_tick:0,first:true}),uses_map_cursor:false,transition:None,opening_mosaic:None,overview_animation:None}}}
 impl StatusPanel {
+    pub(crate) fn start_back_clock(&mut self) -> bool {
+        let mut started = false;
+        for track in self.back_tracks.iter_mut().filter(|track| track.first) {
+            track.first = false;
+            track.last_tick = self.clock_ms;
+            started = true;
+        }
+        started
+    }
     pub fn page(&mut self,page:StatusPage,overview:&Value,rng:&mut ReplayRng)->Result<(),String>{
         if self.transition.is_some(){return Err("请等待住宅转场结束。".into());}
         if page==StatusPage::House&&overview["canInspectHouse"]!=true{return Err("尚未购买住宅。".into());}
@@ -52,10 +63,10 @@ impl StatusPanel {
         // panel runs. Preserve its frame/first flag and the elapsed tick epoch.
         let overview_animation=if self.page==StatusPage::Overview{Some(OverviewAnimation{clock_ms:self.clock_ms,back_tracks:self.back_tracks.clone()})}
             else{self.overview_animation.take().map(|mut saved|{saved.clock_ms=saved.clock_ms.wrapping_add(self.clock_ms);saved})};
-        *self=Self{page,overview_animation,..Self::default()};
+        *self=Self{page,overview_animation,uses_map_cursor:self.uses_map_cursor,..Self::default()};
         match page{
             StatusPage::House=>self.transition=Some(NativeTransition::rain(1,2,rng)),
-            StatusPage::Investment=>{NativeTransition::mosaic(2,16,rng).tick(0,rng);},
+            StatusPage::Investment=>self.opening_mosaic=Some(NativeTransition::mosaic(2,16,rng)),
             _=>{},
         }
         Ok(())
@@ -67,21 +78,28 @@ impl StatusPanel {
     /// A nested native panel closes back to the overview; its Back closes the modal.
     pub fn close(&mut self)->bool{
         if self.page==StatusPage::Overview{return true;}
-        let elapsed=self.clock_ms;let overview=self.overview_animation.take();*self=Self::default();
+        // The list teardown replaces the caller's cursor. The property
+        // previews keep the cursor that was already installed.
+        let uses_map_cursor=self.uses_map_cursor||matches!(self.page,StatusPage::Skills|StatusPage::CareerHistory);
+        let elapsed=self.clock_ms;let overview=self.overview_animation.take();*self=Self{uses_map_cursor,..Self::default()};
         if let Some(saved)=overview{self.clock_ms=saved.clock_ms.wrapping_add(elapsed);self.back_tracks=saved.back_tracks;}
         false
     }
     pub fn tick(&mut self,elapsed_ms:u32,rng:&mut ReplayRng){
+        self.opening_mosaic = None;
         self.clock_ms=self.clock_ms.wrapping_add(elapsed_ms);
         if let Some(transition)=self.transition.as_mut(){
             transition.tick(elapsed_ms,rng);
             if !transition.finished{return;}
             // 43b528 copies the full house, including its newest furniture,
             // after the falling-column preview. Mosaic has no native delay.
-            NativeTransition::mosaic(2,16,rng).tick(0,rng);self.transition=None;
+            self.opening_mosaic = Some(NativeTransition::mosaic(2, 16, rng));
+            self.transition = None;
         }
         if matches!(self.page,StatusPage::House|StatusPage::Investment)&&self.clock_ms>8000{self.close();return;}
-        for(index,track)in self.back_tracks.iter_mut().enumerate(){if self.clock_ms.wrapping_sub(track.last_tick)>114{
+        // The original FLC clock starts against system uptime, so its first
+        // visible call decodes frame zero before waiting for the next interval.
+        for(index,track)in self.back_tracks.iter_mut().enumerate(){if track.first||self.clock_ms.wrapping_sub(track.last_tick)>114{
             track.last_tick=self.clock_ms;if track.first{track.first=false;}else{track.frame=(track.frame+1)%[6,5][index];}
         }}
     }
@@ -91,6 +109,18 @@ impl StatusPanel {
 mod tests {
     use super::*;
     #[test]
+    fn native_status_first_draw_starts_back_clock_and_save_keeps_strict_deadline(){
+        let mut rng=ReplayRng::new(42);let mut panel=StatusPanel::default();
+        panel.tick(0,&mut rng);
+        assert!(panel.back_tracks.iter().all(|track|!track.first&&track.frame==0&&track.last_tick==0));
+        panel.tick(114,&mut rng);assert_eq!(panel.back_tracks[0].frame,0);
+        let mut restored:StatusPanel=serde_json::from_str(&serde_json::to_string(&panel).unwrap()).unwrap();
+        restored.tick(1,&mut rng);
+        assert!(restored.back_tracks.iter().all(|track|!track.first&&track.frame==1&&track.last_tick==115));
+        restored.tick(1000,&mut rng);
+        assert!(restored.back_tracks.iter().all(|track|track.frame==2&&track.last_tick==1115),"Long intervals advance once without catch-up");
+    }
+    #[test]
     fn status_overview_back_tracks_survive_child_panels_and_saved_timeouts(){
         let overview=json!({"canInspectHouse":true,"canInspectInvestment":true});
         for page in [StatusPage::House,StatusPage::Investment,StatusPage::CareerHistory,StatusPage::Skills]{
@@ -99,6 +129,7 @@ mod tests {
             panel.page(page,&overview,&mut rng).unwrap();assert!(panel.back_tracks[0].first);panel.tick(1000,&mut rng);
             let mut restored:StatusPanel=serde_json::from_str(&serde_json::to_string(&panel).unwrap()).unwrap();let mut restored_rng=rng.clone();
             assert!(!restored.close());assert_eq!(restored.page,StatusPage::Overview);assert_eq!(restored.back_tracks,expected);assert_eq!(restored.clock_ms,1230);
+            assert_eq!(restored.uses_map_cursor, matches!(page, StatusPage::CareerHistory | StatusPage::Skills));
             // A native GetTickCount clock keeps advancing inside the child;
             // returning advances one frame on the next draw, without catch-up.
             restored.tick(0,&mut restored_rng);assert_eq!(restored.back_tracks[0].frame,2);assert_eq!(restored.back_tracks[1].frame,2);assert_eq!(restored.back_tracks[0].last_tick,1230);
@@ -106,6 +137,20 @@ mod tests {
                 panel.tick(7001,&mut rng);assert_eq!(panel.page,StatusPage::Overview);assert_eq!(panel.back_tracks,expected);assert_eq!(panel.clock_ms,8231);
                 panel.tick(0,&mut rng);assert_eq!(panel.back_tracks[0].frame,2);
             }
+        }
+    }
+    #[test]
+    fn restored_map_cursor_survives_a_property_preview_and_its_save() {
+        let overview = json!({"canInspectHouse": true, "canInspectInvestment": true});
+        let mut rng = ReplayRng::new(42);
+        for page in [StatusPage::House, StatusPage::Investment] {
+            let mut panel = StatusPanel::default();
+            panel.page(StatusPage::Skills, &overview, &mut rng).unwrap();
+            assert!(!panel.close());
+            panel.page(page, &overview, &mut rng).unwrap();
+            let mut restored: StatusPanel = serde_json::from_value(json!(panel)).unwrap();
+            assert!(!restored.close());
+            assert!(restored.uses_map_cursor);
         }
     }
     #[test]
@@ -180,7 +225,16 @@ pub fn detail_rows(player:&LegacyPlayer,history:&[Value],rules:&Value)->Result<V
         let career=record["career"].as_u64().ok_or("Invalid native career history")?as usize;
         let rank=record["rank"].as_u64().ok_or("Invalid native career history rank")?as usize;
         let row=&rules["skills"][career];
-        let amount=integer(row,"levelValues",rank.checked_sub(1).ok_or("Invalid native history rank")?)?;
+        let amount = match rank {
+            // The EXE reads a word at 0x479abe + 16 * career + 2 * rank.
+            0 => 0,
+            1..=4 => integer(row, "levelValues", rank - 1)?,
+            5 => rules["skills"][career + 1]["trigger"]
+                .as_i64()
+                .map(|value| i32::from(value as i16))
+                .ok_or("Missing original next skill trigger")?,
+            _ => return Err("Invalid native history rank".into()),
+        };
         let(first,second)=lines(row,amount,false)?;
         history_rows.push(json!({"year":record["year"],"age":record["age"],"name":row["name"],"description":format!("{first}{second}")}));
     }

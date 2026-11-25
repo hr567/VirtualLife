@@ -1,6 +1,9 @@
 //! Native high-school examination, recovered from 0043e030/0043f100/0043ed90.
 use super::*;
 
+const RESULT_LAYERS: [&str; 3] = ["school-result-background", "school-result-door", "school-result-band"];
+const RESULT_SHAKE_Y: [i32; 16] = [30, 0, 25, 5, 22, 8, 20, 10, 18, 12, 17, 13, 16, 14, 15, 15];
+
 pub(super) fn owns_result(snapshot: &Value, ui: &PresentationState) -> bool {
     s(snapshot, "/nativeView/kind") != "schoolExam" && ui.profile["_nativeSchool"]["active"] == true
 }
@@ -44,6 +47,20 @@ fn ended(ui: &PresentationState, id: &str, v: &Value) -> bool {
         .get(id)
         .is_some_and(|clock| clock.frame + 1 >= n(v, "/frameCount") as u32)
 }
+fn reaches_last(ui: &PresentationState, id: &str, v: &Value, elapsed_ms: u32) -> bool {
+    let Some(clock) = ui.runtime.animations.get(id) else {
+        return false;
+    };
+    let frames = n(v, "/frameCount").max(1) as u32;
+    clock.frame + 1 >= frames
+        || (clock.frame + 2 == frames && !clock.initial
+            && clock.elapsed_ms.saturating_add(u64::from(elapsed_ms)) > n(v, "/interval").max(1) as u64)
+}
+
+fn passed(st: &Value) -> bool {
+    n(st, "/score") >= 60
+}
+
 fn box_text(f: &mut SceneFrame, id: &str, value: impl Into<String>, v: &Value, color: [u8; 4]) {
     text(
         f,
@@ -127,10 +144,13 @@ pub(super) fn update(
         let meta = c.native_school();
         match phase.as_str() {
             "entrance" => {
-                st["x"] = json!((n(&st, "/x") + 8).min(70));
-                st["y"] = json!((n(&st, "/y") + 4).min(38));
-                if n(&st, "/x") == 70 && n(&st, "/y") == 38 {
+                let next_x = (n(&st, "/x") + 8).min(70);
+                let next_y = (n(&st, "/y") + 4).min(38);
+                if (next_x, next_y) == (70, 38) {
                     next(&mut st, "intro");
+                } else {
+                    st["x"] = json!(next_x);
+                    st["y"] = json!(next_y);
                 }
             }
             "intro" if n(&st, "/elapsed") >= 10000 => next(&mut st, "invite"),
@@ -149,29 +169,40 @@ pub(super) fn update(
                 let v = &meta[if right { "correct" } else { "wrong" }];
                 if ended(ui, "school-feedback", v) {
                     if n(&st, "/answered") >= 10 {
-                        next(&mut st, "resultOpening");
+                        next(&mut st, "resultBlank");
                     } else {
                         next(&mut st, "question");
                     }
                 }
             }
-            "resultOpening" => {
-                if ended(ui, "school-result-door", &meta["resultAnimations"][1]) {
-                    next(&mut st, "resultBand");
-                }
+            "resultBlank" => next(&mut st, "resultOpening"),
+            "resultOpening" if reaches_last(ui, RESULT_LAYERS[1], &meta["resultAnimations"][1], elapsed_ms) => {
+                next(&mut st, "resultBand");
             }
             "resultBand" => {
-                let part = if n(&st, "/score") >= 60 { 2 } else { 3 };
-                if ended(ui, "school-result-band", &meta["resultAnimations"][part]) {
-                    next(&mut st, "result");
+                let part = if passed(&st) { 2 } else { 3 };
+                if reaches_last(ui, RESULT_LAYERS[2], &meta["resultAnimations"][part], elapsed_ms) {
+                    // The last banner frame was drawn only on the back surface.
+                    // 0044c958 copies the front before the first shake submission.
+                    st["resultStageFrames"] = json!(RESULT_LAYERS.map(|id| {
+                        ui.runtime.animations.get(id).map_or(0, |clock| clock.frame)
+                    }));
+                    st["shakeFrame"] = json!(0);
+                    next(&mut st, "resultShake");
                 }
             }
-            "result" => {
-                let v = &meta[if n(&st, "/score") >= 60 {
-                    "win"
+            "resultShake" if n(&st, "/elapsed") >= 100 => {
+                let frame = n(&st, "/shakeFrame") + 1;
+                if frame < RESULT_SHAKE_Y.len() as i32 {
+                    st["shakeFrame"] = json!(frame);
+                    st["elapsed"] = json!(0);
                 } else {
-                    "lost"
-                }];
+                    next(&mut st, "resultPalette");
+                }
+            }
+            "resultPalette" => next(&mut st, "result"),
+            "result" => {
+                let v = &meta[if passed(&st) { "win" } else { "lost" }];
                 if ended(ui, "school-result-final", v) {
                     st["active"] = json!(false);
                     next(&mut st, "done");
@@ -207,6 +238,47 @@ fn rows(text: &str, width: i32) -> i32 {
     }
     rows
 }
+
+fn compose_result(f: &mut SceneFrame, meta: &Value, st: &Value, phase: &str) {
+    f.requests.push(SceneRequest::CursorHidden(true));
+    let animations = &meta["resultAnimations"];
+    let band = if passed(st) { 2 } else { 3 };
+    let result = &meta[if passed(st) { "win" } else { "lost" }];
+    let palette = if matches!(phase, "resultPalette" | "result") {
+        result
+    } else {
+        &animations[0]
+    };
+    // 0043f9f7 and 0043fb47/0043fb9e leave the clear colour at index zero.
+    f.palette_sections.push((s(palette, "/resource").into(), 1, 255));
+    match phase {
+        "resultBlank" => {}
+        "resultOpening" | "resultBand" => {
+            animation(f, RESULT_LAYERS[0], &animations[0], false, 0);
+            animation(f, RESULT_LAYERS[1], &animations[1], true, 1);
+            if phase == "resultBand" {
+                animation(f, RESULT_LAYERS[2], &animations[band], true, 2);
+            }
+        }
+        "resultShake" | "resultPalette" => {
+            let step = if phase == "resultShake" {
+                (n(st, "/shakeFrame").max(0) as usize).min(RESULT_SHAKE_Y.len() - 1)
+            } else {
+                RESULT_SHAKE_Y.len()
+            };
+            f.offset = (0, RESULT_SHAKE_Y[step.min(RESULT_SHAKE_Y.len() - 1)]);
+            f.submission = Some(step as u32);
+            for (layer, (id, asset)) in RESULT_LAYERS.into_iter().zip([0, 1, band]).enumerate() {
+                if let Some(i) = image(f, id, &animations[asset], layer as i32) {
+                    f.sprites[i].frame = st["resultStageFrames"][layer].as_u64().unwrap_or(0) as u32;
+                }
+            }
+        }
+        "result" => animation(f, "school-result-final", result, true, 0),
+        _ => {}
+    }
+}
+
 pub(super) fn compose(
     f: &mut SceneFrame,
     c: &SceneContent<'_>,
@@ -217,10 +289,18 @@ pub(super) fn compose(
     if st.is_null() || st["active"] != true {
         return false;
     }
+    palette_exit(f, 0x0043FC4D, true);
     let meta = c.native_school();
     let phase = s(&st, "/phase");
+    let visited = snapshot.pointer("/nativeView/visited").and_then(Value::as_bool)
+        .unwrap_or_else(|| b(&st, "/view/visited"));
     f.key = format!("school:{phase}:{}", n(&st, "/view/answered"));
     f.palette = Some(s(meta, "/background/resource").into());
+    sound(f, "school-music", s(meta, "/music"), true, 0);
+    if phase.starts_with("result") {
+        compose_result(f, meta, &st, phase);
+        return finish(f, meta);
+    }
     for section in a(meta, "/paletteSections") {
         f.palette_sections.push((
             s(section, "/resource").into(),
@@ -229,37 +309,37 @@ pub(super) fn compose(
         ));
     }
     image(f, "school-background", &meta["background"], 0);
-    sound(f, "school-music", s(meta, "/music"), true, 0);
     let mut actor = meta["presenter"].clone();
-    actor["x"] = json!(if phase == "entrance" {
-        n(&st, "/x")
+    let (x, y) = if phase == "entrance" {
+        (n(&st, "/x"), n(&st, "/y"))
     } else {
-        70
-    });
-    actor["y"] = json!(if phase == "entrance" {
-        n(&st, "/y")
-    } else {
-        38
-    });
+        // The original writes the presenter position before advancing the
+        // entrance counters that put the text on screen at (70, 38).
+        (64, 35)
+    };
+    actor["x"] = json!(x);
+    actor["y"] = json!(y);
     animation(f, "school-presenter", &actor, false, 2);
     if matches!(phase, "entrance" | "intro" | "invite") {
         if phase != "invite" {
             sound(f, "school-intro-voice", s(meta, "/sounds/intro"), true, 0);
         }
-        box_text(
-            f,
-            "school-introduction",
-            s(
-                meta,
-                if phase == "invite" {
-                    "/messages/invite"
-                } else {
-                    "/messages/intro"
-                },
-            ),
-            &meta["introText"],
-            [255; 4],
-        );
+        if phase != "entrance" {
+            box_text(
+                f,
+                "school-introduction",
+                s(
+                    meta,
+                    if phase == "invite" {
+                        if visited { "/messages/repeat" } else { "/messages/invite" }
+                    } else {
+                        "/messages/intro"
+                    },
+                ),
+                &meta["introText"],
+                [255; 4],
+            );
+        }
         if phase == "intro" {
             control(
                 f,
@@ -267,8 +347,13 @@ pub(super) fn compose(
                 "继续",
                 Rect::new(0, 0, 640, 480),
                 set(&st, "phase", json!("invite")),
-                &["Enter", "Space"],
+                &["Enter"],
             );
+            // 0043f4b7 tests the held mouse, and 0043f4c8 tests Enter down.
+            // The introduction therefore ends on press, before a release.
+            let ctl = f.controls.last_mut().unwrap();
+            ctl.on_press = Some(ctl.action.clone());
+            ctl.native_held = true;
         }
         if phase == "invite" {
             button(f, "school-start", &meta["yes"], choose(0), "参加考试", ui);
@@ -279,61 +364,6 @@ pub(super) fn compose(
                 choose(1),
                 "放弃考试，进入社会",
                 ui,
-            );
-        }
-        return finish(f, meta);
-    }
-    if phase.starts_with("result") {
-        f.requests.push(SceneRequest::CursorHidden(true));
-        f.sprites.clear();
-        f.palette_sections.clear();
-        f.palette = Some(s(meta, "/resultAnimations/0/resource").into());
-        animation(
-            f,
-            "school-result-background",
-            &meta["resultAnimations"][0],
-            false,
-            0,
-        );
-        animation(
-            f,
-            "school-result-door",
-            &meta["resultAnimations"][1],
-            true,
-            1,
-        );
-        if phase == "resultBand" {
-            animation(
-                f,
-                "school-result-band",
-                &meta["resultAnimations"][if n(&st, "/score") >= 60 { 2 } else { 3 }],
-                true,
-                2,
-            );
-        }
-        if phase == "result" {
-            f.sprites.clear();
-            f.palette = Some(
-                s(
-                    meta,
-                    if n(&st, "/score") >= 60 {
-                        "/win/resource"
-                    } else {
-                        "/lost/resource"
-                    },
-                )
-                .into(),
-            );
-            animation(
-                f,
-                "school-result-final",
-                &meta[if n(&st, "/score") >= 60 {
-                    "win"
-                } else {
-                    "lost"
-                }],
-                true,
-                3,
             );
         }
         return finish(f, meta);
@@ -386,13 +416,13 @@ pub(super) fn compose(
             &json!({"x":300,"y":top,"width":240,"height":h}),
             [0, 255, 255, 255],
         );
-        if selection == i as i32 {
-            selected_y = top;
-            let encoded = format!("{rendered}\n");
-            let (bytes, _, _) = encoding_rs::GBK.encode(&encoded);
-            selected_width = (bytes.len() as i32 * 8 - 32).min(186) + 54;
-        }
         if phase == "question" {
+            if selection == i as i32 {
+                selected_y = top;
+                let encoded = format!("{rendered}\n");
+                let (bytes, _, _) = encoding_rs::GBK.encode(&encoded);
+                selected_width = (bytes.len() as i32 * 8 - 32).min(186) + 54;
+            }
             control(
                 f,
                 &format!("school-answer-{i}"),
@@ -406,8 +436,10 @@ pub(super) fn compose(
                 &[],
             );
             let ctl = f.controls.last_mut().unwrap();
-            ctl.on_hover = Some(set(&st, "selection", json!(i)));
-            ctl.on_leave = None;
+            // 0043ee18 selects on release and submits only if already selected;
+            // 0043ee75 separately accepts a double click. Hover is read-only.
+            ctl.double_click_bounds = Some(ctl.bounds);
+            ctl.on_double_click = Some(choose(n(option, "/index")));
             control(
                 f,
                 &format!("school-key-{i}"),
@@ -419,23 +451,6 @@ pub(super) fn compose(
         }
         y += h;
     }
-    f.fills.push(SceneFill {
-        id: "school-selected-answer".into(),
-        bounds: Rect::new(
-            326,
-            selected_y,
-            selected_width.saturating_sub(26) as u32,
-            16,
-        ),
-        palette: Some(s(meta, "/background/resource").into()),
-        palette_index: Some(2),
-        z: 4,
-        ..Default::default()
-    });
-    let mut select = meta["selector"].clone();
-    select["x"] = json!(300);
-    select["y"] = json!(selected_y);
-    animation(f, "school-selector", &select, false, 5);
     for (id, value, x, y) in [
         ("name", s(&st, "/name").to_owned(), 349, 104),
         (
@@ -487,6 +502,18 @@ pub(super) fn compose(
             50,
         );
     } else {
+        f.fills.push(SceneFill {
+            id: "school-selected-answer".into(),
+            bounds: Rect::new(326, selected_y, selected_width.saturating_sub(26) as u32, 16),
+            palette: Some(s(meta, "/background/resource").into()),
+            palette_index: Some(2),
+            z: 4,
+            ..Default::default()
+        });
+        let mut select = meta["selector"].clone();
+        select["x"] = json!(300);
+        select["y"] = json!(selected_y);
+        animation(f, "school-selector", &select, false, 5);
         let options = a(question, "/options");
         let actual = options
             .get(selection as usize)
@@ -510,6 +537,22 @@ pub(super) fn compose(
                 },
                 Rect::new(0, 0, 0, 0),
                 set(&st, "selection", json!((selection + delta).clamp(0, 3))),
+                &[key],
+            );
+        }
+        // 0043eef4 / 0043ef39 / 0043ef7b play on key down. Selection and
+        // submission above wait for key up; letters and mouse clicks are silent.
+        for (id, key, kind) in [("up", "ArrowUp", "select"), ("down", "ArrowDown", "select"),
+            ("confirm", "Enter", "confirm")] {
+            control(
+                f,
+                &format!("school-key-sound-{id}"),
+                "考试按键音效",
+                Rect::new(0, 0, 0, 0),
+                Action::Ui(UiAction::SetField {
+                    field: "_nativeQuizKeySound".into(),
+                    value: json!({"frame":ui.runtime.frame_number,"kind":kind,"screen":"school"}),
+                }),
                 &[key],
             );
         }
@@ -562,6 +605,30 @@ mod tests {
                 ..Default::default()
             },
         );
+    }
+    #[test]
+    fn school_invitation_remembers_completed_visits_without_changing_intro() {
+        let (manifest, q) = catalogs();
+        let none = Value::Null;
+        let c = SceneContent { manifest, maps: &none, rules: &none };
+        for visited in [false, true] {
+            let mut snapshot = snapshot(&q["highTest"]["records"][0]);
+            snapshot["nativeView"]["visited"] = json!(visited);
+            for (phase, message) in [("intro", "intro"), ("invite", if visited { "repeat" } else { "invite" })] {
+                let mut ui = game(&snapshot, phase);
+                for old_capture in [false, true] {
+                    if old_capture {
+                        ui.profile["_nativeSchool"]["view"].as_object_mut().unwrap().remove("visited");
+                    }
+                    let before = serde_json::to_string(&ui).unwrap();
+                    let mut frame = SceneFrame::default();
+                    assert!(compose(&mut frame, &c, &snapshot, &ui));
+                    let text = frame.texts.iter().find(|text| text.id == "school-introduction").unwrap();
+                    assert_eq!(text.text, manifest["_nativeSchool"]["messages"][message].as_str().unwrap());
+                    assert_eq!(serde_json::to_string(&ui).unwrap(), before);
+                }
+            }
+        }
     }
     #[test]
     fn every_original_exam_prompt_and_four_answers_fit_the_native_question_window() {
@@ -634,6 +701,79 @@ mod tests {
         assert_eq!(n(&ui.profile, "/_nativeSchool/panelX"), 289);
     }
     #[test]
+    fn school_intro_ends_on_mouse_or_enter_press_and_preserves_its_timeout() {
+        let (manifest, q) = catalogs();
+        let none = Value::Null;
+        let c = SceneContent { manifest, maps: &none, rules: &none };
+        let mut snapshot = snapshot(&q["highTest"]["records"][0]);
+        snapshot["nativeView"]["started"] = json!(false);
+        let mut ui = game(&snapshot, "entrance");
+        for (x, y) in (0..9).map(|step| (step * 8, 3 + step * 4)) {
+            let mut frame = SceneFrame::default();
+            assert!(compose(&mut frame, &c, &snapshot, &ui));
+            assert!(frame.texts.is_empty());
+            let actor = frame.sprites.iter().find(|sprite| sprite.id == "school-presenter").unwrap();
+            assert_eq!((actor.x, actor.y), (x, y));
+            update(&c, &snapshot, &mut ui, 1);
+        }
+        assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "intro");
+        let mut frame = SceneFrame::default();
+        assert!(compose(&mut frame, &c, &snapshot, &ui));
+        assert!(frame.texts.iter().any(|text| text.id == "school-introduction"));
+        let actor = frame.sprites.iter().find(|sprite| sprite.id == "school-presenter").unwrap();
+        assert_eq!((actor.x, actor.y), (64, 35));
+        let ctl = frame.controls.iter().find(|control| control.id == "school-intro-next").unwrap();
+        assert_eq!(ctl.bounds, Rect::new(0, 0, 640, 480));
+        assert_eq!(ctl.keys, ["Enter"]);
+        assert_eq!(ctl.on_press, Some(ctl.action.clone()));
+        assert!(ctl.native_held);
+        assert!(ctl.on_release.is_none());
+        update(&c, &snapshot, &mut ui, 9999);
+        assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "intro");
+        let mut restored: PresentationState = serde_json::from_value(serde_json::to_value(ui).unwrap()).unwrap();
+        update(&c, &snapshot, &mut restored, 1);
+        assert_eq!(s(&restored.profile, "/_nativeSchool/phase"), "invite");
+    }
+    #[test]
+    fn school_answers_select_on_release_and_submit_on_repeat_or_double_click() {
+        let (manifest, q) = catalogs();
+        let none = Value::Null;
+        let c = SceneContent { manifest, maps: &none, rules: &none };
+        let snapshot = snapshot(&q["highTest"]["records"][0]);
+        let mut ui = game(&snapshot, "question");
+        let mut f = SceneFrame::default();
+        assert!(compose(&mut f, &c, &snapshot, &ui));
+        let answer = f.controls.iter().find(|control| control.id == "school-answer-1").unwrap();
+        assert!(answer.on_hover.is_none() && answer.on_leave.is_none());
+        assert_eq!(answer.double_click_bounds, Some(answer.bounds));
+        assert_eq!(answer.on_double_click, Some(choose(1)));
+        match &answer.action {
+            Action::Ui(UiAction::SetField { field, value }) => ui.profile[field] = value.clone(),
+            _ => panic!("First release must select without submitting"),
+        }
+        assert_eq!(n(&ui.profile, "/_nativeSchool/selection"), 1);
+        // Preserve the click selection across an old presentation save/restore.
+        let restored: PresentationState = serde_json::from_value(serde_json::to_value(ui).unwrap()).unwrap();
+        let mut next = SceneFrame::default();
+        assert!(compose(&mut next, &c, &snapshot, &restored));
+        let selected = next.controls.iter().find(|control| control.id == "school-answer-1").unwrap();
+        assert_eq!(selected.action, choose(1));
+        for (id, key) in [("school-key-1", "KeyB:up"), ("school-up", "ArrowUp:up"),
+            ("school-down", "ArrowDown:up"), ("school-submit", "Enter:up")] {
+            assert_eq!(next.controls.iter().find(|control| control.id == id).unwrap().keys, [key]);
+        }
+        for (id, key, kind) in [("up", "ArrowUp", "select"), ("down", "ArrowDown", "select"),
+            ("confirm", "Enter", "confirm")] {
+            let sound = next.controls.iter().find(|control| control.id == format!("school-key-sound-{id}")).unwrap();
+            assert_eq!(sound.keys, [key]);
+            assert_eq!(sound.bounds, Rect::new(0, 0, 0, 0));
+            assert_eq!(sound.action, Action::Ui(UiAction::SetField {
+                field: "_nativeQuizKeySound".into(),
+                value: json!({"frame":restored.runtime.frame_number,"kind":kind,"screen":"school"}),
+            }));
+        }
+    }
+    #[test]
     fn final_answer_feedback_and_result_cover_the_following_core_scene_until_the_last_frame() {
         let (manifest, q) = catalogs();
         let none = Value::Null;
@@ -664,15 +804,43 @@ mod tests {
                 .iter()
                 .any(|v| v.id == "school-feedback" && v.resource_id == "install/w/w01.flc")
         );
+        assert!(f.sprites.iter().all(|v| v.id != "school-selector"));
+        assert!(f.fills.iter().all(|v| v.id != "school-selected-answer"));
+        assert_eq!(f.texts.iter().filter(|text| text.id.starts_with("school-answer-text-")).count(), 4);
         let saved = serde_json::to_value(&ui).unwrap();
         let mut ui: PresentationState = serde_json::from_value(saved).unwrap();
         clock(&mut ui, "school-feedback", 7);
         super::super::update_presentation(&c, &after, &mut ui, 16);
+        assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "resultBlank");
+        let mut black = SceneFrame::default();
+        assert!(compose(&mut black, &c, &after, &ui));
+        assert!(black.sprites.is_empty() && black.texts.is_empty() && black.controls.is_empty());
+        assert!(black.requests.iter().any(|request| matches!(request, SceneRequest::CursorHidden(true))));
+        assert!(black.sounds.iter().all(|sound| sound.id != "school-result"));
+        assert!(ui.runtime.one_shots.iter().any(|sound| sound.id.starts_with("school-result")));
+        super::super::update_presentation(&c, &after, &mut ui, 16);
         assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "resultOpening");
         clock(&mut ui, "school-result-door", 14);
         super::super::update_presentation(&c, &after, &mut ui, 16);
-        clock(&mut ui, "school-result-band", 4);
-        super::super::update_presentation(&c, &after, &mut ui, 16);
+        clock(&mut ui, "school-result-background", 7);
+        clock(&mut ui, "school-result-door", 14);
+        clock(&mut ui, "school-result-band", 3);
+        super::super::update_presentation(&c, &after, &mut ui, 36);
+        for (step, y) in RESULT_SHAKE_Y.into_iter().enumerate() {
+            let mut frame = SceneFrame::default();
+            assert!(compose(&mut frame, &c, &after, &ui));
+            assert_eq!(frame.offset, (0, y));
+            assert_eq!(frame.submission, Some(step as u32));
+            assert_eq!(frame.sprites.iter().map(|sprite| sprite.frame).collect::<Vec<_>>(), [7, 14, 3]);
+            assert!(frame.sprites.iter().all(|sprite| sprite.playback.is_none()));
+            assert!(frame.controls.is_empty());
+            super::super::update_presentation(&c, &after, &mut ui, 99);
+            assert_eq!(n(&ui.profile, "/_nativeSchool/shakeFrame"), step as i32);
+            super::super::update_presentation(&c, &after, &mut ui, 1);
+        }
+        assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "resultPalette");
+        super::super::update_presentation(&c, &after, &mut ui, 1);
+        assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "result");
         let last = n(&manifest["_nativeSchool"]["lost"], "/frameCount") as u32 - 1;
         clock(&mut ui, "school-result-final", last);
         super::super::update_presentation(&c, &after, &mut ui, 16);

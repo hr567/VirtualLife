@@ -7,7 +7,7 @@ import hashlib,json,platform,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 observer=ROOT/'tools/export-native-ui-gdi.py'
-prefix=observer.read_text(encoding='utf8').split('contexts={}',1)[0]
+prefix=observer.read_text(encoding='utf8').split("\nif '--shell' in sys.argv:",1)[0]
 namespace={'__file__':str(observer),'__name__':'profile_gdi_observer'}
 exec(compile(prefix,str(observer),'exec'),namespace)
 meta=json.loads((ROOT/'assets/catalog/native-profile.json').read_text(encoding='utf8'))

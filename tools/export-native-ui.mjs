@@ -12,6 +12,8 @@ if (process.argv.includes('--check')) {
   if(catalog.sourceSha256!==rules.sourceSha256)throw new Error('Native UI and domain source identities differ');
   for(const kind of ['statShop','itemShop','equipmentWorkshop','career'])
     if(JSON.stringify(catalog[kind].gdiIndexMaps)!==JSON.stringify(indexMaps(gdi,kind)))throw new Error(`Native GDI index map differs: ${kind}`);
+  if(JSON.stringify(catalog.statShop.growth.gdiIndexMaps)!==JSON.stringify(indexMaps(gdi,'statShopGrowth')))throw new Error('Native GDI index map differs: statShopGrowth');
+  if(JSON.stringify(catalog.itemShop.furnitureGrowthDigitMaps)!==JSON.stringify(gdi.furnitureGrowthDigitMaps))throw new Error('Native GDI index map differs: furniture growth');
   console.log(`Verified native UI metadata and fixed GDI observations: ${catalog.sourceSha256}`);
   process.exit(0);
 }
@@ -63,6 +65,17 @@ const statShop = {
   slots: Array.from({ length: 8 }, (_, i) => ({ x: i32(0x47cfa8 + i * 40), y: i32(0x47cfac + i * 40), width: 51, height: 51, source: address(0x47cfa8 + i * 40) })),
   paletteSections: [{ resource: resolve('boss/bp201a.bmp'), first: 142, last: 161, source: '0x0042c9f2' }, { resource: resolve('q/aa01.bmp'), first: 226, last: 255, source: '0x0042ca0c' }, { resource: resolve('public/button/yes_a.flc'), first: 163, last: 200, source: '0x0042ca41' }],
   music: resolve(pointer(0x47d0ec)), buySound: resolve(pointer(0x47d0e8)),
+  growth: {
+    // 0042C620 supplies the destination coordinates and maps offer group
+    // to the animation type used by the constructor in 0042CE40.
+    effects: [
+      ['charm', 356, 46, 0x47ced8], ['intelligence', 54, 46, 0x47cee4],
+      ['stamina', 507, 46, 0x47cedc], ['morality', 206, 46, 0x47cee0],
+      ['affection', 206, 17, 0x47cf04],
+    ].map(([attribute, x, targetY, address]) => ({ ...media(pointer(address), x, 160), attribute, targetY })),
+    digits: Array.from({ length: 10 }, (_, i) => media(pointer(0x47cf08 + i * 4))),
+    gdiIndexMaps: indexMaps(gdi, 'statShopGrowth'),
+  },
   text: { ...common.text, bytes: 140 },
   descriptions: {
     young: Object.fromEntries(rules.statShops.young.flat().map((item, i) => [resolve(item.resource), pointer(0x47cd28 + i * 4)])),
@@ -78,6 +91,8 @@ const itemShop = {
   equipmentAnimations: Array.from({ length: 18 }, (_, i) => media(text(0x48e3f0 + i * 70))),
   paletteSections: [{ resource: resolve('boss/bs201a.bmp'), first: 142, last: 161 }, { resource: resolve('public/button/yes_a.flc'), first: 163, last: 200, source: '0x0043b87a' }],
   music: resolve(pointer(0x491014)), confirmText: text(0x493c2c), retrieveText: text(0x493c44), purchasedText: pointer(0x490260), greeting: pointer(0x49025c),
+  insufficientMoneyText: pointer(0x490264), capacityReachedText: pointer(0x490270),
+  furnitureGrowthDigitMaps: gdi.furnitureGrowthDigitMaps,
 };
 const equipmentWorkshop = {
   evidence: ['0x0043d130', '0x0043cb10', '0x0043cf70', '0x0043d020'],
@@ -85,7 +100,7 @@ const equipmentWorkshop = {
   modes: [button(pointer(0x493db8), 250, 100), button(pointer(0x493dbc), 350, 100)],
   slots: Array.from({ length: 8 }, (_, i) => ({ x: i32(0x493d20 + i * 8), y: i32(0x493d24 + i * 8), width: 51, height: 51, source: address(0x493d20 + i * 8) })),
   animations: Array.from({ length: 18 }, (_, i) => media(text(0x493e98 + i * 70), 357, 51, 'firstPixel')),
-  research: media(pointer(0x494388), 357, 51, 'firstPixel'), resultAnimation: media('pm0p/pm0p06.flc', 357, 51, 'firstPixel'),
+  research: media(pointer(0x494388), 357, 51, null), resultAnimation: media('pm0p/pm0p06.flc', 357, 51, 1),
   music: resolve(pointer(0x493e60)),
   paletteSections: [{ resource: resolve('boss/br201a.bmp'), first: 212, last: 231, source: '0x0043d293' }, { resource: resolve('public/button/yes_a.flc'), first: 163, last: 200, source: '0x0043d2c6' }],
   messages: { greeting: pointer(0x493c80), purchase: pointer(0x493c74), purchased: pointer(0x493c78), upgraded: pointer(0x493db4), maximumLevel: pointer(0x493cd0), insufficientMoney: text(0x4954c4), capacityReached: text(0x4954d8), research: pointer(0x493dac), confirmResearch: pointer(0x493db0), cancelled: pointer(0x493c7c), researchItem: pointer(0x493e64), researchPrice: pointer(0x493e68), itemSeparator: text(0x49549c) },
@@ -100,7 +115,7 @@ const career = {
   entries: Array.from({ length: 24 }, (_, i) => ({ id: i, label: media(pointer(0x47eea8 + i * 4)), detail: media(pointer(0x47ef08 + i * 4), 300, 103), description: pointer(0x47f230 + i * 4), actors: [0, 1].map(sex => media(pointer(0x47ef68 + (sex * 24 + i) * 4), 300, 90, 'firstPixel')) })),
   scroll: { x: 150, y: 76, parts: [0x47ff48, 0x47ff34, 0x47ff20, 0x47ff0c, 0x47fefc, 0x47feec].map(va => media(text(va))) },
   music: resolve(pointer(0x47f308)), selectedSound: resolve(pointer(0x47f304)),
-  messages: { greeting: pointer(0x47f028), confirm: pointer(0x47f030), insufficient: pointer(0x47f034), selected: pointer(0x47f038), current: pointer(0x47f058), degree: pointer(0x47f054) },
+  messages: { greeting: pointer(0x47f028), firstVisit: pointer(0x47f02c), secondVisit: pointer(0x47f03c), laterVisit: pointer(0x47f048), confirm: pointer(0x47f030), insufficient: pointer(0x47f034), selected: pointer(0x47f038), current: pointer(0x47f058), degree: pointer(0x47f054) },
 };
 const catalog = { formatVersion: 1, sourceSha256, common, statShop, itemShop, equipmentWorkshop, career };
 for(const kind of ['statShop','itemShop','equipmentWorkshop','career'])catalog[kind].gdiIndexMaps=indexMaps(gdi,kind);

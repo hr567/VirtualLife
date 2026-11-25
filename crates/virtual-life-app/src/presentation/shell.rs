@@ -1,13 +1,15 @@
 use super::*;
 
 pub(super) fn menu(f: &mut SceneFrame, ui: &PresentationState) {
+    f.blank_while_loading = true;
+    f.sampled_mouse_release = true;
     sprite(f, "menu-background", "install/bmp/pm0201.bmp", 0, 0, 0);
     f.sprites.last_mut().unwrap().transparent = Transparency::Opaque;
     for (i, (y, label, action)) in [
         (143, "开始新游戏", UiAction::NewProfile),
         (192, "继续游戏", UiAction::Load),
-        (242, "游戏选项", UiAction::Options),
-        (290, "退出游戏", UiAction::MainMenu),
+        (241, "游戏选项", UiAction::MainOptions),
+        (290, "退出游戏", UiAction::RequestExit { application: true }),
     ]
     .into_iter()
     .enumerate()
@@ -15,6 +17,7 @@ pub(super) fn menu(f: &mut SceneFrame, ui: &PresentationState) {
         let id = format!("menu-{i}");
         let idx = sprite(f, &id, format!("install/bmp/pm020{}.bmp", i + 2), 237, y, 1);
         let sp = &mut f.sprites[idx];
+        sp.transparent = Transparency::Opaque;
         sp.width = Some(155);
         sp.height = Some(25);
         sp.frame_count = Some(3);
@@ -35,7 +38,37 @@ pub(super) fn menu(f: &mut SceneFrame, ui: &PresentationState) {
         );
     }
 }
+pub(crate) fn profile_button_action(resources: &Value, profile: &Value, id: &str) -> Option<UiAction> {
+    let month = n(profile, "/birthMonth").clamp(1, 12);
+    let day = n(profile, "/birthDay").clamp(1, 31);
+    let (field, value) = match id {
+        "name" => return Some(UiAction::EditName),
+        "male" | "female" => ("sex", json!(id)),
+        "month-next" | "month-previous" => {
+            ("birthMonth", json!((month - 1 + if id == "month-next" { 1 } else { 11 }) % 12 + 1))
+        }
+        "day-next" | "day-previous" => {
+            let max_day = a(resources, "/monthDays").get((month - 1) as usize)
+                .and_then(Value::as_i64).unwrap_or(31) as i32;
+            let day = if id == "day-next" {
+                if day >= max_day { 1 } else { day + 1 }
+            } else if day == 1 { max_day } else { day - 1 };
+            ("birthDay", json!(day))
+        }
+        "blood-next" | "blood-previous" => {
+            let rows = a(resources, "/blood");
+            let index = rows.iter().position(|row| row["bloodType"] == profile["bloodType"]).unwrap_or(0);
+            let next = (index + if id == "blood-next" { 1 } else { 3 }) % 4;
+            ("bloodType", rows[next]["bloodType"].clone())
+        }
+        _ => return None,
+    };
+    Some(UiAction::SetField { field: field.into(), value })
+}
+
 pub(super) fn profile(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationState) {
+    f.blank_while_loading = true;
+    f.sampled_mouse_release = true;
     let r = c.native_profile();
     // 00420db0 prepares the button WAVs before entering the creator. Loading
     // one for the first time during hover would pause input between down/up.
@@ -101,10 +134,6 @@ pub(super) fn profile(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
     let month = n(&ui.profile, "/birthMonth").clamp(1, 12);
     let day = n(&ui.profile, "/birthDay").clamp(1, 31);
     let days = a(r, "/monthDays");
-    let max_day = days
-        .get((month - 1) as usize)
-        .and_then(Value::as_i64)
-        .unwrap_or(31) as i32;
     let blood = s(&ui.profile, "/bloodType");
     let blood_rows = a(r, "/blood");
     let blood_index = blood_rows
@@ -112,46 +141,27 @@ pub(super) fn profile(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
         .position(|v| s(v, "/bloodType") == blood)
         .unwrap_or(0);
     let female = s(&ui.profile, "/sex") == "female";
+    let release = &ui.runtime.profile_field_release;
+    let released = |id: &str| release.draw && release.buttons.iter().any(|button| button == id);
+    let switched_sex = released("profile-male") || released("profile-female");
     f.palette = Some(s(r, "/background/resource").into());
     bitmap(f, r, "profile-background", &r["background"], 0);
     for v in a(r, "/buttons") {
         let native_id = s(v, "/id");
         let id = format!("profile-{native_id}");
-        let action = match native_id {
-            "name" => UiAction::EditName,
-            "male" | "female" => UiAction::SetField {
-                field: "sex".into(),
-                value: json!(native_id),
-            },
-            "month-next" | "month-previous" => UiAction::SetField {
-                field: "birthMonth".into(),
-                value: json!((month - 1 + if native_id == "month-next" { 1 } else { 11 }) % 12 + 1),
-            },
-            "day-next" | "day-previous" => UiAction::SetField {
-                field: "birthDay".into(),
-                value: json!(if native_id == "day-next" {
-                    if day >= max_day { 1 } else { day + 1 }
-                } else if day == 1 {
-                    max_day
-                } else {
-                    day - 1
-                }),
-            },
-            "blood-next" | "blood-previous" => {
-                let next = (blood_index + if native_id == "blood-next" { 1 } else { 3 }) % 4;
-                UiAction::SetField {
-                    field: "bloodType".into(),
-                    value: blood_rows[next]["bloodType"].clone(),
-                }
-            }
-            _ => continue,
-        };
+        let Some(action) = profile_button_action(r, &ui.profile, native_id) else { continue };
         let index = bitmap(f, r, &id, v, 1);
         let sp = &mut f.sprites[index];
         sp.height = Some(n(v, "/frameHeight") as u32);
         sp.frame_count = Some(3);
         let latched = (native_id == "female" && female) || (native_id == "male" && !female);
-        sp.frame = if latched || ui.pressed.as_deref() == Some(&id) {
+        let name_release_visible = native_id == "name" && (b(&ui.profile, "/_nameDialog")
+            || ui.runtime.profile_name_return.as_ref().is_some_and(|returning| !returning.submitted));
+        // Static strips are drawn before the loop changes the selection.
+        // The old sex button was locked and the new one received the release.
+        sp.frame = if latched || (switched_sex && matches!(native_id, "male" | "female"))
+            || released(&id) || name_release_visible || ui.pressed.as_deref() == Some(&id)
+        {
             2
         } else if ui.hover.as_deref() == Some(&id) {
             1
@@ -160,6 +170,7 @@ pub(super) fn profile(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
         };
         let bounds = Rect::new(sp.x, sp.y, sp.width.unwrap(), sp.height.unwrap());
         control(f, &id, s(v, "/label"), bounds, Action::Ui(action), &[]);
+        f.controls.last_mut().unwrap().enabled = !latched;
     }
     // FUN_00420d90 sums the original 29-day February table. Month arrows do
     // not normalize the day, including the original temporary February 31.
@@ -195,9 +206,9 @@ pub(super) fn profile(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
             4,
         );
     }
-    for (key, label, action, keys) in [
-        ("confirm", "确定", UiAction::StartGame, &["Enter"][..]),
-        ("cancel", "返回", UiAction::MainMenu, &["Escape"][..]),
+    for (key, label, action) in [
+        ("confirm", "确定", UiAction::StartGame),
+        ("cancel", "返回", UiAction::MainMenu),
     ] {
         let id = format!("profile-{key}");
         let hovered = ui.hover.as_deref() == Some(&id) || ui.pressed.as_deref() == Some(&id);
@@ -225,13 +236,20 @@ pub(super) fn profile(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
                 n(v, "/height") as u32,
             ),
             Action::Ui(action),
-            keys,
+            &[],
         );
     }
+    let name = if let Some(returning) = &ui.runtime.profile_name_return {
+        f.submission = Some(crate::scene::PROFILE_NAME_RETURN_FRONT);
+        f.hold_while_loading = true;
+        &returning.caption
+    } else {
+        s(&ui.profile, "/name")
+    };
     for (key, value) in [
         ("month", month.to_string()),
         ("day", day.to_string()),
-        ("name", s(&ui.profile, "/name").to_owned()),
+        ("name", name.to_owned()),
     ] {
         let v = &r["text"][key];
         let width = if key == "name" {
@@ -409,6 +427,8 @@ mod profile_tests {
     }
 }
 pub(super) fn options(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationState) {
+    f.hold_while_loading = true;
+    f.sampled_mouse_release = true;
     let r = &c.rules["optionsRendering"];
     // The original system menu constructs this cursor before accepting input.
     // A keyboard entry can leave it offscreen until the first button press.
@@ -432,9 +452,9 @@ pub(super) fn options(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
         image(f, "volume-track", &r["volume"]["track"], 1);
         let mut thumb = r["volume"]["thumb"].clone();
         let track = &r["volume"]["track"];
-        thumb["x"] = json!(
-            n(track, "/x") + (n(track, "/width") - n(&thumb, "/width")) * ui.volume as i32 / 100
-        );
+        let travel = (n(track, "/width") - n(&thumb, "/width")).max(1);
+        thumb["x"] = json!(n(track, "/x") + ui.runtime.volume_thumb_pixel
+            .unwrap_or(travel * i32::from(ui.volume) / 100).clamp(0, travel));
         thumb["y"] = json!(n(track, "/y") - (n(&thumb, "/height") - n(track, "/height")) / 2);
         image(f, "volume-thumb", &thumb, 2);
         let x = n(track, "/x");
@@ -449,18 +469,18 @@ pub(super) fn options(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
                 f,
                 &format!("volume-{pixel}"),
                 "总音量",
-                Rect::new(x + pixel, y, 1, n(&thumb, "/height") as u32),
-                Action::Ui(UiAction::SetVolume(value)),
+                Rect::new(x + pixel, y + 1, 1, (n(&thumb, "/height") - 1).max(1) as u32),
+                Action::Ui(UiAction::SetVolumeAt { level: value, pixel: pixel.min(travel) }),
                 &[],
             );
-            f.controls.last_mut().unwrap().on_press = Some(Action::Ui(UiAction::SetVolume(value)));
+            f.controls.last_mut().unwrap().on_press = Some(f.controls.last().unwrap().action.clone());
         }
     } else if page == "exit" {
         button(
             f,
             "exit-yes",
             &r["exit"]["yes"],
-            Action::Ui(UiAction::MainMenu),
+            Action::Ui(UiAction::ConfirmExit),
             "确定离开游戏",
             1,
             ui,
@@ -491,13 +511,7 @@ pub(super) fn options(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
                 ),
                 "save" => (UiAction::Save, "保存游戏"),
                 "load" => (UiAction::Load, "读取游戏"),
-                _ => (
-                    UiAction::SetField {
-                        field: "_optionsPage".into(),
-                        value: json!("exit"),
-                    },
-                    "离开游戏",
-                ),
+                _ => (UiAction::RequestExit { application: false }, "离开游戏"),
             };
             button(
                 f,
@@ -534,7 +548,7 @@ pub(super) fn options(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
         "返回",
         rect,
         Action::Ui(action),
-        &["Escape"],
+        if page == "exit" { &["Escape"] } else { &[] },
     );
     if let Some(index) = image(f, "options-cursor", &r["cursor"], 100) {
         let cursor = &mut f.sprites[index];
@@ -601,149 +615,145 @@ fn save_button(
     );
     f.texts.last_mut().unwrap().z = 920;
     control(f, id, label, bounds, Action::Ui(action), &[]);
-    f.controls.last_mut().unwrap().enabled = enabled;
+    let control = f.controls.last_mut().unwrap();
+    control.enabled = enabled;
+    control.native_mouse = false;
 }
 
 pub(super) fn saves(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationState) {
-    f.requests.push(SceneRequest::CursorHidden(false));
-    let native = &c.rules["optionsRendering"]["save"];
-    // Both states must be ready before input: loading on the first hover can
-    // otherwise swallow the press/release that should leave this overlay.
+    f.sampled_mouse_release = true;
+    f.sampled_mouse_double_click = true;
+    let menu = &ui.saves;
+    let main = menu.parent_return == Screen::Menu;
+    f.blank_while_loading = main;
+    f.hold_while_loading = menu.confirm;
+    let saving = menu.mode == NativeSaveMode::Save;
+    let native = if main {
+        &native_shell::data()["mainLoad"]
+    } else {
+        &c.rules["optionsRendering"][if saving { "save" } else { "load" }]
+    };
     for back in a(native, "/back") {
         f.required_resources.push(s(back, "/resource").into());
     }
     image(f, "save-background", &native["background"], 0);
     f.palette = native["background"]["resource"].as_str().map(str::to_owned);
-    let menu = &ui.saves;
     let available = menu.ready && !menu.busy && !menu.confirm;
-    for slot in 0..9 {
-        let y = if slot == 0 {
-            37
-        } else {
-            71 + (slot as i32 - 1) * 36
-        };
-        let bounds = Rect::new(144, y, 305, 25);
-        if slot == 0 || slot == menu.selected {
-            f.fills.push(SceneFill {
-                id: format!("save-slot-{slot}-highlight"),
-                bounds,
-                color: if slot == menu.selected {
-                    [49, 86, 125, 245]
-                } else {
-                    [42, 48, 64, 240]
-                },
-                z: 1,
-                ..Default::default()
-            });
-        }
+    for slot in 0..8 {
+        let y = if main { 120 } else { 74 } + slot as i32 * 36;
         let record = &menu.slots[slot];
-        let description = if !menu.ready {
-            "读取中".to_owned()
+        let label = if !menu.ready {
+            "读取中"
         } else if record["occupied"] != true {
-            "空".to_owned()
+            s(native_shell::data(), "/emptySlotText")
         } else if record["valid"] != true {
-            "损坏/版本不符".to_owned()
+            "损坏/版本不符"
         } else {
-            s(record, "/name")
-                .chars()
-                .take(if slot == 0 { 4 } else { 8 })
-                .collect()
-        };
-        let prefix = if slot == 0 {
-            "0 自动".to_owned()
-        } else {
-            format!("{slot}")
+            s(record, "/title")
         };
         text(
             f,
             &format!("save-slot-{slot}-text"),
-            format!("{prefix} · {description}"),
-            Rect::new(148, y + 4, 188, 20),
+            label,
+            Rect::new(if main { 138 } else { 148 }, y, 343, 21),
             [255; 4],
         );
-        f.texts.last_mut().unwrap().clip = Some(Rect::new(148, y, 188, 25));
+        let txt = f.texts.last_mut().unwrap();
+        txt.font = TextFont::Original;
+        txt.palette_index = Some(if slot == menu.selected { 1 } else { 255 });
+        txt.clip = Some(txt.bounds);
         control(
             f,
             &format!("save-slot-{slot}"),
-            &format!("选择槽位 {slot}"),
-            Rect::new(144, y, 192, 25),
+            &format!("选择槽位 {}", slot + 1),
+            Rect::new(
+                if main { 134 } else { 144 },
+                y - 3,
+                if main { 273 } else { 193 },
+                if main { 21 } else { 25 },
+            ),
             Action::Ui(UiAction::SelectSave(slot)),
             &[],
         );
-        f.controls.last_mut().unwrap().enabled = available;
-        for (id, label, x, action, enabled) in [
-            (
-                format!("save-import-{slot}"),
-                "导入",
-                342,
-                UiAction::Import(slot),
-                available,
-            ),
-            (
-                format!("save-export-{slot}"),
-                "导出",
-                394,
-                UiAction::Export(slot),
-                available && record["valid"] == true,
-            ),
-        ] {
-            save_button(f, ui, &id, label, Rect::new(x, y, 48, 25), action, enabled);
-            f.controls.last_mut().unwrap().label = format!("{label}槽位 {slot}");
+        let control = f.controls.last_mut().unwrap();
+        control.enabled = available;
+        // 00422ba3 selects through x=407; 00403940/0040408e through
+        // x=337. The separate 459b00 calls activate through 477/446,
+        // and always end at row_y+21. Native endpoints are inclusive.
+        if (saving && menu.can_save) || (!saving && record["valid"] == true) {
+            control.double_click_bounds = Some(Rect::new(
+                if main { 134 } else { 144 },
+                y - 3,
+                if main { 343 } else { 302 },
+                21,
+            ));
         }
     }
+    for (id, key, slot) in [
+        ("save-previous", "ArrowUp", menu.selected.saturating_sub(1)),
+        ("save-next", "ArrowDown", (menu.selected + 1).min(7)),
+    ] {
+        control(
+            f,
+            id,
+            "选择存档",
+            Rect::default(),
+            Action::Ui(UiAction::SelectSave(slot)),
+            &[key],
+        );
+        f.controls.last_mut().unwrap().enabled = available;
+    }
     let record = &menu.slots[menu.selected];
-    let details = if menu.busy {
-        "正在处理存档…".into()
-    } else if let Some(time) = record["savedAt"].as_str() {
-        format!(
-            "保存时间 {}",
-            time.replace('T', " ").chars().take(24).collect::<String>()
-        )
+    let can_activate = available
+        && if saving {
+            menu.can_save
+        } else {
+            record["valid"] == true
+        };
+    let activate = if saving {
+        UiAction::Save
     } else {
-        format!("已选择槽位 {}", menu.selected)
+        UiAction::Load
     };
-    text(
-        f,
-        "save-details",
-        details,
-        Rect::new(144, 350, 350, 18),
-        [255; 4],
-    );
-    save_button(
-        f,
-        ui,
-        "save-selected",
-        "保存选中槽位",
-        Rect::new(144, 374, 144, 28),
-        UiAction::Save,
-        available && menu.selected > 0 && menu.can_save,
-    );
-    save_button(
-        f,
-        ui,
-        "load-selected",
-        "读取选中槽位",
-        Rect::new(302, 374, 144, 28),
-        UiAction::Load,
-        available && record["valid"] == true,
-    );
-    save_button(
-        f,
-        ui,
-        "save-refresh",
-        "刷新列表",
-        Rect::new(144, 408, 104, 25),
-        UiAction::OpenSaves,
-        !menu.busy && !menu.confirm,
-    );
-    let hover = usize::from(ui.hover.as_deref() == Some("save-back"));
+    if main {
+        control(
+            f,
+            "load-selected",
+            "读取选中槽位",
+            Rect::default(),
+            Action::Ui(activate),
+            &["Enter"],
+        );
+    } else {
+        let id = if saving { "save-selected" } else { "load-selected" };
+        button(
+            f,
+            id,
+            &native["button"],
+            Action::Ui(activate),
+            if saving { "保存" } else { "读取" },
+            2,
+            ui,
+        );
+        if let Some(backdrop) = menu.confirmation_backdrop
+            && let Some(sprite) = f.sprites.last_mut().filter(|sprite| sprite.id == id)
+        {
+            sprite.frame = backdrop.activation_frame;
+        }
+        f.controls.last_mut().unwrap().keys.push("Enter".into());
+    }
+    f.controls.last_mut().unwrap().enabled = can_activate;
+    let hover = usize::from(menu.confirmation_backdrop.map_or(
+        ui.hover.as_deref() == Some("save-back"),
+        |backdrop| backdrop.back_hover,
+    ));
     let mut back = native["back"][hover].clone();
     back["frame"] = json!(ui.runtime.options_frames[hover]);
     animation(f, "save-back-icon", &back, 4);
     control(
         f,
         "save-back",
-        "返回游戏",
+        "返回",
         Rect::new(
             n(&back, "/x"),
             n(&back, "/y"),
@@ -754,49 +764,55 @@ pub(super) fn saves(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationS
         &[],
     );
     f.controls.last_mut().unwrap().enabled = !menu.confirm;
-    f.controls.last_mut().unwrap().keys.push("Escape".into());
-    if menu.confirm {
-        for control in &mut f.controls {
-            control.enabled = false;
-        }
-        f.fills.push(SceneFill {
-            id: "save-confirm-panel".into(),
-            bounds: Rect::new(138, 170, 330, 140),
-            color: [18, 28, 46, 255],
-            z: 11000,
-            ..Default::default()
-        });
-        text(
+    // Browser file operations are grouped in one small bridge below the native UI.
+    for (id, label, x, action, enabled) in [
+        (
+            "save-import",
+            "导入 .n2",
+            8,
+            UiAction::Import(menu.selected),
+            available,
+        ),
+        (
+            "save-export",
+            "导出 .n2",
+            102,
+            UiAction::Export(menu.selected),
+            available && record["valid"] == true,
+        ),
+    ] {
+        save_button(f, ui, id, label, Rect::new(x, 451, 88, 23), action, enabled);
+    }
+    if !menu.legacy.is_null() {
+        save_button(
             f,
-            "save-confirm-question",
-            format!("覆盖槽位 {} 的已有存档？", menu.selected),
-            Rect::new(158, 192, 300, 24),
-            [255; 4],
+            ui,
+            "save-legacy",
+            "恢复旧手动档",
+            Rect::new(196, 451, 120, 23),
+            UiAction::RestoreLegacy,
+            available,
         );
-        f.texts.last_mut().unwrap().z = 11001;
-        for (id, label, x, action, key) in [
-            (
-                "save-confirm-yes",
-                "确定覆盖",
-                170,
-                UiAction::ConfirmSave,
-                "Enter",
-            ),
-            (
-                "save-confirm-no",
-                "取消",
-                324,
-                UiAction::CancelSave,
-                "Escape",
-            ),
-        ] {
-            save_button(f, ui, id, label, Rect::new(x, 254, 116, 32), action, true);
-            f.fills.last_mut().unwrap().z = 11001;
-            f.texts.last_mut().unwrap().z = 11002;
-            let control = f.controls.last_mut().unwrap();
-            control.z = 11003;
-            control.keys.push(key.into());
-        }
+    }
+    if !menu.legacy_autosave.is_null() {
+        save_button(
+            f,
+            ui,
+            "save-legacy-auto",
+            "恢复旧自动档",
+            Rect::new(320, 451, 120, 23),
+            UiAction::RestoreLegacyAutosave,
+            available,
+        );
+    }
+    if menu.confirm {
+        native_shell::confirmation(
+            f,
+            ui,
+            &native["confirm"],
+            UiAction::ConfirmSave,
+            UiAction::CancelSave,
+        );
     }
 }
 
@@ -838,10 +854,10 @@ mod options_tests {
             assert_eq!(segments.len(), 155);
             for (pixel, expected_value) in [(0, 0), (72, 49), (144, 99), (145, 100), (154, 100)] {
                 let segment = segments[pixel];
-                assert_eq!(segment.bounds, Rect::new(233 + pixel as i32, 218, 1, 24));
+                assert_eq!(segment.bounds, Rect::new(233 + pixel as i32, 219, 1, 23));
                 assert_eq!(
                     segment.action,
-                    Action::Ui(UiAction::SetVolume(expected_value))
+                    Action::Ui(UiAction::SetVolumeAt { level: expected_value, pixel: (pixel as i32).min(145) })
                 );
                 assert_eq!(segment.on_press, Some(segment.action.clone()));
             }
@@ -865,6 +881,13 @@ mod options_tests {
                     .any(|request| matches!(request, SceneRequest::CursorHidden(true)))
             );
         }
+        // 0045A6D0 stores raw X; 0045A6A0 derives a truncated percentage for
+        // the mixer without rounding the visible thumb back to that percentage.
+        ui.volume = 75;
+        ui.runtime.volume_thumb_pixel = Some(110);
+        let mut frame = SceneFrame::default();
+        options(&mut frame, &c, &ui);
+        assert_eq!(frame.sprites.iter().find(|sprite| sprite.id == "volume-thumb").unwrap().x, 343);
         ui.pointer = (-1000, -1000);
         for page in ["menu", "volume", "exit"] {
             ui.profile["_optionsPage"] = json!(page);

@@ -14,10 +14,6 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173/VirtualLife/',
     viewport: { width: 1100, height: 820 },
     channel: process.env.PLAYWRIGHT_CHANNEL,
-    // Deterministic software WebGPU is for CI only; production uses the browser's real adapter.
-    launchOptions: { args: process.env.PLAYWRIGHT_GPU === 'hardware' ? [] : process.platform === 'linux'
-      ? ['--enable-unsafe-webgpu', '--use-angle=vulkan', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader', '--disable-vulkan-surface', '--enable-dawn-features=allow_unsafe_apis']
-      : ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-dawn-features=allow_unsafe_apis'] },
     screenshot: 'only-on-failure',
   },
   webServer: process.env.PLAYWRIGHT_EXTERNAL_SERVER ? undefined : {

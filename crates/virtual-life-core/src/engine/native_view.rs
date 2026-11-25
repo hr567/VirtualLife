@@ -1,6 +1,7 @@
 //! Immutable native panel projections. Choice indices, eligibility and stock
 //! come from the active original activity; reading a view never advances it.
 use super::*;
+use crate::original_rules::CareerEligibility;
 
 impl GameSession {
     pub(super) fn native_view(&self) -> Option<Value> {
@@ -28,6 +29,8 @@ impl GameSession {
         };
         let available =
             |index: usize| option(index).is_some_and(|option| option["disabled"] != true);
+        let mission_contact = |kind| self.state.legacy_player.as_ref().is_some_and(|player|
+            player.i16(0x4b64cc).is_ok_and(|target| target > 0) && player.i16(0x4b64ce) == Ok(kind));
         let mut view = match self.state.host_activity.as_ref()? {
             HostActivity::StatShop { shop } => {
                 let offers = shop
@@ -40,7 +43,8 @@ impl GameSession {
                         "bought":offer.bought,"disabled":!available(index)})
                     })
                     .collect::<Vec<_>>();
-                json!({"kind":"statShop","offers":offers,"purchases":shop.purchases,"exitIndex":shop.offers.len()})
+                json!({"kind":"statShop","offers":offers,"purchases":shop.purchases,"exitIndex":shop.offers.len(),
+                    "missionContact":mission_contact(4)})
             }
             HostActivity::Career {
                 careers,
@@ -55,10 +59,18 @@ impl GameSession {
                         view["eligible"] = json!(available(career.id));
                         view["disabled"] = json!(!available(career.id));
                         view["level"] = json!(self.state.career_levels.get(career.id));
+                        if !available(career.id) && let Some(player) = self.state.legacy_player.as_ref() {
+                            view["ineligibility"] = json!(match career.eligibility(player, &self.state.career_levels) {
+                                Ok(CareerEligibility::Mastered) => "mastered",
+                                Ok(CareerEligibility::DegreeRequired) => "education",
+                                _ => "requirements",
+                            });
+                        }
                         view
                     })
                     .collect::<Vec<_>>();
-                json!({"kind":"career","careers":careers,"enteringAdulthood":entering_adulthood,"exitIndex":24})
+                json!({"kind":"career","careers":careers,"enteringAdulthood":entering_adulthood,
+                    "visits":self.career_visit_count(),"exitIndex":24})
             }
             HostActivity::SchoolExam { exam } => {
                 let choices = exam
@@ -69,6 +81,7 @@ impl GameSession {
                     .map(|(index, text)| json!({"index":index,"text":text}))
                     .collect::<Vec<_>>();
                 json!({"kind":"schoolExam","started":exam.started,"answered":exam.answered,"score":exam.score,
+                    "visited":self.has_visited_school_exam(),
                     "currentQuestion":{"id":exam.current.id,"question":exam.current.question,"prompt":exam.current.question,"options":choices}})
             }
             HostActivity::NativeShop { shop } => {
@@ -84,7 +97,14 @@ impl GameSession {
                         view
                     })
                     .collect::<Vec<_>>();
-                json!({"kind":"itemShop","offers":offers,"exitIndex":shop.offers.len()})
+                json!({
+                    "kind": "itemShop",
+                    "offers": offers,
+                    "exitIndex": shop.offers.len(),
+                    "hasHousing": self.state.housing.style >= 0,
+                    "canAddFurniture": self.state.housing.can_add_furniture(),
+                    "missionContact": mission_contact(5),
+                })
             }
             HostActivity::EquipmentWorkshop {
                 workshop,
@@ -93,7 +113,7 @@ impl GameSession {
                 let offered = definitions
                     .iter()
                     .find(|item| item.id == workshop.offered_id);
-                let entries = definitions
+                let mut entries = definitions
                     .iter()
                     .filter_map(|item| {
                         let index = match workshop.mode.as_deref() {
@@ -109,7 +129,8 @@ impl GameSession {
                             .state
                             .carried_equipment
                             .iter()
-                            .find(|slot| slot.id == item.id as i16);
+                            .enumerate()
+                            .find(|(_, slot)| slot.id == item.id as i16);
                         let mut view = serde_json::to_value(item)
                             .expect("Equipment definition is serializable");
                         view["index"] = json!(index);
@@ -117,14 +138,18 @@ impl GameSession {
                         view["researchPrice"] = json!(item.price / 2);
                         view["learned"] = json!(known.is_some_and(|known| known.learned));
                         view["level"] =
-                            json!(carried.map(|slot| slot.level).unwrap_or_else(|| {
+                            json!(carried.map(|(_, slot)| slot.level).unwrap_or_else(|| {
                                 known.map_or(0, |known| i16::from(known.level))
                             }));
                         view["carried"] = json!(carried.is_some());
                         view["disabled"] = json!(!available(index));
-                        Some(view)
+                        Some((carried.map_or(usize::MAX, |(position, _)| position), view))
                     })
                     .collect::<Vec<_>>();
+                if workshop.mode.as_deref() == Some("research") {
+                    entries.sort_by_key(|(position, _)| *position);
+                }
+                let entries = entries.into_iter().map(|(_, view)| view).collect::<Vec<_>>();
                 let exit_index = if workshop.outcome.is_some() {
                     None
                 } else {

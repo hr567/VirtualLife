@@ -5,13 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#17160f" />
     <meta name="description" content="虚拟人生浏览器移植，游戏数据保存在本机浏览器。" />
+    <link rel="icon" href="data:," />
     <title>虚拟人生</title>
     <style>
       *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#eee;font-family:serif}body{display:grid;place-items:center}
       #app{width:min(100vw,calc(100dvh * 4 / 3));height:min(100dvh,calc(100vw * 3 / 4));position:relative}
       #game-canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none;outline:none}
-      #boot-status{position:absolute;inset:0;display:grid;place-content:center;padding:2rem;white-space:pre-line;background:#000;z-index:2}
+      #boot-status{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,28rem);place-content:safe center center;padding:clamp(.75rem,4vmin,2rem);overflow:auto;overflow-wrap:anywhere;white-space:pre-line;background:#000;z-index:2}
       #boot-status[hidden]{display:none}.sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+      #game-canvas:focus-visible{outline:2px solid #e7d295;outline-offset:2px}
+      #loading-status{position:absolute;z-index:1;bottom:clamp(8px,3%,24px);left:50%;transform:translateX(-50%);width:max-content;max-width:90%;margin:0;padding:.55rem .9rem;border:1px solid #71634d;border-radius:.45rem;background:#211b15;color:#fff4d5;font:500 .9rem/1.35 system-ui,sans-serif;pointer-events:none}
+      #mobile-controls{display:none}
+      @media (max-width:600px) and (max-aspect-ratio:3/4){
+        #mobile-controls:not([hidden]){position:fixed;inset:calc(50% + 37.5vw + 12px) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:8px;overflow:auto;padding:4px;scrollbar-gutter:stable}
+        #mobile-controls button{min-height:48px;padding:.55rem .65rem;border:1px solid #71634d;border-radius:.45rem;background:#211b15;color:#fff4d5;font:600 1rem/1.35 system-ui,sans-serif;touch-action:manipulation}
+        #mobile-controls button:not([aria-disabled="true"]):active{background:#4c3c2a}
+        #mobile-controls button[aria-disabled="true"]{opacity:.55}
+        #mobile-controls button:focus-visible{outline:2px solid #e7d295;outline-offset:2px}
+      }
     </style>
   </head>
   <body>
@@ -19,7 +30,9 @@
       <canvas id="game-canvas" tabindex="0" width="640" height="480" aria-label="虚拟人生，正在载入"></canvas>
       <div id="boot-status" role="status">正在载入游戏引擎…</div>
       <div id="platform-status" class="sr-only" role="status" aria-live="polite"></div>
+      <p id="loading-status" role="status" hidden>正在准备下一幕…</p>
     </main>
+    <nav id="mobile-controls" aria-label="游戏快捷操作" hidden></nav>
     <script type="module" src="/web/bootstrap.js"></script>
   </body>
 </html>

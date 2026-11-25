@@ -1,0 +1,10442 @@
+{
+  "formatVersion": 1,
+  "sourceSha256": "e725c9c7dd9de766cd1bf66dba18260858e447980c65efbd292a9cd3687ef4c0",
+  "evidence": [
+    "0x00420ef0",
+    "0x00422ef0",
+    "0x00422740",
+    "0x00403510",
+    "0x00403c60",
+    "0x004250d0"
+  ],
+  "menu": {
+    "cursor": {
+      "resource": "install/bmp/mpm0201.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1
+    },
+    "confirm": {
+      "background": {
+        "resource": "install/bmp/pm0201_x.bmp",
+        "x": 212,
+        "y": 152,
+        "width": 208,
+        "height": 182,
+        "transparent": 1
+      },
+      "yes": {
+        "resource": "install/bmp/pm0201_y.bmp",
+        "x": 249,
+        "y": 301,
+        "width": 59,
+        "height": 75,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 25
+      },
+      "no": {
+        "resource": "install/bmp/pm0201_n.bmp",
+        "x": 345,
+        "y": 301,
+        "width": 59,
+        "height": 75,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 25
+      }
+    }
+  },
+  "mainOptions": {
+    "background": {
+      "resource": "install/bmp/pm0501.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 640,
+      "height": 480,
+      "transparent": null
+    },
+    "cursor": {
+      "resource": "install/bmp/mpm0501.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1
+    },
+    "track": {
+      "resource": "install/bmp/pm0502.bmp",
+      "x": 247,
+      "y": 321,
+      "width": 154,
+      "height": 12,
+      "transparent": 1
+    },
+    "thumb": {
+      "resource": "install/bmp/pm0503.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 10,
+      "height": 24,
+      "transparent": 1
+    },
+    "back": [
+      {
+        "resource": "install/ani/backa5.flc",
+        "x": 536,
+        "y": 376,
+        "width": 62,
+        "height": 62,
+        "transparent": 1,
+        "frameCount": 6,
+        "interval": 114
+      },
+      {
+        "resource": "install/ani/backb5.flc",
+        "x": 536,
+        "y": 376,
+        "width": 62,
+        "height": 62,
+        "transparent": 1,
+        "frameCount": 5,
+        "interval": 114
+      }
+    ],
+    "buttons": [
+      {
+        "length": 130,
+        "resource": "install/bmp/130.bmp",
+        "x": 222,
+        "y": 163,
+        "width": 43,
+        "height": 75,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 25
+      },
+      {
+        "length": 150,
+        "resource": "install/bmp/150.bmp",
+        "x": 265,
+        "y": 168,
+        "width": 40,
+        "height": 60,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 20
+      },
+      {
+        "length": 210,
+        "resource": "install/bmp/210.bmp",
+        "x": 305,
+        "y": 168,
+        "width": 40,
+        "height": 60,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 20
+      },
+      {
+        "length": 250,
+        "resource": "install/bmp/250.bmp",
+        "x": 345,
+        "y": 168,
+        "width": 40,
+        "height": 60,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 20
+      },
+      {
+        "length": 290,
+        "resource": "install/bmp/290.bmp",
+        "x": 385,
+        "y": 163,
+        "width": 41,
+        "height": 75,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 25
+      }
+    ]
+  },
+  "mainLoad": {
+    "background": {
+      "resource": "install/bmp/pm0801.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 640,
+      "height": 480,
+      "transparent": null
+    },
+    "cursor": {
+      "resource": "install/bmp/mpm0801.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1
+    },
+    "back": [
+      {
+        "resource": "install/ani/backa8.flc",
+        "x": 536,
+        "y": 376,
+        "width": 62,
+        "height": 62,
+        "transparent": 1,
+        "frameCount": 6,
+        "interval": 114
+      },
+      {
+        "resource": "install/ani/backb8.flc",
+        "x": 536,
+        "y": 376,
+        "width": 62,
+        "height": 62,
+        "transparent": 1,
+        "frameCount": 5,
+        "interval": 114
+      }
+    ],
+    "confirm": {
+      "background": {
+        "resource": "install/bmp/pm0801_x.bmp",
+        "x": 212,
+        "y": 152,
+        "width": 208,
+        "height": 182,
+        "transparent": 1
+      },
+      "yes": {
+        "resource": "install/bmp/pm0801_y.bmp",
+        "x": 249,
+        "y": 301,
+        "width": 59,
+        "height": 75,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 25
+      },
+      "no": {
+        "resource": "install/bmp/pm0801_n.bmp",
+        "x": 345,
+        "y": 301,
+        "width": 59,
+        "height": 75,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 25
+      }
+    },
+    "text": [
+      138,
+      120
+    ],
+    "bounds": [
+      134,
+      117,
+      343,
+      21
+    ],
+    "rowHeight": 36
+  },
+  "hudTooltips": [
+    "参 数",
+    "道 具",
+    "地 图",
+    "系 统"
+  ],
+  "help": {
+    "evidence": "0x00410b90",
+    "background": {
+      "resource": "install/help/hlppanel.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 640,
+      "height": 480,
+      "transparent": 1
+    },
+    "tabs": [
+      {
+        "resource": "install/help/helpidx0.bmp",
+        "x": 142,
+        "y": 76,
+        "width": 119,
+        "height": 120,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 40
+      },
+      {
+        "resource": "install/help/helpidx2.bmp",
+        "x": 380,
+        "y": 76,
+        "width": 119,
+        "height": 120,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 40
+      },
+      {
+        "resource": "install/help/helpidx4.bmp",
+        "x": 261,
+        "y": 116,
+        "width": 119,
+        "height": 120,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 40
+      },
+      {
+        "resource": "install/help/helpidx5.bmp",
+        "x": 380,
+        "y": 116,
+        "width": 119,
+        "height": 120,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 40
+      },
+      {
+        "resource": "install/help/helpidx3.bmp",
+        "x": 142,
+        "y": 116,
+        "width": 119,
+        "height": 120,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 40
+      },
+      {
+        "resource": "install/help/helpidx1.bmp",
+        "x": 261,
+        "y": 76,
+        "width": 119,
+        "height": 120,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 40
+      }
+    ],
+    "textOrigin": [
+      242,
+      175
+    ],
+    "lineHeight": 16,
+    "linesPerPage": 10,
+    "basics": [
+      [
+        "【整体说明】",
+        "        ",
+        "现在你是一个普通的初中生，但是",
+        "你这一生注定要去完成一项使命。",
+        "你的最终任务就是战胜代表邪恶的",
+        "阿修罗王。",
+        "        ",
+        "为了完成这个任务，你一定要在你",
+        "四十岁前取得最惊人的成就。",
+        "        ",
+        "想要取得惊人的成就，就一定要善",
+        "用地图上的小格子。",
+        "        ",
+        "地图上这些不同的格子，每一个都",
+        "有很大的用途。",
+        "        ",
+        "最重要的是在怪兽格击败阿修罗王",
+        "的小伙计们，保持你的英雄本色。",
+        "战斗中你需要得心应手的装备，万",
+        "能研究所的老博士会为你研究各种",
+        "装备。",
+        "        ",
+        "研究装备需要付费，只有事业有成",
+        "的人才能在发薪格领到丰厚的薪水",
+        "。",
+        "要想事业有成，你就要经常去自动",
+        "转职格，那儿会介绍有趣的工作给",
+        "你。",
+        "        ",
+        "好工作需要好参数，所以你也应该",
+        "常去魔幻商城，也就是参数店啦，",
+        "胖老板在出售很多参数宝贝。",
+        "        ",
+        "买参数需要钱，除了靠工资生活，",
+        "建议你去大地房产公司投资房产获",
+        "得收益。",
+        "        ",
+        "房产公司经理不喜欢冒失鬼，所以",
+        "你只好去李半仙命理店找天机老人",
+        "算命。",
+        "        ",
+        "天机老人总免不了让你与怪兽作战",
+        "，这需要大量ＨＰ，那请到商店购",
+        "买补血剂。",
+        "        ",
+        "买补血剂的同时你还可以买到升职",
+        "用的道具、自宅用的家具等等。",
+        "        ",
+        "如果觉得战斗太紧张了，那就去游",
+        "戏格放松自己，顺便赚点参数。",
+        "        ",
+        "美满的人生当然少不了爱情，爱情",
+        "小屋随时为你服务。",
+        "        ",
+        "美满的爱情少不了旅游，旅行格为",
+        "你把一切安排好。",
+        "人生中会遇上各种人各种事，事件",
+        "格和任务格让你惊喜万分。",
+        "为了完成伟大的事业，有五个神灵",
+        "会跟随你，他们会在危机时刻帮助",
+        "你，让你化险为夷。",
+        "        ",
+        "当你的经历够丰富的时候，你也会",
+        "收集到很多特殊的职业技能，利用",
+        "技能，你会获得意想不到的收益。",
+        "        ",
+        "总之，你要做的就是努力成长，战",
+        "胜怪兽，收集财富，增长参数，最",
+        "终与最邪恶的阿修罗王决战，到那",
+        "时你的人生积累越多，取胜的机会",
+        "就越大。",
+        "        ",
+        "勇敢的前进吧！"
+      ],
+      [
+        "【技能说明】",
+        "        ",
+        "每个不同角色就会有不同技能，技",
+        "能会让你事半功倍。",
+        "        ",
+        "每种角色的技能一朝拥有，终生相",
+        "伴。",
+        "        ",
+        "每种技能分高中低三个级别，角色",
+        "的级别升高，技能也会成长。",
+        "        ",
+        "好好使用这些技能吧。"
+      ],
+      [
+        "【最终之战】",
+        "        ",
+        "最终之战是评价你一生成就的战场",
+        "，你的对手是代表邪恶，凶猛无比",
+        "的阿修罗王。",
+        "        ",
+        "战斗前，天使会以你一生的成就颁",
+        "发给你奖金和特殊必杀卡片。",
+        "        ",
+        "必杀卡片可以用钱买，补血卡片也",
+        "可以用钱买。",
+        "        ",
+        "但威力无比的超必杀卡片只能用你",
+        "完成任务获得的英雄帖来换，也可",
+        "以用顶级技能来换。",
+        "        ",
+        "你的战斗能力和你ＨＰ的多少直接",
+        "与你一生的成就和职业有关，这是",
+        "胜负的关键。",
+        "\t    ",
+        "与阿修罗战斗时也是使用卡片，但",
+        "是同花色的卡片一同打出的威力更",
+        "巨大，所以要尽量一次使用相同花",
+        "色的卡片。",
+        "        ",
+        "如果你战胜了阿修罗王，祝贺你，",
+        "你完成了你毕生的任务。",
+        "        ",
+        "如果你不幸被阿修罗王击败，别悲",
+        "伤，你可以重新经历人生，继续收",
+        "集技能，再次规划人生，下次一定",
+        "有机会战胜阿修罗王。"
+      ],
+      [
+        "【密技】",
+        "        ",
+        "保命要诀：善用防守，耗光时间，",
+        "记得经常补血。",
+        "        ",
+        "战胜要诀：审时度势，耐心等待，",
+        "巧用组合卡片。",
+        "        ",
+        "成长要诀：多多战斗，狂长经验，",
+        "专挑怪兽练习。",
+        "        ",
+        "参数要诀：舍得花钱，抢购参数，",
+        "多多完成任务。",
+        "        ",
+        "赚钱要诀：执行任务，参加比赛，",
+        "从事高薪职业。",
+        "        ",
+        "升级要诀：提升参数，购买道具，",
+        "积累职业经历。",
+        "        ",
+        "结婚秘诀：提升魅力，多多约会，",
+        "多买爱情道具。",
+        "        ",
+        "决战秘诀：善选职业，提升级别，",
+        "使用同花卡片。"
+      ]
+    ],
+    "spirits": [
+      [
+        "【散财老道】",
+        "        ",
+        "散财老道会让你发财，也会帮你破",
+        "财消灾。在他帮助下的十回合内，",
+        "扔骰子扔出单数，有机会加钱。如",
+        "果扔骰子扔出双数，有机会破财消",
+        "灾。"
+      ],
+      [
+        "【大力神】",
+        "        ",
+        "大力神可以帮你战无不胜，攻无不",
+        "克，在他附身的十五回合内，你在",
+        "所有战斗中，他都会帮你痛打怪兽",
+        "。"
+      ],
+      [
+        "【小如意】",
+        "        ",
+        "小如意会帮你如意走天下，在八回",
+        "合内，你可以自行确定行走步数。"
+      ],
+      [
+        "【疯癫婆】",
+        "        ",
+        "疯癫婆是个好心的老太太，在六回",
+        "合内你每次进入某格子都可以用老",
+        "虎机调整一个参数，这就是增加的",
+        "参数值。"
+      ],
+      [
+        "【疯狂猪】",
+        "        ",
+        "疯狂猪是个小糊涂虫，他会帮些倒",
+        "忙。六回合内你每次进入格子都会",
+        "减一个参数，你可不要损失太大呀",
+        "。"
+      ]
+    ],
+    "items": [
+      {
+        "button": {
+          "resource": "install/help/hlpgrd0.bmp",
+          "x": 156,
+          "y": 170,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【转职格】",
+          "        ",
+          "欢迎进入职业介绍所，这里提供你",
+          "改变职业的机会，你有二十多种选",
+          "择。",
+          "        ",
+          "想从事任何一项职业都必须先满足",
+          "该职业参数条件。",
+          "        ",
+          "有些高等级的职业还要求主角具备",
+          "特殊的职业经历，这些特殊要求可",
+          "以在说明书中找到。",
+          "           ",
+          "适合你的工作的ＩＣＯＮ已经亮了",
+          "起来，你可以在其中选择你喜爱的",
+          "工作。",
+          "           ",
+          "我们会提供职业的图片说明，上面",
+          "有从事该项工作需要的参数、得到",
+          "的薪资、拥有的技能等信息。请你",
+          "仔细斟酌。",
+          "        ",
+          "每种职业都会有不同的技能，它们",
+          "对你的人生可是很有帮助。",
+          "        ",
+          "每次选择新职业后就要从头干起，",
+          "这会影响你的收入。",
+          "        ",
+          "如果你转回以前的职业，那你的级",
+          "别可以继续上次的级别。",
+          "         ",
+          "如果你已经把一些职业做到顶级，",
+          "小ＩＣＯＮ上会亮起一颗星，你就",
+          "不必再次转职回去了。",
+          "         ",
+          "如果你决定转职，那一阵闪光过后",
+          "，你就可以开始新生活了。"
+        ]
+      },
+      {
+        "button": {
+          "resource": "install/help/hlpgrd1.bmp",
+          "x": 156,
+          "y": 216,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【发薪格】",
+          "        ",
+          "经过辛苦的工作，终于迎来了领薪",
+          "水的时刻。",
+          "        ",
+          "你的薪水根据你的工作表现，你的",
+          "升级根据你的参数。",
+          "        ",
+          "如果参数够高，你就升职；如果参",
+          "数够低，你就降职。",
+          "        ",
+          "升职，你的技能也加强；降职，你",
+          "的技能就减弱。",
+          "         ",
+          "如果你已经结婚，在这里你会得到",
+          "配偶的收入，也是一笔大收入哟。"
+        ]
+      },
+      {
+        "button": {
+          "resource": "install/help/hlpgrd2.bmp",
+          "x": 156,
+          "y": 262,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【道具店】",
+          "        ",
+          "这里是道具店。这里出售四类商品",
+          "。普通道具帮助你补充ＨＰ；职业",
+          "道具帮助你快速升级；家具帮助你",
+          "提升自宅品质；装备帮助你与怪兽",
+          "作战。",
+          "        ",
+          "首先，点触选择四类商品的ＩＣＯ",
+          "Ｎ开始选择商品。",
+          "        ",
+          "接着，并注意观察老板的介绍，然",
+          "后决定购买商品。",
+          "        ",
+          "你可以买下所有急需的商品，但要",
+          "留神你的钱包。",
+          "        ",
+          "加ＨＰ的道具和帮助你升级的道具",
+          "有数量限制，所以要注意老板的说",
+          "话。",
+          "        ",
+          "如果你没有自宅，那就不能买家具",
+          "。",
+          "        ",
+          "装备先要在研究所研究后，才可以",
+          "在这里拿走。",
+          "        ",
+          "购买结束，按ＥＸＩＴ赶快跑出商",
+          "店，免得浪费时间。",
+          "        ",
+          "然后在【道具】界面中选用这些道",
+          "具，达到您的要求。"
+        ]
+      },
+      {
+        "button": {
+          "resource": "install/help/hlpgrd3.bmp",
+          "x": 156,
+          "y": 170,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【参数店】",
+          "        ",
+          "这里就是参数店。这里出售可以立",
+          "刻增长你各项参数的必备物品。",
+          "        ",
+          "当你缺少任何参数，都可以在这里",
+          "及时得到补充。",
+          "        ",
+          "每次出现八个参数道具，你最多可",
+          "以买三件。",
+          "        ",
+          "认真听清老板的介绍，爽快的买下",
+          "道具，按ＥＸＩＴ离开参数店。"
+        ]
+      },
+      {
+        "button": {
+          "resource": "install/help/hlpgrd4.bmp",
+          "x": 156,
+          "y": 216,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【怪兽格】",
+          "        ",
+          "怪兽格是勇者的天下。在这个战场",
+          "，你要与各种各样的怪兽进行战斗",
+          "，它们都是阿修罗王派来的，凶狠",
+          "残暴，无恶不作，你一定要勇敢地",
+          "战胜它们。",
+          "        ",
+          "在每次有限的作战时间内，你要充",
+          "分利用拥有的卡片与怪兽战斗。",
+          "        ",
+          "一共有五种卡片，攻击凶猛的圣剑",
+          "系列，攻守兼备的天刀系列；防守",
+          "严密的赤盾系列；以守为攻的霹雳",
+          "系列；魔力无穷的魔瓶系列。",
+          "        ",
+          "卡上会有攻击值和防御值，它们将",
+          "显示在右侧的说明框中。不过魔瓶",
+          "卡上可没有这两个数值，十一种魔",
+          "瓶卡可是有十一种不同的魔力，它",
+          "们的功能将直接显示在卡片上。",
+          "        ",
+          "相同系列的卡片可以一次全部打出",
+          "，得到超强的攻击力和坚固的防护",
+          "力。",
+          "        ",
+          "魔瓶卡拥有的魔力可以附加在其他",
+          "任何类型的卡上以达到更强大的攻",
+          "守能力。",
+          "        ",
+          "当你的时间行动力已经蓄满，你就",
+          "可以点触任何自己的卡片，然后点",
+          "【攻击】键进行攻击。电脑会立即",
+          "补给你一张卡片，以添补空缺。",
+          "        ",
+          "当作战时间用完，你就只能退出战",
+          "斗，双方生命值将给予保留，拥有",
+          "的卡片也将保留，以待下次作战继",
+          "续使用。",
+          "        ",
+          "作战可以得到奖金和增长经验。如",
+          "果你完全击败怪兽，你还可以得到",
+          "额外的奖励。"
+        ]
+      },
+      {
+        "button": {
+          "resource": "install/help/hlpgrd5.bmp",
+          "x": 156,
+          "y": 262,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【研究所格】",
+          "        ",
+          "这里是一个大研究所，里面的老博",
+          "士会研究出各种战斗装备。",
+          "        ",
+          "每次进入后，老博士会推荐一项装",
+          "备，你要仔细听懂老博士的介绍，",
+          "决定买或不买。",
+          "        ",
+          "然后，想办法到商店里问老板要回",
+          "这些新装备，并及时在【道具】界",
+          "面里装备到身上。",
+          "        ",
+          "这样你就可以在与怪兽战斗时获得",
+          "有效帮助。",
+          "        ",
+          "如果这种帮助还不够，你可以在经",
+          "过研究所时进来要求老博士升级你",
+          "的装备，并可以当场得到它。"
+        ]
+      },
+      {
+        "button": {
+          "resource": "install/help/hlpgrd6.bmp",
+          "x": 156,
+          "y": 170,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【房产公司】",
+          "        ",
+          "欢迎进入房产公司。在这里，你可",
+          "以购买自己的住宅或投资房产。",
+          "        ",
+          "如果你还没有自宅，就首先在老板",
+          "的热情介绍下从四种风格的别墅中",
+          "选择一处搬进去住，当然会花些钱",
+          "，但会长些参数。",
+          "        ",
+          "如果你已经有了自宅，那你就可以",
+          "投资别处的房产，期待以后得到巨",
+          "大收益。",
+          "        ",
+          "在投资后，你每次来房产公司都可",
+          "以收取投资收益，按【收益】键就",
+          "可以了。",
+          "        ",
+          "你也可以按【投资】键选择继续投",
+          "资升级房产，那样你以后得到的房",
+          "产收益将更多更惊人。",
+          "        ",
+          "不过你每次进入房产公司你只能有",
+          "一个选择，继续投资或提取收益。",
+          "        ",
+          "如果你没钱投资或投资结束，按Ｅ",
+          "ＸＩＴ离开房产公司。"
+        ]
+      },
+      {
+        "button": {
+          "resource": "install/help/hlpgrd7.bmp",
+          "x": 156,
+          "y": 216,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【爱情格】",
+          "        ",
+          "这是爱情小屋，这里不为初中生提",
+          "供服务，但对高中生以上的朋友提",
+          "供人生帮助。",
+          "        ",
+          "进入后，先选择【认识】、【约",
+          "会】、【求婚】。",
+          "        ",
+          "【认识新朋友】是让你有机会认识",
+          "异性朋友。",
+          "        ",
+          "【约会】是让你有机会与已经认识",
+          "的异性朋友愉快的约会。",
+          "        ",
+          "【求婚】当你的爱情值达到标准，",
+          "你就可以向异性求婚，对不同异性",
+          "的爱情值是不一样的。",
+          "        ",
+          "结婚后你再来爱情小屋，你就有机",
+          "会与家人共度浪漫的时光。"
+        ]
+      },
+      {
+        "button": {
+          "resource": "install/help/hlpgrd8.bmp",
+          "x": 156,
+          "y": 262,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【命理格】",
+          "        ",
+          "这是天机老人的测字摊，他会为你",
+          "解释生辰八字，指点人生迷津。",
+          "        ",
+          "进入后，这老头会说一大段话，这",
+          "很重要，要仔细听。",
+          "        ",
+          "然后，你会做一组心理测验题，做",
+          "完后，天机老人会给你解释题目涵",
+          "意和你的心理情况。",
+          "        ",
+          "根据你的心理请况，天机老人会给",
+          "你加或减参数。",
+          "        ",
+          "你不要紧张，所有的问题都没有标",
+          "准答案，回答只是反应你的心理。",
+          "        ",
+          "答题结束后，天机老人会自动把你",
+          "送出大门。"
+        ]
+      },
+      {
+        "button": {
+          "resource": "install/help/hlpgrd9.bmp",
+          "x": 156,
+          "y": 170,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【任务格】",
+          "        ",
+          "这里是联邦调查所，里面的侦探会",
+          "交给你一些绝密任务，如果你成功",
+          "了，他会大大地赏你。",
+          "        ",
+          "每次侦探都会提供一个任务，你要",
+          "不折不扣地去执行。",
+          "        ",
+          "这些任务执行时间有长有短，如果",
+          "你完成了任务，那侦探会给你各种",
+          "奖励。",
+          "        ",
+          "如果你无能到不能完成任务，那么",
+          "侦探也会毫不犹豫给你点颜色看看",
+          "。",
+          "        ",
+          "如果你运气好，你可以在执行任务",
+          "中再次进入调查局，要求更多的奖",
+          "赏，完成后收获肯定不小。",
+          "        ",
+          "在执行任务的过程中，你可以随时",
+          "利用地图上的信封来查看任务。"
+        ]
+      },
+      {
+        "button": {
+          "resource": "install/help/hlpgrd10.bmp",
+          "x": 156,
+          "y": 216,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【事件格】",
+          "        ",
+          "任何事件都会在这里发生。",
+          "        ",
+          "任何参数都会在这里增减。",
+          "        ",
+          "小心对付。"
+        ]
+      },
+      {
+        "button": {
+          "resource": "install/help/hlpgrd11.bmp",
+          "x": 156,
+          "y": 262,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【旅行格】",
+          "        ",
+          "来到旅行社就有机会出去旅行一番",
+          "了。",
+          "        ",
+          "在旅行中，你会遇到很多有趣的事",
+          "情，也会继续战斗。",
+          "        ",
+          "祝你旅途愉快。"
+        ]
+      },
+      {
+        "button": {
+          "resource": "install/help/hlpgrd12.bmp",
+          "x": 156,
+          "y": 170,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【游戏格】",
+          "        ",
+          "这是游乐场，有六种游戏供你消遣",
+          "，如果你能赢得胜利，那你也会赢",
+          "得奖励。",
+          "        ",
+          "玩【狗熊捞鱼】会增长体能，玩【",
+          "抓出异形】会加强智力，【钻木取",
+          "火】可以增加魅力，【巧打地鼠】",
+          "可以增加道德，打【终极标靶】可",
+          "以提升道德，打【怪兽军团】可以",
+          "大把地获得金钱。"
+        ]
+      },
+      {
+        "button": {
+          "resource": "install/help/hlpgrd13.bmp",
+          "x": 156,
+          "y": 216,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【起始点】",
+          "转了一圈，还是来到起始点。",
+          "        ",
+          "在这里，根据你的战斗情况和生活",
+          "情况给你发奖。",
+          "        ",
+          "奖品有金钱和参数。",
+          "        ",
+          "你可以自己决定怎样分配参数，如",
+          "果你某项参数很低，就猛烈地补上",
+          "吧。",
+          "        ",
+          "你也可以使用自动补参数的功能，",
+          "把参数平均地分到四种参数上。"
+        ]
+      },
+      {
+        "button": {
+          "resource": "install/help/hlpgrd14.bmp",
+          "x": 156,
+          "y": 262,
+          "width": 68,
+          "height": 138,
+          "transparent": 1,
+          "frameCount": 3,
+          "frameHeight": 46
+        },
+        "lines": [
+          "【虚拟城大赛】",
+          "        ",
+          "这是依据时间发生的庆祝活动，只",
+          "在学生时期发生。",
+          "        ",
+          "活动由三个部份组成：【智力大赛",
+          "】、【形象大赛】、【百米大赛】",
+          "。",
+          "        ",
+          "你可以任意挑选一项参赛，如果你",
+          "得到名次就会获得丰厚的奖金。",
+          "        ",
+          "【智力大赛】你要回答一组题目；",
+          "        ",
+          "【百米大赛】你要有足够的体能参",
+          "数并快速的按动键盘上的←或→以",
+          "加快跑步速度；",
+          "        ",
+          "如果想在【形象大赛】中出头就必",
+          "须拥有足够的魅力参数。"
+        ]
+      }
+    ],
+    "picturePrevious": {
+      "resource": "install/help/helppgup.bmp",
+      "x": 152,
+      "y": 333,
+      "width": 30,
+      "height": 48,
+      "transparent": 1,
+      "frameCount": 3,
+      "frameHeight": 16
+    },
+    "pictureNext": {
+      "resource": "install/help/helppgdn.bmp",
+      "x": 152,
+      "y": 352,
+      "width": 30,
+      "height": 48,
+      "transparent": 1,
+      "frameCount": 3,
+      "frameHeight": 16
+    },
+    "textPrevious": {
+      "resource": "install/help/textpgup.bmp",
+      "x": 240,
+      "y": 341,
+      "width": 21,
+      "height": 36,
+      "transparent": 1,
+      "frameCount": 3,
+      "frameHeight": 12
+    },
+    "textNext": {
+      "resource": "install/help/textpgdn.bmp",
+      "x": 240,
+      "y": 354,
+      "width": 21,
+      "height": 36,
+      "transparent": 1,
+      "frameCount": 3,
+      "frameHeight": 12
+    },
+    "exit": {
+      "resource": "install/help/helpexit.bmp",
+      "x": 479,
+      "y": 382,
+      "width": 25,
+      "height": 75,
+      "transparent": 1,
+      "frameCount": 3,
+      "frameHeight": 25
+    },
+    "spiritAges": [
+      1,
+      1,
+      1,
+      2,
+      2,
+      4,
+      3
+    ],
+    "travelSpiritAges": {
+      "desert": 8,
+      "play": 5,
+      "business": 7,
+      "acient": 6
+    },
+    "spiritAnimations": [
+      [
+        {
+          "resource": "cd/data/spirit/1sa3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/1dl3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/1xr3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/1fd3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/1yb3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        }
+      ],
+      [
+        {
+          "resource": "cd/data/spirit/2sa3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/2dl3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/2xr3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 16,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/2fd3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/2yb3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        }
+      ],
+      [
+        {
+          "resource": "cd/data/spirit/3sa3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/3dl3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/3xr3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/3fd3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/3yb3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        }
+      ],
+      [
+        {
+          "resource": "cd/data/spirit/4sa3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/4dl3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/4xr3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/4fd3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/4yb3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        }
+      ],
+      [
+        {
+          "resource": "cd/data/spirit/5sa3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/5dl3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/5xr3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/5fd3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/5yb3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        }
+      ],
+      [
+        {
+          "resource": "cd/data/spirit/6sa3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/6dl3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/6xr3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/6fd3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/6yb3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        }
+      ],
+      [
+        {
+          "resource": "cd/data/spirit/7sa3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/7dl3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/7xr3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/7fd3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/7yb3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        }
+      ],
+      [
+        {
+          "resource": "cd/data/spirit/8sa3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/8dl3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/8xr3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/8fd3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 14,
+          "interval": 100
+        },
+        {
+          "resource": "cd/data/spirit/8yb3a.flc",
+          "x": 140,
+          "y": 200,
+          "width": 100,
+          "height": 100,
+          "transparent": 1,
+          "frameCount": 15,
+          "interval": 100
+        }
+      ]
+    ]
+  },
+  "emptySlotText": "未使用",
+  "mission": {
+    "evidence": [
+      "0x0041a4a0",
+      "0x0041adb0",
+      "0x0041aa70"
+    ],
+    "paper": {
+      "resource": "install/bmp/mission.bmp",
+      "x": 181,
+      "y": 103,
+      "width": 278,
+      "height": 274,
+      "transparent": 1
+    },
+    "letter": {
+      "resource": "install/bmp/letter1.bmp",
+      "x": 8,
+      "y": 438,
+      "width": 34,
+      "height": 34,
+      "transparent": 1
+    },
+    "open": {
+      "resource": "install/ani/letter.flc",
+      "x": 5,
+      "y": 405,
+      "width": 81,
+      "height": 67,
+      "transparent": 1,
+      "frameCount": 11,
+      "interval": 71
+    },
+    "close": {
+      "resource": "install/ani/letter1.flc",
+      "x": 5,
+      "y": 405,
+      "width": 81,
+      "height": 67,
+      "transparent": 1,
+      "frameCount": 5,
+      "interval": 71
+    },
+    "remainingPrefix": "离任务结束还有 ",
+    "remainingSuffix": " 回合!"
+  },
+  "hud": {
+    "tooltips": {
+      "x": 480,
+      "y": 250,
+      "dy": 37
+    },
+    "buttons": [
+      {
+        "resource": "install/bmp/pm06a09.bmp",
+        "x": 558,
+        "y": 247,
+        "width": 52,
+        "height": 90,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 30
+      },
+      {
+        "resource": "install/bmp/pm06a10.bmp",
+        "x": 558,
+        "y": 284,
+        "width": 52,
+        "height": 90,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 30
+      },
+      {
+        "resource": "install/bmp/pm06a11.bmp",
+        "x": 558,
+        "y": 321,
+        "width": 52,
+        "height": 90,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 30
+      },
+      {
+        "resource": "install/bmp/pm06a12.bmp",
+        "x": 558,
+        "y": 358,
+        "width": 52,
+        "height": 90,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 30
+      },
+      {
+        "resource": "install/bmp/pm06a15.bmp",
+        "x": 602,
+        "y": 212,
+        "width": 26,
+        "height": 78,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 26
+      },
+      {
+        "resource": "install/bmp/pm06a13.bmp",
+        "x": 7,
+        "y": 449,
+        "width": 36,
+        "height": 72,
+        "transparent": 1,
+        "frameCount": 3,
+        "frameHeight": 24
+      }
+    ]
+  },
+  "light": {
+    "enter": {
+      "resource": "install/ani/light01.flc",
+      "x": 250,
+      "y": 0,
+      "width": 140,
+      "height": 275,
+      "transparent": 1,
+      "frameCount": 32,
+      "interval": 100,
+      "paletteRange": {
+        "first": 202,
+        "last": 254,
+        "evidence": "0x41a09b",
+        "instructionAddress": "0x41a090",
+        "instructionBytes": "68fe00000068ca00000056e830cd0300"
+      }
+    },
+    "leave": {
+      "resource": "install/ani/light02.flc",
+      "x": 250,
+      "y": 0,
+      "width": 140,
+      "height": 275,
+      "transparent": 1,
+      "frameCount": 32,
+      "interval": 100,
+      "paletteRange": {
+        "first": 202,
+        "last": 254,
+        "evidence": "0x41a34b",
+        "instructionAddress": "0x41a340",
+        "instructionBytes": "68fe00000068ca00000056e880ca0300"
+      }
+    },
+    "sound": "install/wav/light.wav"
+  },
+  "actorPaletteRange": {
+    "first": 162,
+    "last": 201,
+    "evidence": "0x40121e",
+    "instructionAddress": "0x40120d",
+    "instructionBytes": "68c900000068a2000000518b0d54644b00e8ad5b0500"
+  },
+  "systemBackPaletteRange": {
+    "first": 162,
+    "last": 190,
+    "evidence": "0x403097",
+    "instructionAddress": "0x40308c",
+    "instructionBytes": "68be00000068a200000052e8343d0500"
+  },
+  "transformation": {
+    "evidence": "0x00419740",
+    "animation": {
+      "resource": "install/ani/light03.flc",
+      "x": 0,
+      "y": 0,
+      "width": 640,
+      "height": 480,
+      "transparent": 1,
+      "frameCount": 72,
+      "interval": 71
+    },
+    "sound": "install/wav/yy12.wav",
+    "frames": 72,
+    "switchFrame": 35,
+    "paletteRange": {
+      "first": 222,
+      "last": 254,
+      "evidence": "0x419a5b",
+      "instructionAddress": "0x419a50",
+      "instructionBytes": "68fe00000068de00000056e870d30300"
+    }
+  },
+  "cursors": {
+    "profile": {
+      "resource": "install/bmp/mpm0301.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1,
+      "evidence": "0x00421490"
+    },
+    "map": {
+      "resource": "install/bmp/mouse00.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1,
+      "evidence": "0x004142c0"
+    },
+    "status": {
+      "resource": "install/bmp/mpm06g01.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1,
+      "evidence": "0x00401550"
+    },
+    "inventory": {
+      "resource": "install/bmp/mpm06b01.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1,
+      "evidence": "0x004013f0"
+    },
+    "history": {
+      "resource": "install/bmp/mpm06h01.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1,
+      "evidence": "0x0041cd20/0x0041d8a0"
+    },
+    "statShop": {
+      "resource": "install/public/mouse05.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1,
+      "static": true,
+      "evidence": "0x0042c970"
+    },
+    "itemShop": {
+      "resource": "install/public/mouse06.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1,
+      "static": true,
+      "evidence": "0x0043b540"
+    },
+    "equipmentWorkshop": {
+      "resource": "install/public/mouse09.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1,
+      "static": true,
+      "evidence": "0x0043d130"
+    },
+    "career": {
+      "resource": "install/public/mouse11.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1,
+      "static": true,
+      "evidence": "0x0042e400"
+    },
+    "housing": {
+      "resource": "install/public/mouse07.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1,
+      "static": true,
+      "evidence": "0x0042a550"
+    },
+    "schoolExam": {
+      "resource": "install/public/mouse04.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1,
+      "static": true,
+      "evidence": "0x0043f100"
+    },
+    "battle": {
+      "resource": "install/public/mouse01.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1,
+      "static": true,
+      "evidence": "0x00433680"
+    },
+    "relationship": {
+      "resource": "install/public/mouse01.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1,
+      "static": true,
+      "evidence": "0x00438480"
+    },
+    "competition": {
+      "resource": "install/harvest/f_mouse.bmp",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 48,
+      "transparent": 1,
+      "static": true,
+      "evidence": "0x0044c010"
+    }
+  },
+  "gdi": {
+    "menu": {
+      "palette": "install/bmp/pm0201.bmp",
+      "paletteSections": [],
+      "indexMaps": {
+        "install/bmp/mpm0201.bmp": [
+          [
+            1,
+            1
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            31,
+            31
+          ],
+          [
+            59,
+            59
+          ],
+          [
+            63,
+            63
+          ],
+          [
+            80,
+            80
+          ],
+          [
+            108,
+            108
+          ]
+        ],
+        "install/bmp/pm0201.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            11,
+            11
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            14,
+            14
+          ],
+          [
+            15,
+            15
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            17,
+            17
+          ],
+          [
+            18,
+            18
+          ],
+          [
+            19,
+            19
+          ],
+          [
+            20,
+            20
+          ],
+          [
+            21,
+            21
+          ],
+          [
+            22,
+            22
+          ],
+          [
+            23,
+            23
+          ],
+          [
+            24,
+            24
+          ],
+          [
+            25,
+            25
+          ],
+          [
+            26,
+            26
+          ],
+          [
+            27,
+            27
+          ],
+          [
+            28,
+            28
+          ],
+          [
+            29,
+            29
+          ],
+          [
+            30,
+            30
+          ],
+          [
+            31,
+            31
+          ],
+          [
+            32,
+            32
+          ],
+          [
+            33,
+            33
+          ],
+          [
+            34,
+            34
+          ],
+          [
+            35,
+            35
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            37,
+            37
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            39,
+            39
+          ],
+          [
+            40,
+            40
+          ],
+          [
+            41,
+            41
+          ],
+          [
+            42,
+            42
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            44,
+            44
+          ],
+          [
+            45,
+            45
+          ],
+          [
+            46,
+            46
+          ],
+          [
+            47,
+            47
+          ],
+          [
+            48,
+            48
+          ],
+          [
+            49,
+            49
+          ],
+          [
+            50,
+            50
+          ],
+          [
+            51,
+            51
+          ],
+          [
+            52,
+            52
+          ],
+          [
+            53,
+            53
+          ],
+          [
+            54,
+            54
+          ],
+          [
+            55,
+            55
+          ],
+          [
+            56,
+            56
+          ],
+          [
+            57,
+            57
+          ],
+          [
+            58,
+            58
+          ],
+          [
+            59,
+            59
+          ],
+          [
+            60,
+            60
+          ],
+          [
+            61,
+            61
+          ],
+          [
+            62,
+            62
+          ],
+          [
+            63,
+            63
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            66,
+            66
+          ],
+          [
+            67,
+            67
+          ],
+          [
+            68,
+            68
+          ],
+          [
+            69,
+            69
+          ],
+          [
+            70,
+            70
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            72,
+            72
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            74,
+            74
+          ],
+          [
+            75,
+            75
+          ],
+          [
+            76,
+            76
+          ],
+          [
+            77,
+            77
+          ],
+          [
+            78,
+            78
+          ],
+          [
+            79,
+            79
+          ],
+          [
+            80,
+            80
+          ],
+          [
+            81,
+            81
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            83,
+            83
+          ],
+          [
+            84,
+            84
+          ],
+          [
+            85,
+            85
+          ],
+          [
+            86,
+            86
+          ],
+          [
+            87,
+            87
+          ],
+          [
+            88,
+            88
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            90,
+            90
+          ],
+          [
+            91,
+            91
+          ],
+          [
+            92,
+            92
+          ],
+          [
+            93,
+            93
+          ],
+          [
+            94,
+            94
+          ],
+          [
+            95,
+            95
+          ],
+          [
+            96,
+            96
+          ],
+          [
+            97,
+            97
+          ],
+          [
+            98,
+            98
+          ],
+          [
+            99,
+            99
+          ],
+          [
+            100,
+            100
+          ],
+          [
+            101,
+            101
+          ],
+          [
+            102,
+            102
+          ],
+          [
+            103,
+            103
+          ],
+          [
+            104,
+            104
+          ],
+          [
+            105,
+            105
+          ],
+          [
+            106,
+            106
+          ],
+          [
+            107,
+            107
+          ],
+          [
+            108,
+            108
+          ],
+          [
+            109,
+            109
+          ],
+          [
+            110,
+            110
+          ],
+          [
+            111,
+            111
+          ],
+          [
+            112,
+            112
+          ],
+          [
+            113,
+            113
+          ],
+          [
+            114,
+            114
+          ],
+          [
+            115,
+            115
+          ],
+          [
+            116,
+            116
+          ],
+          [
+            117,
+            117
+          ],
+          [
+            118,
+            118
+          ],
+          [
+            119,
+            119
+          ],
+          [
+            120,
+            120
+          ],
+          [
+            121,
+            121
+          ],
+          [
+            122,
+            122
+          ],
+          [
+            123,
+            123
+          ],
+          [
+            124,
+            124
+          ],
+          [
+            125,
+            125
+          ],
+          [
+            126,
+            126
+          ],
+          [
+            127,
+            127
+          ],
+          [
+            128,
+            128
+          ],
+          [
+            129,
+            129
+          ],
+          [
+            130,
+            130
+          ],
+          [
+            131,
+            131
+          ],
+          [
+            132,
+            132
+          ],
+          [
+            133,
+            133
+          ],
+          [
+            134,
+            134
+          ],
+          [
+            135,
+            135
+          ],
+          [
+            136,
+            136
+          ],
+          [
+            137,
+            137
+          ],
+          [
+            138,
+            138
+          ],
+          [
+            139,
+            139
+          ],
+          [
+            140,
+            140
+          ],
+          [
+            141,
+            141
+          ],
+          [
+            142,
+            142
+          ],
+          [
+            143,
+            143
+          ],
+          [
+            144,
+            144
+          ],
+          [
+            145,
+            145
+          ],
+          [
+            146,
+            146
+          ],
+          [
+            147,
+            147
+          ],
+          [
+            148,
+            148
+          ],
+          [
+            149,
+            149
+          ],
+          [
+            150,
+            150
+          ],
+          [
+            151,
+            151
+          ],
+          [
+            152,
+            152
+          ],
+          [
+            153,
+            153
+          ],
+          [
+            154,
+            154
+          ],
+          [
+            155,
+            155
+          ],
+          [
+            156,
+            156
+          ],
+          [
+            157,
+            157
+          ],
+          [
+            158,
+            158
+          ],
+          [
+            159,
+            159
+          ],
+          [
+            160,
+            160
+          ],
+          [
+            161,
+            161
+          ],
+          [
+            162,
+            162
+          ],
+          [
+            163,
+            163
+          ],
+          [
+            164,
+            164
+          ],
+          [
+            165,
+            165
+          ],
+          [
+            166,
+            166
+          ],
+          [
+            167,
+            167
+          ],
+          [
+            168,
+            168
+          ],
+          [
+            169,
+            169
+          ],
+          [
+            170,
+            170
+          ],
+          [
+            171,
+            171
+          ],
+          [
+            172,
+            172
+          ],
+          [
+            173,
+            173
+          ],
+          [
+            174,
+            174
+          ],
+          [
+            175,
+            175
+          ],
+          [
+            176,
+            176
+          ],
+          [
+            177,
+            177
+          ],
+          [
+            178,
+            178
+          ],
+          [
+            179,
+            179
+          ],
+          [
+            180,
+            180
+          ],
+          [
+            181,
+            181
+          ],
+          [
+            182,
+            182
+          ],
+          [
+            183,
+            183
+          ],
+          [
+            184,
+            184
+          ],
+          [
+            185,
+            185
+          ],
+          [
+            186,
+            186
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            188,
+            188
+          ],
+          [
+            189,
+            189
+          ],
+          [
+            190,
+            190
+          ],
+          [
+            191,
+            191
+          ],
+          [
+            192,
+            192
+          ],
+          [
+            193,
+            193
+          ],
+          [
+            194,
+            194
+          ],
+          [
+            195,
+            195
+          ],
+          [
+            196,
+            196
+          ],
+          [
+            197,
+            197
+          ],
+          [
+            198,
+            198
+          ],
+          [
+            199,
+            199
+          ],
+          [
+            200,
+            200
+          ],
+          [
+            201,
+            201
+          ],
+          [
+            202,
+            202
+          ],
+          [
+            203,
+            203
+          ],
+          [
+            204,
+            204
+          ],
+          [
+            205,
+            205
+          ],
+          [
+            206,
+            206
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            214,
+            214
+          ],
+          [
+            215,
+            215
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            217,
+            217
+          ],
+          [
+            218,
+            218
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            220,
+            220
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            222,
+            222
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            226,
+            226
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            229,
+            229
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            231,
+            231
+          ],
+          [
+            232,
+            232
+          ],
+          [
+            233,
+            233
+          ],
+          [
+            234,
+            234
+          ],
+          [
+            235,
+            235
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            238,
+            238
+          ],
+          [
+            239,
+            239
+          ],
+          [
+            240,
+            240
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            242,
+            242
+          ],
+          [
+            243,
+            243
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            245,
+            245
+          ],
+          [
+            246,
+            246
+          ],
+          [
+            247,
+            247
+          ],
+          [
+            248,
+            248
+          ],
+          [
+            249,
+            249
+          ],
+          [
+            250,
+            250
+          ],
+          [
+            251,
+            251
+          ],
+          [
+            252,
+            252
+          ],
+          [
+            253,
+            253
+          ],
+          [
+            254,
+            254
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm0201_n.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            31,
+            31
+          ],
+          [
+            61,
+            61
+          ],
+          [
+            110,
+            110
+          ],
+          [
+            158,
+            158
+          ],
+          [
+            169,
+            169
+          ],
+          [
+            177,
+            177
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            254,
+            254
+          ]
+        ],
+        "install/bmp/pm0201_x.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            26,
+            26
+          ],
+          [
+            33,
+            33
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            39,
+            39
+          ],
+          [
+            42,
+            42
+          ],
+          [
+            48,
+            48
+          ],
+          [
+            80,
+            80
+          ],
+          [
+            81,
+            81
+          ],
+          [
+            84,
+            84
+          ],
+          [
+            94,
+            94
+          ],
+          [
+            98,
+            98
+          ],
+          [
+            103,
+            103
+          ],
+          [
+            108,
+            108
+          ],
+          [
+            109,
+            109
+          ],
+          [
+            115,
+            115
+          ],
+          [
+            117,
+            117
+          ],
+          [
+            134,
+            134
+          ],
+          [
+            179,
+            179
+          ],
+          [
+            183,
+            183
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            194,
+            194
+          ],
+          [
+            200,
+            200
+          ],
+          [
+            202,
+            202
+          ],
+          [
+            204,
+            204
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            215,
+            215
+          ],
+          [
+            217,
+            217
+          ],
+          [
+            220,
+            220
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            250,
+            250
+          ]
+        ],
+        "install/bmp/pm0201_y.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            31,
+            31
+          ],
+          [
+            61,
+            61
+          ],
+          [
+            110,
+            110
+          ],
+          [
+            111,
+            111
+          ],
+          [
+            156,
+            156
+          ],
+          [
+            158,
+            158
+          ],
+          [
+            169,
+            169
+          ],
+          [
+            177,
+            177
+          ],
+          [
+            254,
+            254
+          ]
+        ],
+        "install/bmp/pm0202.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            11,
+            11
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            14,
+            14
+          ],
+          [
+            15,
+            15
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            17,
+            17
+          ],
+          [
+            18,
+            18
+          ],
+          [
+            19,
+            19
+          ],
+          [
+            20,
+            20
+          ],
+          [
+            21,
+            21
+          ],
+          [
+            23,
+            23
+          ],
+          [
+            24,
+            24
+          ],
+          [
+            25,
+            25
+          ],
+          [
+            33,
+            33
+          ],
+          [
+            34,
+            34
+          ],
+          [
+            40,
+            40
+          ],
+          [
+            45,
+            45
+          ],
+          [
+            46,
+            46
+          ],
+          [
+            50,
+            50
+          ],
+          [
+            57,
+            57
+          ],
+          [
+            62,
+            62
+          ],
+          [
+            66,
+            66
+          ],
+          [
+            67,
+            67
+          ],
+          [
+            68,
+            68
+          ],
+          [
+            70,
+            70
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            74,
+            74
+          ],
+          [
+            78,
+            78
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            83,
+            83
+          ],
+          [
+            85,
+            85
+          ],
+          [
+            86,
+            86
+          ],
+          [
+            87,
+            87
+          ],
+          [
+            88,
+            88
+          ],
+          [
+            95,
+            95
+          ],
+          [
+            99,
+            99
+          ],
+          [
+            100,
+            100
+          ],
+          [
+            101,
+            101
+          ],
+          [
+            109,
+            109
+          ],
+          [
+            110,
+            110
+          ],
+          [
+            111,
+            111
+          ],
+          [
+            112,
+            112
+          ],
+          [
+            113,
+            113
+          ],
+          [
+            114,
+            114
+          ],
+          [
+            116,
+            116
+          ],
+          [
+            118,
+            118
+          ],
+          [
+            120,
+            120
+          ],
+          [
+            122,
+            122
+          ],
+          [
+            124,
+            124
+          ],
+          [
+            125,
+            125
+          ],
+          [
+            126,
+            126
+          ],
+          [
+            128,
+            128
+          ],
+          [
+            129,
+            129
+          ],
+          [
+            131,
+            131
+          ],
+          [
+            132,
+            132
+          ],
+          [
+            134,
+            134
+          ],
+          [
+            142,
+            142
+          ],
+          [
+            144,
+            144
+          ],
+          [
+            147,
+            147
+          ],
+          [
+            152,
+            152
+          ],
+          [
+            156,
+            156
+          ],
+          [
+            158,
+            158
+          ],
+          [
+            159,
+            159
+          ],
+          [
+            164,
+            164
+          ],
+          [
+            165,
+            165
+          ],
+          [
+            167,
+            167
+          ],
+          [
+            168,
+            168
+          ],
+          [
+            170,
+            170
+          ],
+          [
+            171,
+            171
+          ],
+          [
+            172,
+            172
+          ],
+          [
+            173,
+            173
+          ],
+          [
+            174,
+            174
+          ],
+          [
+            175,
+            175
+          ],
+          [
+            176,
+            176
+          ],
+          [
+            178,
+            178
+          ],
+          [
+            179,
+            179
+          ],
+          [
+            183,
+            183
+          ],
+          [
+            197,
+            197
+          ],
+          [
+            201,
+            201
+          ],
+          [
+            204,
+            204
+          ],
+          [
+            205,
+            205
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            234,
+            234
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            239,
+            239
+          ],
+          [
+            240,
+            240
+          ],
+          [
+            245,
+            245
+          ],
+          [
+            250,
+            250
+          ]
+        ],
+        "install/bmp/pm0203.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            11,
+            11
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            14,
+            14
+          ],
+          [
+            15,
+            15
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            17,
+            17
+          ],
+          [
+            18,
+            18
+          ],
+          [
+            19,
+            19
+          ],
+          [
+            20,
+            20
+          ],
+          [
+            21,
+            21
+          ],
+          [
+            23,
+            23
+          ],
+          [
+            24,
+            24
+          ],
+          [
+            25,
+            25
+          ],
+          [
+            32,
+            32
+          ],
+          [
+            33,
+            33
+          ],
+          [
+            34,
+            34
+          ],
+          [
+            35,
+            35
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            39,
+            39
+          ],
+          [
+            40,
+            40
+          ],
+          [
+            44,
+            44
+          ],
+          [
+            45,
+            45
+          ],
+          [
+            46,
+            46
+          ],
+          [
+            49,
+            49
+          ],
+          [
+            50,
+            50
+          ],
+          [
+            56,
+            56
+          ],
+          [
+            62,
+            62
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            66,
+            66
+          ],
+          [
+            67,
+            67
+          ],
+          [
+            70,
+            70
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            72,
+            72
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            74,
+            74
+          ],
+          [
+            76,
+            76
+          ],
+          [
+            77,
+            77
+          ],
+          [
+            78,
+            78
+          ],
+          [
+            79,
+            79
+          ],
+          [
+            83,
+            83
+          ],
+          [
+            85,
+            85
+          ],
+          [
+            86,
+            86
+          ],
+          [
+            87,
+            87
+          ],
+          [
+            88,
+            88
+          ],
+          [
+            91,
+            91
+          ],
+          [
+            92,
+            92
+          ],
+          [
+            95,
+            95
+          ],
+          [
+            96,
+            96
+          ],
+          [
+            97,
+            97
+          ],
+          [
+            98,
+            98
+          ],
+          [
+            102,
+            102
+          ],
+          [
+            103,
+            103
+          ],
+          [
+            104,
+            104
+          ],
+          [
+            105,
+            105
+          ],
+          [
+            106,
+            106
+          ],
+          [
+            109,
+            109
+          ],
+          [
+            110,
+            110
+          ],
+          [
+            111,
+            111
+          ],
+          [
+            112,
+            112
+          ],
+          [
+            113,
+            113
+          ],
+          [
+            114,
+            114
+          ],
+          [
+            116,
+            116
+          ],
+          [
+            118,
+            118
+          ],
+          [
+            120,
+            120
+          ],
+          [
+            122,
+            122
+          ],
+          [
+            124,
+            124
+          ],
+          [
+            125,
+            125
+          ],
+          [
+            126,
+            126
+          ],
+          [
+            127,
+            127
+          ],
+          [
+            129,
+            129
+          ],
+          [
+            131,
+            131
+          ],
+          [
+            132,
+            132
+          ],
+          [
+            134,
+            134
+          ],
+          [
+            136,
+            136
+          ],
+          [
+            146,
+            146
+          ],
+          [
+            152,
+            152
+          ],
+          [
+            156,
+            156
+          ],
+          [
+            158,
+            158
+          ],
+          [
+            168,
+            168
+          ],
+          [
+            174,
+            174
+          ],
+          [
+            175,
+            175
+          ],
+          [
+            178,
+            178
+          ],
+          [
+            183,
+            183
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            234,
+            234
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            239,
+            239
+          ],
+          [
+            240,
+            240
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            250,
+            250
+          ],
+          [
+            252,
+            252
+          ]
+        ],
+        "install/bmp/pm0204.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            11,
+            11
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            14,
+            14
+          ],
+          [
+            15,
+            15
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            17,
+            17
+          ],
+          [
+            18,
+            18
+          ],
+          [
+            19,
+            19
+          ],
+          [
+            20,
+            20
+          ],
+          [
+            21,
+            21
+          ],
+          [
+            23,
+            23
+          ],
+          [
+            24,
+            24
+          ],
+          [
+            25,
+            25
+          ],
+          [
+            27,
+            27
+          ],
+          [
+            33,
+            33
+          ],
+          [
+            34,
+            34
+          ],
+          [
+            35,
+            35
+          ],
+          [
+            40,
+            40
+          ],
+          [
+            44,
+            44
+          ],
+          [
+            46,
+            46
+          ],
+          [
+            47,
+            47
+          ],
+          [
+            49,
+            49
+          ],
+          [
+            50,
+            50
+          ],
+          [
+            51,
+            51
+          ],
+          [
+            56,
+            56
+          ],
+          [
+            62,
+            62
+          ],
+          [
+            66,
+            66
+          ],
+          [
+            67,
+            67
+          ],
+          [
+            68,
+            68
+          ],
+          [
+            69,
+            69
+          ],
+          [
+            70,
+            70
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            72,
+            72
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            74,
+            74
+          ],
+          [
+            78,
+            78
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            83,
+            83
+          ],
+          [
+            85,
+            85
+          ],
+          [
+            86,
+            86
+          ],
+          [
+            87,
+            87
+          ],
+          [
+            88,
+            88
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            91,
+            91
+          ],
+          [
+            92,
+            92
+          ],
+          [
+            95,
+            95
+          ],
+          [
+            99,
+            99
+          ],
+          [
+            100,
+            100
+          ],
+          [
+            101,
+            101
+          ],
+          [
+            106,
+            106
+          ],
+          [
+            109,
+            109
+          ],
+          [
+            110,
+            110
+          ],
+          [
+            111,
+            111
+          ],
+          [
+            112,
+            112
+          ],
+          [
+            113,
+            113
+          ],
+          [
+            114,
+            114
+          ],
+          [
+            116,
+            116
+          ],
+          [
+            118,
+            118
+          ],
+          [
+            120,
+            120
+          ],
+          [
+            122,
+            122
+          ],
+          [
+            124,
+            124
+          ],
+          [
+            125,
+            125
+          ],
+          [
+            126,
+            126
+          ],
+          [
+            127,
+            127
+          ],
+          [
+            128,
+            128
+          ],
+          [
+            129,
+            129
+          ],
+          [
+            131,
+            131
+          ],
+          [
+            132,
+            132
+          ],
+          [
+            134,
+            134
+          ],
+          [
+            142,
+            142
+          ],
+          [
+            144,
+            144
+          ],
+          [
+            156,
+            156
+          ],
+          [
+            158,
+            158
+          ],
+          [
+            164,
+            164
+          ],
+          [
+            168,
+            168
+          ],
+          [
+            171,
+            171
+          ],
+          [
+            172,
+            172
+          ],
+          [
+            173,
+            173
+          ],
+          [
+            175,
+            175
+          ],
+          [
+            176,
+            176
+          ],
+          [
+            182,
+            182
+          ],
+          [
+            183,
+            183
+          ],
+          [
+            185,
+            185
+          ],
+          [
+            191,
+            191
+          ],
+          [
+            205,
+            205
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            239,
+            239
+          ],
+          [
+            240,
+            240
+          ],
+          [
+            250,
+            250
+          ]
+        ],
+        "install/bmp/pm0205.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            11,
+            11
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            14,
+            14
+          ],
+          [
+            15,
+            15
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            17,
+            17
+          ],
+          [
+            18,
+            18
+          ],
+          [
+            19,
+            19
+          ],
+          [
+            20,
+            20
+          ],
+          [
+            21,
+            21
+          ],
+          [
+            23,
+            23
+          ],
+          [
+            24,
+            24
+          ],
+          [
+            25,
+            25
+          ],
+          [
+            27,
+            27
+          ],
+          [
+            33,
+            33
+          ],
+          [
+            34,
+            34
+          ],
+          [
+            35,
+            35
+          ],
+          [
+            40,
+            40
+          ],
+          [
+            44,
+            44
+          ],
+          [
+            45,
+            45
+          ],
+          [
+            46,
+            46
+          ],
+          [
+            49,
+            49
+          ],
+          [
+            50,
+            50
+          ],
+          [
+            51,
+            51
+          ],
+          [
+            56,
+            56
+          ],
+          [
+            62,
+            62
+          ],
+          [
+            66,
+            66
+          ],
+          [
+            67,
+            67
+          ],
+          [
+            68,
+            68
+          ],
+          [
+            69,
+            69
+          ],
+          [
+            70,
+            70
+          ],
+          [
+            72,
+            72
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            74,
+            74
+          ],
+          [
+            78,
+            78
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            83,
+            83
+          ],
+          [
+            85,
+            85
+          ],
+          [
+            86,
+            86
+          ],
+          [
+            87,
+            87
+          ],
+          [
+            88,
+            88
+          ],
+          [
+            91,
+            91
+          ],
+          [
+            92,
+            92
+          ],
+          [
+            95,
+            95
+          ],
+          [
+            98,
+            98
+          ],
+          [
+            99,
+            99
+          ],
+          [
+            100,
+            100
+          ],
+          [
+            101,
+            101
+          ],
+          [
+            105,
+            105
+          ],
+          [
+            108,
+            108
+          ],
+          [
+            109,
+            109
+          ],
+          [
+            110,
+            110
+          ],
+          [
+            111,
+            111
+          ],
+          [
+            112,
+            112
+          ],
+          [
+            113,
+            113
+          ],
+          [
+            114,
+            114
+          ],
+          [
+            116,
+            116
+          ],
+          [
+            118,
+            118
+          ],
+          [
+            120,
+            120
+          ],
+          [
+            122,
+            122
+          ],
+          [
+            124,
+            124
+          ],
+          [
+            125,
+            125
+          ],
+          [
+            126,
+            126
+          ],
+          [
+            128,
+            128
+          ],
+          [
+            129,
+            129
+          ],
+          [
+            131,
+            131
+          ],
+          [
+            132,
+            132
+          ],
+          [
+            134,
+            134
+          ],
+          [
+            141,
+            141
+          ],
+          [
+            142,
+            142
+          ],
+          [
+            144,
+            144
+          ],
+          [
+            152,
+            152
+          ],
+          [
+            154,
+            154
+          ],
+          [
+            156,
+            156
+          ],
+          [
+            157,
+            157
+          ],
+          [
+            158,
+            158
+          ],
+          [
+            160,
+            160
+          ],
+          [
+            164,
+            164
+          ],
+          [
+            166,
+            166
+          ],
+          [
+            167,
+            167
+          ],
+          [
+            168,
+            168
+          ],
+          [
+            170,
+            170
+          ],
+          [
+            171,
+            171
+          ],
+          [
+            172,
+            172
+          ],
+          [
+            173,
+            173
+          ],
+          [
+            174,
+            174
+          ],
+          [
+            175,
+            175
+          ],
+          [
+            176,
+            176
+          ],
+          [
+            178,
+            178
+          ],
+          [
+            183,
+            183
+          ],
+          [
+            205,
+            205
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            234,
+            234
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            239,
+            239
+          ],
+          [
+            240,
+            240
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            250,
+            250
+          ]
+        ]
+      }
+    },
+    "mainOptions": {
+      "palette": "install/bmp/pm0501.bmp",
+      "paletteSections": [],
+      "indexMaps": {
+        "install/bmp/130.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            14,
+            14
+          ],
+          [
+            15,
+            15
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            19,
+            19
+          ],
+          [
+            28,
+            28
+          ],
+          [
+            30,
+            30
+          ],
+          [
+            37,
+            37
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            42,
+            42
+          ],
+          [
+            44,
+            44
+          ],
+          [
+            47,
+            47
+          ],
+          [
+            48,
+            48
+          ],
+          [
+            51,
+            51
+          ],
+          [
+            54,
+            54
+          ],
+          [
+            56,
+            56
+          ],
+          [
+            57,
+            57
+          ],
+          [
+            58,
+            58
+          ],
+          [
+            63,
+            63
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            67,
+            67
+          ],
+          [
+            68,
+            68
+          ],
+          [
+            69,
+            69
+          ],
+          [
+            70,
+            70
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            75,
+            75
+          ],
+          [
+            76,
+            76
+          ],
+          [
+            79,
+            79
+          ],
+          [
+            80,
+            80
+          ],
+          [
+            81,
+            81
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            83,
+            83
+          ],
+          [
+            85,
+            85
+          ],
+          [
+            86,
+            86
+          ],
+          [
+            87,
+            87
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            94,
+            94
+          ],
+          [
+            96,
+            96
+          ],
+          [
+            103,
+            103
+          ],
+          [
+            105,
+            105
+          ],
+          [
+            108,
+            108
+          ],
+          [
+            110,
+            110
+          ],
+          [
+            111,
+            111
+          ],
+          [
+            122,
+            122
+          ],
+          [
+            140,
+            140
+          ],
+          [
+            199,
+            199
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            245,
+            245
+          ]
+        ],
+        "install/bmp/150.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            14,
+            14
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            28,
+            28
+          ],
+          [
+            30,
+            30
+          ],
+          [
+            37,
+            37
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            42,
+            42
+          ],
+          [
+            44,
+            44
+          ],
+          [
+            51,
+            51
+          ],
+          [
+            56,
+            56
+          ],
+          [
+            57,
+            57
+          ],
+          [
+            58,
+            58
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            67,
+            67
+          ],
+          [
+            68,
+            68
+          ],
+          [
+            70,
+            70
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            75,
+            75
+          ],
+          [
+            76,
+            76
+          ],
+          [
+            79,
+            79
+          ],
+          [
+            80,
+            80
+          ],
+          [
+            81,
+            81
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            85,
+            85
+          ],
+          [
+            87,
+            87
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            96,
+            96
+          ],
+          [
+            103,
+            103
+          ],
+          [
+            105,
+            105
+          ],
+          [
+            108,
+            108
+          ],
+          [
+            122,
+            122
+          ],
+          [
+            140,
+            140
+          ],
+          [
+            199,
+            199
+          ],
+          [
+            225,
+            225
+          ]
+        ],
+        "install/bmp/210.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            28,
+            28
+          ],
+          [
+            30,
+            30
+          ],
+          [
+            37,
+            37
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            42,
+            42
+          ],
+          [
+            51,
+            51
+          ],
+          [
+            56,
+            56
+          ],
+          [
+            57,
+            57
+          ],
+          [
+            67,
+            67
+          ],
+          [
+            68,
+            68
+          ],
+          [
+            70,
+            70
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            75,
+            75
+          ],
+          [
+            76,
+            76
+          ],
+          [
+            79,
+            79
+          ],
+          [
+            80,
+            80
+          ],
+          [
+            81,
+            81
+          ],
+          [
+            83,
+            83
+          ],
+          [
+            85,
+            85
+          ],
+          [
+            86,
+            86
+          ],
+          [
+            87,
+            87
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            94,
+            94
+          ],
+          [
+            96,
+            96
+          ],
+          [
+            103,
+            103
+          ],
+          [
+            105,
+            105
+          ],
+          [
+            108,
+            108
+          ],
+          [
+            110,
+            110
+          ],
+          [
+            111,
+            111
+          ],
+          [
+            122,
+            122
+          ],
+          [
+            199,
+            199
+          ],
+          [
+            225,
+            225
+          ]
+        ],
+        "install/bmp/250.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            14,
+            14
+          ],
+          [
+            21,
+            21
+          ],
+          [
+            28,
+            28
+          ],
+          [
+            30,
+            30
+          ],
+          [
+            37,
+            37
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            42,
+            42
+          ],
+          [
+            51,
+            51
+          ],
+          [
+            56,
+            56
+          ],
+          [
+            57,
+            57
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            67,
+            67
+          ],
+          [
+            68,
+            68
+          ],
+          [
+            70,
+            70
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            75,
+            75
+          ],
+          [
+            76,
+            76
+          ],
+          [
+            79,
+            79
+          ],
+          [
+            80,
+            80
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            85,
+            85
+          ],
+          [
+            86,
+            86
+          ],
+          [
+            87,
+            87
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            96,
+            96
+          ],
+          [
+            103,
+            103
+          ],
+          [
+            105,
+            105
+          ],
+          [
+            111,
+            111
+          ],
+          [
+            122,
+            122
+          ],
+          [
+            140,
+            140
+          ],
+          [
+            161,
+            161
+          ],
+          [
+            199,
+            199
+          ],
+          [
+            225,
+            225
+          ]
+        ],
+        "install/bmp/290.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            21,
+            21
+          ],
+          [
+            23,
+            23
+          ],
+          [
+            28,
+            28
+          ],
+          [
+            30,
+            30
+          ],
+          [
+            37,
+            37
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            39,
+            39
+          ],
+          [
+            42,
+            42
+          ],
+          [
+            44,
+            44
+          ],
+          [
+            47,
+            47
+          ],
+          [
+            48,
+            48
+          ],
+          [
+            51,
+            51
+          ],
+          [
+            54,
+            54
+          ],
+          [
+            56,
+            56
+          ],
+          [
+            57,
+            57
+          ],
+          [
+            58,
+            58
+          ],
+          [
+            63,
+            63
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            67,
+            67
+          ],
+          [
+            68,
+            68
+          ],
+          [
+            70,
+            70
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            75,
+            75
+          ],
+          [
+            76,
+            76
+          ],
+          [
+            79,
+            79
+          ],
+          [
+            80,
+            80
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            83,
+            83
+          ],
+          [
+            85,
+            85
+          ],
+          [
+            86,
+            86
+          ],
+          [
+            87,
+            87
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            96,
+            96
+          ],
+          [
+            99,
+            99
+          ],
+          [
+            103,
+            103
+          ],
+          [
+            105,
+            105
+          ],
+          [
+            111,
+            111
+          ],
+          [
+            122,
+            122
+          ],
+          [
+            137,
+            137
+          ],
+          [
+            140,
+            140
+          ],
+          [
+            199,
+            199
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/mpm0501.bmp": [
+          [
+            1,
+            1
+          ],
+          [
+            49,
+            49
+          ],
+          [
+            52,
+            52
+          ],
+          [
+            75,
+            75
+          ],
+          [
+            252,
+            252
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm0501.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            11,
+            11
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            14,
+            14
+          ],
+          [
+            15,
+            15
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            17,
+            17
+          ],
+          [
+            18,
+            18
+          ],
+          [
+            19,
+            19
+          ],
+          [
+            20,
+            20
+          ],
+          [
+            21,
+            21
+          ],
+          [
+            22,
+            22
+          ],
+          [
+            23,
+            23
+          ],
+          [
+            24,
+            24
+          ],
+          [
+            25,
+            25
+          ],
+          [
+            26,
+            26
+          ],
+          [
+            27,
+            27
+          ],
+          [
+            28,
+            28
+          ],
+          [
+            29,
+            29
+          ],
+          [
+            30,
+            30
+          ],
+          [
+            31,
+            31
+          ],
+          [
+            32,
+            32
+          ],
+          [
+            33,
+            33
+          ],
+          [
+            34,
+            34
+          ],
+          [
+            35,
+            35
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            37,
+            37
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            39,
+            39
+          ],
+          [
+            40,
+            40
+          ],
+          [
+            41,
+            41
+          ],
+          [
+            42,
+            42
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            44,
+            44
+          ],
+          [
+            45,
+            45
+          ],
+          [
+            46,
+            46
+          ],
+          [
+            47,
+            47
+          ],
+          [
+            48,
+            48
+          ],
+          [
+            49,
+            49
+          ],
+          [
+            50,
+            50
+          ],
+          [
+            51,
+            51
+          ],
+          [
+            52,
+            52
+          ],
+          [
+            53,
+            53
+          ],
+          [
+            54,
+            54
+          ],
+          [
+            55,
+            55
+          ],
+          [
+            56,
+            56
+          ],
+          [
+            57,
+            57
+          ],
+          [
+            58,
+            58
+          ],
+          [
+            59,
+            59
+          ],
+          [
+            60,
+            60
+          ],
+          [
+            61,
+            61
+          ],
+          [
+            62,
+            62
+          ],
+          [
+            63,
+            63
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            66,
+            66
+          ],
+          [
+            67,
+            67
+          ],
+          [
+            68,
+            68
+          ],
+          [
+            69,
+            69
+          ],
+          [
+            70,
+            70
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            72,
+            72
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            74,
+            74
+          ],
+          [
+            75,
+            75
+          ],
+          [
+            76,
+            76
+          ],
+          [
+            77,
+            77
+          ],
+          [
+            78,
+            78
+          ],
+          [
+            79,
+            79
+          ],
+          [
+            80,
+            80
+          ],
+          [
+            81,
+            81
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            83,
+            83
+          ],
+          [
+            84,
+            84
+          ],
+          [
+            85,
+            85
+          ],
+          [
+            86,
+            86
+          ],
+          [
+            87,
+            87
+          ],
+          [
+            88,
+            88
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            90,
+            90
+          ],
+          [
+            91,
+            91
+          ],
+          [
+            92,
+            92
+          ],
+          [
+            93,
+            93
+          ],
+          [
+            94,
+            94
+          ],
+          [
+            95,
+            95
+          ],
+          [
+            96,
+            96
+          ],
+          [
+            97,
+            97
+          ],
+          [
+            98,
+            98
+          ],
+          [
+            99,
+            99
+          ],
+          [
+            100,
+            100
+          ],
+          [
+            101,
+            101
+          ],
+          [
+            102,
+            102
+          ],
+          [
+            103,
+            103
+          ],
+          [
+            104,
+            104
+          ],
+          [
+            105,
+            105
+          ],
+          [
+            106,
+            106
+          ],
+          [
+            107,
+            107
+          ],
+          [
+            108,
+            108
+          ],
+          [
+            109,
+            109
+          ],
+          [
+            110,
+            110
+          ],
+          [
+            111,
+            111
+          ],
+          [
+            112,
+            112
+          ],
+          [
+            113,
+            113
+          ],
+          [
+            114,
+            114
+          ],
+          [
+            115,
+            115
+          ],
+          [
+            116,
+            116
+          ],
+          [
+            117,
+            117
+          ],
+          [
+            118,
+            118
+          ],
+          [
+            119,
+            119
+          ],
+          [
+            120,
+            120
+          ],
+          [
+            121,
+            121
+          ],
+          [
+            122,
+            122
+          ],
+          [
+            123,
+            123
+          ],
+          [
+            124,
+            124
+          ],
+          [
+            125,
+            125
+          ],
+          [
+            126,
+            126
+          ],
+          [
+            127,
+            127
+          ],
+          [
+            128,
+            128
+          ],
+          [
+            129,
+            129
+          ],
+          [
+            130,
+            130
+          ],
+          [
+            131,
+            131
+          ],
+          [
+            132,
+            132
+          ],
+          [
+            133,
+            133
+          ],
+          [
+            134,
+            134
+          ],
+          [
+            135,
+            135
+          ],
+          [
+            136,
+            136
+          ],
+          [
+            137,
+            137
+          ],
+          [
+            138,
+            138
+          ],
+          [
+            139,
+            139
+          ],
+          [
+            140,
+            140
+          ],
+          [
+            141,
+            141
+          ],
+          [
+            142,
+            142
+          ],
+          [
+            143,
+            143
+          ],
+          [
+            144,
+            144
+          ],
+          [
+            145,
+            145
+          ],
+          [
+            146,
+            146
+          ],
+          [
+            147,
+            147
+          ],
+          [
+            148,
+            148
+          ],
+          [
+            149,
+            149
+          ],
+          [
+            150,
+            150
+          ],
+          [
+            151,
+            151
+          ],
+          [
+            152,
+            152
+          ],
+          [
+            153,
+            153
+          ],
+          [
+            154,
+            154
+          ],
+          [
+            155,
+            155
+          ],
+          [
+            156,
+            156
+          ],
+          [
+            157,
+            157
+          ],
+          [
+            158,
+            158
+          ],
+          [
+            159,
+            159
+          ],
+          [
+            160,
+            160
+          ],
+          [
+            161,
+            161
+          ],
+          [
+            162,
+            162
+          ],
+          [
+            163,
+            163
+          ],
+          [
+            164,
+            164
+          ],
+          [
+            165,
+            165
+          ],
+          [
+            166,
+            166
+          ],
+          [
+            167,
+            167
+          ],
+          [
+            168,
+            168
+          ],
+          [
+            169,
+            169
+          ],
+          [
+            170,
+            170
+          ],
+          [
+            171,
+            171
+          ],
+          [
+            172,
+            172
+          ],
+          [
+            173,
+            173
+          ],
+          [
+            174,
+            174
+          ],
+          [
+            175,
+            175
+          ],
+          [
+            176,
+            176
+          ],
+          [
+            177,
+            177
+          ],
+          [
+            178,
+            178
+          ],
+          [
+            179,
+            179
+          ],
+          [
+            180,
+            180
+          ],
+          [
+            181,
+            181
+          ],
+          [
+            182,
+            182
+          ],
+          [
+            183,
+            183
+          ],
+          [
+            184,
+            184
+          ],
+          [
+            185,
+            185
+          ],
+          [
+            186,
+            186
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            188,
+            188
+          ],
+          [
+            189,
+            189
+          ],
+          [
+            190,
+            190
+          ],
+          [
+            191,
+            191
+          ],
+          [
+            192,
+            192
+          ],
+          [
+            193,
+            193
+          ],
+          [
+            194,
+            194
+          ],
+          [
+            195,
+            195
+          ],
+          [
+            196,
+            196
+          ],
+          [
+            197,
+            197
+          ],
+          [
+            198,
+            198
+          ],
+          [
+            199,
+            199
+          ],
+          [
+            200,
+            200
+          ],
+          [
+            201,
+            201
+          ],
+          [
+            202,
+            202
+          ],
+          [
+            203,
+            203
+          ],
+          [
+            204,
+            204
+          ],
+          [
+            205,
+            205
+          ],
+          [
+            206,
+            206
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            214,
+            214
+          ],
+          [
+            215,
+            215
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            217,
+            217
+          ],
+          [
+            218,
+            218
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            220,
+            220
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            222,
+            222
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            226,
+            226
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            229,
+            229
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            231,
+            231
+          ],
+          [
+            232,
+            232
+          ],
+          [
+            233,
+            233
+          ],
+          [
+            234,
+            234
+          ],
+          [
+            235,
+            235
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            238,
+            238
+          ],
+          [
+            239,
+            239
+          ],
+          [
+            240,
+            240
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            242,
+            242
+          ],
+          [
+            243,
+            243
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            245,
+            245
+          ],
+          [
+            246,
+            246
+          ],
+          [
+            247,
+            247
+          ],
+          [
+            248,
+            248
+          ],
+          [
+            249,
+            249
+          ],
+          [
+            250,
+            250
+          ],
+          [
+            251,
+            251
+          ],
+          [
+            252,
+            252
+          ],
+          [
+            253,
+            253
+          ],
+          [
+            254,
+            254
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm0502.bmp": [
+          [
+            6,
+            6
+          ],
+          [
+            15,
+            15
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            32,
+            32
+          ],
+          [
+            39,
+            39
+          ],
+          [
+            45,
+            45
+          ],
+          [
+            47,
+            47
+          ],
+          [
+            48,
+            48
+          ],
+          [
+            56,
+            56
+          ],
+          [
+            57,
+            57
+          ],
+          [
+            58,
+            58
+          ],
+          [
+            63,
+            63
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            66,
+            66
+          ],
+          [
+            69,
+            69
+          ],
+          [
+            75,
+            75
+          ],
+          [
+            83,
+            83
+          ],
+          [
+            84,
+            84
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            103,
+            103
+          ],
+          [
+            104,
+            104
+          ],
+          [
+            109,
+            109
+          ],
+          [
+            110,
+            110
+          ],
+          [
+            122,
+            122
+          ],
+          [
+            128,
+            128
+          ],
+          [
+            140,
+            140
+          ],
+          [
+            142,
+            142
+          ],
+          [
+            160,
+            160
+          ],
+          [
+            161,
+            161
+          ],
+          [
+            199,
+            199
+          ],
+          [
+            245,
+            245
+          ]
+        ],
+        "install/bmp/pm0503.bmp": [
+          [
+            1,
+            1
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            49,
+            49
+          ],
+          [
+            60,
+            60
+          ],
+          [
+            63,
+            63
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            70,
+            70
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            75,
+            75
+          ],
+          [
+            109,
+            109
+          ],
+          [
+            142,
+            142
+          ],
+          [
+            255,
+            255
+          ]
+        ]
+      }
+    },
+    "mainLoad": {
+      "palette": "install/bmp/pm0801.bmp",
+      "paletteSections": [],
+      "indexMaps": {
+        "install/bmp/mpm0801.bmp": [
+          [
+            1,
+            1
+          ],
+          [
+            30,
+            30
+          ],
+          [
+            34,
+            34
+          ],
+          [
+            59,
+            59
+          ],
+          [
+            83,
+            83
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm0801.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            11,
+            11
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            14,
+            14
+          ],
+          [
+            15,
+            15
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            17,
+            17
+          ],
+          [
+            18,
+            18
+          ],
+          [
+            19,
+            19
+          ],
+          [
+            20,
+            20
+          ],
+          [
+            21,
+            21
+          ],
+          [
+            22,
+            22
+          ],
+          [
+            23,
+            23
+          ],
+          [
+            24,
+            24
+          ],
+          [
+            25,
+            25
+          ],
+          [
+            26,
+            26
+          ],
+          [
+            27,
+            27
+          ],
+          [
+            28,
+            28
+          ],
+          [
+            29,
+            29
+          ],
+          [
+            30,
+            30
+          ],
+          [
+            31,
+            31
+          ],
+          [
+            32,
+            32
+          ],
+          [
+            33,
+            33
+          ],
+          [
+            34,
+            34
+          ],
+          [
+            35,
+            35
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            37,
+            37
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            39,
+            39
+          ],
+          [
+            40,
+            40
+          ],
+          [
+            41,
+            41
+          ],
+          [
+            42,
+            42
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            44,
+            44
+          ],
+          [
+            45,
+            45
+          ],
+          [
+            46,
+            46
+          ],
+          [
+            47,
+            47
+          ],
+          [
+            48,
+            48
+          ],
+          [
+            49,
+            49
+          ],
+          [
+            50,
+            50
+          ],
+          [
+            51,
+            51
+          ],
+          [
+            52,
+            52
+          ],
+          [
+            53,
+            53
+          ],
+          [
+            54,
+            54
+          ],
+          [
+            55,
+            55
+          ],
+          [
+            56,
+            56
+          ],
+          [
+            57,
+            57
+          ],
+          [
+            58,
+            58
+          ],
+          [
+            59,
+            59
+          ],
+          [
+            60,
+            60
+          ],
+          [
+            61,
+            61
+          ],
+          [
+            62,
+            62
+          ],
+          [
+            63,
+            63
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            66,
+            66
+          ],
+          [
+            67,
+            67
+          ],
+          [
+            68,
+            68
+          ],
+          [
+            69,
+            69
+          ],
+          [
+            70,
+            70
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            72,
+            72
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            74,
+            74
+          ],
+          [
+            75,
+            75
+          ],
+          [
+            76,
+            76
+          ],
+          [
+            77,
+            77
+          ],
+          [
+            78,
+            78
+          ],
+          [
+            79,
+            79
+          ],
+          [
+            80,
+            80
+          ],
+          [
+            81,
+            81
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            83,
+            83
+          ],
+          [
+            84,
+            84
+          ],
+          [
+            85,
+            85
+          ],
+          [
+            86,
+            86
+          ],
+          [
+            87,
+            87
+          ],
+          [
+            88,
+            88
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            90,
+            90
+          ],
+          [
+            91,
+            91
+          ],
+          [
+            92,
+            92
+          ],
+          [
+            93,
+            93
+          ],
+          [
+            94,
+            94
+          ],
+          [
+            95,
+            95
+          ],
+          [
+            96,
+            96
+          ],
+          [
+            97,
+            97
+          ],
+          [
+            98,
+            98
+          ],
+          [
+            99,
+            99
+          ],
+          [
+            100,
+            100
+          ],
+          [
+            101,
+            101
+          ],
+          [
+            102,
+            102
+          ],
+          [
+            103,
+            103
+          ],
+          [
+            104,
+            104
+          ],
+          [
+            105,
+            105
+          ],
+          [
+            107,
+            107
+          ],
+          [
+            108,
+            108
+          ],
+          [
+            109,
+            109
+          ],
+          [
+            110,
+            110
+          ],
+          [
+            111,
+            111
+          ],
+          [
+            112,
+            112
+          ],
+          [
+            113,
+            113
+          ],
+          [
+            114,
+            114
+          ],
+          [
+            115,
+            115
+          ],
+          [
+            116,
+            116
+          ],
+          [
+            117,
+            117
+          ],
+          [
+            118,
+            118
+          ],
+          [
+            119,
+            119
+          ],
+          [
+            120,
+            120
+          ],
+          [
+            121,
+            121
+          ],
+          [
+            122,
+            122
+          ],
+          [
+            123,
+            123
+          ],
+          [
+            124,
+            124
+          ],
+          [
+            125,
+            125
+          ],
+          [
+            126,
+            126
+          ],
+          [
+            127,
+            127
+          ],
+          [
+            128,
+            128
+          ],
+          [
+            129,
+            129
+          ],
+          [
+            130,
+            130
+          ],
+          [
+            131,
+            131
+          ],
+          [
+            132,
+            132
+          ],
+          [
+            133,
+            133
+          ],
+          [
+            134,
+            134
+          ],
+          [
+            135,
+            135
+          ],
+          [
+            136,
+            136
+          ],
+          [
+            137,
+            137
+          ],
+          [
+            138,
+            138
+          ],
+          [
+            139,
+            139
+          ],
+          [
+            140,
+            140
+          ],
+          [
+            141,
+            141
+          ],
+          [
+            142,
+            142
+          ],
+          [
+            143,
+            143
+          ],
+          [
+            144,
+            144
+          ],
+          [
+            145,
+            145
+          ],
+          [
+            146,
+            146
+          ],
+          [
+            147,
+            147
+          ],
+          [
+            148,
+            148
+          ],
+          [
+            149,
+            149
+          ],
+          [
+            150,
+            150
+          ],
+          [
+            151,
+            151
+          ],
+          [
+            152,
+            152
+          ],
+          [
+            153,
+            153
+          ],
+          [
+            154,
+            154
+          ],
+          [
+            155,
+            155
+          ],
+          [
+            156,
+            156
+          ],
+          [
+            157,
+            157
+          ],
+          [
+            158,
+            158
+          ],
+          [
+            159,
+            159
+          ],
+          [
+            160,
+            160
+          ],
+          [
+            161,
+            161
+          ],
+          [
+            162,
+            162
+          ],
+          [
+            163,
+            163
+          ],
+          [
+            164,
+            164
+          ],
+          [
+            165,
+            165
+          ],
+          [
+            166,
+            166
+          ],
+          [
+            167,
+            167
+          ],
+          [
+            168,
+            168
+          ],
+          [
+            169,
+            169
+          ],
+          [
+            170,
+            170
+          ],
+          [
+            171,
+            171
+          ],
+          [
+            172,
+            172
+          ],
+          [
+            173,
+            173
+          ],
+          [
+            174,
+            174
+          ],
+          [
+            175,
+            175
+          ],
+          [
+            176,
+            176
+          ],
+          [
+            177,
+            177
+          ],
+          [
+            178,
+            178
+          ],
+          [
+            179,
+            179
+          ],
+          [
+            180,
+            180
+          ],
+          [
+            181,
+            181
+          ],
+          [
+            182,
+            182
+          ],
+          [
+            183,
+            183
+          ],
+          [
+            184,
+            184
+          ],
+          [
+            185,
+            185
+          ],
+          [
+            186,
+            186
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            188,
+            188
+          ],
+          [
+            189,
+            189
+          ],
+          [
+            190,
+            190
+          ],
+          [
+            191,
+            191
+          ],
+          [
+            192,
+            192
+          ],
+          [
+            193,
+            193
+          ],
+          [
+            194,
+            194
+          ],
+          [
+            195,
+            195
+          ],
+          [
+            196,
+            196
+          ],
+          [
+            197,
+            197
+          ],
+          [
+            198,
+            198
+          ],
+          [
+            199,
+            199
+          ],
+          [
+            200,
+            200
+          ],
+          [
+            201,
+            201
+          ],
+          [
+            202,
+            202
+          ],
+          [
+            203,
+            203
+          ],
+          [
+            204,
+            204
+          ],
+          [
+            205,
+            205
+          ],
+          [
+            206,
+            206
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            214,
+            214
+          ],
+          [
+            215,
+            215
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            217,
+            217
+          ],
+          [
+            218,
+            218
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            220,
+            220
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            222,
+            222
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            226,
+            226
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            229,
+            229
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            231,
+            231
+          ],
+          [
+            232,
+            232
+          ],
+          [
+            233,
+            233
+          ],
+          [
+            234,
+            234
+          ],
+          [
+            235,
+            235
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            238,
+            238
+          ],
+          [
+            239,
+            239
+          ],
+          [
+            240,
+            240
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            242,
+            242
+          ],
+          [
+            243,
+            243
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            245,
+            245
+          ],
+          [
+            246,
+            246
+          ],
+          [
+            247,
+            247
+          ],
+          [
+            248,
+            248
+          ],
+          [
+            249,
+            249
+          ],
+          [
+            250,
+            250
+          ],
+          [
+            251,
+            251
+          ],
+          [
+            252,
+            252
+          ],
+          [
+            253,
+            253
+          ],
+          [
+            254,
+            254
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm0801_n.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            59,
+            59
+          ],
+          [
+            147,
+            147
+          ],
+          [
+            170,
+            170
+          ],
+          [
+            203,
+            203
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            254,
+            254
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm0801_x.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            14,
+            14
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            19,
+            19
+          ],
+          [
+            20,
+            20
+          ],
+          [
+            21,
+            21
+          ],
+          [
+            22,
+            22
+          ],
+          [
+            24,
+            24
+          ],
+          [
+            25,
+            25
+          ],
+          [
+            27,
+            27
+          ],
+          [
+            30,
+            30
+          ],
+          [
+            31,
+            31
+          ],
+          [
+            32,
+            32
+          ],
+          [
+            33,
+            33
+          ],
+          [
+            34,
+            34
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            37,
+            37
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            40,
+            40
+          ],
+          [
+            41,
+            41
+          ],
+          [
+            42,
+            42
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            44,
+            44
+          ],
+          [
+            46,
+            46
+          ],
+          [
+            49,
+            49
+          ],
+          [
+            60,
+            60
+          ],
+          [
+            61,
+            61
+          ],
+          [
+            63,
+            63
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            69,
+            69
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            76,
+            76
+          ],
+          [
+            155,
+            155
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            222,
+            222
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            226,
+            226
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            229,
+            229
+          ],
+          [
+            234,
+            234
+          ],
+          [
+            235,
+            235
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            248,
+            248
+          ],
+          [
+            250,
+            250
+          ],
+          [
+            251,
+            251
+          ],
+          [
+            252,
+            252
+          ],
+          [
+            253,
+            253
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm0801_y.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            30,
+            30
+          ],
+          [
+            48,
+            48
+          ],
+          [
+            59,
+            59
+          ],
+          [
+            147,
+            147
+          ],
+          [
+            155,
+            155
+          ],
+          [
+            203,
+            203
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            252,
+            252
+          ],
+          [
+            254,
+            254
+          ],
+          [
+            255,
+            255
+          ]
+        ]
+      }
+    },
+    "profileCursor": {
+      "palette": "install/bmp/pm0301.bmp",
+      "paletteSections": [],
+      "indexMaps": {
+        "install/bmp/mpm0301.bmp": [
+          [
+            1,
+            1
+          ],
+          [
+            31,
+            31
+          ],
+          [
+            41,
+            41
+          ],
+          [
+            54,
+            54
+          ],
+          [
+            67,
+            67
+          ]
+        ]
+      }
+    },
+    "options": {
+      "palette": "install/bmp/pm06e01.bmp",
+      "paletteSections": [
+        {
+          "resource": "install/ani/backa.flc",
+          "first": 162,
+          "last": 190
+        }
+      ],
+      "indexMaps": {
+        "install/bmp/mpm06e01.bmp": [
+          [
+            1,
+            1
+          ],
+          [
+            202,
+            202
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm06e01.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            204,
+            204
+          ],
+          [
+            205,
+            205
+          ],
+          [
+            206,
+            206
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            214,
+            214
+          ],
+          [
+            215,
+            215
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            217,
+            217
+          ],
+          [
+            218,
+            218
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            220,
+            220
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            222,
+            222
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            226,
+            226
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            229,
+            229
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            231,
+            231
+          ],
+          [
+            232,
+            232
+          ],
+          [
+            233,
+            233
+          ],
+          [
+            234,
+            234
+          ],
+          [
+            235,
+            235
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            238,
+            238
+          ],
+          [
+            239,
+            239
+          ],
+          [
+            240,
+            240
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            242,
+            242
+          ],
+          [
+            243,
+            243
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            245,
+            245
+          ],
+          [
+            246,
+            246
+          ],
+          [
+            247,
+            247
+          ],
+          [
+            248,
+            248
+          ],
+          [
+            249,
+            249
+          ],
+          [
+            250,
+            250
+          ],
+          [
+            251,
+            251
+          ],
+          [
+            252,
+            252
+          ],
+          [
+            253,
+            253
+          ],
+          [
+            254,
+            254
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm06e07.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            206,
+            206
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            218,
+            218
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            220,
+            220
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            226,
+            226
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            229,
+            229
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            231,
+            231
+          ],
+          [
+            235,
+            235
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            251,
+            251
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm06e08.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            206,
+            206
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            218,
+            218
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            220,
+            220
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            226,
+            226
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            229,
+            229
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            231,
+            231
+          ],
+          [
+            235,
+            235
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            251,
+            251
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm06e09.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            206,
+            206
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            218,
+            218
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            220,
+            220
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            226,
+            226
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            229,
+            229
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            231,
+            231
+          ],
+          [
+            235,
+            235
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            251,
+            251
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm06e10.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            206,
+            206
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            218,
+            218
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            220,
+            220
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            226,
+            226
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            229,
+            229
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            231,
+            231
+          ],
+          [
+            235,
+            235
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            251,
+            251
+          ],
+          [
+            255,
+            255
+          ]
+        ]
+      }
+    },
+    "volume": {
+      "palette": "install/bmp/pm06e01.bmp",
+      "paletteSections": [
+        {
+          "resource": "install/ani/backa.flc",
+          "first": 162,
+          "last": 190
+        }
+      ],
+      "indexMaps": {
+        "install/bmp/pm06e02.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            203,
+            203
+          ],
+          [
+            205,
+            205
+          ],
+          [
+            206,
+            206
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            214,
+            214
+          ],
+          [
+            215,
+            215
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            217,
+            217
+          ],
+          [
+            218,
+            218
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            220,
+            220
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            222,
+            222
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            226,
+            226
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            229,
+            229
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            231,
+            231
+          ],
+          [
+            232,
+            232
+          ],
+          [
+            233,
+            233
+          ],
+          [
+            234,
+            234
+          ],
+          [
+            235,
+            235
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            238,
+            238
+          ],
+          [
+            239,
+            239
+          ],
+          [
+            240,
+            240
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            242,
+            242
+          ],
+          [
+            243,
+            243
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            245,
+            245
+          ],
+          [
+            246,
+            246
+          ],
+          [
+            247,
+            247
+          ],
+          [
+            248,
+            248
+          ],
+          [
+            249,
+            249
+          ],
+          [
+            250,
+            250
+          ],
+          [
+            251,
+            251
+          ],
+          [
+            252,
+            252
+          ],
+          [
+            253,
+            253
+          ],
+          [
+            254,
+            254
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm06e02_1.bmp": [
+          [
+            1,
+            1
+          ],
+          [
+            204,
+            204
+          ],
+          [
+            205,
+            205
+          ],
+          [
+            206,
+            206
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm06e02_2.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            206,
+            206
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            218,
+            218
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            231,
+            231
+          ],
+          [
+            244,
+            244
+          ]
+        ]
+      }
+    },
+    "save": {
+      "palette": "install/bmp/pm06e01.bmp",
+      "paletteSections": [
+        {
+          "resource": "install/ani/backa.flc",
+          "first": 162,
+          "last": 190
+        },
+        {
+          "resource": "install/bmp/pyn02.bmp",
+          "first": 141,
+          "last": 158
+        }
+      ],
+      "indexMaps": {
+        "install/bmp/n01.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            202,
+            202
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm06e04.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            204,
+            204
+          ],
+          [
+            205,
+            205
+          ],
+          [
+            206,
+            206
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            214,
+            214
+          ],
+          [
+            215,
+            215
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            217,
+            217
+          ],
+          [
+            218,
+            218
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            220,
+            220
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            222,
+            222
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            226,
+            226
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            229,
+            229
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            231,
+            231
+          ],
+          [
+            232,
+            232
+          ],
+          [
+            233,
+            233
+          ],
+          [
+            234,
+            234
+          ],
+          [
+            235,
+            235
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            238,
+            238
+          ],
+          [
+            239,
+            239
+          ],
+          [
+            240,
+            240
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            242,
+            242
+          ],
+          [
+            243,
+            243
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            245,
+            245
+          ],
+          [
+            246,
+            246
+          ],
+          [
+            247,
+            247
+          ],
+          [
+            248,
+            248
+          ],
+          [
+            249,
+            249
+          ],
+          [
+            250,
+            250
+          ],
+          [
+            251,
+            251
+          ],
+          [
+            252,
+            252
+          ],
+          [
+            253,
+            253
+          ],
+          [
+            254,
+            254
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pyn02.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            141,
+            141
+          ],
+          [
+            142,
+            142
+          ],
+          [
+            143,
+            143
+          ],
+          [
+            144,
+            144
+          ],
+          [
+            145,
+            145
+          ],
+          [
+            146,
+            146
+          ],
+          [
+            147,
+            147
+          ],
+          [
+            148,
+            148
+          ],
+          [
+            149,
+            149
+          ],
+          [
+            150,
+            150
+          ],
+          [
+            151,
+            151
+          ],
+          [
+            152,
+            152
+          ],
+          [
+            153,
+            153
+          ],
+          [
+            154,
+            154
+          ],
+          [
+            155,
+            155
+          ],
+          [
+            156,
+            156
+          ],
+          [
+            157,
+            157
+          ],
+          [
+            158,
+            158
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/save.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            243,
+            243
+          ]
+        ],
+        "install/bmp/y01.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            202,
+            202
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            255,
+            255
+          ]
+        ]
+      }
+    },
+    "load": {
+      "palette": "install/bmp/pm06e01.bmp",
+      "paletteSections": [
+        {
+          "resource": "install/ani/backa.flc",
+          "first": 162,
+          "last": 190
+        },
+        {
+          "resource": "install/bmp/pyn03.bmp",
+          "first": 141,
+          "last": 158
+        }
+      ],
+      "indexMaps": {
+        "install/bmp/load.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            243,
+            243
+          ]
+        ],
+        "install/bmp/n01.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            202,
+            202
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm06e05.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            204,
+            204
+          ],
+          [
+            205,
+            205
+          ],
+          [
+            206,
+            206
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            214,
+            214
+          ],
+          [
+            215,
+            215
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            217,
+            217
+          ],
+          [
+            218,
+            218
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            220,
+            220
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            222,
+            222
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            226,
+            226
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            229,
+            229
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            231,
+            231
+          ],
+          [
+            232,
+            232
+          ],
+          [
+            233,
+            233
+          ],
+          [
+            234,
+            234
+          ],
+          [
+            235,
+            235
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            238,
+            238
+          ],
+          [
+            239,
+            239
+          ],
+          [
+            240,
+            240
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            242,
+            242
+          ],
+          [
+            243,
+            243
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            245,
+            245
+          ],
+          [
+            246,
+            246
+          ],
+          [
+            247,
+            247
+          ],
+          [
+            248,
+            248
+          ],
+          [
+            249,
+            249
+          ],
+          [
+            250,
+            250
+          ],
+          [
+            251,
+            251
+          ],
+          [
+            252,
+            252
+          ],
+          [
+            253,
+            253
+          ],
+          [
+            254,
+            254
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pyn03.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            141,
+            141
+          ],
+          [
+            142,
+            142
+          ],
+          [
+            143,
+            143
+          ],
+          [
+            144,
+            144
+          ],
+          [
+            145,
+            145
+          ],
+          [
+            146,
+            146
+          ],
+          [
+            147,
+            147
+          ],
+          [
+            148,
+            148
+          ],
+          [
+            149,
+            149
+          ],
+          [
+            150,
+            150
+          ],
+          [
+            151,
+            151
+          ],
+          [
+            152,
+            152
+          ],
+          [
+            153,
+            153
+          ],
+          [
+            154,
+            154
+          ],
+          [
+            155,
+            155
+          ],
+          [
+            156,
+            156
+          ],
+          [
+            157,
+            157
+          ],
+          [
+            158,
+            158
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/y01.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            202,
+            202
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            255,
+            255
+          ]
+        ]
+      }
+    },
+    "exit": {
+      "palette": "install/bmp/pm06e01.bmp",
+      "paletteSections": [
+        {
+          "resource": "install/ani/backa.flc",
+          "first": 162,
+          "last": 190
+        }
+      ],
+      "indexMaps": {
+        "install/bmp/n01.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            202,
+            202
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/pm06e06.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            206,
+            206
+          ],
+          [
+            207,
+            207
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            209,
+            209
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            211,
+            211
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            214,
+            214
+          ],
+          [
+            215,
+            215
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            217,
+            217
+          ],
+          [
+            218,
+            218
+          ],
+          [
+            219,
+            219
+          ],
+          [
+            220,
+            220
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            222,
+            222
+          ],
+          [
+            223,
+            223
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            225,
+            225
+          ],
+          [
+            226,
+            226
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            229,
+            229
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            231,
+            231
+          ],
+          [
+            232,
+            232
+          ],
+          [
+            233,
+            233
+          ],
+          [
+            234,
+            234
+          ],
+          [
+            235,
+            235
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            238,
+            238
+          ],
+          [
+            239,
+            239
+          ],
+          [
+            240,
+            240
+          ],
+          [
+            241,
+            241
+          ],
+          [
+            242,
+            242
+          ],
+          [
+            243,
+            243
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            245,
+            245
+          ],
+          [
+            246,
+            246
+          ],
+          [
+            247,
+            247
+          ],
+          [
+            248,
+            248
+          ],
+          [
+            249,
+            249
+          ],
+          [
+            250,
+            250
+          ],
+          [
+            251,
+            251
+          ],
+          [
+            252,
+            252
+          ],
+          [
+            253,
+            253
+          ],
+          [
+            254,
+            254
+          ],
+          [
+            255,
+            255
+          ]
+        ],
+        "install/bmp/y01.bmp": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            202,
+            202
+          ],
+          [
+            216,
+            216
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            255,
+            255
+          ]
+        ]
+      }
+    }
+  }
+}

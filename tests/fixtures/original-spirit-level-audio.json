@@ -1,0 +1,6127 @@
+{
+  "cases": [
+    {
+      "calls": [
+        {
+          "address": 4563712,
+          "at": 0,
+          "callerReturn": 4321325,
+          "index": 0,
+          "kind": "wrapperEntry",
+          "method": "Constructor",
+          "object": 537922960,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "parentWrapper": null,
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563724,
+          "at": 0,
+          "eax": 537922960,
+          "index": 1,
+          "kind": "wrapperReturn",
+          "method": "Constructor",
+          "object": 537922960,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563760,
+          "at": 0,
+          "callerReturn": 4321378,
+          "device": 537890816,
+          "index": 2,
+          "kind": "wrapperEntry",
+          "method": "Load",
+          "object": 537922960,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/ghost3.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4576336,
+          "at": 0,
+          "buffer": 537866240,
+          "controlledReturn": 537866240,
+          "deviceHandle": 537891072,
+          "index": 3,
+          "kind": "controlledFactory",
+          "object": 537922960,
+          "resource": "cd/data/spirit/ghost3.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563814,
+          "at": 0,
+          "eax": 1,
+          "index": 4,
+          "kind": "wrapperReturn",
+          "method": "Load",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563712,
+          "at": 0,
+          "callerReturn": 4321527,
+          "index": 5,
+          "kind": "wrapperEntry",
+          "method": "Constructor",
+          "object": 537922976,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "parentWrapper": null,
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563724,
+          "at": 0,
+          "eax": 537922976,
+          "index": 6,
+          "kind": "wrapperReturn",
+          "method": "Constructor",
+          "object": 537922976,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563760,
+          "at": 0,
+          "callerReturn": 4321572,
+          "device": 537890816,
+          "index": 7,
+          "kind": "wrapperEntry",
+          "method": "Load",
+          "object": 537922976,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/gbc01.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4576336,
+          "at": 0,
+          "buffer": 537866496,
+          "controlledReturn": 537866496,
+          "deviceHandle": 537891072,
+          "index": 8,
+          "kind": "controlledFactory",
+          "object": 537922976,
+          "resource": "cd/data/spirit/gbc01.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563814,
+          "at": 0,
+          "eax": 1,
+          "index": 9,
+          "kind": "wrapperReturn",
+          "method": "Load",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563824,
+          "argument": 0,
+          "at": 0,
+          "buffer": 537866240,
+          "callerReturn": 4321580,
+          "index": 10,
+          "kind": "wrapperEntry",
+          "method": "Play",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/ghost3.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563936,
+          "at": 0,
+          "buffer": 537866240,
+          "callerReturn": 4563868,
+          "index": 11,
+          "kind": "wrapperEntry",
+          "method": "Stop",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "parentWrapper": "Play",
+          "resource": "cd/data/spirit/ghost3.wav",
+          "submittedFrames": 0
+        },
+        {
+          "arguments": [],
+          "at": 0,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 12,
+          "kind": "COM",
+          "method": "Stop",
+          "object": 537922960,
+          "resource": "cd/data/spirit/ghost3.wav",
+          "slot": 18,
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563986,
+          "at": 0,
+          "eax": 1,
+          "index": 13,
+          "kind": "wrapperReturn",
+          "method": "Stop",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "arguments": [
+            0,
+            0,
+            0
+          ],
+          "at": 0,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 14,
+          "kind": "COM",
+          "method": "Play",
+          "object": 537922960,
+          "resource": "cd/data/spirit/ghost3.wav",
+          "slot": 12,
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563933,
+          "at": 0,
+          "eax": 1,
+          "index": 15,
+          "kind": "wrapperReturn",
+          "method": "Play",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            1
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4549664,
+          "at": 0,
+          "index": 16,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 0,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "at": 0,
+          "index": 17,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 1
+        },
+        {
+          "address": 4549664,
+          "at": 10,
+          "index": 18,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 1,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 1
+        },
+        {
+          "at": 10,
+          "index": 19,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 2
+        },
+        {
+          "address": 4549664,
+          "at": 20,
+          "index": 20,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 2,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 2
+        },
+        {
+          "at": 20,
+          "index": 21,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 3
+        },
+        {
+          "address": 4549664,
+          "at": 30,
+          "index": 22,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 3,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 3
+        },
+        {
+          "at": 30,
+          "index": 23,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 4
+        },
+        {
+          "address": 4549664,
+          "at": 40,
+          "index": 24,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 4,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 4
+        },
+        {
+          "at": 40,
+          "index": 25,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 5
+        },
+        {
+          "address": 4549664,
+          "at": 50,
+          "index": 26,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 5,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 5
+        },
+        {
+          "at": 50,
+          "index": 27,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 6
+        },
+        {
+          "address": 4549664,
+          "at": 60,
+          "index": 28,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 6,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 6
+        },
+        {
+          "at": 60,
+          "index": 29,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 7
+        },
+        {
+          "address": 4549664,
+          "at": 70,
+          "index": 30,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 7,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 7
+        },
+        {
+          "at": 70,
+          "index": 31,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 8
+        },
+        {
+          "address": 4549664,
+          "at": 80,
+          "index": 32,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 8,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 8
+        },
+        {
+          "at": 80,
+          "index": 33,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 9
+        },
+        {
+          "address": 4549664,
+          "at": 90,
+          "index": 34,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 9,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 9
+        },
+        {
+          "at": 90,
+          "index": 35,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 10
+        },
+        {
+          "address": 4549664,
+          "at": 100,
+          "index": 36,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 10,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 10
+        },
+        {
+          "at": 100,
+          "index": 37,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 11
+        },
+        {
+          "address": 4549664,
+          "at": 110,
+          "index": 38,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 11,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 11
+        },
+        {
+          "at": 110,
+          "index": 39,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 12
+        },
+        {
+          "address": 4549664,
+          "at": 120,
+          "index": 40,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 12,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 12
+        },
+        {
+          "at": 120,
+          "index": 41,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 13
+        },
+        {
+          "address": 4549664,
+          "at": 130,
+          "index": 42,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 13,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 13
+        },
+        {
+          "at": 130,
+          "index": 43,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4549664,
+          "at": 140,
+          "index": 44,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 14,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 14
+        },
+        {
+          "at": 140,
+          "index": 45,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 15
+        },
+        {
+          "address": 4549664,
+          "at": 150,
+          "index": 46,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 15,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 15
+        },
+        {
+          "at": 150,
+          "index": 47,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 16
+        },
+        {
+          "address": 4549664,
+          "at": 160,
+          "index": 48,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 15,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            },
+            {
+              "frame": 0,
+              "frameCount": 4,
+              "height": 52,
+              "resource": "cd/data/spirit/lad.flc",
+              "width": 253,
+              "x": 193,
+              "y": 97
+            }
+          ],
+          "submittedFrames": 16
+        },
+        {
+          "at": 160,
+          "index": 49,
+          "kind": "controlledSleep",
+          "requestedMs": 50,
+          "submittedFrames": 17
+        },
+        {
+          "address": 4549664,
+          "at": 210,
+          "index": 50,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 15,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            },
+            {
+              "frame": 1,
+              "frameCount": 4,
+              "height": 52,
+              "resource": "cd/data/spirit/lad.flc",
+              "width": 253,
+              "x": 193,
+              "y": 97
+            }
+          ],
+          "submittedFrames": 17
+        },
+        {
+          "at": 210,
+          "index": 51,
+          "kind": "controlledSleep",
+          "requestedMs": 50,
+          "submittedFrames": 18
+        },
+        {
+          "address": 4549664,
+          "at": 260,
+          "index": 52,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 15,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            },
+            {
+              "frame": 2,
+              "frameCount": 4,
+              "height": 52,
+              "resource": "cd/data/spirit/lad.flc",
+              "width": 253,
+              "x": 193,
+              "y": 97
+            }
+          ],
+          "submittedFrames": 18
+        },
+        {
+          "at": 260,
+          "index": 53,
+          "kind": "controlledSleep",
+          "requestedMs": 50,
+          "submittedFrames": 19
+        },
+        {
+          "address": 4549664,
+          "at": 310,
+          "index": 54,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 15,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4dl_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            },
+            {
+              "frame": 3,
+              "frameCount": 4,
+              "height": 52,
+              "resource": "cd/data/spirit/lad.flc",
+              "width": 253,
+              "x": 193,
+              "y": 97
+            }
+          ],
+          "submittedFrames": 19
+        },
+        {
+          "at": 310,
+          "index": 55,
+          "kind": "controlledSleep",
+          "requestedMs": 50,
+          "submittedFrames": 20
+        },
+        {
+          "at": 360,
+          "index": 56,
+          "kind": "controlledSleep",
+          "requestedMs": 1000,
+          "submittedFrames": 20
+        },
+        {
+          "address": 4563824,
+          "argument": 0,
+          "at": 1360,
+          "buffer": 537866496,
+          "callerReturn": 4321800,
+          "index": 57,
+          "kind": "wrapperEntry",
+          "method": "Play",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/gbc01.wav",
+          "submittedFrames": 20
+        },
+        {
+          "address": 4563936,
+          "at": 1360,
+          "buffer": 537866496,
+          "callerReturn": 4563868,
+          "index": 58,
+          "kind": "wrapperEntry",
+          "method": "Stop",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            0
+          ],
+          "parentWrapper": "Play",
+          "resource": "cd/data/spirit/gbc01.wav",
+          "submittedFrames": 20
+        },
+        {
+          "arguments": [],
+          "at": 1360,
+          "buffer": 537866496,
+          "controlledReturn": 0,
+          "index": 59,
+          "kind": "COM",
+          "method": "Stop",
+          "object": 537922976,
+          "resource": "cd/data/spirit/gbc01.wav",
+          "slot": 18,
+          "submittedFrames": 20
+        },
+        {
+          "address": 4563986,
+          "at": 1360,
+          "eax": 1,
+          "index": 60,
+          "kind": "wrapperReturn",
+          "method": "Stop",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            0
+          ],
+          "submittedFrames": 20
+        },
+        {
+          "arguments": [
+            0,
+            0,
+            0
+          ],
+          "at": 1360,
+          "buffer": 537866496,
+          "controlledReturn": 0,
+          "index": 61,
+          "kind": "COM",
+          "method": "Play",
+          "object": 537922976,
+          "resource": "cd/data/spirit/gbc01.wav",
+          "slot": 12,
+          "submittedFrames": 20
+        },
+        {
+          "address": 4563933,
+          "at": 1360,
+          "eax": 1,
+          "index": 62,
+          "kind": "wrapperReturn",
+          "method": "Play",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            1
+          ],
+          "submittedFrames": 20
+        },
+        {
+          "acquisition": 1,
+          "address": 4560800,
+          "at": 1376,
+          "controlledClockAdvance": 16,
+          "count": 1,
+          "index": 63,
+          "kind": "controlledInputAcquisition",
+          "object": 537886720,
+          "pressed": true,
+          "scanCode": 28,
+          "submittedFrames": 20
+        },
+        {
+          "address": 4549664,
+          "at": 1376,
+          "index": 64,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 348,
+              "resource": "cd/data/spirit/sen-02.bmp",
+              "width": 374,
+              "x": 133,
+              "y": 66
+            },
+            {
+              "frame": 0,
+              "frameCount": 15,
+              "height": 100,
+              "resource": "cd/data/spirit/4dl3a.flc",
+              "width": 100,
+              "x": 388,
+              "y": 272
+            }
+          ],
+          "submittedFrames": 20
+        },
+        {
+          "address": 4561760,
+          "at": 1376,
+          "callerReturn": 4321910,
+          "index": 65,
+          "kind": "keyQueryEntry",
+          "scanCode": 28,
+          "submittedFrames": 21
+        },
+        {
+          "address": 4561810,
+          "at": 1376,
+          "index": 66,
+          "kind": "keyQueryReturn",
+          "result": 1,
+          "scanCode": 28,
+          "submittedFrames": 21
+        },
+        {
+          "address": 4322107,
+          "at": 1376,
+          "index": 67,
+          "kind": "spiritDescriptionExit",
+          "submittedFrames": 21
+        },
+        {
+          "address": 4549664,
+          "at": 1376,
+          "index": 68,
+          "kind": "submitFrame",
+          "layers": [],
+          "submittedFrames": 21
+        },
+        {
+          "address": 4563936,
+          "at": 1376,
+          "buffer": 537866240,
+          "callerReturn": 4322505,
+          "index": 69,
+          "kind": "wrapperEntry",
+          "method": "Stop",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            1
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/ghost3.wav",
+          "submittedFrames": 22
+        },
+        {
+          "arguments": [],
+          "at": 1376,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 70,
+          "kind": "COM",
+          "method": "Stop",
+          "object": 537922960,
+          "resource": "cd/data/spirit/ghost3.wav",
+          "slot": 18,
+          "submittedFrames": 22
+        },
+        {
+          "address": 4563986,
+          "at": 1376,
+          "eax": 1,
+          "index": 71,
+          "kind": "wrapperReturn",
+          "method": "Stop",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "submittedFrames": 22
+        },
+        {
+          "address": 4563936,
+          "at": 1376,
+          "buffer": 537866496,
+          "callerReturn": 4322512,
+          "index": 72,
+          "kind": "wrapperEntry",
+          "method": "Stop",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            1
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/gbc01.wav",
+          "submittedFrames": 22
+        },
+        {
+          "arguments": [],
+          "at": 1376,
+          "buffer": 537866496,
+          "controlledReturn": 0,
+          "index": 73,
+          "kind": "COM",
+          "method": "Stop",
+          "object": 537922976,
+          "resource": "cd/data/spirit/gbc01.wav",
+          "slot": 18,
+          "submittedFrames": 22
+        },
+        {
+          "address": 4563986,
+          "at": 1376,
+          "eax": 1,
+          "index": 74,
+          "kind": "wrapperReturn",
+          "method": "Stop",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            0
+          ],
+          "submittedFrames": 22
+        },
+        {
+          "address": 4563728,
+          "at": 1376,
+          "buffer": 537866496,
+          "callerReturn": 4322523,
+          "index": 75,
+          "kind": "wrapperEntry",
+          "method": "Release",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/gbc01.wav",
+          "submittedFrames": 22
+        },
+        {
+          "arguments": [],
+          "at": 1376,
+          "buffer": 537866496,
+          "controlledReturn": 0,
+          "index": 76,
+          "kind": "COM",
+          "method": "Release",
+          "object": 537922976,
+          "resource": "cd/data/spirit/gbc01.wav",
+          "slot": 2,
+          "submittedFrames": 22
+        },
+        {
+          "address": 4563758,
+          "at": 1376,
+          "eax": 0,
+          "index": 77,
+          "kind": "wrapperReturn",
+          "method": "Release",
+          "object": 537922976,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "submittedFrames": 22
+        },
+        {
+          "address": 4563728,
+          "at": 1376,
+          "buffer": 537866240,
+          "callerReturn": 4322543,
+          "index": 78,
+          "kind": "wrapperEntry",
+          "method": "Release",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/ghost3.wav",
+          "submittedFrames": 22
+        },
+        {
+          "arguments": [],
+          "at": 1376,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 79,
+          "kind": "COM",
+          "method": "Release",
+          "object": 537922960,
+          "resource": "cd/data/spirit/ghost3.wav",
+          "slot": 2,
+          "submittedFrames": 22
+        },
+        {
+          "address": 4563758,
+          "at": 1376,
+          "eax": 0,
+          "index": 80,
+          "kind": "wrapperReturn",
+          "method": "Release",
+          "object": 537922960,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "submittedFrames": 22
+        },
+        {
+          "address": 4322663,
+          "at": 1376,
+          "index": 81,
+          "kind": "routineReturn",
+          "submittedFrames": 22
+        }
+      ],
+      "case": {
+        "input": "enter",
+        "kind": "spirit",
+        "name": "spirit1-immediate-enter",
+        "sex": 0,
+        "spirit": 1,
+        "stage": 5
+      },
+      "finalClock": 1376,
+      "nativeInstructionsIncludingMachineInitialization": 3325,
+      "oldCatalogProjectionExact": true,
+      "projection": {
+        "frames": [
+          {
+            "at": 0,
+            "layers": [
+              {
+                "frame": 0,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "layers": [
+              {
+                "frame": 1,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 20,
+            "layers": [
+              {
+                "frame": 2,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 30,
+            "layers": [
+              {
+                "frame": 3,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 40,
+            "layers": [
+              {
+                "frame": 4,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 50,
+            "layers": [
+              {
+                "frame": 5,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 60,
+            "layers": [
+              {
+                "frame": 6,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 70,
+            "layers": [
+              {
+                "frame": 7,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 80,
+            "layers": [
+              {
+                "frame": 8,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 90,
+            "layers": [
+              {
+                "frame": 9,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 100,
+            "layers": [
+              {
+                "frame": 10,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 110,
+            "layers": [
+              {
+                "frame": 11,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 120,
+            "layers": [
+              {
+                "frame": 12,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 130,
+            "layers": [
+              {
+                "frame": 13,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 140,
+            "layers": [
+              {
+                "frame": 14,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 150,
+            "layers": [
+              {
+                "frame": 15,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 160,
+            "layers": [
+              {
+                "frame": 15,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              },
+              {
+                "frame": 0,
+                "frameCount": 4,
+                "height": 52,
+                "resource": "cd/data/spirit/lad.flc",
+                "width": 253,
+                "x": 193,
+                "y": 97
+              }
+            ]
+          },
+          {
+            "at": 210,
+            "layers": [
+              {
+                "frame": 15,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              },
+              {
+                "frame": 1,
+                "frameCount": 4,
+                "height": 52,
+                "resource": "cd/data/spirit/lad.flc",
+                "width": 253,
+                "x": 193,
+                "y": 97
+              }
+            ]
+          },
+          {
+            "at": 260,
+            "layers": [
+              {
+                "frame": 15,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              },
+              {
+                "frame": 2,
+                "frameCount": 4,
+                "height": 52,
+                "resource": "cd/data/spirit/lad.flc",
+                "width": 253,
+                "x": 193,
+                "y": 97
+              }
+            ]
+          },
+          {
+            "at": 310,
+            "layers": [
+              {
+                "frame": 15,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4dl_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              },
+              {
+                "frame": 3,
+                "frameCount": 4,
+                "height": 52,
+                "resource": "cd/data/spirit/lad.flc",
+                "width": 253,
+                "x": 193,
+                "y": 97
+              }
+            ]
+          },
+          {
+            "at": 1376,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 348,
+                "resource": "cd/data/spirit/sen-02.bmp",
+                "width": 374,
+                "x": 133,
+                "y": 66
+              },
+              {
+                "frame": 0,
+                "frameCount": 15,
+                "height": 100,
+                "resource": "cd/data/spirit/4dl3a.flc",
+                "width": 100,
+                "x": 388,
+                "y": 272
+              }
+            ]
+          },
+          {
+            "at": 1376,
+            "layers": []
+          }
+        ],
+        "resources": [
+          {
+            "frameCount": 16,
+            "height": 200,
+            "resource": "cd/data/spirit/4dl_tran.flc",
+            "width": 200,
+            "x": 220,
+            "y": 120
+          },
+          {
+            "frameCount": 15,
+            "height": 100,
+            "resource": "cd/data/spirit/4dl3a.flc",
+            "width": 100,
+            "x": 220,
+            "y": 120
+          },
+          {
+            "frameCount": 4,
+            "height": 52,
+            "resource": "cd/data/spirit/lad.flc",
+            "width": 253,
+            "x": 193,
+            "y": 97
+          },
+          {
+            "frameCount": 1,
+            "height": 348,
+            "resource": "cd/data/spirit/sen-02.bmp",
+            "width": 374,
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "sex": 0,
+        "sounds": [
+          {
+            "at": 0,
+            "durationMs": 1169,
+            "resource": "cd/data/spirit/ghost3.wav"
+          },
+          {
+            "at": 1360,
+            "durationMs": 9796,
+            "resource": "cd/data/spirit/gbc01.wav"
+          }
+        ],
+        "spirit": 1,
+        "stage": 5,
+        "travelIndex": null,
+        "traveling": false
+      }
+    },
+    {
+      "calls": [
+        {
+          "address": 4563712,
+          "at": 0,
+          "callerReturn": 4321325,
+          "index": 0,
+          "kind": "wrapperEntry",
+          "method": "Constructor",
+          "object": 537922960,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "parentWrapper": null,
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563724,
+          "at": 0,
+          "eax": 537922960,
+          "index": 1,
+          "kind": "wrapperReturn",
+          "method": "Constructor",
+          "object": 537922960,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563760,
+          "at": 0,
+          "callerReturn": 4321378,
+          "device": 537890816,
+          "index": 2,
+          "kind": "wrapperEntry",
+          "method": "Load",
+          "object": 537922960,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/ghost1.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4576336,
+          "at": 0,
+          "buffer": 537866240,
+          "controlledReturn": 537866240,
+          "deviceHandle": 537891072,
+          "index": 3,
+          "kind": "controlledFactory",
+          "object": 537922960,
+          "resource": "cd/data/spirit/ghost1.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563814,
+          "at": 0,
+          "eax": 1,
+          "index": 4,
+          "kind": "wrapperReturn",
+          "method": "Load",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563712,
+          "at": 0,
+          "callerReturn": 4321527,
+          "index": 5,
+          "kind": "wrapperEntry",
+          "method": "Constructor",
+          "object": 537922976,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "parentWrapper": null,
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563724,
+          "at": 0,
+          "eax": 537922976,
+          "index": 6,
+          "kind": "wrapperReturn",
+          "method": "Constructor",
+          "object": 537922976,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563760,
+          "at": 0,
+          "callerReturn": 4321572,
+          "device": 537890816,
+          "index": 7,
+          "kind": "wrapperEntry",
+          "method": "Load",
+          "object": 537922976,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/gcc01.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4576336,
+          "at": 0,
+          "buffer": 537866496,
+          "controlledReturn": 537866496,
+          "deviceHandle": 537891072,
+          "index": 8,
+          "kind": "controlledFactory",
+          "object": 537922976,
+          "resource": "cd/data/spirit/gcc01.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563814,
+          "at": 0,
+          "eax": 1,
+          "index": 9,
+          "kind": "wrapperReturn",
+          "method": "Load",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563824,
+          "argument": 0,
+          "at": 0,
+          "buffer": 537866240,
+          "callerReturn": 4321580,
+          "index": 10,
+          "kind": "wrapperEntry",
+          "method": "Play",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/ghost1.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563936,
+          "at": 0,
+          "buffer": 537866240,
+          "callerReturn": 4563868,
+          "index": 11,
+          "kind": "wrapperEntry",
+          "method": "Stop",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "parentWrapper": "Play",
+          "resource": "cd/data/spirit/ghost1.wav",
+          "submittedFrames": 0
+        },
+        {
+          "arguments": [],
+          "at": 0,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 12,
+          "kind": "COM",
+          "method": "Stop",
+          "object": 537922960,
+          "resource": "cd/data/spirit/ghost1.wav",
+          "slot": 18,
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563986,
+          "at": 0,
+          "eax": 1,
+          "index": 13,
+          "kind": "wrapperReturn",
+          "method": "Stop",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "arguments": [
+            0,
+            0,
+            0
+          ],
+          "at": 0,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 14,
+          "kind": "COM",
+          "method": "Play",
+          "object": 537922960,
+          "resource": "cd/data/spirit/ghost1.wav",
+          "slot": 12,
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563933,
+          "at": 0,
+          "eax": 1,
+          "index": 15,
+          "kind": "wrapperReturn",
+          "method": "Play",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            1
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4549664,
+          "at": 0,
+          "index": 16,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 0,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "at": 0,
+          "index": 17,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 1
+        },
+        {
+          "address": 4549664,
+          "at": 10,
+          "index": 18,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 1,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 1
+        },
+        {
+          "at": 10,
+          "index": 19,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 2
+        },
+        {
+          "address": 4549664,
+          "at": 20,
+          "index": 20,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 2,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 2
+        },
+        {
+          "at": 20,
+          "index": 21,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 3
+        },
+        {
+          "address": 4549664,
+          "at": 30,
+          "index": 22,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 3,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 3
+        },
+        {
+          "at": 30,
+          "index": 23,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 4
+        },
+        {
+          "address": 4549664,
+          "at": 40,
+          "index": 24,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 4,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 4
+        },
+        {
+          "at": 40,
+          "index": 25,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 5
+        },
+        {
+          "address": 4549664,
+          "at": 50,
+          "index": 26,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 5,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 5
+        },
+        {
+          "at": 50,
+          "index": 27,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 6
+        },
+        {
+          "address": 4549664,
+          "at": 60,
+          "index": 28,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 6,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 6
+        },
+        {
+          "at": 60,
+          "index": 29,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 7
+        },
+        {
+          "address": 4549664,
+          "at": 70,
+          "index": 30,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 7,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 7
+        },
+        {
+          "at": 70,
+          "index": 31,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 8
+        },
+        {
+          "address": 4549664,
+          "at": 80,
+          "index": 32,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 8,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 8
+        },
+        {
+          "at": 80,
+          "index": 33,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 9
+        },
+        {
+          "address": 4549664,
+          "at": 90,
+          "index": 34,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 9,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 9
+        },
+        {
+          "at": 90,
+          "index": 35,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 10
+        },
+        {
+          "address": 4549664,
+          "at": 100,
+          "index": 36,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 10,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 10
+        },
+        {
+          "at": 100,
+          "index": 37,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 11
+        },
+        {
+          "address": 4549664,
+          "at": 110,
+          "index": 38,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 11,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 11
+        },
+        {
+          "at": 110,
+          "index": 39,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 12
+        },
+        {
+          "address": 4549664,
+          "at": 120,
+          "index": 40,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 12,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 12
+        },
+        {
+          "at": 120,
+          "index": 41,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 13
+        },
+        {
+          "address": 4549664,
+          "at": 130,
+          "index": 42,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 13,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 13
+        },
+        {
+          "at": 130,
+          "index": 43,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4549664,
+          "at": 140,
+          "index": 44,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 14,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 14
+        },
+        {
+          "at": 140,
+          "index": 45,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 15
+        },
+        {
+          "address": 4549664,
+          "at": 150,
+          "index": 46,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 15,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            }
+          ],
+          "submittedFrames": 15
+        },
+        {
+          "at": 150,
+          "index": 47,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 16
+        },
+        {
+          "address": 4549664,
+          "at": 160,
+          "index": 48,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 15,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            },
+            {
+              "frame": 0,
+              "frameCount": 4,
+              "height": 52,
+              "resource": "cd/data/spirit/lax.flc",
+              "width": 253,
+              "x": 193,
+              "y": 97
+            }
+          ],
+          "submittedFrames": 16
+        },
+        {
+          "at": 160,
+          "index": 49,
+          "kind": "controlledSleep",
+          "requestedMs": 50,
+          "submittedFrames": 17
+        },
+        {
+          "address": 4549664,
+          "at": 210,
+          "index": 50,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 15,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            },
+            {
+              "frame": 1,
+              "frameCount": 4,
+              "height": 52,
+              "resource": "cd/data/spirit/lax.flc",
+              "width": 253,
+              "x": 193,
+              "y": 97
+            }
+          ],
+          "submittedFrames": 17
+        },
+        {
+          "at": 210,
+          "index": 51,
+          "kind": "controlledSleep",
+          "requestedMs": 50,
+          "submittedFrames": 18
+        },
+        {
+          "address": 4549664,
+          "at": 260,
+          "index": 52,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 15,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            },
+            {
+              "frame": 2,
+              "frameCount": 4,
+              "height": 52,
+              "resource": "cd/data/spirit/lax.flc",
+              "width": 253,
+              "x": 193,
+              "y": 97
+            }
+          ],
+          "submittedFrames": 18
+        },
+        {
+          "at": 260,
+          "index": 53,
+          "kind": "controlledSleep",
+          "requestedMs": 50,
+          "submittedFrames": 19
+        },
+        {
+          "address": 4549664,
+          "at": 310,
+          "index": 54,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 15,
+              "frameCount": 16,
+              "height": 200,
+              "resource": "cd/data/spirit/4xr_tran.flc",
+              "width": 200,
+              "x": 220,
+              "y": 120
+            },
+            {
+              "frame": 3,
+              "frameCount": 4,
+              "height": 52,
+              "resource": "cd/data/spirit/lax.flc",
+              "width": 253,
+              "x": 193,
+              "y": 97
+            }
+          ],
+          "submittedFrames": 19
+        },
+        {
+          "at": 310,
+          "index": 55,
+          "kind": "controlledSleep",
+          "requestedMs": 50,
+          "submittedFrames": 20
+        },
+        {
+          "at": 360,
+          "index": 56,
+          "kind": "controlledSleep",
+          "requestedMs": 1000,
+          "submittedFrames": 20
+        },
+        {
+          "address": 4563824,
+          "argument": 0,
+          "at": 1360,
+          "buffer": 537866496,
+          "callerReturn": 4321800,
+          "index": 57,
+          "kind": "wrapperEntry",
+          "method": "Play",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/gcc01.wav",
+          "submittedFrames": 20
+        },
+        {
+          "address": 4563936,
+          "at": 1360,
+          "buffer": 537866496,
+          "callerReturn": 4563868,
+          "index": 58,
+          "kind": "wrapperEntry",
+          "method": "Stop",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            0
+          ],
+          "parentWrapper": "Play",
+          "resource": "cd/data/spirit/gcc01.wav",
+          "submittedFrames": 20
+        },
+        {
+          "arguments": [],
+          "at": 1360,
+          "buffer": 537866496,
+          "controlledReturn": 0,
+          "index": 59,
+          "kind": "COM",
+          "method": "Stop",
+          "object": 537922976,
+          "resource": "cd/data/spirit/gcc01.wav",
+          "slot": 18,
+          "submittedFrames": 20
+        },
+        {
+          "address": 4563986,
+          "at": 1360,
+          "eax": 1,
+          "index": 60,
+          "kind": "wrapperReturn",
+          "method": "Stop",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            0
+          ],
+          "submittedFrames": 20
+        },
+        {
+          "arguments": [
+            0,
+            0,
+            0
+          ],
+          "at": 1360,
+          "buffer": 537866496,
+          "controlledReturn": 0,
+          "index": 61,
+          "kind": "COM",
+          "method": "Play",
+          "object": 537922976,
+          "resource": "cd/data/spirit/gcc01.wav",
+          "slot": 12,
+          "submittedFrames": 20
+        },
+        {
+          "address": 4563933,
+          "at": 1360,
+          "eax": 1,
+          "index": 62,
+          "kind": "wrapperReturn",
+          "method": "Play",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            1
+          ],
+          "submittedFrames": 20
+        },
+        {
+          "acquisition": 1,
+          "address": 4560800,
+          "at": 1376,
+          "controlledClockAdvance": 16,
+          "count": 1,
+          "index": 63,
+          "kind": "controlledInputAcquisition",
+          "object": 537886720,
+          "pressed": true,
+          "scanCode": 28,
+          "submittedFrames": 20
+        },
+        {
+          "address": 4549664,
+          "at": 1376,
+          "index": 64,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 348,
+              "resource": "cd/data/spirit/sen-03.bmp",
+              "width": 374,
+              "x": 133,
+              "y": 66
+            },
+            {
+              "frame": 0,
+              "frameCount": 14,
+              "height": 100,
+              "resource": "cd/data/spirit/4xr3a.flc",
+              "width": 100,
+              "x": 388,
+              "y": 272
+            }
+          ],
+          "submittedFrames": 20
+        },
+        {
+          "address": 4561760,
+          "at": 1376,
+          "callerReturn": 4321910,
+          "index": 65,
+          "kind": "keyQueryEntry",
+          "scanCode": 28,
+          "submittedFrames": 21
+        },
+        {
+          "address": 4561810,
+          "at": 1376,
+          "index": 66,
+          "kind": "keyQueryReturn",
+          "result": 1,
+          "scanCode": 28,
+          "submittedFrames": 21
+        },
+        {
+          "address": 4322107,
+          "at": 1376,
+          "index": 67,
+          "kind": "spiritDescriptionExit",
+          "submittedFrames": 21
+        },
+        {
+          "address": 4549664,
+          "at": 1376,
+          "index": 68,
+          "kind": "submitFrame",
+          "layers": [],
+          "submittedFrames": 21
+        },
+        {
+          "address": 4322145,
+          "at": 1376,
+          "index": 69,
+          "kind": "dieHelpEntry",
+          "submittedFrames": 22
+        },
+        {
+          "address": 4549664,
+          "at": 1376,
+          "index": 70,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 0,
+              "frameCount": 10,
+              "height": 61,
+              "resource": "cd/data/spirit/zhan.flc",
+              "width": 409,
+              "x": 121,
+              "y": 408
+            }
+          ],
+          "submittedFrames": 22
+        },
+        {
+          "at": 1376,
+          "index": 71,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 23
+        },
+        {
+          "address": 4549664,
+          "at": 1386,
+          "index": 72,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 1,
+              "frameCount": 10,
+              "height": 61,
+              "resource": "cd/data/spirit/zhan.flc",
+              "width": 409,
+              "x": 121,
+              "y": 408
+            }
+          ],
+          "submittedFrames": 23
+        },
+        {
+          "at": 1386,
+          "index": 73,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 24
+        },
+        {
+          "address": 4549664,
+          "at": 1396,
+          "index": 74,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 2,
+              "frameCount": 10,
+              "height": 61,
+              "resource": "cd/data/spirit/zhan.flc",
+              "width": 409,
+              "x": 121,
+              "y": 408
+            }
+          ],
+          "submittedFrames": 24
+        },
+        {
+          "at": 1396,
+          "index": 75,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 25
+        },
+        {
+          "address": 4549664,
+          "at": 1406,
+          "index": 76,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 3,
+              "frameCount": 10,
+              "height": 61,
+              "resource": "cd/data/spirit/zhan.flc",
+              "width": 409,
+              "x": 121,
+              "y": 408
+            }
+          ],
+          "submittedFrames": 25
+        },
+        {
+          "at": 1406,
+          "index": 77,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 26
+        },
+        {
+          "address": 4549664,
+          "at": 1416,
+          "index": 78,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 4,
+              "frameCount": 10,
+              "height": 61,
+              "resource": "cd/data/spirit/zhan.flc",
+              "width": 409,
+              "x": 121,
+              "y": 408
+            }
+          ],
+          "submittedFrames": 26
+        },
+        {
+          "at": 1416,
+          "index": 79,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 27
+        },
+        {
+          "address": 4549664,
+          "at": 1426,
+          "index": 80,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 5,
+              "frameCount": 10,
+              "height": 61,
+              "resource": "cd/data/spirit/zhan.flc",
+              "width": 409,
+              "x": 121,
+              "y": 408
+            }
+          ],
+          "submittedFrames": 27
+        },
+        {
+          "at": 1426,
+          "index": 81,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 28
+        },
+        {
+          "address": 4549664,
+          "at": 1436,
+          "index": 82,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 6,
+              "frameCount": 10,
+              "height": 61,
+              "resource": "cd/data/spirit/zhan.flc",
+              "width": 409,
+              "x": 121,
+              "y": 408
+            }
+          ],
+          "submittedFrames": 28
+        },
+        {
+          "at": 1436,
+          "index": 83,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 29
+        },
+        {
+          "address": 4549664,
+          "at": 1446,
+          "index": 84,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 7,
+              "frameCount": 10,
+              "height": 61,
+              "resource": "cd/data/spirit/zhan.flc",
+              "width": 409,
+              "x": 121,
+              "y": 408
+            }
+          ],
+          "submittedFrames": 29
+        },
+        {
+          "at": 1446,
+          "index": 85,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 30
+        },
+        {
+          "address": 4549664,
+          "at": 1456,
+          "index": 86,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 8,
+              "frameCount": 10,
+              "height": 61,
+              "resource": "cd/data/spirit/zhan.flc",
+              "width": 409,
+              "x": 121,
+              "y": 408
+            }
+          ],
+          "submittedFrames": 30
+        },
+        {
+          "at": 1456,
+          "index": 87,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 31
+        },
+        {
+          "address": 4549664,
+          "at": 1466,
+          "index": 88,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frame": 9,
+              "frameCount": 10,
+              "height": 61,
+              "resource": "cd/data/spirit/zhan.flc",
+              "width": 409,
+              "x": 121,
+              "y": 408
+            }
+          ],
+          "submittedFrames": 31
+        },
+        {
+          "at": 1466,
+          "index": 89,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 32
+        },
+        {
+          "address": 4322466,
+          "at": 1476,
+          "index": 90,
+          "kind": "dieHelpFramesComplete",
+          "submittedFrames": 32
+        },
+        {
+          "at": 1476,
+          "index": 91,
+          "kind": "controlledSleep",
+          "requestedMs": 100,
+          "submittedFrames": 32
+        },
+        {
+          "address": 4563936,
+          "at": 1576,
+          "buffer": 537866240,
+          "callerReturn": 4322505,
+          "index": 92,
+          "kind": "wrapperEntry",
+          "method": "Stop",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            1
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/ghost1.wav",
+          "submittedFrames": 32
+        },
+        {
+          "arguments": [],
+          "at": 1576,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 93,
+          "kind": "COM",
+          "method": "Stop",
+          "object": 537922960,
+          "resource": "cd/data/spirit/ghost1.wav",
+          "slot": 18,
+          "submittedFrames": 32
+        },
+        {
+          "address": 4563986,
+          "at": 1576,
+          "eax": 1,
+          "index": 94,
+          "kind": "wrapperReturn",
+          "method": "Stop",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "submittedFrames": 32
+        },
+        {
+          "address": 4563936,
+          "at": 1576,
+          "buffer": 537866496,
+          "callerReturn": 4322512,
+          "index": 95,
+          "kind": "wrapperEntry",
+          "method": "Stop",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            1
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/gcc01.wav",
+          "submittedFrames": 32
+        },
+        {
+          "arguments": [],
+          "at": 1576,
+          "buffer": 537866496,
+          "controlledReturn": 0,
+          "index": 96,
+          "kind": "COM",
+          "method": "Stop",
+          "object": 537922976,
+          "resource": "cd/data/spirit/gcc01.wav",
+          "slot": 18,
+          "submittedFrames": 32
+        },
+        {
+          "address": 4563986,
+          "at": 1576,
+          "eax": 1,
+          "index": 97,
+          "kind": "wrapperReturn",
+          "method": "Stop",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            0
+          ],
+          "submittedFrames": 32
+        },
+        {
+          "address": 4563728,
+          "at": 1576,
+          "buffer": 537866496,
+          "callerReturn": 4322523,
+          "index": 98,
+          "kind": "wrapperEntry",
+          "method": "Release",
+          "object": 537922976,
+          "objectWords": [
+            537890816,
+            537866496,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/gcc01.wav",
+          "submittedFrames": 32
+        },
+        {
+          "arguments": [],
+          "at": 1576,
+          "buffer": 537866496,
+          "controlledReturn": 0,
+          "index": 99,
+          "kind": "COM",
+          "method": "Release",
+          "object": 537922976,
+          "resource": "cd/data/spirit/gcc01.wav",
+          "slot": 2,
+          "submittedFrames": 32
+        },
+        {
+          "address": 4563758,
+          "at": 1576,
+          "eax": 0,
+          "index": 100,
+          "kind": "wrapperReturn",
+          "method": "Release",
+          "object": 537922976,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "submittedFrames": 32
+        },
+        {
+          "address": 4563728,
+          "at": 1576,
+          "buffer": 537866240,
+          "callerReturn": 4322543,
+          "index": 101,
+          "kind": "wrapperEntry",
+          "method": "Release",
+          "object": 537922960,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "cd/data/spirit/ghost1.wav",
+          "submittedFrames": 32
+        },
+        {
+          "arguments": [],
+          "at": 1576,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 102,
+          "kind": "COM",
+          "method": "Release",
+          "object": 537922960,
+          "resource": "cd/data/spirit/ghost1.wav",
+          "slot": 2,
+          "submittedFrames": 32
+        },
+        {
+          "address": 4563758,
+          "at": 1576,
+          "eax": 0,
+          "index": 103,
+          "kind": "wrapperReturn",
+          "method": "Release",
+          "object": 537922960,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "submittedFrames": 32
+        },
+        {
+          "address": 4322663,
+          "at": 1576,
+          "index": 104,
+          "kind": "routineReturn",
+          "submittedFrames": 32
+        }
+      ],
+      "case": {
+        "input": "enter",
+        "kind": "spirit",
+        "name": "spirit0-die-help",
+        "sex": 0,
+        "spirit": 0,
+        "stage": 5
+      },
+      "finalClock": 1576,
+      "nativeInstructionsIncludingMachineInitialization": 3754,
+      "oldCatalogProjectionExact": true,
+      "projection": {
+        "frames": [
+          {
+            "at": 0,
+            "layers": [
+              {
+                "frame": 0,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "layers": [
+              {
+                "frame": 1,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 20,
+            "layers": [
+              {
+                "frame": 2,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 30,
+            "layers": [
+              {
+                "frame": 3,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 40,
+            "layers": [
+              {
+                "frame": 4,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 50,
+            "layers": [
+              {
+                "frame": 5,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 60,
+            "layers": [
+              {
+                "frame": 6,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 70,
+            "layers": [
+              {
+                "frame": 7,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 80,
+            "layers": [
+              {
+                "frame": 8,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 90,
+            "layers": [
+              {
+                "frame": 9,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 100,
+            "layers": [
+              {
+                "frame": 10,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 110,
+            "layers": [
+              {
+                "frame": 11,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 120,
+            "layers": [
+              {
+                "frame": 12,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 130,
+            "layers": [
+              {
+                "frame": 13,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 140,
+            "layers": [
+              {
+                "frame": 14,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 150,
+            "layers": [
+              {
+                "frame": 15,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              }
+            ]
+          },
+          {
+            "at": 160,
+            "layers": [
+              {
+                "frame": 15,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              },
+              {
+                "frame": 0,
+                "frameCount": 4,
+                "height": 52,
+                "resource": "cd/data/spirit/lax.flc",
+                "width": 253,
+                "x": 193,
+                "y": 97
+              }
+            ]
+          },
+          {
+            "at": 210,
+            "layers": [
+              {
+                "frame": 15,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              },
+              {
+                "frame": 1,
+                "frameCount": 4,
+                "height": 52,
+                "resource": "cd/data/spirit/lax.flc",
+                "width": 253,
+                "x": 193,
+                "y": 97
+              }
+            ]
+          },
+          {
+            "at": 260,
+            "layers": [
+              {
+                "frame": 15,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              },
+              {
+                "frame": 2,
+                "frameCount": 4,
+                "height": 52,
+                "resource": "cd/data/spirit/lax.flc",
+                "width": 253,
+                "x": 193,
+                "y": 97
+              }
+            ]
+          },
+          {
+            "at": 310,
+            "layers": [
+              {
+                "frame": 15,
+                "frameCount": 16,
+                "height": 200,
+                "resource": "cd/data/spirit/4xr_tran.flc",
+                "width": 200,
+                "x": 220,
+                "y": 120
+              },
+              {
+                "frame": 3,
+                "frameCount": 4,
+                "height": 52,
+                "resource": "cd/data/spirit/lax.flc",
+                "width": 253,
+                "x": 193,
+                "y": 97
+              }
+            ]
+          },
+          {
+            "at": 1376,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 348,
+                "resource": "cd/data/spirit/sen-03.bmp",
+                "width": 374,
+                "x": 133,
+                "y": 66
+              },
+              {
+                "frame": 0,
+                "frameCount": 14,
+                "height": 100,
+                "resource": "cd/data/spirit/4xr3a.flc",
+                "width": 100,
+                "x": 388,
+                "y": 272
+              }
+            ]
+          },
+          {
+            "at": 1376,
+            "layers": []
+          },
+          {
+            "at": 1376,
+            "layers": [
+              {
+                "frame": 0,
+                "frameCount": 10,
+                "height": 61,
+                "resource": "cd/data/spirit/zhan.flc",
+                "width": 409,
+                "x": 121,
+                "y": 408
+              }
+            ]
+          },
+          {
+            "at": 1386,
+            "layers": [
+              {
+                "frame": 1,
+                "frameCount": 10,
+                "height": 61,
+                "resource": "cd/data/spirit/zhan.flc",
+                "width": 409,
+                "x": 121,
+                "y": 408
+              }
+            ]
+          },
+          {
+            "at": 1396,
+            "layers": [
+              {
+                "frame": 2,
+                "frameCount": 10,
+                "height": 61,
+                "resource": "cd/data/spirit/zhan.flc",
+                "width": 409,
+                "x": 121,
+                "y": 408
+              }
+            ]
+          },
+          {
+            "at": 1406,
+            "layers": [
+              {
+                "frame": 3,
+                "frameCount": 10,
+                "height": 61,
+                "resource": "cd/data/spirit/zhan.flc",
+                "width": 409,
+                "x": 121,
+                "y": 408
+              }
+            ]
+          },
+          {
+            "at": 1416,
+            "layers": [
+              {
+                "frame": 4,
+                "frameCount": 10,
+                "height": 61,
+                "resource": "cd/data/spirit/zhan.flc",
+                "width": 409,
+                "x": 121,
+                "y": 408
+              }
+            ]
+          },
+          {
+            "at": 1426,
+            "layers": [
+              {
+                "frame": 5,
+                "frameCount": 10,
+                "height": 61,
+                "resource": "cd/data/spirit/zhan.flc",
+                "width": 409,
+                "x": 121,
+                "y": 408
+              }
+            ]
+          },
+          {
+            "at": 1436,
+            "layers": [
+              {
+                "frame": 6,
+                "frameCount": 10,
+                "height": 61,
+                "resource": "cd/data/spirit/zhan.flc",
+                "width": 409,
+                "x": 121,
+                "y": 408
+              }
+            ]
+          },
+          {
+            "at": 1446,
+            "layers": [
+              {
+                "frame": 7,
+                "frameCount": 10,
+                "height": 61,
+                "resource": "cd/data/spirit/zhan.flc",
+                "width": 409,
+                "x": 121,
+                "y": 408
+              }
+            ]
+          },
+          {
+            "at": 1456,
+            "layers": [
+              {
+                "frame": 8,
+                "frameCount": 10,
+                "height": 61,
+                "resource": "cd/data/spirit/zhan.flc",
+                "width": 409,
+                "x": 121,
+                "y": 408
+              }
+            ]
+          },
+          {
+            "at": 1466,
+            "layers": [
+              {
+                "frame": 9,
+                "frameCount": 10,
+                "height": 61,
+                "resource": "cd/data/spirit/zhan.flc",
+                "width": 409,
+                "x": 121,
+                "y": 408
+              }
+            ]
+          }
+        ],
+        "resources": [
+          {
+            "frameCount": 16,
+            "height": 200,
+            "resource": "cd/data/spirit/4xr_tran.flc",
+            "width": 200,
+            "x": 220,
+            "y": 120
+          },
+          {
+            "frameCount": 14,
+            "height": 100,
+            "resource": "cd/data/spirit/4xr3a.flc",
+            "width": 100,
+            "x": 220,
+            "y": 120
+          },
+          {
+            "frameCount": 4,
+            "height": 52,
+            "resource": "cd/data/spirit/lax.flc",
+            "width": 253,
+            "x": 193,
+            "y": 97
+          },
+          {
+            "frameCount": 1,
+            "height": 348,
+            "resource": "cd/data/spirit/sen-03.bmp",
+            "width": 374,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "frameCount": 10,
+            "height": 61,
+            "resource": "cd/data/spirit/zhan.flc",
+            "width": 409,
+            "x": 121,
+            "y": 408
+          }
+        ],
+        "sex": 0,
+        "sounds": [
+          {
+            "at": 0,
+            "durationMs": 5329,
+            "resource": "cd/data/spirit/ghost1.wav"
+          },
+          {
+            "at": 1360,
+            "durationMs": 7409,
+            "resource": "cd/data/spirit/gcc01.wav"
+          }
+        ],
+        "spirit": 0,
+        "stage": 5,
+        "travelIndex": null,
+        "traveling": false
+      }
+    },
+    {
+      "calls": [
+        {
+          "address": 4563712,
+          "at": 0,
+          "callerReturn": 4344833,
+          "index": 0,
+          "kind": "wrapperEntry",
+          "method": "Constructor",
+          "object": 537920784,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "parentWrapper": null,
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563724,
+          "at": 0,
+          "eax": 537920784,
+          "index": 1,
+          "kind": "wrapperReturn",
+          "method": "Constructor",
+          "object": 537920784,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563760,
+          "at": 0,
+          "callerReturn": 4344876,
+          "device": 537890816,
+          "index": 2,
+          "kind": "wrapperEntry",
+          "method": "Load",
+          "object": 537920784,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "install/wav/levelup.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4576336,
+          "at": 0,
+          "buffer": 537866240,
+          "controlledReturn": 537866240,
+          "deviceHandle": 537891072,
+          "index": 3,
+          "kind": "controlledFactory",
+          "object": 537920784,
+          "resource": "install/wav/levelup.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563814,
+          "at": 0,
+          "eax": 1,
+          "index": 4,
+          "kind": "wrapperReturn",
+          "method": "Load",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563824,
+          "argument": 0,
+          "at": 0,
+          "buffer": 537866240,
+          "callerReturn": 4344885,
+          "index": 5,
+          "kind": "wrapperEntry",
+          "method": "Play",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "install/wav/levelup.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563936,
+          "at": 0,
+          "buffer": 537866240,
+          "callerReturn": 4563868,
+          "index": 6,
+          "kind": "wrapperEntry",
+          "method": "Stop",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "parentWrapper": "Play",
+          "resource": "install/wav/levelup.wav",
+          "submittedFrames": 0
+        },
+        {
+          "arguments": [],
+          "at": 0,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 7,
+          "kind": "COM",
+          "method": "Stop",
+          "object": 537920784,
+          "resource": "install/wav/levelup.wav",
+          "slot": 18,
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563986,
+          "at": 0,
+          "eax": 1,
+          "index": 8,
+          "kind": "wrapperReturn",
+          "method": "Stop",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "arguments": [
+            0,
+            0,
+            0
+          ],
+          "at": 0,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 9,
+          "kind": "COM",
+          "method": "Play",
+          "object": 537920784,
+          "resource": "install/wav/levelup.wav",
+          "slot": 12,
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563933,
+          "at": 0,
+          "eax": 1,
+          "index": 10,
+          "kind": "wrapperReturn",
+          "method": "Play",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            1
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4549664,
+          "at": 0,
+          "index": 11,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e11.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 0,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "at": 0,
+          "index": 12,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 1
+        },
+        {
+          "address": 4549664,
+          "at": 10,
+          "index": 13,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e11.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 1,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 1
+        },
+        {
+          "at": 10,
+          "index": 14,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 2
+        },
+        {
+          "address": 4549664,
+          "at": 20,
+          "index": 15,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e11.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 2,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 2
+        },
+        {
+          "at": 20,
+          "index": 16,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 3
+        },
+        {
+          "address": 4549664,
+          "at": 30,
+          "index": 17,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e11.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 3,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 3
+        },
+        {
+          "at": 30,
+          "index": 18,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 4
+        },
+        {
+          "address": 4549664,
+          "at": 40,
+          "index": 19,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e11.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 4,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 4
+        },
+        {
+          "at": 40,
+          "index": 20,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 5
+        },
+        {
+          "address": 4549664,
+          "at": 50,
+          "index": 21,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e11.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 5,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 5
+        },
+        {
+          "at": 50,
+          "index": 22,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 6
+        },
+        {
+          "address": 4549664,
+          "at": 60,
+          "index": 23,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e11.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 6,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 6
+        },
+        {
+          "at": 60,
+          "index": 24,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 7
+        },
+        {
+          "address": 4549664,
+          "at": 70,
+          "index": 25,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e11.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 7,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 7
+        },
+        {
+          "at": 70,
+          "index": 26,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 8
+        },
+        {
+          "address": 4549664,
+          "at": 80,
+          "index": 27,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e11.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 8,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 8
+        },
+        {
+          "at": 80,
+          "index": 28,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 9
+        },
+        {
+          "address": 4549664,
+          "at": 90,
+          "index": 29,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e11.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 9,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 9
+        },
+        {
+          "at": 90,
+          "index": 30,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 10
+        },
+        {
+          "address": 4549664,
+          "at": 100,
+          "index": 31,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e11.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 10,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 10
+        },
+        {
+          "at": 100,
+          "index": 32,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 11
+        },
+        {
+          "address": 4549664,
+          "at": 110,
+          "index": 33,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e11.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 11,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 11
+        },
+        {
+          "at": 110,
+          "index": 34,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 12
+        },
+        {
+          "address": 4549664,
+          "at": 120,
+          "index": 35,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e11.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 12,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 12
+        },
+        {
+          "at": 120,
+          "index": 36,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 13
+        },
+        {
+          "address": 4549664,
+          "at": 130,
+          "index": 37,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e11.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 13,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 13
+        },
+        {
+          "at": 130,
+          "index": 38,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 14
+        },
+        {
+          "at": 140,
+          "index": 39,
+          "kind": "controlledSleep",
+          "requestedMs": 1000,
+          "submittedFrames": 14
+        },
+        {
+          "at": 1140,
+          "callerReturn": 4345249,
+          "elapsedMs": 0,
+          "index": 40,
+          "kind": "controlledClockReturn",
+          "submittedFrames": 14,
+          "value": 1140
+        },
+        {
+          "acquisition": 1,
+          "address": 4560800,
+          "at": 1140,
+          "controlledClockAdvance": 0,
+          "count": 0,
+          "index": 41,
+          "kind": "controlledInputAcquisition",
+          "object": 537886720,
+          "pressed": false,
+          "scanCode": null,
+          "submittedFrames": 14
+        },
+        {
+          "at": 6139,
+          "callerReturn": 4345264,
+          "elapsedMs": 4999,
+          "index": 42,
+          "kind": "controlledClockReturn",
+          "submittedFrames": 14,
+          "value": 6139
+        },
+        {
+          "address": 4345266,
+          "at": 6139,
+          "index": 43,
+          "kind": "timeoutCompare",
+          "nativeElapsedMs": 4999,
+          "submittedFrames": 14,
+          "threshold": 5000
+        },
+        {
+          "address": 4561760,
+          "at": 6139,
+          "callerReturn": 4345286,
+          "index": 44,
+          "kind": "keyQueryEntry",
+          "scanCode": 28,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4561815,
+          "at": 6139,
+          "index": 45,
+          "kind": "keyQueryReturn",
+          "result": 0,
+          "scanCode": 28,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4561760,
+          "at": 6139,
+          "callerReturn": 4345303,
+          "index": 46,
+          "kind": "keyQueryEntry",
+          "scanCode": 57,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4561815,
+          "at": 6139,
+          "index": 47,
+          "kind": "keyQueryReturn",
+          "result": 0,
+          "scanCode": 57,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4561760,
+          "at": 6139,
+          "callerReturn": 4345320,
+          "index": 48,
+          "kind": "keyQueryEntry",
+          "scanCode": 1,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4561815,
+          "at": 6139,
+          "index": 49,
+          "kind": "keyQueryReturn",
+          "result": 0,
+          "scanCode": 1,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4561440,
+          "at": 6139,
+          "controlledReturn": 0,
+          "index": 50,
+          "kind": "controlledMouseQuery",
+          "rectangle": [
+            0,
+            0,
+            640,
+            480
+          ],
+          "submittedFrames": 14
+        },
+        {
+          "acquisition": 2,
+          "address": 4560800,
+          "at": 6139,
+          "controlledClockAdvance": 0,
+          "count": 0,
+          "index": 51,
+          "kind": "controlledInputAcquisition",
+          "object": 537886720,
+          "pressed": false,
+          "scanCode": null,
+          "submittedFrames": 14
+        },
+        {
+          "at": 6140,
+          "callerReturn": 4345366,
+          "elapsedMs": 5000,
+          "index": 52,
+          "kind": "controlledClockReturn",
+          "submittedFrames": 14,
+          "value": 6140
+        },
+        {
+          "address": 4345368,
+          "at": 6140,
+          "index": 53,
+          "kind": "timeoutCompare",
+          "nativeElapsedMs": 5000,
+          "submittedFrames": 14,
+          "threshold": 5000
+        },
+        {
+          "address": 4561760,
+          "at": 6140,
+          "callerReturn": 4345286,
+          "index": 54,
+          "kind": "keyQueryEntry",
+          "scanCode": 28,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4561815,
+          "at": 6140,
+          "index": 55,
+          "kind": "keyQueryReturn",
+          "result": 0,
+          "scanCode": 28,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4561760,
+          "at": 6140,
+          "callerReturn": 4345303,
+          "index": 56,
+          "kind": "keyQueryEntry",
+          "scanCode": 57,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4561815,
+          "at": 6140,
+          "index": 57,
+          "kind": "keyQueryReturn",
+          "result": 0,
+          "scanCode": 57,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4561760,
+          "at": 6140,
+          "callerReturn": 4345320,
+          "index": 58,
+          "kind": "keyQueryEntry",
+          "scanCode": 1,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4561815,
+          "at": 6140,
+          "index": 59,
+          "kind": "keyQueryReturn",
+          "result": 0,
+          "scanCode": 1,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4561440,
+          "at": 6140,
+          "controlledReturn": 0,
+          "index": 60,
+          "kind": "controlledMouseQuery",
+          "rectangle": [
+            0,
+            0,
+            640,
+            480
+          ],
+          "submittedFrames": 14
+        },
+        {
+          "acquisition": 3,
+          "address": 4560800,
+          "at": 6140,
+          "controlledClockAdvance": 0,
+          "count": 0,
+          "index": 61,
+          "kind": "controlledInputAcquisition",
+          "object": 537886720,
+          "pressed": false,
+          "scanCode": null,
+          "submittedFrames": 14
+        },
+        {
+          "at": 6141,
+          "callerReturn": 4345366,
+          "elapsedMs": 5001,
+          "index": 62,
+          "kind": "controlledClockReturn",
+          "submittedFrames": 14,
+          "value": 6141
+        },
+        {
+          "address": 4345368,
+          "at": 6141,
+          "index": 63,
+          "kind": "timeoutCompare",
+          "nativeElapsedMs": 5001,
+          "submittedFrames": 14,
+          "threshold": 5000
+        },
+        {
+          "address": 4345375,
+          "at": 6141,
+          "index": 64,
+          "kind": "levelExit",
+          "nativeElapsedMs": 5001,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4563936,
+          "at": 6141,
+          "buffer": 537866240,
+          "callerReturn": 4345386,
+          "index": 65,
+          "kind": "wrapperEntry",
+          "method": "Stop",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            1
+          ],
+          "parentWrapper": null,
+          "resource": "install/wav/levelup.wav",
+          "submittedFrames": 14
+        },
+        {
+          "arguments": [],
+          "at": 6141,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 66,
+          "kind": "COM",
+          "method": "Stop",
+          "object": 537920784,
+          "resource": "install/wav/levelup.wav",
+          "slot": 18,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4563986,
+          "at": 6141,
+          "eax": 1,
+          "index": 67,
+          "kind": "wrapperReturn",
+          "method": "Stop",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "submittedFrames": 14
+        },
+        {
+          "address": 4563728,
+          "at": 6141,
+          "buffer": 537866240,
+          "callerReturn": 4345397,
+          "index": 68,
+          "kind": "wrapperEntry",
+          "method": "Release",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "install/wav/levelup.wav",
+          "submittedFrames": 14
+        },
+        {
+          "arguments": [],
+          "at": 6141,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 69,
+          "kind": "COM",
+          "method": "Release",
+          "object": 537920784,
+          "resource": "install/wav/levelup.wav",
+          "slot": 2,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4563758,
+          "at": 6141,
+          "eax": 0,
+          "index": 70,
+          "kind": "wrapperReturn",
+          "method": "Release",
+          "object": 537920784,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "submittedFrames": 14
+        },
+        {
+          "address": 4345464,
+          "at": 6141,
+          "index": 71,
+          "kind": "routineReturn",
+          "submittedFrames": 14
+        }
+      ],
+      "case": {
+        "elapsed": [
+          4999,
+          5000,
+          5001
+        ],
+        "input": "none",
+        "kind": "level",
+        "mode": 0,
+        "name": "level0-strict-timeout"
+      },
+      "finalClock": 6141,
+      "nativeInstructionsIncludingMachineInitialization": 1736,
+      "oldCatalogProjectionExact": true,
+      "projection": {
+        "frames": [
+          {
+            "at": 0,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e11.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 0,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e11.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 1,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 20,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e11.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 2,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 30,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e11.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 3,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 40,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e11.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 4,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 50,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e11.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 5,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 60,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e11.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 6,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 70,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e11.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 7,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 80,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e11.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 8,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 90,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e11.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 9,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 100,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e11.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 10,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 110,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e11.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 11,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 120,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e11.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 12,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 130,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e11.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 13,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          }
+        ],
+        "numbers": [
+          {
+            "paletteIndex": 255,
+            "value": 0,
+            "x": 141,
+            "y": 115
+          },
+          {
+            "paletteIndex": 255,
+            "value": 1,
+            "x": 117,
+            "y": 158
+          },
+          {
+            "paletteIndex": 255,
+            "value": 200,
+            "x": 219,
+            "y": 202
+          },
+          {
+            "paletteIndex": 255,
+            "value": 100,
+            "x": 142,
+            "y": 241
+          }
+        ],
+        "opening": {
+          "delayMs": 10,
+          "transparent": 1,
+          "x": 155,
+          "y": 15
+        },
+        "resources": [
+          {
+            "frameCount": 1,
+            "height": 450,
+            "resource": "install/bmp/pm0e11.bmp",
+            "width": 330,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "frameCount": 14,
+            "height": 210,
+            "resource": "install/ani/pm0ka03.flc",
+            "width": 208,
+            "x": 300,
+            "y": 245
+          }
+        ],
+        "sounds": [
+          {
+            "at": 0,
+            "durationMs": 1739,
+            "resource": "install/wav/levelup.wav"
+          }
+        ]
+      }
+    },
+    {
+      "calls": [
+        {
+          "address": 4563712,
+          "at": 0,
+          "callerReturn": 4344833,
+          "index": 0,
+          "kind": "wrapperEntry",
+          "method": "Constructor",
+          "object": 537920784,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "parentWrapper": null,
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563724,
+          "at": 0,
+          "eax": 537920784,
+          "index": 1,
+          "kind": "wrapperReturn",
+          "method": "Constructor",
+          "object": 537920784,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563760,
+          "at": 0,
+          "callerReturn": 4344876,
+          "device": 537890816,
+          "index": 2,
+          "kind": "wrapperEntry",
+          "method": "Load",
+          "object": 537920784,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "install/wav/levelup.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4576336,
+          "at": 0,
+          "buffer": 537866240,
+          "controlledReturn": 537866240,
+          "deviceHandle": 537891072,
+          "index": 3,
+          "kind": "controlledFactory",
+          "object": 537920784,
+          "resource": "install/wav/levelup.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563814,
+          "at": 0,
+          "eax": 1,
+          "index": 4,
+          "kind": "wrapperReturn",
+          "method": "Load",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563824,
+          "argument": 0,
+          "at": 0,
+          "buffer": 537866240,
+          "callerReturn": 4344885,
+          "index": 5,
+          "kind": "wrapperEntry",
+          "method": "Play",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "install/wav/levelup.wav",
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563936,
+          "at": 0,
+          "buffer": 537866240,
+          "callerReturn": 4563868,
+          "index": 6,
+          "kind": "wrapperEntry",
+          "method": "Stop",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "parentWrapper": "Play",
+          "resource": "install/wav/levelup.wav",
+          "submittedFrames": 0
+        },
+        {
+          "arguments": [],
+          "at": 0,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 7,
+          "kind": "COM",
+          "method": "Stop",
+          "object": 537920784,
+          "resource": "install/wav/levelup.wav",
+          "slot": 18,
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563986,
+          "at": 0,
+          "eax": 1,
+          "index": 8,
+          "kind": "wrapperReturn",
+          "method": "Stop",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "arguments": [
+            0,
+            0,
+            0
+          ],
+          "at": 0,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 9,
+          "kind": "COM",
+          "method": "Play",
+          "object": 537920784,
+          "resource": "install/wav/levelup.wav",
+          "slot": 12,
+          "submittedFrames": 0
+        },
+        {
+          "address": 4563933,
+          "at": 0,
+          "eax": 1,
+          "index": 10,
+          "kind": "wrapperReturn",
+          "method": "Play",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            1
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "address": 4549664,
+          "at": 0,
+          "index": 11,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e12.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 0,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 0
+        },
+        {
+          "at": 0,
+          "index": 12,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 1
+        },
+        {
+          "address": 4549664,
+          "at": 10,
+          "index": 13,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e12.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 1,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 1
+        },
+        {
+          "at": 10,
+          "index": 14,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 2
+        },
+        {
+          "address": 4549664,
+          "at": 20,
+          "index": 15,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e12.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 2,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 2
+        },
+        {
+          "at": 20,
+          "index": 16,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 3
+        },
+        {
+          "address": 4549664,
+          "at": 30,
+          "index": 17,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e12.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 3,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 3
+        },
+        {
+          "at": 30,
+          "index": 18,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 4
+        },
+        {
+          "address": 4549664,
+          "at": 40,
+          "index": 19,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e12.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 4,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 4
+        },
+        {
+          "at": 40,
+          "index": 20,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 5
+        },
+        {
+          "address": 4549664,
+          "at": 50,
+          "index": 21,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e12.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 5,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 5
+        },
+        {
+          "at": 50,
+          "index": 22,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 6
+        },
+        {
+          "address": 4549664,
+          "at": 60,
+          "index": 23,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e12.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 6,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 6
+        },
+        {
+          "at": 60,
+          "index": 24,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 7
+        },
+        {
+          "address": 4549664,
+          "at": 70,
+          "index": 25,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e12.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 7,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 7
+        },
+        {
+          "at": 70,
+          "index": 26,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 8
+        },
+        {
+          "address": 4549664,
+          "at": 80,
+          "index": 27,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e12.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 8,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 8
+        },
+        {
+          "at": 80,
+          "index": 28,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 9
+        },
+        {
+          "address": 4549664,
+          "at": 90,
+          "index": 29,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e12.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 9,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 9
+        },
+        {
+          "at": 90,
+          "index": 30,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 10
+        },
+        {
+          "address": 4549664,
+          "at": 100,
+          "index": 31,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e12.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 10,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 10
+        },
+        {
+          "at": 100,
+          "index": 32,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 11
+        },
+        {
+          "address": 4549664,
+          "at": 110,
+          "index": 33,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e12.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 11,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 11
+        },
+        {
+          "at": 110,
+          "index": 34,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 12
+        },
+        {
+          "address": 4549664,
+          "at": 120,
+          "index": 35,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e12.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 12,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 12
+        },
+        {
+          "at": 120,
+          "index": 36,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 13
+        },
+        {
+          "address": 4549664,
+          "at": 130,
+          "index": 37,
+          "kind": "submitFrame",
+          "layers": [
+            {
+              "frameCount": 1,
+              "height": 450,
+              "resource": "install/bmp/pm0e12.bmp",
+              "width": 330,
+              "x": 155,
+              "y": 15
+            },
+            {
+              "frame": 13,
+              "frameCount": 14,
+              "height": 210,
+              "resource": "install/ani/pm0ka03.flc",
+              "width": 208,
+              "x": 300,
+              "y": 245
+            }
+          ],
+          "submittedFrames": 13
+        },
+        {
+          "at": 130,
+          "index": 38,
+          "kind": "controlledSleep",
+          "requestedMs": 10,
+          "submittedFrames": 14
+        },
+        {
+          "at": 140,
+          "index": 39,
+          "kind": "controlledSleep",
+          "requestedMs": 1000,
+          "submittedFrames": 14
+        },
+        {
+          "at": 1140,
+          "callerReturn": 4345249,
+          "elapsedMs": 0,
+          "index": 40,
+          "kind": "controlledClockReturn",
+          "submittedFrames": 14,
+          "value": 1140
+        },
+        {
+          "acquisition": 1,
+          "address": 4560800,
+          "at": 1140,
+          "controlledClockAdvance": 0,
+          "count": 1,
+          "index": 41,
+          "kind": "controlledInputAcquisition",
+          "object": 537886720,
+          "pressed": true,
+          "scanCode": 28,
+          "submittedFrames": 14
+        },
+        {
+          "at": 1141,
+          "callerReturn": 4345264,
+          "elapsedMs": 1,
+          "index": 42,
+          "kind": "controlledClockReturn",
+          "submittedFrames": 14,
+          "value": 1141
+        },
+        {
+          "address": 4345266,
+          "at": 1141,
+          "index": 43,
+          "kind": "timeoutCompare",
+          "nativeElapsedMs": 1,
+          "submittedFrames": 14,
+          "threshold": 5000
+        },
+        {
+          "address": 4561760,
+          "at": 1141,
+          "callerReturn": 4345286,
+          "index": 44,
+          "kind": "keyQueryEntry",
+          "scanCode": 28,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4561810,
+          "at": 1141,
+          "index": 45,
+          "kind": "keyQueryReturn",
+          "result": 1,
+          "scanCode": 28,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4345375,
+          "at": 1141,
+          "index": 46,
+          "kind": "levelExit",
+          "nativeElapsedMs": 1,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4563936,
+          "at": 1141,
+          "buffer": 537866240,
+          "callerReturn": 4345386,
+          "index": 47,
+          "kind": "wrapperEntry",
+          "method": "Stop",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            1
+          ],
+          "parentWrapper": null,
+          "resource": "install/wav/levelup.wav",
+          "submittedFrames": 14
+        },
+        {
+          "arguments": [],
+          "at": 1141,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 48,
+          "kind": "COM",
+          "method": "Stop",
+          "object": 537920784,
+          "resource": "install/wav/levelup.wav",
+          "slot": 18,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4563986,
+          "at": 1141,
+          "eax": 1,
+          "index": 49,
+          "kind": "wrapperReturn",
+          "method": "Stop",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "submittedFrames": 14
+        },
+        {
+          "address": 4563728,
+          "at": 1141,
+          "buffer": 537866240,
+          "callerReturn": 4345397,
+          "index": 50,
+          "kind": "wrapperEntry",
+          "method": "Release",
+          "object": 537920784,
+          "objectWords": [
+            537890816,
+            537866240,
+            0
+          ],
+          "parentWrapper": null,
+          "resource": "install/wav/levelup.wav",
+          "submittedFrames": 14
+        },
+        {
+          "arguments": [],
+          "at": 1141,
+          "buffer": 537866240,
+          "controlledReturn": 0,
+          "index": 51,
+          "kind": "COM",
+          "method": "Release",
+          "object": 537920784,
+          "resource": "install/wav/levelup.wav",
+          "slot": 2,
+          "submittedFrames": 14
+        },
+        {
+          "address": 4563758,
+          "at": 1141,
+          "eax": 0,
+          "index": 52,
+          "kind": "wrapperReturn",
+          "method": "Release",
+          "object": 537920784,
+          "objectWords": [
+            0,
+            0,
+            0
+          ],
+          "submittedFrames": 14
+        },
+        {
+          "address": 4345464,
+          "at": 1141,
+          "index": 53,
+          "kind": "routineReturn",
+          "submittedFrames": 14
+        }
+      ],
+      "case": {
+        "elapsed": [
+          1
+        ],
+        "input": "enter",
+        "kind": "level",
+        "mode": 1,
+        "name": "level1-early-enter"
+      },
+      "finalClock": 1141,
+      "nativeInstructionsIncludingMachineInitialization": 1640,
+      "oldCatalogProjectionExact": true,
+      "projection": {
+        "frames": [
+          {
+            "at": 0,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e12.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 0,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e12.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 1,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 20,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e12.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 2,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 30,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e12.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 3,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 40,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e12.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 4,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 50,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e12.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 5,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 60,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e12.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 6,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 70,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e12.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 7,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 80,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e12.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 8,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 90,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e12.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 9,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 100,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e12.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 10,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 110,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e12.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 11,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 120,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e12.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 12,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          },
+          {
+            "at": 130,
+            "layers": [
+              {
+                "frameCount": 1,
+                "height": 450,
+                "resource": "install/bmp/pm0e12.bmp",
+                "width": 330,
+                "x": 155,
+                "y": 15
+              },
+              {
+                "frame": 13,
+                "frameCount": 14,
+                "height": 210,
+                "resource": "install/ani/pm0ka03.flc",
+                "width": 208,
+                "x": 300,
+                "y": 245
+              }
+            ]
+          }
+        ],
+        "numbers": [
+          {
+            "paletteIndex": 255,
+            "value": 2,
+            "x": 150,
+            "y": 112
+          },
+          {
+            "paletteIndex": 255,
+            "value": 1,
+            "x": 150,
+            "y": 156
+          },
+          {
+            "paletteIndex": 255,
+            "value": 0,
+            "x": 132,
+            "y": 202
+          },
+          {
+            "paletteIndex": 255,
+            "value": 100,
+            "x": 172,
+            "y": 240
+          }
+        ],
+        "opening": {
+          "delayMs": 10,
+          "transparent": 1,
+          "x": 155,
+          "y": 15
+        },
+        "resources": [
+          {
+            "frameCount": 1,
+            "height": 450,
+            "resource": "install/bmp/pm0e12.bmp",
+            "width": 330,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "frameCount": 14,
+            "height": 210,
+            "resource": "install/ani/pm0ka03.flc",
+            "width": 208,
+            "x": 300,
+            "y": 245
+          }
+        ],
+        "sounds": [
+          {
+            "at": 0,
+            "durationMs": 1739,
+            "resource": "install/wav/levelup.wav"
+          }
+        ]
+      }
+    }
+  ],
+  "limits": [
+    "Controlled native execution, not original GUI or physical audio.",
+    "Resource factory returns inert COM buffers; PCM loading/playback is not executed.",
+    "Input acquisition is injected; native buffered-key queries and exit branches execute.",
+    "Spirit acquisition clock advances 16 ms to preserve the existing catalog projection.",
+    "Center-opening graphics routine remains the existing recorder call stub."
+  ],
+  "method": "AUDIT32 bounded native observer preparation. No emulation without --stage.\n\nFour full target-routine vectors; real sound Constructor/Load/Play/Stop/Release\nand buffered-key query instructions. Graphics, audio-file/device factory, COM,\ninput acquisition and clocks are explicitly controlled. No product writes.\n",
+  "preparedPinsSha256": "0b67789c54a8b3587c74b6cc2b13829634902a63a19759b0aae310ac49868d9a",
+  "schema": 1
+}

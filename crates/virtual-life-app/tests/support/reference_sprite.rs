@@ -36,7 +36,7 @@ fn scalar_reference_sprite(
         let key = match sp.transparent {
             Transparency::Opaque => None,
             Transparency::Index(key) => Some(key),
-            Transparency::FirstPixel => image
+            Transparency::FirstPixel | Transparency::FirstFramePixel => image
                 .indices
                 .as_ref()
                 .and_then(|v| v.first().copied())

@@ -38,10 +38,16 @@ function discAssets(): Plugin {
       await cp(root, path.resolve(destination, 'assets'), { recursive: true });
       const worker = await readFile('public/sw.js', 'utf8');
       const buildHash = createHash('sha256').update(shell.join('\n')).update(worker);
+      // The entry filename stays constant when inline CSS or markup changes.
+      buildHash.update(await readFile(path.join(destination, 'index.html')));
       const catalogs = ['assets/manifest.json', 'assets/catalog/maps.json', 'assets/catalog/rules.json', 'assets/catalog/events.json', 'assets/catalog/questionnaires.json', 'assets/catalog/glyphs.json', 'assets/catalog/native-ui.json', 'assets/catalog/native-housing.json', 'assets/catalog/native-fortune.json', 'assets/catalog/native-school.json', 'assets/catalog/native-allocation.json', 'assets/catalog/native-profile.json'];
       for (const file of catalogs) buildHash.update(await readFile(file));
+      const manualText = await readFile('public/manual/provenance.json', 'utf8');
+      buildHash.update(manualText);
+      const manual = JSON.parse(manualText) as { files: { path: string }[] };
+      const manualFiles = ['manual/provenance.json', ...manual.files.map(file => 'manual/' + file.path)];
       const buildId = buildHash.digest('hex').slice(0, 16);
-      const files = [...new Set(['index.html', ...shell, ...catalogs])];
+      const files = [...new Set(['index.html', ...shell, ...catalogs, ...manualFiles])];
       await writeFile(path.join(destination, 'shell-files.json'), JSON.stringify(files));
       await writeFile(path.join(destination, 'sw.js'), worker.replace('__BUILD_ID__', buildId));
     },

@@ -1,427 +1,456 @@
-//! Slot I/O and pre-roll persistence. No asynchronous reply owns the live session.
+//! Original eight-slot saves. Legacy envelopes are read only migration sources.
 use super::*;
 
 pub(super) struct PendingWrite {
     operation: &'static str,
+    slot: usize,
     payload: Value,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::OnceLock;
+#[derive(Clone)]
+pub(super) struct Migration {
+    source_slot: String,
+    source_token: String,
+    origin: Option<(String, String)>,
+    destination: usize,
+    expected: Value,
+    attempted: bool,
+}
 
-    fn host() -> GameHost {
-        static CONTENT: OnceLock<Value> = OnceLock::new();
-        let content = CONTENT.get_or_init(|| {
-            let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-            let read = |name: &str| {
-                serde_json::from_slice::<Value>(
-                    &std::fs::read(root.join(format!("assets/catalog/{name}.json"))).unwrap(),
-                )
-                .unwrap()
-            };
-            let mut content = read("maps");
-            for name in ["rules", "events", "questionnaires"] {
-                content[name] = read(name);
-            }
-            content
-        });
-        let mut session = GameSession::from_content(content.clone()).unwrap();
-        let response=session.send(serde_json::from_value(json!({"type":"newGame","seq":0,"seed":1,"profile":{"name":"存档回归","sex":"male","birthMonth":1,"birthDay":1,"bloodType":"A"}})).unwrap());
-        assert!(response.ok);
-        let mut host = GameHost {
-            snapshot: serde_json::to_value(response.snapshot).unwrap(),
-            session: Some(session),
-            loading: false,
-            ..Default::default()
-        };
-        host.ui.screen = Screen::Game;
-        host
+fn hex(bytes: &[u8]) -> String {
+    use std::fmt::Write;
+    let mut result = String::with_capacity(bytes.len() * 2);
+    for byte in bytes { write!(&mut result, "{byte:02x}").unwrap(); }
+    result
+}
+fn unhex(value: &Value) -> Result<Vec<u8>, String> {
+    let data = value.as_str().ok_or("存档缺少内容。")?;
+    if data.len() != 15960 || !data.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("原版存档必须为 7980 字节。".into());
     }
-
-    #[test]
-    fn saves_pre_roll_state_once_and_resumes_once_after_the_reply() {
-        let mut host = host();
-        let mut requests = PlatformRequests::default();
-        let before = host.session.as_ref().unwrap().save();
-        let command = json!({"type":"rollDice"});
-        host.begin_roll(&mut requests, command.clone());
-        host.begin_roll(&mut requests, command);
-        assert!(host.paused());
-        assert_eq!(requests.0.len(), 1);
-        let request = requests.0.pop_front().unwrap();
-        assert_eq!(request.payload["slot"], "slot-0");
-        assert_eq!(
-            serde_json::from_str::<Value>(
-                &decode_save(request.payload["payload"].as_str().unwrap())
-                    .unwrap()
-                    .0
-            )
-            .unwrap(),
-            serde_json::from_str::<Value>(&before).unwrap()
-        );
-        assert_eq!(host.session.as_ref().unwrap().save(), before);
-        host.receive_storage(request.id, "save", &Value::Null, None, &mut requests);
-        host.hidden = true;
-        host.resume_roll();
-        assert_eq!(host.session.as_ref().unwrap().save(), before);
-        host.hidden = false;
-        host.resume_roll();
-        let after = host.session.as_ref().unwrap().save();
-        assert_ne!(after, before);
-        host.receive_storage(request.id, "save", &Value::Null, None, &mut requests);
-        host.resume_roll();
-        assert_eq!(host.session.as_ref().unwrap().save(), after);
-    }
-
-    #[test]
-    fn failed_save_still_rolls_but_navigation_discards_late_replies() {
-        let mut host = host();
-        let mut requests = PlatformRequests::default();
-        host.begin_roll(&mut requests, json!({"type":"rollDice"}));
-        let request = requests.0.pop_front().unwrap();
-        host.receive_storage(
-            request.id,
-            "save",
-            &Value::Null,
-            Some("quota"),
-            &mut requests,
-        );
-        host.resume_roll();
-        assert!(host.notice.contains("自动存档失败"));
-        assert_eq!(host.snapshot["lastSeq"], 2);
-        let mut host = super::tests::host();
-        host.begin_roll(&mut requests, json!({"type":"rollDice"}));
-        let request = requests.0.pop_front().unwrap();
-        let before = host.session.as_ref().unwrap().save();
-        host.set_screen(Screen::Menu);
-        host.receive_storage(request.id, "save", &Value::Null, None, &mut requests);
-        host.resume_roll();
-        assert_eq!(host.session.as_ref().unwrap().save(), before);
-    }
-
-    #[test]
-    fn invalid_dice_requests_do_not_save_and_import_validation_does_not_restore() {
-        let mut host = host();
-        let mut requests = PlatformRequests::default();
-        host.begin_roll(&mut requests, json!({"type":"rollDice","value":0}));
-        assert!(requests.0.is_empty());
-        let before = host.session.as_ref().unwrap().save();
-        assert!(
-            host.session
-                .as_ref()
-                .unwrap()
-                .validate_save(&before)
-                .is_ok()
-        );
-        assert!(host.session.as_ref().unwrap().validate_save("{}").is_err());
-        assert_eq!(host.session.as_ref().unwrap().save(), before);
-        host.ui.screen = Screen::Saves;
-        host.ui.saves.ready = true;
-        host.ui.saves.slots = json!([{}, {}]);
-        host.storage_request = Some((77, 1));
-        let record = json!({"payload":encode_save(host.session.as_ref().unwrap(),&host.ui)});
-        host.receive_storage(77, "import", &record, None, &mut requests);
-        assert_eq!(host.ui.screen, Screen::Saves);
-        assert_eq!(host.session.as_ref().unwrap().save(), before);
-        assert_eq!(requests.0.pop_front().unwrap().operation, "commitImport");
-    }
+    (0..data.len()).step_by(2).map(|i| u8::from_str_radix(&data[i..i+2],16).map_err(|_|"存档字节无效。".into())).collect()
 }
 
 impl GameHost {
-    fn content_id(&self) -> Option<String> {
-        self.session
-            .as_ref()
-            .map(|session| session.content_identity().to_owned())
+    fn restore_game_presentation(&mut self, mut presentation: PresentationState) {
+        self.cancel_die_choice();
+        // These are process/user preferences, not part of the loaded character.
+        // Original 0x40f330 leaves the FPS switch intact. The web length preset
+        // likewise remains the user's next-game preference across either format.
+        presentation.volume = self.ui.volume;
+        for key in ["_lengthPreset", "_showFps"] {
+            presentation.profile[key] = self.ui.profile[key].clone();
+        }
+        self.set_screen(Screen::Game);
+        presentation.screen = Screen::Game;
+        presentation.runtime.device_audio = self.ui.runtime.device_audio;
+        presentation.runtime.audio_disabled = self.ui.runtime.audio_disabled;
+        self.audio_epoch = self.audio_epoch.wrapping_add(1);
+        self.palette_front = None;
+        self.ui = presentation;
     }
-
-    fn slot_request(
-        &mut self,
-        requests: &mut PlatformRequests,
-        operation: &str,
-        payload: Value,
-        slot: usize,
-    ) {
+    fn content_id(&self) -> &str {
+        self.session.as_ref().map(GameSession::content_identity).unwrap_or("")
+    }
+    pub(super) fn native_save_ready(&self) -> bool {
+        self.session.as_ref().is_some_and(GameSession::can_native_save)
+            && self.ui.runtime.motion.is_none()
+            && !presentation::sequence_active(&self.ui)
+            && !self.hidden && !self.loading && self.error.is_none()
+    }
+    fn slot_request(&mut self, requests: &mut PlatformRequests, operation: &str, payload: Value, slot: usize) {
         let id = self.request(requests, operation, payload);
         self.storage_request = Some((id, slot));
         self.ui.saves.busy = true;
     }
-
     pub(super) fn refresh_saves(&mut self, requests: &mut PlatformRequests) {
-        self.slot_request(
-            requests,
-            "listSaves",
-            json!({"contentId":self.content_id()}),
-            self.ui.saves.selected,
-        );
+        self.slot_request(requests, "listSaves", json!({"contentId":self.content_id()}), self.ui.saves.selected);
     }
-
     pub(super) fn open_saves(&mut self, requests: &mut PlatformRequests) {
-        let can_save = if self.ui.screen == Screen::Saves {
-            self.ui.saves.can_save
-        } else {
-            self.ui.screen == Screen::Game
-                || matches!(self.ui.screen, Screen::Options | Screen::MapOverview)
-                    && self.return_screen == Screen::Game
-        };
+        let can_save = self.native_save_ready() && (self.ui.screen == Screen::Game
+            || self.ui.screen == Screen::Options && self.return_screen == Screen::Game
+            || self.ui.screen == Screen::Saves && self.ui.saves.can_save);
         if self.ui.screen != Screen::Saves {
-            self.ui.saves.parent_return = self.return_screen;
+            self.ui.saves.selected = 0;
+            // Leaving a game can retain the system page's return target.
+            // A new load from the main menu owns the main-menu layout.
+            self.ui.saves.parent_return = if self.ui.screen == Screen::Menu {
+                Screen::Menu
+            } else {
+                self.return_screen
+            };
             self.return_screen = self.ui.screen;
             self.set_screen(Screen::Saves);
         }
         self.notice.clear();
-        self.ui.saves.can_save = can_save && !self.snapshot["player"].is_null();
+        self.ui.saves.can_save = can_save;
         self.ui.saves.ready = false;
         self.refresh_saves(requests);
     }
-
-    fn confirm_or_commit(
-        &mut self,
-        requests: &mut PlatformRequests,
-        operation: &'static str,
-        payload: Value,
-    ) {
+    fn confirm_or_commit(&mut self, requests: &mut PlatformRequests, operation: &'static str, slot: usize, payload: Value) {
         self.notice.clear();
-        let slot = payload["slot"]
-            .as_str()
-            .and_then(|slot| slot.strip_prefix("slot-"))
-            .and_then(|slot| slot.parse::<usize>().ok())
-            .unwrap();
-        self.ui.saves.selected = slot;
-        self.pending_write = Some(PendingWrite { operation, payload });
-        if self.ui.saves.slots[slot]["occupied"] == true {
+        self.save_pointer = None;
+        // The original captures the already highlighted list under the dialog.
+        self.pending_write = Some(PendingWrite { operation, slot, payload });
+        if operation == "save" || operation == "load" || self.ui.saves.slots[slot]["occupied"] == true {
+            self.ui.saves.confirmation_backdrop = None;
             self.ui.saves.confirm = true;
-        } else {
-            self.commit_slot(requests);
+        } else { self.commit_slot(requests); }
+    }
+    pub(super) fn capture_save_confirmation(&mut self) {
+        let menu = &mut self.ui.saves;
+        let released = std::mem::take(&mut menu.activation_released);
+        if !menu.confirm {
+            menu.confirmation_backdrop = None;
+        } else if menu.confirmation_backdrop.is_none() {
+            let id = if menu.mode == NativeSaveMode::Save { "save-selected" } else { "load-selected" };
+            let pressed = released || self.ui.pressed.as_deref() == Some(id);
+            let hovered = self.ui.hover.as_deref() == Some(id);
+            menu.confirmation_backdrop = Some(SaveConfirmationBackdrop {
+                back_hover: self.ui.hover.as_deref() == Some("save-back"),
+                activation_frame: if pressed { 2 } else { u32::from(hovered) },
+            });
         }
     }
-
+    fn native_payload(&self, slot: usize, expected: Value) -> Result<Value,String> {
+        if !self.native_save_ready() { return Err("须在没有待处理事件、移动或演出的稳定地图上保存。".into()); }
+        let session = self.session.as_ref().ok_or("游戏尚未初始化。")?;
+        let (x, y) = self.ui.camera;
+        let bytes = if (x, y) == (0, 0) && self.ui.profile["_cameraManual"] != true {
+            session.export_native_save()
+        } else {
+            session.export_native_save_with_camera([x, y])
+        }
+        .map_err(|e| e.message)?;
+        let summary = session.validate_native_save(&bytes).map_err(|e|e.message)?;
+        let mut payload = json!({"slot":format!("native-{slot}"),"payload":hex(&bytes),
+            "contentId":session.content_identity(),"expected":expected,"summary":summary});
+        if let Some(migration) = &self.migration {
+            payload["migration"] = json!({"sourceSlot":migration.source_slot,"sourceToken":migration.source_token});
+            if let Some((slot, token)) = &migration.origin {
+                payload["migration"]["originSlot"] = json!(slot);
+                payload["migration"]["originToken"] = json!(token);
+            }
+        }
+        Ok(payload)
+    }
     pub(super) fn save_selected(&mut self, requests: &mut PlatformRequests) {
         if self.ui.screen != Screen::Saves {
-            self.open_saves(requests);
-            return;
+            self.ui.saves.mode = NativeSaveMode::Save;
+            self.open_saves(requests); return;
         }
-        let slot = self.ui.saves.selected;
-        if slot == 0
-            || slot > 8
-            || !self.ui.saves.ready
-            || !self.ui.saves.can_save
-            || self.ui.saves.busy
-            || self.snapshot["player"].is_null()
-        {
-            return;
-        }
-        if let Some(session) = &self.session {
-            let payload = json!({"slot":format!("slot-{slot}"),"payload":encode_save(session,&self.ui),"contentId":session.content_identity(),"expected":self.ui.saves.slots[slot]["token"]});
-            self.confirm_or_commit(requests, "save", payload);
+        self.activate_slot(requests, self.ui.saves.selected, NativeSaveMode::Save);
+    }
+    pub(super) fn commit_slot(&mut self, requests: &mut PlatformRequests) {
+        self.ui.saves.confirm=false;
+        if let Some(write)=self.pending_write.take() {
+            self.ui.saves.selected = write.slot;
+            if write.operation == "load" {
+                self.ui.saves.busy = true;
+                self.pending_write = Some(write);
+                self.native_load_front = Some(NativeLoadFront::SlotList);
+                return;
+            }
+            if write.operation == "save"
+                && self.return_screen == Screen::Options
+                && self.ui.saves.parent_return == Screen::Game
+            {
+                self.save_completion = Some(SaveCompletion::Writing);
+            }
+            self.slot_request(requests,write.operation,write.payload,write.slot);
         }
     }
-
-    pub(super) fn commit_slot(&mut self, requests: &mut PlatformRequests) {
+    pub(super) fn request_native_read(&mut self, requests: &mut PlatformRequests) {
+        if let Some(write) = self.pending_write.take() {
+            self.slot_request(requests, write.operation, write.payload, write.slot);
+        }
+    }
+    pub(super) fn cancel_slot(&mut self) {
         self.ui.saves.confirm = false;
         if let Some(write) = self.pending_write.take() {
-            self.slot_request(
-                requests,
-                write.operation,
-                write.payload,
-                self.ui.saves.selected,
-            );
+            self.ui.saves.selected = write.slot;
         }
     }
-
     pub(super) fn load_selected(&mut self, requests: &mut PlatformRequests) {
         if self.ui.screen != Screen::Saves {
-            self.open_saves(requests);
-            return;
+            self.ui.saves.mode=NativeSaveMode::Load;
+            self.open_saves(requests); return;
         }
-        let slot = self.ui.saves.selected;
-        if self.ui.saves.busy || self.ui.saves.slots[slot]["valid"] != true {
-            return;
-        }
-        self.slot_request(
-            requests,
-            "load",
-            json!({"slot":format!("slot-{slot}"),"contentId":self.content_id()}),
-            slot,
-        );
+        self.activate_slot(requests, self.ui.saves.selected, NativeSaveMode::Load);
     }
-
-    pub(super) fn transfer_slot(
-        &mut self,
-        requests: &mut PlatformRequests,
-        slot: usize,
-        operation: &str,
-    ) {
-        if slot > 8 || self.ui.saves.busy || self.ui.saves.confirm || !self.ui.saves.ready {
+    pub(super) fn activate_slot(&mut self, requests: &mut PlatformRequests, slot: usize, mode: NativeSaveMode) {
+        let saves = &self.ui.saves;
+        if self.ui.screen != Screen::Saves || slot >= 8 || !saves.ready || saves.busy || saves.confirm {
             return;
         }
-        self.ui.saves.selected = slot;
-        self.notice.clear();
-        self.slot_request(
-            requests,
-            operation,
-            json!({"slot":format!("slot-{slot}"),"contentId":self.content_id()}),
-            slot,
-        );
-    }
-
-    pub(super) fn begin_roll(&mut self, requests: &mut PlatformRequests, value: Value) {
-        if self.pending_roll.is_some()
-            || self.ready_roll.is_some()
-            || self.ui.screen != Screen::Game
-            || self.ui.runtime.motion.is_some()
-        {
-            return;
-        }
-        let Ok(GameCommand::RollDice { value: forced, .. }) =
-            serde_json::from_value::<GameCommand>({
-                let mut command = value.clone();
-                command["seq"] = json!(0);
-                command
-            })
-        else {
-            return;
-        };
-        let Some(session) = &self.session else {
-            return;
-        };
-        if let Err(error) = session.validate_roll(forced) {
-            self.notice = error;
-            return;
-        }
-        let payload = json!({"slot":"slot-0","payload":encode_save(session,&self.ui),"contentId":session.content_identity()});
-        let id = self.request(requests, "save", payload);
-        self.pending_roll = Some((id, value));
-    }
-
-    pub(super) fn resume_roll(&mut self) {
-        if self.hidden || self.loading || self.error.is_some() || self.ui.screen != Screen::Game {
-            return;
-        }
-        if let Some(value) = self.ready_roll.take() {
-            self.ui.profile["_diceChoices"] = json!(false);
-            self.send(value);
-            self.discard_next_frame = true;
-        }
-    }
-
-    pub(super) fn receive_storage(
-        &mut self,
-        id: u32,
-        operation: &str,
-        value: &Value,
-        error: Option<&str>,
-        requests: &mut PlatformRequests,
-    ) -> bool {
-        if ![
-            "save",
-            "load",
-            "listSaves",
-            "import",
-            "commitImport",
-            "export",
-        ]
-        .contains(&operation)
-        {
-            return false;
-        }
-        if operation == "save"
-            && self
-                .pending_roll
-                .as_ref()
-                .is_some_and(|pending| pending.0 == id)
-        {
-            let (_, command) = self.pending_roll.take().unwrap();
-            self.ready_roll = Some(command);
-            self.autosave_warning = error.is_some();
-            if let Some(error) = error {
-                self.notice = format!("自动存档失败，本回合继续：{error}");
-            } else {
-                self.notice.clear();
+        match mode {
+            NativeSaveMode::Save if saves.can_save => {
+                match self.native_payload(slot, saves.slots[slot]["token"].clone()) {
+                    Ok(payload) => self.confirm_or_commit(requests, "save", slot, payload),
+                    Err(error) => self.notice = error,
+                }
             }
-            return true;
-        }
-        let Some((expected_id, slot)) = self.storage_request else {
-            return true;
-        };
-        if expected_id != id || self.ui.screen != Screen::Saves {
-            return true;
-        }
-        self.storage_request = None;
-        self.ui.saves.busy = false;
-        if let Some(error) = error {
-            self.notice = error.into();
-            if ["save", "commitImport"].contains(&operation) {
-                self.refresh_saves(requests);
+            NativeSaveMode::Load if saves.slots[slot]["valid"] == true => {
+                self.confirm_or_commit(requests, "load", slot,
+                    json!({"slot":format!("native-{slot}"),"contentId":self.content_id()}));
             }
+            _ => {}
+        }
+    }
+    pub(super) fn transfer_slot(&mut self,requests:&mut PlatformRequests,slot:usize,operation:&str) {
+        if slot>=8 || self.ui.saves.busy || self.ui.saves.confirm || !self.ui.saves.ready { return; }
+        self.ui.saves.selected=slot; self.notice.clear();
+        self.slot_request(requests,operation,json!({"slot":format!("native-{slot}"),"contentId":self.content_id()}),slot);
+    }
+    pub(super) fn restore_legacy_slot(&mut self,requests:&mut PlatformRequests,autosave:bool) {
+        if self.ui.saves.busy || self.ui.saves.confirm || !self.ui.saves.ready { return; }
+        let slot=self.ui.saves.selected;
+        let summary=if autosave { &self.ui.saves.legacy_autosave } else { &self.ui.saves.legacy[slot] };
+        if summary["valid"] != true { return; }
+        self.slot_request(requests,"loadLegacy",json!({"slot":summary["slot"],"contentId":self.content_id()}),slot);
+    }
+    pub(super) fn maybe_migrate(&mut self,requests:&mut PlatformRequests) {
+        if self.ui.screen != Screen::Game || self.storage_request.is_some() || !self.native_save_ready() { return; }
+        let Some(migration)=self.migration.as_ref() else { return; };
+        if migration.attempted || !migration.expected.is_null() { return; }
+        let slot=migration.destination;
+        let result=self.native_payload(slot,migration.expected.clone());
+        self.migration.as_mut().unwrap().attempted=true;
+        match result {
+            Ok(payload)=>self.slot_request(requests,"migrate",payload,slot),
+            Err(error)=>{self.migration_warning=true;self.notice=format!("旧档原件已保留，暂不能转换：{error}");},
+        }
+    }
+    pub(super) fn begin_roll(&mut self,_requests:&mut PlatformRequests,value:Value) {
+        if self.ui.screen != Screen::Game || self.ui.runtime.motion.is_some() || presentation::sequence_active(&self.ui) { return; }
+        self.send(value);
+        self.discard_next_frame=true;
+    }
+    fn restore_legacy_record(&mut self,record:&Value,slot:usize) -> Result<(),String> {
+        let (domain,presentation)=decode_save(record["payload"].as_str().ok_or("旧档缺少内容。")?)?;
+        let migration=Migration {
+            source_slot:record["slot"].as_str().ok_or("迁移备份未建立。")?.into(),
+            source_token:record["sourceToken"].as_str().ok_or("缺少迁移来源校验标识。")?.into(),destination:slot,
+            origin: match (record["originSlot"].as_str(), record["originToken"].as_str()) {
+                (Some(slot), Some(token)) => Some((slot.into(), token.into())),
+                (None, None) => None,
+                _ => return Err("缺少迁移原槽校验标识。".into()),
+            },
+            expected:self.ui.saves.slots[slot]["token"].clone(),attempted:false,
+        };
+        let session=self.session.as_mut().ok_or("游戏尚未初始化。")?;
+        session.validate_legacy_save(&domain).map_err(|e|e.message)?;
+        let response=session.restore_legacy_save(&domain);
+        if !response.ok { return Err(response.error.map(|e|e.message).unwrap_or("旧档恢复失败。".into())); }
+        self.response(response);
+        self.restore_game_presentation(presentation.unwrap_or_default());
+        self.migration=Some(migration); self.discard_next_frame=true;
+        self.migration_warning=self.snapshot["phase"]=="blocked" || self.migration.as_ref().is_some_and(|m|!m.expected.is_null());
+        self.notice=if self.snapshot["phase"]=="blocked" {
+            "旧档原件已保留；此进度停在旧版阻断点，无法自动转换。"
+        } else if self.migration_warning {
+            "已恢复旧网页进度，原件已保留。目标槽已有记录，请在稳定地图手动选择保存槽。"
+        } else {"已恢复旧网页进度，原件已保留；将在合法保存点转换。"}.into();
+        Ok(())
+    }
+    pub(super) fn receive_storage(&mut self,id:u32,operation:&str,value:&Value,error:Option<&str>,requests:&mut PlatformRequests)->bool {
+        if !["save","load","listSaves","import","commitImport","export","download","loadLegacy","archiveLegacy","migrate"].contains(&operation) { return false; }
+        if operation=="download" { if let Some(error)=error { self.notice=error.into(); } return true; }
+        let Some((expected_id,slot))=self.storage_request else { return true; };
+        if expected_id!=id { return true; }
+        self.storage_request=None; self.ui.saves.busy=false;
+        if operation == "load" {
+            self.native_load_front = None;
+        }
+        if let Some(error)=error {
+            self.save_completion = None;
+            self.notice=error.into();
+            if operation=="migrate" { self.migration_warning=true; }
+            if self.ui.screen==Screen::Saves && ["save","commitImport"].contains(&operation) { self.refresh_saves(requests); }
             return true;
         }
         match operation {
-            "listSaves" => {
-                self.ui.saves.slots = value.clone();
-                self.ui.saves.ready = true;
-            }
-            "import" => {
-                let validation = value["payload"]
-                    .as_str()
-                    .ok_or("存档缺少内容。".to_owned())
-                    .and_then(decode_save)
-                    .and_then(|(domain, _)| {
-                        self.session
-                            .as_ref()
-                            .ok_or("游戏尚未初始化。".to_owned())?
-                            .validate_save(&domain)
-                            .map_err(|error| error.message)
-                    });
-                if let Err(error) = validation {
-                    self.notice = error;
-                    return true;
+            "listSaves"=>{
+                self.ui.saves.slots=value["slots"].clone();
+                self.ui.saves.legacy=value["legacy"].clone();
+                self.ui.saves.legacy_autosave=value["legacyAutosave"].clone();
+                self.ui.saves.ready=true;
+                if self.save_completion == Some(SaveCompletion::Refreshing) {
+                    self.save_completion = Some(SaveCompletion::AwaitingFrame);
                 }
-                let payload = json!({"slot":format!("slot-{slot}"),"record":value,"contentId":self.content_id(),"expected":self.ui.saves.slots[slot]["token"]});
-                self.confirm_or_commit(requests, "commitImport", payload);
             }
-            "save" | "commitImport" => {
-                self.notice = if operation == "save" {
-                    "进度已保存。"
+            "import"=>{
+                if value["format"]=="virtual-life-bevy-save" {
+                    let validation=value["payload"].as_str().ok_or("旧档缺少内容。".to_owned()).and_then(decode_save)
+                        .and_then(|(domain,_)|self.session.as_ref().ok_or("游戏尚未初始化。".to_owned())?.validate_legacy_save(&domain).map_err(|e|e.message));
+                    match validation {
+                        Err(error)=>self.notice=error,
+                        Ok(())=>self.slot_request(requests,"archiveLegacy",json!({"record":value,"contentId":self.content_id()}),slot),
+                    }
                 } else {
-                    "存档已导入，请选择读取以继续游戏。"
+                    let validated=unhex(&value["payload"]).and_then(|bytes|self.session.as_ref().ok_or("游戏尚未初始化。".to_owned())?
+                        .validate_native_save(&bytes).map_err(|e|e.message));
+                    match validated {
+                        Err(error)=>self.notice=error,
+                        Ok(summary)=>{
+                            let mut record=value.clone(); record["summary"]=json!(summary);
+                            self.confirm_or_commit(requests,"commitImport",slot,json!({"slot":format!("native-{slot}"),"record":record,
+                                "contentId":self.content_id(),"expected":self.ui.saves.slots[slot]["token"]}));
+                        }
+                    }
                 }
-                .into();
-                self.refresh_saves(requests);
             }
-            "load" => {
-                let restored = value["payload"]
-                    .as_str()
-                    .ok_or("该槽位没有存档。".to_owned())
-                    .and_then(decode_save);
-                match restored {
-                    Err(error) => self.notice = error,
-                    Ok((domain, presentation)) => {
-                        if let Some(session) = self.session.as_mut() {
-                            let response = session.restore(&domain);
-                            let success = response.ok;
+            "loadLegacy"|"archiveLegacy"=>{
+                if let Err(error)=self.restore_legacy_record(value,slot) { self.notice=error; }
+            }
+            "save"|"commitImport"|"migrate"=>{
+                if operation!="commitImport" { self.migration=None;self.migration_warning=false; }
+                if operation == "save" && self.save_completion == Some(SaveCompletion::Writing) {
+                    self.save_completion = Some(SaveCompletion::Refreshing);
+                } else {
+                    self.notice = match operation {
+                        "migrate" => "旧网页进度已转换，原件仍保留。",
+                        "save" => "进度已保存。",
+                        _ => "存档已导入，请选择读取以继续游戏。",
+                    }.into();
+                }
+                if self.ui.screen==Screen::Saves { self.refresh_saves(requests); }
+            }
+            "load"=>{
+                match unhex(&value["payload"]) {
+                    Err(error)=>self.notice=error,
+                    Ok(bytes)=>{
+                        let map_music_generation = self.ui.runtime.map_music_generation.wrapping_add(1);
+                        if let Some(session)=self.session.as_mut() {
+                            let camera=session.validate_native_save(&bytes).map(|p|p.camera).unwrap_or([0,0]);
+                            let response=session.restore_native_save(&bytes); let success=response.ok;
                             self.response(response);
                             if success {
-                                let volume = self.ui.volume;
-                                self.set_screen(Screen::Game);
-                                self.ui = presentation.unwrap_or_default();
-                                self.ui.screen = Screen::Game;
-                                self.ui.volume = volume;
-                                self.autosave_warning = false;
-                                self.discard_next_frame = true;
-                                if self.snapshot["phase"] == "completed" {
-                                    self.set_screen(Screen::Menu);
+                                let mut presentation = PresentationState {
+                                    camera: (camera[0], camera[1]),
+                                    ..Default::default()
+                                };
+                                // A native save can explicitly address the map origin.
+                                presentation.profile["_cameraManual"] = json!(true);
+                                // 0040F330 leaves the live map redraw sample and its window intact.
+                                for key in ["_fps", "_fpsFrames", "_fpsTime"] {
+                                    if let Some(value) = self.ui.profile.get(key) {
+                                        presentation.profile[key] = value.clone();
+                                    }
                                 }
-                                self.notice = "已恢复进度。".into();
+                                self.restore_game_presentation(presentation);
+                                presentation::prime_native_map_fps(&mut self.ui);
+                                // Original 0040f330 rebuilds even the same map's
+                                // music, plays 00419fa0, and only then enables it.
+                                self.ui.runtime.map_music_generation = map_music_generation;
+                                presentation::start_native_load(&mut self.ui, &self.snapshot);
+                                self.native_load_front = Some(NativeLoadFront::ClearMap);
+                                self.migration=None;self.migration_warning=false;self.discard_next_frame=true;self.notice="已读取进度。".into();
                             }
                         }
                     }
                 }
             }
-            "export" => self.notice = "存档已导出。".into(),
-            _ => {}
+            "export"=>{
+                let validation=unhex(&value["payload"]).and_then(|bytes|self.session.as_ref().ok_or("游戏尚未初始化。".to_owned())?
+                    .validate_native_save(&bytes).map(|_|()).map_err(|e|e.message));
+                match validation {
+                    Err(error)=>self.notice=error,
+                    Ok(())=>{self.request(requests,"download",json!({"record":value,"contentId":self.content_id()}));self.notice="存档已导出。".into();}
+                }
+            }
+            _=>{}
         }
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn action(app: &mut App, action: UiAction) {
+        app.world_mut().resource_mut::<Actions>().0.push_back(Action::Ui(action));
+        app.update();
+    }
+
+    #[test]
+    fn save_slot_confirmation_keeps_the_list_selection_until_it_closes() {
+        let mut host = GameHost::default();
+        let mut requests = PlatformRequests::default();
+        host.ui.screen = Screen::Saves;
+        host.ui.saves.ready = true;
+        host.ui.saves.slots = json!([{"valid":false},{"valid":true}]);
+
+        host.activate_slot(&mut requests, 1, NativeSaveMode::Load);
+        assert!(host.ui.saves.confirm);
+        assert_eq!(host.ui.saves.selected, 0);
+        assert!(requests.0.is_empty());
+        host.cancel_slot();
+        assert!(!host.ui.saves.confirm);
+        assert_eq!(host.ui.saves.selected, 1);
+        assert!(requests.0.is_empty());
+
+        host.ui.saves.selected = 0;
+        host.activate_slot(&mut requests, 1, NativeSaveMode::Load);
+        host.commit_slot(&mut requests);
+        assert!(!host.ui.saves.confirm);
+        assert_eq!(host.ui.saves.selected, 1);
+        assert!(host.native_load_front == Some(NativeLoadFront::SlotList));
+        assert!(requests.0.is_empty());
+        host.native_load_front = Some(NativeLoadFront::Reading);
+        host.request_native_read(&mut requests);
+        let request = requests.0.pop_front().unwrap();
+        assert_eq!(request.operation, "load");
+        assert_eq!(request.payload["slot"], "native-1");
+        assert_eq!(host.storage_request, Some((request.id, 1)));
+    }
+
+    #[test]
+    fn continuing_after_leaving_a_game_uses_the_main_menu_save_layout() {
+        let mut app = App::new();
+        app.init_resource::<GameHost>()
+            .init_resource::<Actions>()
+            .init_resource::<PlatformRequests>()
+            .init_resource::<ImageBank>()
+            .add_message::<AppExit>()
+            .add_systems(Update, apply_actions);
+        app.world_mut().resource_mut::<GameHost>().ui.screen = Screen::Game;
+
+        action(&mut app, UiAction::Options);
+        action(&mut app, UiAction::Load);
+        {
+            let host = app.world().resource::<GameHost>();
+            assert_eq!(host.ui.screen, Screen::Saves);
+            assert_eq!(host.ui.saves.parent_return, Screen::Game);
+            assert_eq!(host.return_screen, Screen::Options);
+        }
+        action(&mut app, UiAction::Back);
+        assert_eq!(app.world().resource::<GameHost>().ui.screen, Screen::Options);
+        action(&mut app, UiAction::RequestExit { application: false });
+        action(&mut app, UiAction::ConfirmExit);
+        assert_eq!(app.world().resource::<GameHost>().ui.screen, Screen::Menu);
+        action(&mut app, UiAction::Load);
+
+        let rules: Value = serde_json::from_str(include_str!("../../../assets/catalog/rules.json")).unwrap();
+        let content = SceneContent {
+            manifest: &Value::Null,
+            maps: &Value::Null,
+            rules: &rules,
+        };
+        {
+            let host = app.world().resource::<GameHost>();
+            let frame = presentation::compose(&content, &Value::Null, &host.ui);
+            assert_eq!(frame.sprites.iter().find(|sprite| sprite.id == "save-background").unwrap().resource_id,
+                "install/bmp/pm0801.bmp");
+            for slot in 0..8 {
+                let control = frame.controls.iter().find(|control| control.id == format!("save-slot-{slot}")).unwrap();
+                assert_eq!(control.bounds, Rect::new(134, 117 + slot * 36, 273, 21));
+            }
+            assert_eq!(host.ui.saves.parent_return, Screen::Menu);
+            assert_eq!(host.return_screen, Screen::Menu);
+        }
+        action(&mut app, UiAction::Back);
+        assert_eq!(app.world().resource::<GameHost>().ui.screen, Screen::Menu);
     }
 }

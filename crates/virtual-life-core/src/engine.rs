@@ -36,17 +36,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
-const INITIAL_BLOCKERS: &[&str] = &[
-    "fortune_records_32_33_37_uninitialized_original_memory",
-    "final_bonus_cards_37_and_above_overwrite_original_heap_pointers",
-    "original_event_nonadvancing_opcode_zero",
-];
+const INITIAL_BLOCKERS: &[&str] = &[];
 
 mod activities;
 mod command;
 mod effects;
 mod host;
 mod native_view;
+mod runtime_rules;
+mod mission_letters;
+mod native_save;
+pub use native_save::{NativeSavePreview, NATIVE_SAVE_BYTES};
 mod save;
 mod session;
 mod state;
@@ -54,8 +54,14 @@ mod state;
 mod test_support;
 #[cfg(test)]
 mod typed_tests;
+#[cfg(test)]
+mod rule_lifecycle_tests;
+#[cfg(test)]
+mod map_prefetch_tests;
+#[cfg(test)]
+mod native_minigame_flags_tests;
 pub use command::GameCommand;
-pub use effects::{GameEffect, GameEffectKind, GameError, GameResponse, GameSnapshot};
+pub use effects::{GameEffect, GameEffectKind, GameError, GameResponse, GameSnapshot, MissionLetterView};
 #[cfg(test)]
 use save::Save;
 use save::{SAVE_VERSION, canonicalize_catalog_numbers, digest};
@@ -66,6 +72,8 @@ pub use state::{
 use state::{Content, HostActivity, NoticeContinuation, State, StatusContinuation, TileAction};
 
 pub struct GameSession {
+    rng_initialized: bool,
+    cheat_mode: Option<u8>,
     maps: Vec<Map>,
     content_hash: String,
     state: State,

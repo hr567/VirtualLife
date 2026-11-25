@@ -136,12 +136,9 @@ jobs:
           cp -R output/test-site/assets/game/. assets/game/
           pnpm verify:assets
           node tools/verify-assets.mjs --root output/test-site --dist
-      - name: Install browser and software GPU dependencies
-        run: |
-          pnpm exec playwright install --with-deps chromium
-          sudo apt-get update
-          sudo apt-get install -y mesa-vulkan-drivers
-      - name: Test actual WebGPU, game flows, local saves and offline behavior
+      - name: Install browser dependencies
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Test Canvas 2D, game flows, local saves and offline behavior
         env:
           PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/virtual-life-web-qa
           PLAYWRIGHT_BLOB_OUTPUT_DIR: output/browser-reports/blob

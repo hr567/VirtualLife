@@ -50,8 +50,8 @@ impl GameSession {
             &mut self.state.rng,
         )?;
         let player = self.state.legacy_player.as_mut().unwrap();
-        if player.i16(0x4b64cc)? != -1 && player.i16(0x4b64ce)? == 4 {
-            player.set_i16(0x4b64d0, 1)?;
+        if player.i16(0x4b64cc)? > 0 && player.i16(0x4b64ce)? == 4 {
+            player.set_i32(0x4b64d0, 1)?;
         }
         self.state.host_activity = Some(HostActivity::StatShop { shop });
         self.refresh_host_activity();
@@ -59,6 +59,8 @@ impl GameSession {
     }
 
     pub(super) fn begin_career(&mut self, entering_adulthood: bool) -> Result<(), String> {
+        // 0x42e400 clamps on entry, then may increment to three on exit.
+        self.state.career_visits = Some(self.career_visit_count().min(2));
         self.state.legacy_player.as_mut().unwrap().update_skills()?;
         let careers: Vec<CareerRule> = serde_json::from_value(
             self.rules
@@ -87,8 +89,8 @@ impl GameSession {
             serde_json::from_value(rules["equipment"].clone())
                 .map_err(|error| error.to_string())?;
         let player = self.state.legacy_player.as_mut().unwrap();
-        if player.i16(0x4b64cc)? != -1 && player.i16(0x4b64ce)? == 5 {
-            player.set_i16(0x4b64d0, 1)?;
+        if player.i16(0x4b64cc)? > 0 && player.i16(0x4b64ce)? == 5 {
+            player.set_i32(0x4b64d0, 1)?;
         }
         let shop = NativeShop::generate(
             &catalog,
@@ -139,7 +141,12 @@ impl GameSession {
                 .ok_or("Invalid career")?,
         )?;
         player.update_skills()?;
-        if old != career && self.state.career_history.len() < 98 {
+        if old == career {
+            return Ok(());
+        }
+
+        let history_count = self.state.career_history.len();
+        if history_count < 98 {
             self.state.career_history.push(json!({"year":player.life().year,"career":career,"rank":player.i16(0x4b6508+career as u32*2)?}));
             if old != -1 {
                 self.state
@@ -147,6 +154,10 @@ impl GameSession {
                     .get_or_insert_with(Self::initial_life_history)[6]
                     .push(i32::from(player.life().year));
             }
+        } else if history_count == 98 {
+            // The original increments the count and skips the three field writes at 99.
+            let final_slot = self.final_native_career_slot();
+            self.state.career_history.push(final_slot);
         }
         Ok(())
     }
@@ -157,6 +168,7 @@ impl GameSession {
         stage: i16,
         events: &mut Vec<Value>,
     ) -> Result<(), String> {
+        let before_context = self.presentation_context();
         let data = self
             .rules
             .as_ref()
@@ -195,7 +207,17 @@ impl GameSession {
         player.set_i16(0x4b64a8, 0)?;
         player.set_i16(0x4b64a0, previous)?;
         player.set_i16(0x4b649e, stage)?;
-        if stage != 4 || previous != 3 {
+        let mut return_camera = None;
+        if let Some(origin) = self.state.study_origin.as_ref().filter(|_| stage == 4) {
+            // The original graduation/return branch restores the saved school
+            // position before the map becomes visible again.
+            self.state.tile_id = Some(origin.tile_id);
+            self.state.entry_step_pending = true;
+            self.state.map_facing = origin.facing;
+            if previous == 5 {
+                return_camera = self.saved_study_camera(origin);
+            }
+        } else if stage != 4 || previous != 3 {
             self.state.tile_id = Some(tile_id);
             self.state.entry_step_pending = true;
             self.state.map_facing = map.initial_facing();
@@ -204,7 +226,11 @@ impl GameSession {
         self.load_map_decorations()?;
         self.state.scene = json!({});
         self.sync_player();
-        events.push(json!({"type":"stageChanged","previous":previous,"stage":stage,"mapId":id,"tileId":self.state.tile_id}));
+        let mut changed = json!({"type":"stageChanged","previous":previous,"stage":stage,"mapId":id,"tileId":self.state.tile_id,"beforeContext":before_context,"afterContext":self.presentation_context()});
+        if let Some(camera) = return_camera {
+            changed["camera"] = json!(camera);
+        }
+        events.push(changed);
         if stage == 6 && previous != 6 {
             self.begin_career(true)?;
         }
@@ -212,6 +238,7 @@ impl GameSession {
     }
 
     pub(super) fn enter_travel(&mut self, events: &mut Vec<Value>) -> Result<(), String> {
+        let before_context = self.presentation_context();
         let ids = self
             .rules
             .as_ref()
@@ -237,6 +264,7 @@ impl GameSession {
             tile_id: self.state.tile_id.unwrap(),
             facing: self.state.map_facing,
         });
+        self.state.travel_origin_camera = None;
         self.state.map_id = Some(id.to_owned());
         self.state.tile_id = map.tile_index(&map.start);
         self.state.entry_step_pending = true;
@@ -245,17 +273,20 @@ impl GameSession {
         let player = self.state.legacy_player.as_mut().unwrap();
         player.set_i16(0x4b64ac, 1)?;
         player.set_i16(0x4b64b0, 0)?;
-        events.push(json!({"type":"travelStarted","mapId":id,"tileId":self.state.tile_id}));
+        events.push(json!({"type":"travelStarted","mapId":id,"tileId":self.state.tile_id,"beforeContext":before_context,"afterContext":self.presentation_context()}));
         self.sync_player();
         Ok(())
     }
 
     pub(super) fn return_from_travel(&mut self, events: &mut Vec<Value>) -> Result<(), String> {
+        let before_context = self.presentation_context();
         let origin = self
             .state
             .travel_origin
             .take()
             .ok_or("Missing original travel return position")?;
+        let return_camera = self.saved_travel_camera(&origin);
+        self.state.travel_origin_camera = None;
         self.state.map_id = Some(origin.map_id.clone());
         self.state.tile_id = Some(origin.tile_id);
         self.state.entry_step_pending = true;
@@ -264,7 +295,11 @@ impl GameSession {
         let player = self.state.legacy_player.as_mut().unwrap();
         player.set_i16(0x4b64ac, 0)?;
         player.set_i16(0x4b64b0, 0)?;
-        events.push(json!({"type":"travelEnded","mapId":origin.map_id,"tileId":origin.tile_id}));
+        let mut event = json!({"type":"travelEnded","mapId":origin.map_id,"tileId":origin.tile_id,"beforeContext":before_context,"afterContext":self.presentation_context()});
+        if let Some(camera) = return_camera {
+            event["camera"] = json!(camera);
+        }
+        events.push(event);
         self.sync_player();
         Ok(())
     }
@@ -342,6 +377,8 @@ impl GameSession {
         }
         let (pool, position) = self.spirit_map_context()?;
         if let Some(spirit) = self.state.spirits.encounter(&position) {
+            let before_context = self.presentation_context();
+            let previous = self.state.spirits.active;
             let player = self.state.legacy_player.as_mut().unwrap();
             self.state.spirits.attach(
                 spirit,
@@ -351,7 +388,11 @@ impl GameSession {
                 &mut self.state.rng,
             )?;
             player.set_i16(0x4b64d6, spirit as i16)?;
-            events.push(json!({"type":"spiritAttached","spirit":spirit,"expiresTurn":self.state.spirits.expires_turn}));
+            if let Some(previous) = previous {
+                events.push(json!({"type":"spiritDeparted","spirit":previous,"spiritId":previous,"context":before_context}));
+            }
+            events.push(json!({"type":"spiritAttached","spirit":spirit,"spiritId":spirit,
+                "expiresTurn":self.state.spirits.expires_turn,"context":before_context,"afterContext":self.presentation_context()}));
             self.state.host_activity = Some(HostActivity::SpiritEncounter { spirit });
             self.refresh_host_activity();
             return Ok(true);
@@ -376,7 +417,7 @@ impl GameSession {
         self.state.pending = None;
         self.state.scene = json!({});
         self.state.revision += 1;
-        let mut events = Vec::new();
+        let mut events = vec![json!({"type":"spiritEncounterFinished","spirit":spirit,"spiritId":spirit,"context":self.presentation_context()})];
         if spirit >= 2 {
             if let Err(error) = self.begin_spirit_lottery() {
                 self.block("spirit_lottery", error, Value::Null);
@@ -397,9 +438,9 @@ impl GameSession {
             unreachable!()
         };
         let result = if let Some(elapsed) = elapsed {
-            game.tick(elapsed)
+            game.tick(elapsed, &mut self.state.rng)
         } else if action == Some("stop") {
-            game.stop(&mut self.state.rng)
+            game.request_stop()
         } else {
             Err("请选择停止转盘。".into())
         };
@@ -515,8 +556,10 @@ impl GameSession {
                 vec![],
             );
         };
+        let previous_phase = game.phase;
+        let mut award_frame = None;
         let result = if let Some(ms) = elapsed {
-            game.tick(ms, &mut self.state.rng)
+            game.tick_with_award_frame(ms, &mut self.state.rng).map(|frame| { award_frame = frame; })
         } else {
             match action {
                 Some("continue") => game.continue_action(&mut self.state.rng),
@@ -537,6 +580,24 @@ impl GameSession {
         let mut events = Vec::new();
         let finished = game.phase == CompetitionPhase::Finished;
         let outcome = turn_outcome.clone();
+        if game.phase != previous_phase {
+            // The contest loop submits the last podium drawing before the caller
+            // loads the award or leaves the activity. Keep that drawing even when
+            // a prize-free finish clears the pending activity in this command.
+            let podium = match previous_phase {
+                CompetitionPhase::Beauty => game.beauty.as_ref().map(|contest| json!(contest)),
+                CompetitionPhase::Running => game.running.as_ref().map(|contest| json!(contest)),
+                _ => None,
+            };
+            if let Some(state) = podium {
+                events.push(json!({"type":"competitionPodiumFrame","phase":previous_phase,
+                    "state":state,"clockMs":game.clock_ms}));
+            }
+        }
+        if let Some(frame) = award_frame {
+            events.push(json!({"type":"competitionAwardFrame","phase":frame.phase,
+                "animation":frame.animation,"clockMs":frame.clock_ms,"completed":finished}));
+        }
         if let Some(prize) = game.take_prize() {
             let player = self.state.legacy_player.as_mut().unwrap();
             player
@@ -563,6 +624,7 @@ impl GameSession {
         landed: bool,
         events: &mut Vec<Value>,
     ) -> Result<(), String> {
+        let before_context = self.presentation_context();
         let rules = self
             .rules
             .as_ref()
@@ -620,8 +682,11 @@ impl GameSession {
                 .get_mut(career as usize)
                 .ok_or("Invalid original career history")? = rank;
         }
-        events.push(json!({"type":"payday","career":career,"landed":landed,"outcome":outcome}));
+        let payday = events.len();
+        events.push(json!({"type":"payday","career":career,"landed":landed,"outcome":outcome,
+            "beforeContext":before_context,"afterContext":self.presentation_context()}));
         self.trigger_skills(4, events)?;
+        events[payday]["returnContext"] = self.presentation_context();
         self.sync_player();
         Ok(())
     }
@@ -777,6 +842,7 @@ impl GameSession {
         elapsed: Option<u32>,
         action: Option<&str>,
         index: Option<usize>,
+        hover_index: Option<usize>,
     ) -> GameResponse {
         if self.state.phase != "event" {
             return self.response(
@@ -792,20 +858,41 @@ impl GameSession {
         };
         let missing = || "请选择一个人物或答案。".to_string();
         let result = if let Some(elapsed) = elapsed {
-            house.tick(elapsed, index, &mut self.state.rng)
+            house.tick(elapsed, hover_index, &mut self.state.rng)
         } else {
             match action {
                 Some("meet") => house.meet(),
                 Some("dates") => house.dates(),
                 Some("marriages") => house.marriages(),
-                Some("selectOffer") => index.ok_or_else(missing).and_then(|index| {
-                    house.hover(index, &mut self.state.rng)?;
+                Some("selectOffer" | "releaseOffer") => index.ok_or_else(missing).and_then(|index| {
+                    if let Some(offer) = if action == Some("selectOffer") { Some(index) } else { hover_index } {
+                        house.hover(offer, &mut self.state.rng)?;
+                    }
                     house.select_offer(index)
                 }),
-                Some("answer") => index
-                    .ok_or_else(missing)
-                    .and_then(|index| house.answer(index, &mut self.state.rng)),
+                Some("answer") => index.ok_or_else(missing).and_then(|index| {
+                    house.answer(index, &mut self.state.rng)?;
+                    // 0043913B samples hover after settling the answer and rebuilding offers.
+                    if house.phase == RelationshipPhase::Meet
+                        && let Some(offer @ 0..=3) = hover_index
+                    {
+                        house.hover(offer, &mut self.state.rng)?;
+                    }
+                    Ok(())
+                }),
                 Some("advanceNotice") => house.advance_notice(),
+                Some("retryNotice") => house.advance_notice().and_then(|()| {
+                    if house.phase == RelationshipPhase::Meet {
+                        // 00438AA7 clears the notice before the portrait checks.
+                        if let Some(offer @ 0..=3) = hover_index {
+                            house.hover(offer, &mut self.state.rng)?;
+                        }
+                        if let Some(offer @ 0..=3) = index {
+                            house.select_offer(offer)?;
+                        }
+                    }
+                    Ok(())
+                }),
                 Some("selectDate") => index
                     .ok_or_else(missing)
                     .and_then(|index| house.select_date(index)),
@@ -1101,8 +1188,9 @@ impl GameSession {
                 vec![],
             );
         };
+        let mut submitted = None;
         let valid = if let Some(elapsed) = elapsed {
-            game.tick(elapsed, &mut self.state.rng);
+            submitted = game.tick_with_frame(elapsed, &mut self.state.rng);
             true
         } else {
             match action {
@@ -1132,7 +1220,11 @@ impl GameSession {
             );
         }
         self.state.revision += 1;
+        let mut events = submitted.into_iter().map(|frame| {
+            json!({"type":"firebeeGameplayFrame","drawnState":frame,"completed":game.phase == FirebeePhase::Finished})
+        }).collect::<Vec<_>>();
         if game.phase == FirebeePhase::Finished {
+            let reward_frame = game.reward.as_ref().filter(|reward| reward.finished).map(|_| json!(game));
             let money = game.final_money().unwrap();
             let score = game.score;
             let failed = game.failed;
@@ -1145,9 +1237,7 @@ impl GameSession {
                 .unwrap();
             self.state.host_activity = None;
             self.state.pending = None;
-            let mut events = vec![
-                json!({"type":"minigameCompleted","game":"firebee","failed":failed,"score":score,"moneyDelta":delta}),
-            ];
+            events.push(json!({"type":"minigameCompleted","game":"firebee","failed":failed,"score":score,"moneyDelta":delta,"rewardFrame":reward_frame}));
             if let Err(error) = self.trigger_skills(2, &mut events).and_then(|_| {
                 self.state
                     .vm
@@ -1163,7 +1253,7 @@ impl GameSession {
             return self.response(None, events);
         }
         self.refresh_host_activity();
-        self.response(None, vec![])
+        self.response(None, events)
     }
 
     pub(super) fn resume_fire(
@@ -1203,6 +1293,10 @@ impl GameSession {
                 .unwrap();
         }
         if game.phase == FirePhase::Finished {
+            let reward_frame = game.reward.as_ref().filter(|reward| reward.finished).map(|_| json!(game));
+            // 004506AD sets the exit flag, but 0044FBFA still draws and
+            // 004513C7 submits loss frame 33 before the loop observes it.
+            let loss_frame = (game.failed && game.loss_banner && game.loss_frame == 33).then(|| json!(game));
             let charm = game.final_charm().unwrap();
             let delta = charm.wrapping_sub(game.starting_charm);
             let failed = game.failed;
@@ -1215,7 +1309,7 @@ impl GameSession {
             self.state.host_activity = None;
             self.state.pending = None;
             let mut events = vec![
-                json!({"type":"minigameCompleted","game":"fire","failed":failed,"charmDelta":delta}),
+                json!({"type":"minigameCompleted","game":"fire","failed":failed,"charmDelta":delta,"rewardFrame":reward_frame,"lossFrame":loss_frame}),
             ];
             if let Err(error) = self.trigger_skills(2, &mut events).and_then(|_| {
                 self.state
@@ -1241,6 +1335,7 @@ impl GameSession {
         elapsed: Option<u32>,
         action: Option<&str>,
     ) -> GameResponse {
+        let mut first_visits = self.native_minigame_first_visits();
         let Some(HostActivity::Gas { game }) = self.state.host_activity.as_mut() else {
             return self.response(
                 Some(("wrong_minigame", "当前没有狗熊捕鱼游戏。".into())),
@@ -1261,8 +1356,15 @@ impl GameSession {
         if let Err(error) = result {
             return self.response(Some(("minigame_input", error)), vec![]);
         }
+        // 0x426672 clears this after the initial instructions return, including
+        // their timeout. Successful later inputs also repair old active captures.
+        if game.phase != GasPhase::Ready {
+            first_visits[0] = 0;
+            self.state.minigame_first_visits = Some(first_visits);
+        }
         self.state.revision += 1;
         if game.phase == GasPhase::Finished {
+            let reward_frame = game.reward.as_ref().filter(|reward| reward.finished).map(|_| json!(game));
             let successes = game.successes;
             self.state.gas_target_state = Some(game.target_state);
             let player = self.state.legacy_player.as_mut().unwrap();
@@ -1272,7 +1374,7 @@ impl GameSession {
             self.state.host_activity = None;
             self.state.pending = None;
             let mut events = vec![
-                json!({"type":"minigameCompleted","game":"gas","successes":successes,"staminaDelta":stamina-old}),
+                json!({"type":"minigameCompleted","game":"gas","successes":successes,"staminaDelta":stamina-old,"rewardFrame":reward_frame}),
             ];
             if let Err(error) = self.trigger_skills(2, &mut events).and_then(|_| {
                 self.state
@@ -1328,6 +1430,7 @@ impl GameSession {
         }
         self.state.revision += 1;
         if game.phase == FistPhase::Finished {
+            let reward_frame = game.reward.as_ref().filter(|reward| reward.finished).map(|_| json!(game));
             let score = game.display_score();
             let player = self.state.legacy_player.as_mut().unwrap();
             let old = player.i16(0x4b6490).unwrap();
@@ -1336,7 +1439,7 @@ impl GameSession {
             self.state.host_activity = None;
             self.state.pending = None;
             let mut events = vec![
-                json!({"type":"minigameCompleted","game":"fist","score":score,"moralityDelta":morality-old}),
+                json!({"type":"minigameCompleted","game":"fist","score":score,"moralityDelta":morality-old,"rewardFrame":reward_frame}),
             ];
             if let Err(error) = self.trigger_skills(2, &mut events).and_then(|_| {
                 self.state
@@ -1395,15 +1498,18 @@ impl GameSession {
         }
         self.state.revision += 1;
         if game.phase == HammerPhase::Finished {
+            let reward_frame = game.reward.as_ref().filter(|reward| reward.finished).map(|_| json!(game));
+            // 0045623E marks the loop finished, but 00455E78 still draws and
+            // submits loss frame 33 before testing that flag. Settlement stays
+            // here; the response carries only the already-completed draw.
+            let loss_frame = (game.loss_frame == 33 && game.score < HammerGame::PASS_SCORE)
+                .then(|| json!(game));
             let score = game.score;
-            let player = self.state.legacy_player.as_mut().unwrap();
-            let old = player.i16(0x4b6490).unwrap();
-            let morality = game.final_morality(old).unwrap();
-            player.set_i16(0x4b6490, morality).unwrap();
+            let morality_delta = self.credit_hammer_reward();
             self.state.host_activity = None;
             self.state.pending = None;
             let mut events = vec![
-                json!({"type":"minigameCompleted","game":"hammer","score":score,"moralityDelta":morality-old}),
+                json!({"type":"minigameCompleted","game":"hammer","score":score,"moralityDelta":morality_delta,"rewardFrame":reward_frame,"lossFrame":loss_frame}),
             ];
             if let Err(error) = self.trigger_skills(2, &mut events).and_then(|_| {
                 self.state
@@ -1419,8 +1525,27 @@ impl GameSession {
             self.sync_player();
             return self.response(None, events);
         }
+        self.credit_hammer_reward();
         self.refresh_host_activity();
         self.response(None, vec![])
+    }
+
+    pub(super) fn credit_hammer_reward(&mut self) -> i32 {
+        let Some(HostActivity::Hammer { game }) = &self.state.host_activity else { return 0 };
+        if game.reward.is_none() || !matches!(game.phase, HammerPhase::Reward | HammerPhase::Finished) {
+            return 0;
+        }
+        let before = game.starting_morality;
+        let after = game.final_morality(before).unwrap();
+        if let Some(player) = &mut self.state.legacy_player
+            && player.i16(0x4b6490).unwrap() != after
+        {
+            // Credit the fixed outcome from the game's starting value, so restoring
+            // the count animation or skipping it cannot award the bonus again.
+            player.set_i16(0x4b6490, after).unwrap();
+            self.sync_player();
+        }
+        i32::from(after) - i32::from(before)
     }
 
     pub(super) fn resume_tracking(
@@ -1435,6 +1560,7 @@ impl GameSession {
                 vec![],
             );
         }
+        let mut first_visits = self.native_minigame_first_visits();
         let Some(HostActivity::Tracking { game }) = self.state.host_activity.as_mut() else {
             return self.response(
                 Some(("wrong_minigame", "当前没有五物追踪游戏。".into())),
@@ -1445,10 +1571,14 @@ impl GameSession {
             game.tick(elapsed, &mut self.state.rng)
         } else {
             match action {
+                Some("start") => game.start(&mut self.state.rng),
+                Some("help") => game.show_help(),
+                Some("finishSummary") => game.finish_summary(),
                 Some("startShuffle") => game.start_shuffle(&mut self.state.rng),
                 Some("choose") => index
                     .ok_or_else(|| "请选择一个目标。".to_string())
                     .and_then(|index| game.choose(index).map(|_| ())),
+                Some("cancelChoiceIdle") => game.cancel_choice_idle(),
                 Some("nextRound") => game.next_round(&mut self.state.rng),
                 Some("finishIdleAnimation") => {
                     game.finish_idle_animation();
@@ -1461,8 +1591,15 @@ impl GameSession {
         if let Err(error) = result {
             return self.response(Some(("minigame_input", error)), vec![]);
         }
+        // 0x42940d follows the initial instruction-dialog return. Merely waiting
+        // in Ready, unlike dismissing it, does not reach the original store.
+        if game.phase != TrackingPhase::Ready {
+            first_visits[1] = 0;
+            self.state.minigame_first_visits = Some(first_visits);
+        }
         self.state.revision += 1;
         if game.phase == TrackingPhase::Finished {
+            let reward_frame = game.reward.as_ref().filter(|reward| reward.finished).map(|_| json!(game));
             let correct = game.correct;
             let player = self.state.legacy_player.as_mut().unwrap();
             let old = player.i16(0x4b6492).unwrap();
@@ -1471,7 +1608,7 @@ impl GameSession {
             self.state.host_activity = None;
             self.state.pending = None;
             let mut events = vec![
-                json!({"type":"minigameCompleted","game":"tracking","correct":correct,"intelligenceDelta":intelligence-old}),
+                json!({"type":"minigameCompleted","game":"tracking","correct":correct,"intelligenceDelta":intelligence-old,"rewardFrame":reward_frame}),
             ];
             if let Err(error) = self.trigger_skills(2, &mut events).and_then(|_| {
                 self.state
@@ -1496,6 +1633,9 @@ impl GameSession {
         result: u8,
         events: &mut Vec<Value>,
     ) -> Result<(), String> {
+        if result > 2 { return Err("Invalid original exam result".into()); }
+        // 0x43f100 sets this after every visit, including declining the exam.
+        self.state.school_exam_visited = Some(true);
         let stage = self.state.legacy_player.as_ref().unwrap().life().stage;
         if stage == 3 && result > 0 {
             self.state.study_origin = Some(MapPosition {
@@ -1518,14 +1658,6 @@ impl GameSession {
             _ => return Err("Invalid original exam result".into()),
         };
         self.transition_stage(next, events)?;
-        if next == 4 {
-            if let Some(origin) = &self.state.study_origin {
-                self.state.map_id = Some(origin.map_id.clone());
-                self.state.tile_id = Some(origin.tile_id);
-                self.state.entry_step_pending = true;
-                self.state.map_facing = origin.facing;
-            }
-        }
         if self.state.host_activity.is_none() {
             self.refresh_spirit_positions(events)?;
             self.state.legacy_player.as_mut().unwrap().update_skills()?;
@@ -1568,6 +1700,30 @@ impl GameSession {
         self.refresh_host_activity();
         self.response(None, vec![])
     }
+    /// The first visible status Back draw decodes frame zero for both tracks.
+    pub fn status_back_frame_submitted(&mut self) -> bool {
+        let Some(HostActivity::Status { panel, .. }) = self.state.host_activity.as_mut() else {
+            return false;
+        };
+        if !panel.start_back_clock() {
+            return false;
+        }
+        self.refresh_host_activity();
+        true
+    }
+
+    /// The preview mosaic copies every tile in its opening submission without a native wait.
+    pub fn status_opening_frame_submitted(&mut self) -> bool {
+        let Some(HostActivity::Status { panel, .. }) = self.state.host_activity.as_mut() else {
+            return false;
+        };
+        if panel.opening_mosaic.take().is_none() {
+            return false;
+        }
+        self.refresh_host_activity();
+        true
+    }
+
     pub(super) fn begin_property_preview(
         &mut self,
         page: StatusPage,
@@ -1721,6 +1877,23 @@ impl GameSession {
         self.refresh_host_activity();
         self.response(None, vec![])
     }
+    /// A ready panel polls its selected FLC before blitting it. This also
+    /// happens on input-only iterations with the same millisecond timestamp.
+    pub fn poll_inventory_animations(&mut self) -> bool {
+        if !matches!(&self.state.host_activity, Some(HostActivity::Inventory { panel }) if panel.animation_due()) {
+            return false;
+        }
+        let Ok(rules) = self.inventory_rules() else {
+            return false;
+        };
+        let Some(HostActivity::Inventory { panel }) = self.state.host_activity.as_mut() else {
+            return false;
+        };
+        panel.poll_animations(&rules);
+        self.refresh_host_activity();
+        true
+    }
+
     pub(super) fn resume_inventory(
         &mut self,
         elapsed_ms: Option<u32>,
@@ -1949,7 +2122,7 @@ impl GameSession {
             mission_target: player.i16(0x4b64cc)?,
             god: player.i16(0x4b64d6)?,
             traveling: life.traveling,
-            invulnerable: false,
+            invulnerable: self.cheat_mode == Some(2),
             equipped: persistent.equipped_ids.clone(),
             carried: self.state.carried_equipment.clone(),
         };
@@ -1975,6 +2148,10 @@ impl GameSession {
         events: &mut Vec<Value>,
     ) -> Result<(), String> {
         let result = game.return_code.ok_or("Original combat has not returned")?;
+        // No bonus loop follows some defeats and mastered encounters. The
+        // last combat submit still precedes cleanup and the resumed N1 code.
+        let drawn_state = game.drawn_scene.as_ref().map(|_| serde_json::to_value(&game).unwrap());
+        if self.cheat_mode == Some(2) { self.cheat_mode = None; }
         let player = self
             .state
             .legacy_player
@@ -1991,7 +2168,9 @@ impl GameSession {
         self.state.battle_persistent = Some(game.persistent);
         self.state.host_activity = None;
         self.state.pending = None;
-        events.push(json!({"type":"battleCompleted","enemy":game.enemy,"result":result,"hp":game.hp,"money":game.money,"experience":game.experience}));
+        let mut completed = json!({"type":"battleCompleted","enemy":game.enemy,"result":result,"hp":game.hp,"money":game.money,"experience":game.experience});
+        if let Some(state) = drawn_state { completed["drawnState"] = state; }
+        events.push(completed);
         if game.hp > 0 {
             self.trigger_skills(0, events)?;
         }
@@ -2119,6 +2298,7 @@ impl GameSession {
         elapsed_ms: Option<u32>,
         action: Option<&str>,
         index: Option<usize>,
+        pointer: Option<crate::battle::BattlePointerSample>,
     ) -> GameResponse {
         let Some(mut activity) = self.state.host_activity.clone() else {
             return self.response(
@@ -2126,14 +2306,29 @@ impl GameSession {
                 vec![],
             );
         };
+        let mut advanced = elapsed_ms.is_some();
         let result = match &mut activity {
             HostActivity::Battle { game } => {
                 if let Some(elapsed) = elapsed_ms {
-                    game.tick(elapsed, &mut self.state.rng);
+                    game.tick_with_pointer(elapsed, &mut self.state.rng, pointer);
                     Ok(())
                 } else {
                     match action {
+                        Some("continue" | "start") if game.help && game.help_caller_clock.is_some() => {
+                            // Legacy synchronous aliases can finish a helper entered
+                            // through queued UI input. Resume its suspended caller
+                            // through the same iteration, including the last submit.
+                            let result = game.request_help_next();
+                            if result.is_ok() {
+                                game.tick(0, &mut self.state.rng);
+                                advanced = true;
+                            }
+                            result
+                        }
                         Some("continue" | "start") => game.start(),
+                        Some("requestStart") => game.request_start(),
+                        Some("requestHelp") => game.request_help(),
+                        Some("requestHelpNext") => game.request_help_next(),
                         Some("selectCard") => index
                             .ok_or("请选择卡片。".into())
                             .and_then(|index| game.select_card(index)),
@@ -2164,6 +2359,13 @@ impl GameSession {
             return self.response(Some(("battle_input", error)), vec![]);
         }
         let mut events = vec![];
+        if advanced {
+            if let HostActivity::Battle { game } = &activity {
+                if game.help_backdrop.is_some() {
+                    events.push(json!({"type":"battleHelpReturned","drawnState":game}));
+                }
+            }
+        }
         self.state.revision += 1;
         match activity {
             HostActivity::Battle { game } if game.phase == BattlePhase::Finished => {
@@ -2179,6 +2381,10 @@ impl GameSession {
                     .set_i32(0x4b648a, game.money)
                     .unwrap();
                 if game.finished {
+                    // 0044533C still submits the terminal combat surface. The
+                    // domain continuation is immediate; only presentation owns
+                    // the retained draw and native palette/destruction barrier.
+                    events.push(json!({"type":"finalBattleCompleted","drawnState":game,"elapsedMs":elapsed_ms.unwrap_or(0)}));
                     if let Err(error) = self.complete_final_battle(game.hp > 0, &mut events) {
                         self.block("final_battle_continuation", error, Value::Null);
                     }
@@ -2246,6 +2452,9 @@ impl GameSession {
         self.state.pending_allocation = None;
         self.state.action_queue.clear();
         self.state.turn_in_progress = false;
+        self.state.deferred_map_effects.clear();
+        self.state.pending_mission_letter = None;
+        self.state.pending_level_loss = None;
         self.state.host_activity = Some(HostActivity::Ending {
             flow: EndingFlow::new(victory, summary, &epilogue),
         });
@@ -2312,6 +2521,8 @@ impl GameSession {
             .as_mut()
             .ok_or("Missing reincarnation player")?
             .reincarnate()?;
+        // Original 00414690 resets native-only visits and all ten carried slots.
+        self.state.native_save_backing = None;
         for rank in &mut self.state.career_levels {
             if *rank < 5 {
                 *rank = 1;
@@ -2321,6 +2532,10 @@ impl GameSession {
         self.state.career_history.clear();
         self.state.promotion_years.clear();
         self.state.shop_visits = 0;
+        self.state.career_visits = None;
+        self.state.school_exam_visited = None;
+        // Original reincarnation writes 1 at 0x41b25c / 0x41b262.
+        self.state.minigame_first_visits = Some([1, 1]);
         self.state.spouse_index = -1;
         self.state.relationship_candidates.fill(-1);
         self.state.gift_level = 1;
@@ -2339,6 +2554,7 @@ impl GameSession {
         self.state.housing = HousingState::default();
         self.state.active_mission = None;
         self.state.active_condition = None;
+        self.state.last_mission_stat_threshold = None;
         self.state.battle_persistent = None;
         self.state.life_history = Some(Self::initial_life_history());
         self.state.pending_allocation = None;
@@ -2346,10 +2562,14 @@ impl GameSession {
         self.state.pending = None;
         self.state.vm = None;
         self.state.travel_origin = None;
+        self.state.travel_origin_camera = None;
         self.state.study_origin = None;
         self.state.action_queue.clear();
         self.state.queued_die = None;
         self.state.turn_in_progress = false;
+        self.state.deferred_map_effects.clear();
+        self.state.pending_mission_letter = None;
+        self.state.pending_level_loss = None;
         self.state.spirits.active = None;
         self.state.spirits.expires_turn = 0;
         self.state.last_roll_steps = 0;
@@ -2458,8 +2678,20 @@ impl GameSession {
         for write in selected.writes {
             player.set_i16(write.address, write.value as i16)?;
         }
+        let mut pages = Vec::new();
+        if player.i16(0x4b64de)? == 1 && selected.mission_index.is_some() {
+            player.set_i16(0x4b64de, 0)?;
+            pages.extend([25000, 25001, 25002]);
+        } else if player.i16(0x4b64d4)? > 0
+            && player.i16(0x4b64d4)? % 5 == 0
+            && player.i32(0x4b64ec)? == 1
+        {
+            pages.push(i32::from(player.i16(0x4b64d4)?) / 5 + 25002);
+            player.set_i32(0x4b64ec, 0)?;
+        }
         let Some(index) = selected.mission_index else {
-            return self.show_notice(vec![25014], NoticeContinuation::Native);
+            pages.push(25014);
+            return self.show_notice(pages, NoticeContinuation::Native);
         };
         let record = self
             .rules
@@ -2472,19 +2704,12 @@ impl GameSession {
         if words.len() != 11 {
             return Err("Original mission must contain eleven words".into());
         }
-        let mut pages = Vec::new();
-        if player.i16(0x4b64de)? == 1 {
-            player.set_i16(0x4b64de, 0)?;
-            pages.extend([25000, 25001, 25002]);
-        } else if player.i16(0x4b64d4)? > 0
-            && player.i16(0x4b64d4)? % 5 == 0
-            && player.i32(0x4b64ec)? == 1
-        {
-            pages.push(i32::from(player.i16(0x4b64d4)?) / 5 + 25002);
-            player.set_i32(0x4b64ec, 0)?;
-        }
         pages.extend((0..words[3].max(1)).map(|offset| i32::from(words[0]) + i32::from(offset)));
-        self.state.scene = json!({"backgroundResource":self.program.as_ref().unwrap().background_resource(i32::from(words[9])),"patternResource":"install/bmp/missionbg.bmp"});
+        let background = self.program.as_ref().unwrap().mission_background_resource(i32::from(words[9]));
+        self.state.scene = json!({
+            "backgroundResource": background,
+            "patternResource": "install/bmp/missionbg.bmp"
+        });
         self.show_notice(
             pages,
             NoticeContinuation::AcceptMission {
@@ -2502,6 +2727,7 @@ impl GameSession {
         success: bool,
         events: &mut Vec<Value>,
     ) -> Result<(), String> {
+        let before_level = self.state.legacy_player.as_ref().unwrap().life().life_level;
         let mission = self
             .state
             .active_mission
@@ -2543,10 +2769,19 @@ impl GameSession {
         player.set_i32(0x4b64d0, 0)?;
         player.set_i16(0x4b64cc, -1)?;
         player.set_i16(0x4b64ce, -1)?;
-        events.push(json!({"type":"missionResolved","missionIndex":mission.index,"success":success,"effects":effects}));
+        events.push(json!({"type":"missionResolved","missionIndex":mission.index,"success":success,
+            "multiplier":mission.multiplier,"effects":effects}));
         self.state.active_mission = None;
-        self.state.active_condition = None;
+        if let Some(threshold) = self.state.active_condition.take().and_then(|condition| condition.stat_threshold) {
+            self.state.last_mission_stat_threshold = Some(threshold);
+        }
         self.sync_player();
+        let after_level = self.state.legacy_player.as_ref().unwrap().life().life_level;
+        if self.state.turn_in_progress && before_level != after_level {
+            self.state.pending_level_loss = Some([before_level, after_level]);
+        } else {
+            self.experience_level_event(before_level, "mission", events);
+        }
         Ok(())
     }
 }

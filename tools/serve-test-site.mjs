@@ -6,7 +6,7 @@ import path from 'node:path';
 const root = path.resolve(process.env.TEST_SITE_ROOT ?? 'output/test-site');
 const port = Number(process.env.PORT ?? 4173);
 const base = '/VirtualLife/';
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.wasm': 'application/wasm', '.webm': 'video/webm', '.wav': 'audio/wav' };
+const mime = { '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.png': 'image/png', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.wasm': 'application/wasm', '.webm': 'video/webm', '.wav': 'audio/wav' };
 createServer(async (request, response) => {
   try {
     if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405).end(); return; }

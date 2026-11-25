@@ -1,0 +1,29 @@
+diff --git a/lib/coreBundle.js b/lib/coreBundle.js
+index 6893f1cf133efec2c5dccc35c77cc7a53870ccbc..36c6c8fd6dcc728ad4c8f536d1c29bc41184af70 100644
+--- a/lib/coreBundle.js
++++ b/lib/coreBundle.js
+@@ -41203,6 +41203,24 @@ var init_browserType = __esm({
+           executable = registryExecutable.executablePathOrDie(this.attribution.playwright.options.sdkLanguage);
+           await registry.validateHostRequirementsForExecutablesIfNeeded([registryExecutable], this.attribution.playwright.options.sdkLanguage);
+         }
++        if (process.platform === "win32" && import_path24.default.basename(executable).toLowerCase() === "msedge.exe") {
++          // Edge's Wallet startup probe can count as a failed Windows logon (crbug.com/541310282).
++          const feature = "AutofillAiWalletPrivatePasses";
++          const switchName = "--disable-features";
++          const switchPrefix = switchName + "=";
++          const positionalStart = browserArguments.indexOf("--");
++          const switchIndex = browserArguments.findLastIndex((arg2, index) =>
++            (positionalStart === -1 || index < positionalStart) &&
++            (arg2 === switchName || arg2.startsWith(switchPrefix))
++          );
++          if (switchIndex === -1) {
++            browserArguments.unshift(switchPrefix + feature);
++          } else {
++            const disabled = browserArguments[switchIndex].slice(switchPrefix.length).split(",").filter(Boolean);
++            if (!disabled.includes(feature))
++              browserArguments[switchIndex] = switchPrefix + [...disabled, feature].join(",");
++          }
++        }
+         return { executable, browserArguments, userDataDir, artifactsDir, tempDirectories };
+       }
+       async _launchProcess(progress2, options, isPersistent, browserLogsCollector, userDataDir) {

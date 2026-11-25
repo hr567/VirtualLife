@@ -20,6 +20,13 @@ pub struct GameSnapshot {
     /// allocation semantics. Never part of saved State.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub native_view: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mission_letter: Option<MissionLetterView>,
+    #[serde(default)]
+    pub can_choose_die: bool,
+    /// Read-only process selector; never persisted in State or native saves.
+    #[serde(default)]
+    pub cheat_mode: Option<u8>,
     pub scene: Value,
     pub active_condition: Option<ActiveCondition>,
     pub shop_visits: u8,
@@ -56,7 +63,25 @@ pub struct GameSnapshot {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct MissionLetterView {
+    pub index: i16,
+    pub text: String,
+    pub remaining_turns: i32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum GameEffectKind {
+    #[serde(rename = "finalBattleCompleted")]
+    FinalBattleCompleted,
+    #[serde(rename = "cheatActivated")]
+    CheatActivated,
+    #[serde(rename = "experienceLevelChanged")]
+    ExperienceLevelChanged,
+    #[serde(rename = "eventSceneEntered")]
+    EventSceneEntered,
+    #[serde(rename = "eventSceneLeft")]
+    EventSceneLeft,
     #[serde(rename = "pattern")]
     Pattern,
     #[serde(rename = "background")]
@@ -95,18 +120,26 @@ pub enum GameEffectKind {
     DiceRolled,
     #[serde(rename = "stageChanged")]
     StageChanged,
+    #[serde(rename = "mapDeparture")]
+    MapDeparture,
     #[serde(rename = "travelStarted")]
     TravelStarted,
     #[serde(rename = "travelEnded")]
     TravelEnded,
     #[serde(rename = "spiritsRepositioned")]
     SpiritsRepositioned,
+    #[serde(rename = "spiritEncounterFinished")]
+    SpiritEncounterFinished,
     #[serde(rename = "spiritAttached")]
     SpiritAttached,
     #[serde(rename = "spiritEffect")]
     SpiritEffect,
     #[serde(rename = "competitionPrize")]
     CompetitionPrize,
+    #[serde(rename = "competitionAwardFrame")]
+    CompetitionAwardFrame,
+    #[serde(rename = "competitionPodiumFrame")]
+    CompetitionPodiumFrame,
     #[serde(rename = "competitionCompleted")]
     CompetitionCompleted,
     #[serde(rename = "payday")]
@@ -121,10 +154,14 @@ pub enum GameEffectKind {
     FortuneCompleted,
     #[serde(rename = "minigameCompleted")]
     MinigameCompleted,
+    #[serde(rename = "firebeeGameplayFrame")]
+    FirebeeGameplayFrame,
     #[serde(rename = "inventoryChanged")]
     InventoryChanged,
     #[serde(rename = "battleCompleted")]
     BattleCompleted,
+    #[serde(rename = "battleHelpReturned")]
+    BattleHelpReturned,
     #[serde(rename = "lifeCompleted")]
     LifeCompleted,
     #[serde(rename = "reincarnated")]
@@ -159,6 +196,8 @@ pub enum GameEffectKind {
     SpiritDeparted,
     #[serde(rename = "turnCompleted")]
     TurnCompleted,
+    #[serde(rename = "lowHpWarning")]
+    LowHpWarning,
     #[serde(rename = "birthday")]
     Birthday,
     #[serde(rename = "lifeNotice")]

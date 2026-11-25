@@ -15,10 +15,16 @@ extern "C" {
 
 #[wasm_bindgen(module = "/../../web/display.js")]
 extern "C" {
-    #[wasm_bindgen(js_name = useCanvas2d)]
-    pub fn use_canvas_2d() -> bool;
     #[wasm_bindgen(js_name = presentCanvas2d, catch)]
     fn present_canvas_2d(bytes: &[u8]) -> Result<(), JsValue>;
+    #[wasm_bindgen(js_name = presentMosaic2d, catch)]
+    fn present_mosaic_2d(bytes: &[u8], tiles: &[u16]) -> Result<(), JsValue>;
+    #[wasm_bindgen(js_name = presentPalette2d, catch)]
+    fn present_palette_2d(x: i32, y: i32, width: u32, height: u32, indices: &[u8], palettes: &[u8]) -> Result<(), JsValue>;
+    #[wasm_bindgen(js_name = presentDarken2d, catch)]
+    fn present_darken_2d(rgba: &[u8], protected_pixels: &[u8], writes: u8) -> Result<(), JsValue>;
+    #[wasm_bindgen(js_name = refreshCanvas2d, catch)]
+    fn refresh_canvas_2d() -> Result<(), JsValue>;
 }
 
 /// JS handles intentionally remain on the browser thread, outside Send resources.
@@ -117,14 +123,7 @@ impl Plugin for BrowserPlatformPlugin {
                 PreUpdate,
                 receive_events.before(virtual_life_app::input::GameInputSystems),
             )
-            .add_systems(Last, send_requests);
-        if app
-            .world()
-            .resource::<virtual_life_app::Canvas2dDisplay>()
-            .0
-        {
-            app.add_systems(Last, present_canvas.before(send_requests));
-        }
+            .add_systems(Last, (present_canvas, send_requests).chain());
     }
 }
 
@@ -151,10 +150,32 @@ fn present_canvas(
     mut host: ResMut<virtual_life_app::runtime::GameHost>,
     mut requests: ResMut<PlatformRequests>,
 ) {
-    if *last_revision == Some(pixels.revision) || *display_failed {
+    use virtual_life_app::pixels::CanvasSubmission;
+    if *display_failed {
         return;
     }
-    match present_canvas_2d(&pixels.rgba) {
+    let result = if *last_revision == Some(pixels.revision) {
+        refresh_canvas_2d()
+    } else {
+        pixels.prior_submissions.iter()
+            .try_for_each(|front| match front {
+                CanvasSubmission::Full(rgba) => present_canvas_2d(rgba),
+                CanvasSubmission::Palette { bounds, indices, palettes } => {
+                    present_palette_2d(bounds.x, bounds.y, bounds.width, bounds.height, indices, palettes)
+                }
+                CanvasSubmission::Darken { rgba, protected_pixels, writes } => {
+                    present_darken_2d(rgba, protected_pixels, *writes)
+                }
+            })
+            .and_then(|()| {
+                if pixels.mosaic_tiles.is_empty() {
+                    present_canvas_2d(&pixels.rgba)
+                } else {
+                    present_mosaic_2d(&pixels.rgba, &pixels.mosaic_tiles)
+                }
+            })
+    };
+    match result {
         Ok(()) => *last_revision = Some(pixels.revision),
         Err(error) => {
             *display_failed = true;
@@ -183,9 +204,13 @@ fn receive_events(
                     event.value["height"].as_f64(),
                 ) {
                     if width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0 {
-                        viewport.0 = Some((width as f32, height as f32));
+                        viewport.size = Some((width as f32, height as f32));
                     }
                 }
+            } else if event.operation == "marginPointer" {
+                viewport.margin_pointer = event.value[0].as_f64().zip(event.value[1].as_f64())
+                    .filter(|(x, y)| x.is_finite() && y.is_finite())
+                    .map(|(x, y)| (x as f32, y as f32));
             } else {
                 events.0.push_back(event);
             }

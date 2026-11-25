@@ -68,3 +68,17 @@ export function differingPixels(actual: Pixels, expected: Pixels): number {
   for (let i = 0; i < actual.rgba.length; i += 4) if (actual.rgba[i] !== expected.rgba[i] || actual.rgba[i + 1] !== expected.rgba[i + 1] || actual.rgba[i + 2] !== expected.rgba[i + 2]) count++;
   return count;
 }
+
+/** Composite a source indexed BMP with the original transparent index. */
+export function keyedBmp(target: Pixels, bytes:Buffer, x:number,y:number,sourceY:number,height:number,key=1):Pixels {
+  const out={...target,rgba:target.rgba.slice()},image=bmp(bytes),stride=Math.ceil(image.width/4)*4;
+  const start=bytes.readUInt32LE(10),signedHeight=bytes.readInt32LE(22);
+  for(let row=0;row<height;row++)for(let col=0;col<image.width;col++){
+    const sy=row+sourceY,ty=y+row,tx=x+col;
+    if(tx<0||ty<0||tx>=out.width||ty>=out.height)continue;
+    const index=bytes[start+(signedHeight>0?image.height-1-sy:sy)*stride+col];
+    if(index===key)continue;
+    out.rgba.set(image.rgba.subarray((sy*image.width+col)*4,(sy*image.width+col)*4+4),(ty*out.width+tx)*4);
+  }
+  return out;
+}

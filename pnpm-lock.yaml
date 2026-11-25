@@ -162,6 +162,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  playwright-core@1.64.1: 9849d0425a973aee1ea1863d2278746554966cfc5c86119b5856d31d9c11840e
+
 importers:
 
   .:
@@ -1045,11 +1048,11 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  playwright-core@1.64.1: {}
+  playwright-core@1.64.1(patch_hash=9849d0425a973aee1ea1863d2278746554966cfc5c86119b5856d31d9c11840e): {}
 
   playwright@1.64.1:
     dependencies:
-      playwright-core: 1.64.1
+      playwright-core: 1.64.1(patch_hash=9849d0425a973aee1ea1863d2278746554966cfc5c86119b5856d31d9c11840e)
 
   postcss@8.5.32:
     dependencies:

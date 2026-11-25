@@ -30,7 +30,8 @@ self.addEventListener('fetch', event => {
   if (url.pathname.endsWith('/sw.js') || url.pathname.endsWith('/shell-files.json')) return;
   const isDiscObject = url.pathname.includes('/assets/game/objects/');
   event.respondWith((async () => {
-    const key = event.request.mode === 'navigate' ? new URL('index.html', base).href : event.request;
+    const gameEntry = url.pathname === base.pathname || url.pathname === new URL('index.html', base).pathname;
+    const key = event.request.mode === 'navigate' && gameEntry ? new URL('index.html', base).href : event.request;
     // This scope contains only same-origin static files. Vite's CORS middleware
     // adds Vary: Origin although their bytes do not vary; module requests must
     // match the installation's precache requests when the browser is offline.

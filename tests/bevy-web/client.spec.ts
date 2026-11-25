@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { bmp, png, blit, differingPixels, type Pixels } from './images';
-import { diagnostic, ready, control, open, freeze, create, importScenario, saveSelected } from './helpers';
+import { bmp, png, blit, keyedBmp, differingPixels, type Pixels } from './images';
+import { openSaves, noMidSave, loadSelected, diagnostic, ready, control, open, freeze, create, importScenario, saveSelected } from './helpers';
 
 const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8'));
 function original(resource: string): Pixels {
@@ -38,20 +38,23 @@ test('Bevy renders original menu pixels and all three button states exactly', as
   await page.setViewportSize({ width: 640, height: 480 });
   const errors = await open(page);
   const expected = original('install/bmp/pm0201.bmp');
-  for (let i = 0; i < 4; i++) blit(expected, original(`install/bmp/pm020${i + 2}.bmp`), 237, [143, 192, 242, 290][i]!, 0, 25);
-  await page.mouse.move(5, 5);
+  for (let i = 0; i < 4; i++) blit(expected, original(`install/bmp/pm020${i + 2}.bmp`), 237, [143, 192, 241, 290][i]!, 0, 25);
+  await page.mouse.move(5.5, 5.5);
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   let actual = png(await page.locator('#game-canvas').screenshot({ path: info.outputPath('original-menu.png') }));
-  expect(differingPixels(actual, expected)).toBe(0);
+  const cursorObject=manifest.objects.find((o:{sha256:string})=>o.sha256===manifest.resources['install/bmp/mpm0201.bmp'].sha256);
+  const cursor=readFileSync(cursorObject.path);
+  const cursorDiff=(x:number,y:number)=>Math.min(...[0,24].map(offset=>differingPixels(actual,keyedBmp(expected,cursor,x,y,offset,24))));
+  expect(cursorDiff(5,5)).toBe(0);
   const button = original('install/bmp/pm0202.bmp');
-  await page.mouse.move(250, 150);
+  await page.mouse.move(250.5, 150.5);
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   blit(expected, button, 237, 143, 25, 25);
-  actual = png(await page.locator('#game-canvas').screenshot()); expect(differingPixels(actual, expected)).toBe(0);
+  actual = png(await page.locator('#game-canvas').screenshot()); expect(cursorDiff(250,150)).toBe(0);
   await page.mouse.down();
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   blit(expected, button, 237, 143, 50, 25);
-  actual = png(await page.locator('#game-canvas').screenshot()); expect(differingPixels(actual, expected)).toBe(0);
+  actual = png(await page.locator('#game-canvas').screenshot()); expect(cursorDiff(250,150)).toBe(0);
   await page.mouse.up(); await ready(page); expect((await diagnostic(page)).screen).toBe('Profile');
   expect(errors).toEqual([]);
 });
@@ -60,20 +63,20 @@ test('Chinese input, original map, fresh save and reload work through Bevy contr
   const errors = await open(page); await create(page); await freeze(page);
   expect((await diagnostic(page)).snapshot.player).toMatchObject({ name: '原版回归' });
   await page.screenshot({ path: info.outputPath('original-map.png') });
-  await page.keyboard.press('F6'); await expect.poll(async () => (await diagnostic(page)).screen).toBe('Saves');
+  await openSaves(page);
   await saveSelected(page); await expect.poll(async () => (await diagnostic(page)).notice).toContain('进度已保存');
   const stored = await page.evaluate(() => new Promise<unknown>((resolve, reject) => {
-    const opening = indexedDB.open('virtual-life-bevy', 2);
-    opening.onsuccess = () => { const db = opening.result, request = db.transaction('saves').objectStore('saves').get('slot-1'); request.onsuccess = () => { db.close(); resolve(request.result); }; request.onerror = () => reject(request.error); };
+    const opening = indexedDB.open('virtual-life-bevy', 3);
+    opening.onsuccess = () => { const db = opening.result, request = db.transaction('saves').objectStore('saves').get('native-0'); request.onsuccess = () => { db.close(); resolve(request.result); }; request.onerror = () => reject(request.error); };
     opening.onerror = () => reject(opening.error);
   }));
-  expect(stored).toMatchObject({ format: 'virtual-life-bevy-save', version: 1 });
-  await page.reload(); await ready(page); await control(page, '继续游戏'); await control(page, '读取选中槽位'); await ready(page);
+  expect(stored).toMatchObject({ format: 'virtual-life-native-save', version: 1 });
+  await page.reload(); await ready(page); await control(page, '继续游戏'); await loadSelected(page); await ready(page);
   expect((await diagnostic(page)).snapshot.player).toMatchObject({ name: '原版回归' }); expect(errors).toEqual([]);
 });
 
 for (const name of ['gas', 'fist', 'fire', 'firebee', 'spirit-slots', 'relationship', 'competition', 'battle', 'final-battle', 'final-shop', 'final-combat', 'inventory', 'status', 'ending-win', 'ending-loss', 'controlled-dice']) {
-  test(`original ${name} scene restores from the new save format`, async ({ page }, info) => {
+  test(`original ${name} scene resumes its legacy activity without allowing new mid-activity saves`, async ({ page }, info) => {
     test.setTimeout(120_000);
     const errors = await open(page); await freeze(page); await importScenario(page, name);
     const state = await diagnostic(page);
@@ -82,10 +85,9 @@ for (const name of ['gas', 'fist', 'fire', 'firebee', 'spirit-slots', 'relations
       expect(state.snapshot.pending).toMatchObject({ kind: 'battle', game: 'ordinary', state: { showOpening: true } });
     } else expect(state.controls.some(control => control.enabled)).toBe(true);
     await page.screenshot({ path: info.outputPath(`${name}.png`) });
-    await page.keyboard.press('F6'); await saveSelected(page);
-    await expect.poll(async () => (await diagnostic(page)).notice).toContain('进度已保存');
-    await page.reload(); await ready(page); await freeze(page); await control(page, '继续游戏'); await control(page, '读取选中槽位'); await ready(page);
-    expect((await diagnostic(page)).snapshot.pending).toEqual(state.snapshot.pending); expect(errors).toEqual([]);
+    await noMidSave(page);
+    expect((await diagnostic(page)).snapshot.pending).toEqual(state.snapshot.pending);
+    expect(errors).toEqual([]);
   });
 }
 
@@ -122,7 +124,7 @@ test('the previous website database is neither loaded nor exported', async ({ pa
   const errors = await open(page); await control(page, '继续游戏');
 
   await expect.poll(async () => (await diagnostic(page)).screen).toBe('Saves');
-  await expect.poll(async () => (await diagnostic(page)).controls.find(c=>c.label==='导出槽位 1')?.enabled).toBe(false);
+  await expect.poll(async () => (await diagnostic(page)).controls.find(c=>c.label==='导出 .n2')?.enabled).toBe(false);
   expect(await page.evaluate(() => (window as unknown as { __legacyDatabaseAudit: unknown }).__legacyDatabaseAudit)).toEqual({ opens: [], deletions: [] });
   expect(downloads).toEqual([]);
   // This page has no application init script, so it can independently verify

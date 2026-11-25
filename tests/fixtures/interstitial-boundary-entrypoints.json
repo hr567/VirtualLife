@@ -1,0 +1,120 @@
+{
+  "format": "virtual-life-interstitial-boundary-entrypoints",
+  "version": 1,
+  "scope": "Review is an unchanged public map import. Chain is a controlled domain precondition, not a natural route. No presentation cues or expected steps are injected.",
+  "source": {
+    "path": "output/bevy-scenarios/map-social.json",
+    "sha256": "e9fe371b0b6e0ed9e7c1b2153bf91a057ddb166b1e0156e2433a839bc7fd92cb",
+    "bytes": 5377,
+    "manifestEntry": {
+      "contentId": "714096cc73b463bffcfcae9a45f3166c5197068b3df432bc1bd8e8ecc3875e22",
+      "file": "map-social.json",
+      "game": null,
+      "id": "map-social",
+      "lastSeq": 16255,
+      "mapId": "social",
+      "nativeKind": null,
+      "pendingKind": null,
+      "phase": "playing",
+      "source": "output/life-probes/maps/social.state.json",
+      "sourceSha256": "b6ffd3e6f61243e60c295399a356d76f5b8e6a65f32c7e6e33376408370ae9e1",
+      "statePhase": null,
+      "turn": 30
+    },
+    "envelope": "{\n  \"checksum\": \"b6ffd3e6f61243e60c295399a356d76f5b8e6a65f32c7e6e33376408370ae9e1\",\n  \"contentId\": \"714096cc73b463bffcfcae9a45f3166c5197068b3df432bc1bd8e8ecc3875e22\",\n  \"format\": \"virtual-life-bevy-save\",\n  \"payload\": \"{\\\"format\\\":\\\"virtual-life-bevy-save\\\",\\\"version\\\":1,\\\"contentHash\\\":\\\"714096cc73b463bffcfcae9a45f3166c5197068b3df432bc1bd8e8ecc3875e22\\\",\\\"checksum\\\":\\\"24082209ebd06eeaf09fab05abd709f796ed1654c413b2d482eba73218f447dc\\\",\\\"state\\\":{\\\"schemaVersion\\\":1,\\\"revision\\\":16255,\\\"lastSeq\\\":16255,\\\"phase\\\":\\\"playing\\\",\\\"mapId\\\":\\\"social\\\",\\\"tileId\\\":97,\\\"turn\\\":30,\\\"player\\\":{\\\"name\\\":\\\"流程回归\\\",\\\"sex\\\":\\\"female\\\",\\\"birthMonth\\\":1,\\\"birthDay\\\":1,\\\"bloodType\\\":\\\"A\\\"},\\\"stats\\\":{\\\"money\\\":9622,\\\"hp\\\":100,\\\"maxHp\\\":100,\\\"intelligence\\\":350,\\\"morality\\\":350,\\\"stamina\\\":350,\\\"charm\\\":450,\\\"experience\\\":140,\\\"age\\\":18},\\\"blockers\\\":[],\\\"message\\\":\\\"可以继续掷骰子。\\\",\\\"rng\\\":{\\\"state\\\":1346541642,\\\"draws\\\":5518},\\\"legacyPlayer\\\":{\\\"memory\\\":[0,0,0,0,0,0,0,0,0,0,0,0,100,0,100,0,140,0,150,37,0,0,94,1,94,1,94,1,194,1,0,0,1,0,18,0,230,7,6,0,3,0,4,0,1,0,1,0,0,0,30,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,224,5,255,255,255,255,0,0,0,0,1,0,2,0,39,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0]},\\\"entryStepPending\\\":true,\\\"vm\\\":null,\\\"pending\\\":null,\\\"scene\\\":{},\\\"turnInProgress\\\":false,\\\"actionQueue\\\":[],\\\"pendingAllocation\\\":null,\\\"activeCondition\\\":{\\\"setup\\\":{\\\"conditionId\\\":92,\\\"deadlineBaseAddress\\\":4940970,\\\"deadlineDelta\\\":11,\\\"statTarget\\\":{\\\"baseAddress\\\":4940944,\\\"delta\\\":50},\\\"mission\\\":null,\\\"originalWords\\\":[92,0,61440,50,61440,61440,65535,61440,61440,61440,0,0,0,0,0,0,61440,61440,61440,61440,61440,61440,0,10,0,61440,0,61440,61440]},\\\"deadline\\\":38,\\\"statThreshold\\\":400},\\\"hostActivity\\\":null,\\\"shopVisits\\\":0,\\\"careerVisits\\\":1,\\\"schoolExamVisited\\\":true,\\\"careerLevels\\\":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],\\\"careerHistory\\\":[{\\\"career\\\":4,\\\"rank\\\":1,\\\"year\\\":2022}],\\\"activeMission\\\":{\\\"index\\\":11,\\\"words\\\":[20022,21011,22011,2,1,1,92,2123,2124,72,69],\\\"multiplier\\\":1},\\\"inventory\\\":{\\\"ordinary\\\":[0,0,0,0,1,1,0,0,0,0,0,0,0],\\\"special\\\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},\\\"queuedDie\\\":null,\\\"travelOrigin\\\":null,\\\"studyOrigin\\\":null,\\\"spouseIndex\\\":-1,\\\"promotionYears\\\":[],\\\"relationshipCandidates\\\":[-1,-1,-1,-1,-1,-1,-1,-1],\\\"relationshipNewTargets\\\":[-1,-1,-1,-1,-1,-1,-1,-1],\\\"datingTarget\\\":-1,\\\"relationshipYears\\\":[null,null,null],\\\"giftLevel\\\":1,\\\"fortuneVisits\\\":4,\\\"knownEquipment\\\":[{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0}],\\\"carriedEquipment\\\":[{\\\"id\\\":-1,\\\"level\\\":0},{\\\"id\\\":-1,\\\"level\\\":0},{\\\"id\\\":-1,\\\"level\\\":0},{\\\"id\\\":-1,\\\"level\\\":0},{\\\"id\\\":-1,\\\"level\\\":0},{\\\"id\\\":-1,\\\"level\\\":0},{\\\"id\\\":-1,\\\"level\\\":0},{\\\"id\\\":-1,\\\"level\\\":0}],\\\"firstEquipmentVisit\\\":true,\\\"housing\\\":{\\\"style\\\":-1,\\\"furniture\\\":0,\\\"investmentStage\\\":0,\\\"purchaseYears\\\":[]},\\\"spirits\\\":{\\\"positions\\\":[{\\\"row\\\":31,\\\"column\\\":30},{\\\"row\\\":46,\\\"column\\\":15},{\\\"row\\\":40,\\\"column\\\":13},{\\\"row\\\":18,\\\"column\\\":27},{\\\"row\\\":43,\\\"column\\\":34}],\\\"active\\\":2,\\\"expiresTurn\\\":33},\\\"lastRollSteps\\\":1,\\\"gasTargetState\\\":0,\\\"mapFacing\\\":3,\\\"lifeHistory\\\":[[],[2016],[2019],[],[],[2022],[],[],[],[],[],[],[],[],[],[]],\\\"mapDecorations\\\":{\\\"mapId\\\":\\\"social\\\",\\\"loadSerial\\\":3,\\\"delaysMs\\\":[6000,9000,6000,8000]},\\\"battlePersistent\\\":{\\\"enemies\\\":[{\\\"hp\\\":60,\\\"respawnLevel\\\":0,\\\"encounters\\\":3,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":120,\\\"respawnLevel\\\":0,\\\"encounters\\\":2,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":150,\\\"respawnLevel\\\":0,\\\"encounters\\\":1,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":120,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":150,\\\"respawnLevel\\\":0,\\\"encounters\\\":1,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":180,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":300,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":300,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":270,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":300,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":270,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":360,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":360,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":420,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":420,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0}],\\\"cards\\\":[{\\\"kind\\\":4,\\\"attack\\\":0,\\\"defense\\\":0},{\\\"kind\\\":7,\\\"attack\\\":0,\\\"defense\\\":0},{\\\"kind\\\":1,\\\"attack\\\":27,\\\"defense\\\":6},{\\\"kind\\\":0,\\\"attack\\\":47,\\\"defense\\\":1}],\\\"visits\\\":5,\\\"equippedIds\\\":[-1,-1,-1,-1,-1,-1]}}}\",\n  \"savedAt\": \"2026-10-29T00:00:00.000Z\",\n  \"version\": 1\n}"
+  },
+  "controlled": {
+    "sha256": "2db004e48314654a9a19cebaa458010da45883411593acddb477c0365801d685",
+    "bytes": 5745,
+    "envelope": "{\n  \"checksum\": \"0eb9a17074ad91416aeed563dcb7f965b55c4b40538276bbd529973bb3761bd9\",\n  \"contentId\": \"714096cc73b463bffcfcae9a45f3166c5197068b3df432bc1bd8e8ecc3875e22\",\n  \"format\": \"virtual-life-bevy-save\",\n  \"payload\": \"{\\\"format\\\":\\\"virtual-life-bevy-save\\\",\\\"version\\\":1,\\\"contentHash\\\":\\\"714096cc73b463bffcfcae9a45f3166c5197068b3df432bc1bd8e8ecc3875e22\\\",\\\"checksum\\\":\\\"b581c74c160e400c6af1f58d109acb99216e7f29c8f5d0dd11b684030a1679f8\\\",\\\"state\\\":{\\\"schemaVersion\\\":1,\\\"revision\\\":16255,\\\"lastSeq\\\":16255,\\\"phase\\\":\\\"event\\\",\\\"mapId\\\":\\\"social\\\",\\\"tileId\\\":97,\\\"turn\\\":30,\\\"player\\\":{\\\"name\\\":\\\"流程回归\\\",\\\"sex\\\":\\\"female\\\",\\\"birthMonth\\\":1,\\\"birthDay\\\":1,\\\"bloodType\\\":\\\"A\\\"},\\\"stats\\\":{\\\"money\\\":9622,\\\"hp\\\":100,\\\"maxHp\\\":100,\\\"intelligence\\\":350,\\\"morality\\\":350,\\\"stamina\\\":350,\\\"charm\\\":450,\\\"experience\\\":450,\\\"age\\\":18},\\\"blockers\\\":[],\\\"message\\\":\\\"可以继续掷骰子。\\\",\\\"rng\\\":{\\\"state\\\":1346541642,\\\"draws\\\":5518},\\\"legacyPlayer\\\":{\\\"memory\\\":[0,0,0,0,0,0,0,0,0,0,0,0,100,0,100,0,194,1,150,37,0,0,94,1,94,1,94,1,194,1,0,0,1,0,18,0,230,7,6,0,3,0,4,0,1,0,1,0,0,0,30,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,224,5,255,255,255,255,0,0,0,0,1,0,0,0,39,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0]},\\\"entryStepPending\\\":true,\\\"vm\\\":null,\\\"pending\\\":{\\\"kind\\\":\\\"choice\\\",\\\"options\\\":[{\\\"index\\\":0,\\\"text\\\":\\\"继续\\\"}],\\\"spirit\\\":0,\\\"text\\\":\\\"神灵将与你同行。\\\"},\\\"scene\\\":{\\\"backgroundResource\\\":\\\"cd/data/spirit/sen-03.bmp\\\"},\\\"turnInProgress\\\":true,\\\"actionQueue\\\":[],\\\"pendingAllocation\\\":null,\\\"activeCondition\\\":{\\\"setup\\\":{\\\"conditionId\\\":92,\\\"deadlineBaseAddress\\\":4940970,\\\"deadlineDelta\\\":11,\\\"statTarget\\\":{\\\"baseAddress\\\":4940944,\\\"delta\\\":50},\\\"mission\\\":null,\\\"originalWords\\\":[92,0,61440,50,61440,61440,65535,61440,61440,61440,0,0,0,0,0,0,61440,61440,61440,61440,61440,61440,0,10,0,61440,0,61440,61440]},\\\"deadline\\\":38,\\\"statThreshold\\\":400},\\\"hostActivity\\\":{\\\"kind\\\":\\\"spiritEncounter\\\",\\\"spirit\\\":0},\\\"shopVisits\\\":0,\\\"careerVisits\\\":1,\\\"schoolExamVisited\\\":true,\\\"careerLevels\\\":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],\\\"careerHistory\\\":[{\\\"career\\\":4,\\\"rank\\\":1,\\\"year\\\":2022}],\\\"activeMission\\\":{\\\"index\\\":11,\\\"words\\\":[20022,21011,22011,2,1,1,92,2123,2124,72,69],\\\"multiplier\\\":1},\\\"inventory\\\":{\\\"ordinary\\\":[0,0,0,0,1,1,0,0,0,0,0,0,0],\\\"special\\\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},\\\"queuedDie\\\":null,\\\"travelOrigin\\\":null,\\\"studyOrigin\\\":null,\\\"spouseIndex\\\":-1,\\\"promotionYears\\\":[],\\\"relationshipCandidates\\\":[-1,-1,-1,-1,-1,-1,-1,-1],\\\"relationshipNewTargets\\\":[-1,-1,-1,-1,-1,-1,-1,-1],\\\"datingTarget\\\":-1,\\\"relationshipYears\\\":[null,null,null],\\\"giftLevel\\\":1,\\\"fortuneVisits\\\":4,\\\"knownEquipment\\\":[{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0},{\\\"learned\\\":false,\\\"level\\\":0}],\\\"carriedEquipment\\\":[{\\\"id\\\":-1,\\\"level\\\":0},{\\\"id\\\":-1,\\\"level\\\":0},{\\\"id\\\":-1,\\\"level\\\":0},{\\\"id\\\":-1,\\\"level\\\":0},{\\\"id\\\":-1,\\\"level\\\":0},{\\\"id\\\":-1,\\\"level\\\":0},{\\\"id\\\":-1,\\\"level\\\":0},{\\\"id\\\":-1,\\\"level\\\":0}],\\\"firstEquipmentVisit\\\":true,\\\"housing\\\":{\\\"style\\\":-1,\\\"furniture\\\":0,\\\"investmentStage\\\":0,\\\"purchaseYears\\\":[]},\\\"spirits\\\":{\\\"positions\\\":[{\\\"row\\\":31,\\\"column\\\":30},{\\\"row\\\":46,\\\"column\\\":15},{\\\"row\\\":40,\\\"column\\\":13},{\\\"row\\\":18,\\\"column\\\":27},{\\\"row\\\":43,\\\"column\\\":34}],\\\"active\\\":0,\\\"expiresTurn\\\":40},\\\"lastRollSteps\\\":1,\\\"gasTargetState\\\":0,\\\"mapFacing\\\":3,\\\"lifeHistory\\\":[[],[2016],[2019],[],[],[2022],[],[],[],[],[],[],[],[],[],[]],\\\"mapDecorations\\\":{\\\"mapId\\\":\\\"social\\\",\\\"loadSerial\\\":3,\\\"delaysMs\\\":[6000,9000,6000,8000]},\\\"battlePersistent\\\":{\\\"enemies\\\":[{\\\"hp\\\":60,\\\"respawnLevel\\\":0,\\\"encounters\\\":3,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":120,\\\"respawnLevel\\\":0,\\\"encounters\\\":2,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":150,\\\"respawnLevel\\\":0,\\\"encounters\\\":1,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":120,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":150,\\\"respawnLevel\\\":0,\\\"encounters\\\":1,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":180,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":300,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":300,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":270,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":300,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":270,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":360,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":360,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":420,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0},{\\\"hp\\\":420,\\\"respawnLevel\\\":0,\\\"encounters\\\":0,\\\"wins\\\":0,\\\"rank\\\":0}],\\\"cards\\\":[{\\\"kind\\\":4,\\\"attack\\\":0,\\\"defense\\\":0},{\\\"kind\\\":7,\\\"attack\\\":0,\\\"defense\\\":0},{\\\"kind\\\":1,\\\"attack\\\":27,\\\"defense\\\":6},{\\\"kind\\\":0,\\\"attack\\\":47,\\\"defense\\\":1}],\\\"visits\\\":5,\\\"equippedIds\\\":[-1,-1,-1,-1,-1,-1]},\\\"pendingMissionLetter\\\":{\\\"index\\\":11,\\\"text\\\":\\\"    十回合内提升道德５０点，证明良心还在，得到绝版圣经一本。\\\",\\\"remainingTurns\\\":7}}}\",\n  \"savedAt\": \"2026-10-29T00:00:00.000Z\",\n  \"version\": 1\n}\n",
+    "changes": [
+      {
+        "path": "/hostActivity",
+        "before": null,
+        "after": {
+          "kind": "spiritEncounter",
+          "spirit": 0
+        }
+      },
+      {
+        "path": "/legacyPlayer/memory/16",
+        "before": 140,
+        "after": 194
+      },
+      {
+        "path": "/legacyPlayer/memory/17",
+        "before": 0,
+        "after": 1
+      },
+      {
+        "path": "/legacyPlayer/memory/94",
+        "before": 2,
+        "after": 0
+      },
+      {
+        "path": "/pending",
+        "before": null,
+        "after": {
+          "kind": "choice",
+          "options": [
+            {
+              "index": 0,
+              "text": "继续"
+            }
+          ],
+          "spirit": 0,
+          "text": "神灵将与你同行。"
+        }
+      },
+      {
+        "path": "/pendingMissionLetter",
+        "beforeAbsent": true,
+        "after": {
+          "index": 11,
+          "text": "    十回合内提升道德５０点，证明良心还在，得到绝版圣经一本。",
+          "remainingTurns": 7
+        }
+      },
+      {
+        "path": "/phase",
+        "before": "playing",
+        "after": "event"
+      },
+      {
+        "path": "/scene/backgroundResource",
+        "beforeAbsent": true,
+        "after": "cd/data/spirit/sen-03.bmp"
+      },
+      {
+        "path": "/spirits/active",
+        "before": 2,
+        "after": 0
+      },
+      {
+        "path": "/spirits/expiresTurn",
+        "before": 33,
+        "after": 40
+      },
+      {
+        "path": "/stats/experience",
+        "before": 140,
+        "after": 450
+      },
+      {
+        "path": "/turnInProgress",
+        "before": false,
+        "after": true
+      }
+    ],
+    "letterSource": {
+      "path": "crates/virtual-life-core/src/engine/mission_letters.rs",
+      "sha256": "a7050e7389be5ce76ded6fe49b95a555be63bb5b53e12e3935f116045a44f888",
+      "index": 11
+    }
+  },
+  "expectedEffects": [
+    "spiritEncounterFinished",
+    "missionAccepted",
+    "experienceLevelChanged"
+  ]
+}

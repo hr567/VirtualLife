@@ -2,16 +2,15 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createHash } from 'node:crypto';
-import { control, create, diagnostic, freeze, importScenario, open, ready, scenario, saveSelected } from './helpers';
+import { openSaves, loadSelected, control, create, diagnostic, freeze, importScenario, open, ready, scenario, saveSelected } from './helpers';
 import { png } from './images';
 
 interface SaveRecord { slot: string; format: string; version: number; savedAt: string; contentId: string; payload: string; checksum: string }
-interface ObservedDevice { destroy(): void; lost: Promise<{ reason: string; message: string }> }
-declare global { interface Window { __qaGpuDevices?: ObservedDevice[]; __qaAudioMeters?: AnalyserNode[] } }
+declare global { interface Window { __qaAudioMeters?: AnalyserNode[] } }
 
 async function records(page: Page): Promise<Record<string, SaveRecord | undefined>> {
   return page.evaluate(() => new Promise((resolve, reject) => {
-    const opening = indexedDB.open('virtual-life-bevy', 2);
+    const opening = indexedDB.open('virtual-life-bevy', 3);
     opening.onerror = () => reject(opening.error);
     opening.onsuccess = () => {
       const db = opening.result, transaction = db.transaction('saves'), request = transaction.objectStore('saves').getAll();
@@ -21,11 +20,7 @@ async function records(page: Page): Promise<Record<string, SaveRecord | undefine
     };
   }));
 }
-async function saves(page: Page): Promise<void> {
-  await page.keyboard.press('F6');
-  await expect.poll(async () => (await diagnostic(page)).screen).toBe('Saves');
-  await ready(page);
-}
+async function saves(page:Page):Promise<void>{await openSaves(page,'save');}
 async function workerControls(page: Page): Promise<void> {
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 60_000 }).toBe(true);
 }
@@ -48,28 +43,32 @@ async function installedShell(page:Page):Promise<void>{
     return missing;
   },files),{timeout:60_000}).toEqual([]);
 }
-function checkedSave(record:SaveRecord):{state:unknown;presentation?:{screen:string;hover:unknown;pressed:unknown};[key:string]:unknown}{
-  expect(record).toMatchObject({format:'virtual-life-bevy-save',version:1});
+function checkedSave(record:SaveRecord):Buffer {
+  expect(record).toMatchObject({format:'virtual-life-native-save',version:1});
   expect(record.contentId).toMatch(/^[0-9a-f]{64}$/);expect(Number.isFinite(Date.parse(record.savedAt))).toBe(true);
   expect(record.checksum).toBe(createHash('sha256').update(record.payload).digest('hex'));
-  const payload=JSON.parse(record.payload);expect(payload).toMatchObject({format:'virtual-life-bevy-save',version:1,contentHash:record.contentId});return payload;
+  const bytes=Buffer.from(record.payload,'hex');expect(bytes.length).toBe(7980);return bytes;
+}
+function persistedPlayer(snapshot:Record<string,unknown>):unknown {
+  const player=snapshot.player as {name:string;sex:string};
+  return {mapId:snapshot.mapId,tileId:snapshot.tileId,stats:snapshot.stats,life:snapshot.life,player:{name:player.name,sex:player.sex}};
 }
 
 test('independent slots preserve the valid record when another is corrupt and old imports are rejected', async ({ page }, info) => {
   const errors=await open(page);await freeze(page);
   await importScenario(page,'map-seed-1');
   await importScenario(page,'map-seed-4',2);
-  const before=await records(page);expect(before['slot-1']?.payload).toContain('原版回归1');expect(before['slot-2']?.payload).toContain('原版回归4');
-  await page.evaluate(()=>new Promise<void>((resolve,reject)=>{const opening=indexedDB.open('virtual-life-bevy',2);opening.onerror=()=>reject(opening.error);opening.onsuccess=()=>{const db=opening.result,tx=db.transaction('saves','readwrite'),store=tx.objectStore('saves'),read=store.get('slot-1');read.onsuccess=()=>store.put({...read.result,checksum:'0'.repeat(64)});tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>reject(tx.error);};}));
-  await saves(page);await control(page,'选择槽位 1');
-  expect((await diagnostic(page)).controls.find(c=>c.label==='读取选中槽位')?.enabled).toBe(false);
-  await control(page,'选择槽位 2');await control(page,'读取选中槽位');await ready(page);
-  expect((await diagnostic(page)).snapshot.player).toMatchObject({name:'原版回归4'});
-  expect((await records(page))['slot-2']).toEqual(before['slot-2']);
-  await saves(page);const picking=page.waitForEvent('filechooser');await control(page,'导入槽位 1');
-  await(await picking).setFiles({name:'old-client.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...before['slot-2'],format:'virtual-life-save'}))});
+  await expect.poll(async()=>!!(await records(page))['native-1']).toBe(true);const before=await records(page);checkedSave(before['native-0']!);checkedSave(before['native-1']!);
+  await page.evaluate(()=>new Promise<void>((resolve,reject)=>{const opening=indexedDB.open('virtual-life-bevy',3);opening.onerror=()=>reject(opening.error);opening.onsuccess=()=>{const db=opening.result,tx=db.transaction('saves','readwrite'),store=tx.objectStore('saves'),read=store.get('native-0');read.onsuccess=()=>store.put({...read.result,checksum:'0'.repeat(64)});tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>reject(tx.error);};}));
+  await openSaves(page,'load');await control(page,'选择槽位 1');
+  expect((await diagnostic(page)).controls.find(c=>c.id==='load-selected')?.enabled).toBe(false);
+  await control(page,'选择槽位 2');await loadSelected(page);await ready(page);
+  expect((await diagnostic(page)).snapshot.player).toMatchObject({name:'回归4'});
+  expect((await records(page))['native-1']).toEqual(before['native-1']);
+  await saves(page);const picking=page.waitForEvent('filechooser');await control(page,'导入 .n2');
+  await(await picking).setFiles({name:'old-client.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...before['native-1'],format:'virtual-life-save'}))});
   await expect.poll(async()=>(await diagnostic(page)).notice).toContain('不支持的存档格式');
-  expect((await diagnostic(page)).snapshot.player).toMatchObject({name:'原版回归4'});
+  expect((await diagnostic(page)).snapshot.player).toMatchObject({name:'回归4'});
   await page.screenshot({path:info.outputPath('independent-slots-corrupt-import.png')});expect(errors).toEqual([]);
 });
 
@@ -77,7 +76,7 @@ test('cached menu and map reload offline without changing the saved player', asy
   const failures:{url:string;failure:string|null}[]=[];
   page.on('requestfailed',request=>failures.push({url:request.url(),failure:request.failure()?.errorText??null}));
   const errors = await open(page); await freeze(page); await importScenario(page, 'map-seed-1');
-  await expect.poll(async () => (await records(page))['slot-1']?.payload).toContain('原版回归1');
+  await expect.poll(async () => !!(await records(page))['native-0']).toBe(true);
   // Give the displayed map one original frame online so its decoration
   // resources are actually visited, then save that complete presentation.
   // Importing at frameMs=0 alone does not initialize these map animations.
@@ -85,7 +84,12 @@ test('cached menu and map reload offline without changing the saved player', asy
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await ready(page);await saves(page);await saveSelected(page);
   await expect.poll(async()=>(await diagnostic(page)).notice).toContain('进度已保存');
-  await control(page,'返回游戏');await ready(page);
+  await control(page,'返回');await control(page,'返回');await ready(page);
+  // Saving and loading use distinct original confirmation bitmaps. Visit the
+  // complete native load path online before claiming that path is cached;
+  // importing a legacy scenario bypasses the native read confirmation.
+  await page.reload(); await ready(page); await freeze(page);
+  await control(page, '继续游戏'); await loadSelected(page); await ready(page);
   const before=(await diagnostic(page)).snapshot;
   await installedShell(page);
   await context.setOffline(true);
@@ -94,9 +98,9 @@ test('cached menu and map reload offline without changing the saved player', asy
   // Reload starts a real clock in a fresh WASM instance. Freeze before loading
   // the cached snapshot, rather than advancing it into new resource requests.
   await freeze(page);
-  try{await control(page, '继续游戏'); await control(page, '读取选中槽位');await ready(page);}finally{await info.attach('offline-network-failures',{body:JSON.stringify(failures,null,2),contentType:'application/json'});}
-  expect((await diagnostic(page)).snapshot).toEqual(before);
-  expect((await diagnostic(page)).snapshot.player).toMatchObject({ name: '原版回归1' });
+  try{await control(page, '继续游戏'); await loadSelected(page);await ready(page);}finally{await info.attach('offline-network-failures',{body:JSON.stringify(failures,null,2),contentType:'application/json'});}
+  expect(persistedPlayer((await diagnostic(page)).snapshot)).toEqual(persistedPlayer(before));
+  expect((await diagnostic(page)).snapshot.player).toMatchObject({ name: '回归1' });
   expect((await diagnostic(page)).snapshot.mapId).toBe('park');
   await page.screenshot({ path: info.outputPath('offline-cached-map.png') });
   expect(errors).toEqual([]);
@@ -116,10 +120,9 @@ test('an uncached scene fails visibly offline and its retry loads the same scene
   // The save screen's original fonts must be cached while online; only the
   // imported game scene is meant to exercise an offline cache miss.
   await context.setOffline(true);
-  const picking = page.waitForEvent('filechooser'); await control(page, '导入槽位 1');
+  const picking = page.waitForEvent('filechooser'); await control(page, '导入 .n2');
   await (await picking).setFiles(scenario('gas'));
-  await expect.poll(async () => (await diagnostic(page)).notice).toContain('存档已导入');
-  await control(page, '读取选中槽位');
+  await expect.poll(async () => (await diagnostic(page)).screen).toBe('Game');
   await expect.poll(async () => (await diagnostic(page)).error).toBeTruthy();
   const failed = await diagnostic(page);
   expect(failed.snapshot.pending).toMatchObject({ kind: 'minigame', game: 'gas' });
@@ -143,90 +146,110 @@ test('an uncached scene fails visibly offline and its retry loads the same scene
   expect(errors).toEqual([]);
 });
 
-for (const unavailable of ['missing', 'null-adapter'] as const) {
-  test(`startup renders through Canvas 2D when WebGPU is ${unavailable}`, async ({ page }, info) => {
-    await page.addInitScript(mode => {
-      if (mode === 'missing') Object.defineProperty(Navigator.prototype, 'gpu', { configurable: true, get: () => undefined });
-      else {
-        Object.defineProperty(navigator, 'gpu', { configurable: true, value: { requestAdapter: async () => null } });
-      }
-    }, unavailable);
-    const errors = await open(page);
-    await expect(page.locator('#boot-status')).toBeHidden();
-    await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
-    expect(await page.title()).toBe('虚拟人生');
-    expect((await diagnostic(page)).controls.some(control => control.label === '开始新游戏')).toBe(true);
-    expect(errors).toEqual([]);
-    await page.screenshot({ path: info.outputPath(`webgpu-${unavailable}.png`) });
-  });
-}
-
 test('startup resource failures stay readable before any game fonts load', async ({ page }, info) => {
+  await page.setViewportSize({ width: 480, height: 240 });
   await page.route('**/assets/catalog/rules.json', route => route.abort('failed'));
   await page.goto('./');
   const status = page.locator('#boot-status');
   await expect(status).toHaveAttribute('role', 'alert');
   await expect(status.getByRole('button', { name: '重新加载', exact: true })).toBeVisible();
   await expect(status.getByRole('button', { name: '导出本版本存档', exact: true })).toBeVisible();
+  await expect(status.getByRole('button', { name: '重新加载', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(status.getByRole('combobox', { name: '导出存档槽位' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(status.getByRole('button', { name: '导出本版本存档', exact: true })).toBeInViewport();
   await page.screenshot({ path: info.outputPath('startup-resource-error-readable.png') });
 });
 
-test('destroying the actual Bevy GPU device preserves an exportable save and reload creates a new device', async ({ page }, info) => {
-  await page.addInitScript(() => {
-    window.__qaGpuDevices = [];
-    const gpu = Reflect.get(navigator, 'gpu');
-    if (!gpu) return;
-    const requestAdapter = gpu.requestAdapter.bind(gpu);
-    gpu.requestAdapter = async (options?: GPURequestAdapterOptions) => {
-      const adapter = await requestAdapter(options);
-      if (adapter) {
-        const requestDevice = adapter.requestDevice.bind(adapter);
-        adapter.requestDevice = async (descriptor?: GPUDeviceDescriptor) => {
-          const device = await requestDevice(descriptor); window.__qaGpuDevices!.push(device); return device;
-        };
-      }
-      return adapter;
+test('an older tab can block a save upgrade without freezing startup or preventing a later retry', async ({ page, context, baseURL }) => {
+  const olderTab = await context.newPage();
+  const olderUrl = new URL('qa-older-tab', baseURL).href;
+  await olderTab.route(olderUrl, route => route.fulfill({ contentType: 'text/html', body: '<title>Older tab</title>' }));
+  await olderTab.goto(olderUrl);
+  const olderDatabase = await olderTab.evaluateHandle(() => new Promise<IDBDatabase>((resolve, reject) => {
+    const opening = indexedDB.open('virtual-life-bevy', 2);
+    opening.onupgradeneeded = () => {
+      opening.result.createObjectStore('saves', { keyPath: 'slot' });
+      opening.result.createObjectStore('settings').put(75, 'volume');
     };
-  });
+    opening.onsuccess = () => resolve(opening.result);
+    opening.onerror = () => reject(opening.error);
+  }));
+  try {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.bringToFront();
+    await page.goto('./');
+    await expect.poll(async () => (await diagnostic(page)).screen, { timeout: 15_000 }).toBe('Menu');
+    await ready(page);
+    await control(page, '继续游戏');
+    await expect.poll(async () => (await diagnostic(page)).notice).toContain('关闭其他打开游戏的页面');
+
+    await olderDatabase.evaluate(db => db.close());
+    await control(page, '返回');
+    await control(page, '继续游戏');
+    await expect.poll(async () => (await diagnostic(page)).controls.some(control => control.label === '导入 .n2' && control.enabled)).toBe(true);
+    expect((await diagnostic(page)).notice).toBe('');
+    const storedVolume = await page.evaluate(() => new Promise<number>((resolve, reject) => {
+      const opening = indexedDB.open('virtual-life-bevy', 3);
+      opening.onerror = () => reject(opening.error);
+      opening.onsuccess = () => {
+        const db = opening.result, transaction = db.transaction('settings');
+        const volume = transaction.objectStore('settings').get('volume');
+        volume.onsuccess = () => resolve(volume.result);
+        volume.onerror = () => reject(volume.error);
+        transaction.oncomplete = () => db.close();
+      };
+    }));
+    expect(storedVolume).toBe(75);
+    expect(errors).toEqual([]);
+  } finally { await olderTab.close(); }
+});
+
+test('a runtime failure preserves an exportable save and a manual reload restores the game', async ({ page }, info) => {
   await open(page);
-  test.skip(await page.locator('#game-canvas').getAttribute('data-renderer') !== 'webgpu', 'Requires an actual WebGPU device; this browser uses Canvas 2D.');
   await create(page); await freeze(page);
   await saves(page); await saveSelected(page);
   await expect.poll(async () => (await diagnostic(page)).notice).toContain('进度已保存');
-  await control(page, '返回游戏');
-  const before = (await records(page))['slot-1']!;
+  await control(page, '返回');await control(page,'返回');
+  const before = (await records(page))['native-0']!;
   const beforePayload=checkedSave(before);
   const beforeSnapshot=(await diagnostic(page)).snapshot;
-  await expect.poll(() => page.evaluate(() => window.__qaGpuDevices?.length ?? 0)).toBeGreaterThan(0);
-  const loss = await page.evaluate(async () => {
-    const device = window.__qaGpuDevices!.at(-1)!; device.destroy();
-    const info = await device.lost; return { reason: info.reason, message: info.message };
+  await page.evaluate(() => {
+    const error = new Error('Controlled runtime failure');
+    window.dispatchEvent(new ErrorEvent('error', { error, message: error.message }));
   });
-  expect(loss.reason).toBe('destroyed');
   await expect(page.locator('#boot-status')).toHaveAttribute('role', 'alert');
-  expect((await records(page))['slot-1']).toEqual(before);
-  const saved = (await records(page))['slot-1']!;
+  await expect(page.locator('#boot-status')).toContainText('Controlled runtime failure');
+  expect((await records(page))['native-0']).toEqual(before);
+  const saved = (await records(page))['native-0']!;
   const savedPayload=checkedSave(saved);
-  const{presentation:beforePresentation,...beforeDomain}=beforePayload;
-  const{presentation:savedPresentation,...savedDomain}=savedPayload;
-  expect(beforePresentation).toBeDefined();expect(savedDomain).toEqual(beforeDomain);
-  expect(savedPresentation).toMatchObject({screen:'Game',hover:null,pressed:null});
-  // The fatal-device path disposes the platform diagnostics together with
-  // Bevy. Compare the complete persisted domain above, then restore it below.
+  expect(savedPayload).toEqual(beforePayload);
+  const reload = page.getByRole('button', { name: '重新加载', exact: true });
+  const exportButton = page.getByRole('button', { name: '导出本版本存档', exact: true });
+  await expect(reload).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('combobox', { name: '导出存档槽位' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(exportButton).toBeFocused();
   const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: '导出本版本存档', exact: true }).click();
+  await page.keyboard.press('Enter');
   const download = await downloading;
   const stream = await download.createReadStream(); expect(stream).not.toBeNull();
   const chunks = []; for await (const chunk of stream!) chunks.push(chunk);
-  expect(JSON.parse(Buffer.concat(chunks).toString())).toMatchObject({ format: 'virtual-life-bevy-save', payload: saved.payload, checksum: saved.checksum });
-  await page.screenshot({ path: info.outputPath('device-loss-save-export.png') });
-  await page.getByRole('button', { name: '重新加载', exact: true }).click();
+  expect(Buffer.concat(chunks)).toEqual(Buffer.from(saved.payload,'hex'));
+  await page.screenshot({ path: info.outputPath('runtime-failure-save-export.png') });
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(reload).toBeFocused();
+  await Promise.all([page.waitForEvent('domcontentloaded'), page.keyboard.press('Enter')]);
   await expect.poll(async () => (await diagnostic(page)).screen, { timeout: 90_000 }).toBe('Menu');
   await ready(page);
   await freeze(page);
-  await expect.poll(() => page.evaluate(() => window.__qaGpuDevices?.length ?? 0)).toBeGreaterThan(0);
-  await control(page, '继续游戏'); await control(page, '读取选中槽位'); await ready(page);
-  expect((await diagnostic(page)).snapshot).toEqual(beforeSnapshot);
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await control(page, '继续游戏'); await loadSelected(page); await ready(page);
+  expect(persistedPlayer((await diagnostic(page)).snapshot)).toEqual(persistedPlayer(beforeSnapshot));
 });
 
 async function audioEnergy(page: Page): Promise<number> {
@@ -235,7 +258,7 @@ async function audioEnergy(page: Page): Promise<number> {
     return Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
   })));
 }
-test('a real gesture resumes Bevy audio and opening the save screen pauses and restores its signal', async ({ page }, info) => {
+test('a real gesture resumes Bevy audio and opening information and save panels keeps the map audio signal continuous', async ({ page }, info) => {
   await page.addInitScript(() => {
     window.__qaAudioMeters = [];
     const observed = new WeakSet<AudioNode>();
@@ -258,13 +281,13 @@ test('a real gesture resumes Bevy audio and opening the save screen pauses and r
     const contexts = Reflect.get(globalThis, Symbol.for('virtual-life-bevy.audio-contexts')) as Set<AudioContext>;
     await Promise.all([...contexts].map(context => context.suspend()));
   });
-  await create(page);
+  await create(page, { manualClock: false });
   await expect.poll(() => page.evaluate(() => [...Reflect.get(globalThis, Symbol.for('virtual-life-bevy.audio-contexts')) as Set<AudioContext>].every(context => context.state === 'running'))).toBe(true);
   await expect.poll(() => audioEnergy(page), { timeout: 15_000 }).toBeGreaterThan(0.00001);
   await saves(page);
-  await expect.poll(() => audioEnergy(page), { timeout: 15_000 }).toBeLessThan(0.000001);
-  await page.screenshot({ path: info.outputPath('bevy-audio-paused-in-saves.png') });
-  await control(page, '返回游戏'); await ready(page);
+  await expect.poll(() => audioEnergy(page), { timeout: 15_000 }).toBeGreaterThan(0.00001);
+  await page.screenshot({ path: info.outputPath('bevy-audio-playing-in-saves.png') });
+  await control(page, '返回');await control(page,'返回'); await ready(page);
   await expect.poll(async () => (await diagnostic(page)).screen).toBe('Game');
   await expect.poll(() => audioEnergy(page), { timeout: 15_000 }).toBeGreaterThan(0.00001);
   expect(errors).toEqual([]);

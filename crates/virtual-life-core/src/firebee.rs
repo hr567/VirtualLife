@@ -26,17 +26,37 @@ impl FirebeeTrack {
 #[serde(rename_all="camelCase")]
 pub struct FirebeeEnemyDraw {pub row:u8,pub x:i32,pub y:i32,pub frame:u32}
 
+/// The gameplay loop's last submitted picture, before bonus/VM continuation.
+/// This is transient output, not a second mutable game or a saved domain field.
+#[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
+#[serde(rename_all="camelCase")]
+pub struct FirebeeGameplayFrame {
+    pub clock_ms:u32,pub score:i16,pub drawn_score:i16,
+    pub player_state:u8,pub player_x:i32,pub failed:bool,pub death:FirebeeTrack,
+    pub drawn_enemies:Vec<FirebeeEnemyDraw>,pub drawn_enemy_shots:Vec<[i16;2]>,
+    pub drawn_player_shots:Vec<[i16;2]>,pub drawn_explosions:Vec<FirebeeTrack>,
+    pub sounds:Vec<u8>,
+    #[serde(default,skip_serializing_if="Option::is_none")]pub sound_serial:Option<u32>,
+}
+
 #[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
 #[serde(rename_all="camelCase")]
 pub struct FirebeeGame {
     pub phase:FirebeePhase,pub clock_ms:u32,pub help_at:u32,
     pub wave:u8,pub direction:u8,pub player_state:u8,pub player_x:i32,
     pub failed:bool,pub finished:bool,pub shot_at:u32,pub descent_at:u32,pub score:i16,
+    // 00446002/0044601D draw the score before this loop's collision rewards.
+    // Old saves preserve their first picture until the next actual gameplay tick.
+    #[serde(default,skip_serializing_if="Option::is_none")]pub drawn_score:Option<i16>,
     pub row_y:[i16;16],pub health:Vec<i8>,pub enemies:Vec<FirebeeTrack>,
     pub enemy_shots:Vec<[i16;2]>,pub player_shots:Vec<[i16;2]>,pub explosions:Vec<FirebeeTrack>,pub death:FirebeeTrack,
     pub drawn_enemies:Vec<FirebeeEnemyDraw>,pub drawn_enemy_shots:Vec<[i16;2]>,
     pub drawn_player_shots:Vec<[i16;2]>,pub drawn_explosions:Vec<FirebeeTrack>,
-    pub sounds:Vec<u8>,pub starting_money:i32,pub reward:Option<BonusAnimation>,pub reward_skip:bool,
+    pub sounds:Vec<u8>,
+    // Distinguish actual Play calls even when consecutive frame loops sample
+    // the same millisecond. Old saves acquire this on their next sound call.
+    #[serde(default,skip_serializing_if="Option::is_none")]pub sound_serial:Option<u32>,
+    pub starting_money:i32,pub reward:Option<BonusAnimation>,pub reward_skip:bool,
     enemy_storage:Vec<[i16;2]>,player_storage:Vec<[i16;2]>,explosion_storage:Vec<FirebeeTrack>,
     left:bool,right:bool,fire:bool,
 }
@@ -48,10 +68,10 @@ impl FirebeeGame {
         for row in 0..16 {for col in 0..Self::columns(row) {health[row*7+col]=if row==14{8}else if row==15{100}else{row as i8+1};}}
         let mut enemies=vec![FirebeeTrack::default();16];enemies[14].x=290;enemies[15].x=250;
         Self {phase:FirebeePhase::Ready,clock_ms:0,help_at:0,wave:6,direction:0,player_state:0,player_x:285,
-            failed:false,finished:false,shot_at:0,descent_at:0,score:0,row_y,health,enemies,
+            failed:false,finished:false,shot_at:0,descent_at:0,score:0,drawn_score:None,row_y,health,enemies,
             enemy_shots:Vec::new(),player_shots:Vec::new(),explosions:Vec::new(),death:FirebeeTrack::default(),
             drawn_enemies:Vec::new(),drawn_enemy_shots:Vec::new(),drawn_player_shots:Vec::new(),drawn_explosions:Vec::new(),
-            sounds:Vec::new(),starting_money:money,reward:None,reward_skip:false,
+            sounds:Vec::new(),sound_serial:None,starting_money:money,reward:None,reward_skip:false,
             enemy_storage:vec![[0;2];105],player_storage:vec![[0;2];101],explosion_storage:vec![FirebeeTrack::default();100],
             left:false,right:false,fire:false}
     }
@@ -76,17 +96,21 @@ impl FirebeeGame {
         for i in index..count-usize::from(!include_tail){storage[i]=storage[i+1];}
     }
     pub fn tick(&mut self,elapsed_ms:u32,rng:&mut ReplayRng){
+        let _ = self.tick_with_frame(elapsed_ms,rng);
+    }
+    pub fn tick_with_frame(&mut self,elapsed_ms:u32,rng:&mut ReplayRng)->Option<FirebeeGameplayFrame>{
         self.clock_ms=self.clock_ms.wrapping_add(elapsed_ms);let now=self.clock_ms;
         self.sounds.clear();
         if matches!(self.phase,FirebeePhase::Ready|FirebeePhase::Help){
-            if now.wrapping_sub(self.help_at)>=20_000 {self.start();}else{return;}
+            if now.wrapping_sub(self.help_at)>=20_000 {self.start();}else{return None;}
         }
         if self.phase==FirebeePhase::Reward {
             let skip=std::mem::take(&mut self.reward_skip);
             if self.reward.as_mut().is_none_or(|reward|!reward.tick(now,rng,skip)){self.phase=FirebeePhase::Finished;}
-            return;
+            return None;
         }
-        if self.phase!=FirebeePhase::Playing{return;}
+        if self.phase!=FirebeePhase::Playing{return None;}
+        self.drawn_score=Some(self.score);
         let mut enemy_count=self.enemy_shots.len();let mut player_count=self.player_shots.len();let mut explosion_count=self.explosions.len();
         self.enemy_storage[..enemy_count].copy_from_slice(&self.enemy_shots);
         self.player_storage[..player_count].copy_from_slice(&self.player_shots);
@@ -227,6 +251,15 @@ impl FirebeeGame {
                 self.reward=Some(BonusAnimation::new(self.starting_money,i32::from(self.score.wrapping_mul(11))));self.phase=FirebeePhase::Reward;
             }else{self.phase=FirebeePhase::Finished;}
         }
+        let calls=self.sounds.len() as u32;
+        if calls!=0{self.sound_serial=Some(self.sound_serial.unwrap_or(0).wrapping_add(calls));}
+        self.finished.then(||FirebeeGameplayFrame{
+            clock_ms:self.clock_ms,score:self.score,drawn_score:self.drawn_score.unwrap(),
+            player_state:self.player_state,player_x:self.player_x,failed:self.failed,death:self.death.clone(),
+            drawn_enemies:self.drawn_enemies.clone(),drawn_enemy_shots:self.drawn_enemy_shots.clone(),
+            drawn_player_shots:self.drawn_player_shots.clone(),drawn_explosions:self.drawn_explosions.clone(),
+            sounds:self.sounds.clone(),sound_serial:self.sound_serial,
+        })
     }
 }
 

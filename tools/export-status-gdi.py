@@ -1,4 +1,4 @@
-"""Export only Status HP bitmap translations observed through Windows GDI.
+"""Export Status HP and restored map cursor translations through Windows GDI.
 
 0x401550 creates these BMP surfaces after loading the background palette,
 portrait entries 202..221, and Back animation entries 162..190. The game
@@ -23,6 +23,7 @@ if sys.platform!='win32':raise SystemExit('Status HP observation requires Window
 manifest=json.loads((ROOT/'assets/manifest.json').read_text(encoding='utf8'))
 objects={row['sha256']:row for row in manifest['objects']}
 rules_path=ROOT/'assets/catalog/rules.json'
+cursor_path=ROOT/'assets/catalog/status-map-cursor-gdi.json'
 rules=json.loads(rules_path.read_text(encoding='utf8'));status=rules['statusRendering']
 user=c.WinDLL('user32',use_last_error=True);gdi=c.WinDLL('gdi32',use_last_error=True)
 user.LoadImageA.argtypes=[w.HINSTANCE,c.c_char_p,w.UINT,c.c_int,c.c_int,w.UINT];user.LoadImageA.restype=w.HANDLE
@@ -97,12 +98,20 @@ def translate(resource,target):
 
 background=palette(status['background']['resource']);back=palette(status['back'][0]['resource'])
 variants=[];variant_ids={};portrait_variants=[]
+cursor_maps=[];cursor_ids={};cursor_variants=[]
 for portrait in status['portraits']:
     target=background.copy();colors=palette(portrait['resource']);target[202*4:222*4]=colors[202*4:222*4];target[162*4:191*4]=back[162*4:191*4]
     target_hash=digest(target)
     if target_hash not in variant_ids:
         variant_ids[target_hash]=len(variants)
         variants.append({'targetPaletteSha256':target_hash,'images':{key:translate(status[key]['resource'],target)for key in ['hpLabel','hpFrame','hpFill']}})
+        # 0041E117 / 0041E01C create MOUSE00 after restoring this palette.
+        mapping=translate('install/bmp/mouse00.bmp',target)['indexMap']
+        key=tuple(map(tuple,mapping))
+        if key not in cursor_ids:
+            cursor_ids[key]=len(cursor_maps)
+            cursor_maps.append(mapping)
+        cursor_variants.append(cursor_ids[key])
     portrait_variants.append(variant_ids[target_hash])
 observed={
     'method':'LoadImageA(0x2010) -> StretchBlt(SRCCOPY) into 8-bit DIB with the 0x401550 active palette; transparent source index 1',
@@ -111,9 +120,13 @@ observed={
     'paletteEncoding':'RGBA8, alpha 255; background then portrait 202..221 then Back 162..190',
     'portraitVariants':portrait_variants,'variants':variants,
 }
+cursor={'paletteVariants':cursor_variants,'indexMaps':cursor_maps}
 if '--check' in sys.argv:
     if status.get('hpGdi')!=observed:raise SystemExit('Saved Status HP GDI observations differ from this Windows GDI run.')
+    if json.loads(cursor_path.read_text(encoding='utf8'))!=cursor:raise SystemExit('Saved Status map cursor translations differ from this Windows GDI run.')
 else:
-    status['hpGdi']=observed
-    rules_path.write_text(json.dumps(rules,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
-print(json.dumps({'portraits':len(portrait_variants),'uniquePalettes':len(variants),'hpBitmaps':len(variants)*3}))
+    if status.get('hpGdi')!=observed:
+        status['hpGdi']=observed
+        rules_path.write_text(json.dumps(rules,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+    cursor_path.write_text(json.dumps(cursor,indent=2)+'\n',encoding='utf8')
+print(json.dumps({'portraits':len(portrait_variants),'uniquePalettes':len(variants),'hpBitmaps':len(variants)*3,'mapCursorMaps':len(cursor_maps)}))

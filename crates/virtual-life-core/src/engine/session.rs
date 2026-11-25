@@ -31,9 +31,11 @@ impl GameSession {
         let program = content
             .events
             .as_ref()
-            .map(|value| LegacyProgram::from_json(&value.to_string()))
+            .map(|value| LegacyProgram::from_json(&value.to_string()).map(LegacyProgram::with_corrections))
             .transpose()?;
         Ok(Self {
+            rng_initialized: false,
+            cheat_mode: None,
             maps: content.maps,
             program,
             rules: content.rules,
@@ -54,21 +56,28 @@ impl GameSession {
                 rng: ReplayRng::new(0),
                 legacy_player: None,
                 entry_step_pending: true,
+                native_load_entry_pending: false,
                 vm: None,
+                n1_choice_text_slots: None,
                 pending: None,
                 scene: json!({}),
                 turn_in_progress: false,
                 action_queue: vec![],
                 pending_allocation: None,
                 active_condition: None,
+                last_mission_stat_threshold: None,
                 host_activity: None,
                 shop_visits: 0,
+                career_visits: None,
+                school_exam_visited: None,
+                minigame_first_visits: None,
                 career_levels: vec![1; 25],
                 career_history: vec![],
                 active_mission: None,
                 inventory: Inventory::default(),
                 queued_die: None,
                 travel_origin: None,
+                travel_origin_camera: None,
                 study_origin: None,
                 spouse_index: -1,
                 promotion_years: vec![],
@@ -95,6 +104,10 @@ impl GameSession {
                 life_history: None,
                 map_decorations: None,
                 battle_persistent: None,
+                native_save_backing: None,
+                deferred_map_effects: Vec::new(),
+                pending_mission_letter: None,
+                pending_level_loss: None,
             },
         })
     }
@@ -105,7 +118,7 @@ impl GameSession {
             .as_ref()
             .and_then(|id| self.maps.iter().find(|map| &map.id == id))
     }
-    /// Immutable presentation model, independent of Bevy entities and GPU handles.
+    /// Immutable presentation model, independent of Bevy entities and browser resources.
     pub fn snapshot(&self) -> GameSnapshot {
         let status_open = matches!(self.state.host_activity, Some(HostActivity::Status { .. }));
         GameSnapshot {
@@ -120,8 +133,11 @@ impl GameSession {
             stats: self.state.stats.clone(),
             blockers: self.state.blockers.clone(),
             message: self.state.message.clone(),
-            pending: self.state.pending.clone(),
+            pending: self.pending_snapshot(),
             native_view: self.native_view(),
+            mission_letter: self.mission_letter_view(false),
+            can_choose_die: self.can_choose_die(),
+            cheat_mode: self.cheat_mode,
             scene: self.event_scene_snapshot(),
             active_condition: self.state.active_condition.clone(),
             shop_visits: self.state.shop_visits.clone(),
@@ -272,23 +288,29 @@ impl GameSession {
                 self.state.revision += 1;
                 self.response(None, vec![json!({"type":"pathTraced","tiles":path})])
             }
-            GameCommand::NewGame { profile, seed, .. } => {
-                if let Err(e) = profile.validate() {
+            GameCommand::NewGame { mut profile, seed, length_preset, .. } => {
+                if profile.name.is_empty() { profile.name = "丁马克".into(); }
+                if let Err(e) = profile.validate_new() {
                     return self.response(Some(("invalid_profile", e)), vec![]);
                 }
+                let turns_per_year = match crate::corrections::adult_turns_per_year(length_preset.unwrap_or(150)) {
+                    Ok(value) => value,
+                    Err(error) => return self.response(Some(("invalid_length", error)), vec![]),
+                };
                 if self.program.is_none() {
                     return self.response(
                         Some(("missing_events", "缺少原版事件程序，无法开始游戏。".into())),
                         vec![],
                     );
                 }
+                self.initialize_rng(seed);
                 let Some(map) = self.maps.iter().find(|map| map.id == "park") else {
                     return self
                         .response(Some(("missing_map", "缺少原版公园地图。".into())), vec![]);
                 };
                 let tile_id = map.tile_index(&map.start).unwrap();
                 let map_facing = map.initial_facing();
-                let mut rng = ReplayRng::new(seed);
+                let mut rng = self.state.rng.clone();
                 let decoration_delays = map.decoration_delays(&mut rng);
                 let spirits = match Spirits::initialize(&map.coordinate_index, &map.start, &mut rng)
                 {
@@ -300,7 +322,7 @@ impl GameSession {
                     .set_i16(0x4b6498, i16::from(profile.sex == "female"))
                     .unwrap();
                 // The main menu sets this default at 0x00420db0 before initialization.
-                player.set_i16(0x4b64e6, 5).unwrap();
+                player.set_i16(0x4b64e6, turns_per_year).unwrap();
                 self.state.stats = player.stats();
                 self.state.legacy_player = Some(player);
                 self.state.player = Some(profile);
@@ -315,6 +337,7 @@ impl GameSession {
                 });
                 self.state.turn = 0;
                 self.state.entry_step_pending = true;
+                self.state.native_load_entry_pending = false;
                 self.state.vm = None;
                 self.state.pending = None;
                 self.state.scene = json!({});
@@ -322,14 +345,22 @@ impl GameSession {
                 self.state.turn_in_progress = false;
                 self.state.pending_allocation = None;
                 self.state.active_condition = None;
+                self.state.last_mission_stat_threshold = None;
                 self.state.host_activity = None;
                 self.state.shop_visits = 0;
+                self.state.career_visits = None;
+                self.state.school_exam_visited = None;
+                // 0x414900 calls 0x414690, which resets both native visit flags.
+                self.state.minigame_first_visits = Some([1, 1]);
+                // Original new-game initialization 0x4147d0 clears the selector.
+                self.cheat_mode = None;
                 self.state.career_levels = vec![1; 25];
                 self.state.career_history.clear();
                 self.state.active_mission = None;
                 self.state.inventory = Inventory::default();
                 self.state.queued_die = None;
                 self.state.travel_origin = None;
+                self.state.travel_origin_camera = None;
                 self.state.study_origin = None;
                 self.state.spouse_index = -1;
                 self.state.promotion_years.clear();
@@ -350,6 +381,10 @@ impl GameSession {
                 self.state.first_equipment_visit = true;
                 self.state.housing = HousingState::default();
                 self.state.battle_persistent = None;
+                self.state.native_save_backing = None;
+        self.state.deferred_map_effects.clear();
+                self.state.pending_mission_letter = None;
+                self.state.pending_level_loss = None;
                 self.state.life_history = Some(Self::initial_life_history());
                 self.state.spirits = spirits;
                 self.state.last_roll_steps = 0;
@@ -361,13 +396,22 @@ impl GameSession {
                     vec![json!({"type":"newGameStarted","mapId":"park","tileId":tile_id})],
                 )
             }
+            GameCommand::Cheat { code, .. } => match self.apply_cheat(&code) {
+                Ok(events) => self.response(None, events),
+                Err(error) => self.response(Some(("cheat_unavailable", error)), vec![]),
+            },
             GameCommand::RollDice { value, .. } => match self.roll(value) {
                 Ok(events) => self.response(None, events),
                 Err(e) => self.response(Some(("cannot_roll", e)), vec![]),
             },
             GameCommand::AdvanceEvent { .. } => self.resume_event(VmInput::Continue),
             GameCommand::ChooseOption { index, .. } => self.resume_event(VmInput::Choose { index }),
-            GameCommand::MinigameTick { elapsed_ms, .. } => {
+            GameCommand::MinigameTick { elapsed_ms, fire_buttons, .. } => {
+                if self.state.phase == "event" && let Some(buttons) = fire_buttons
+                    && let Some(HostActivity::Fire { game }) = self.state.host_activity.as_mut()
+                {
+                    game.poll_mouse(buttons);
+                }
                 self.resume_minigame(Some(elapsed_ms), None, None, None, None)
             }
             GameCommand::MinigameAction {
@@ -394,9 +438,9 @@ impl GameSession {
                 elapsed_ms,
                 hover_index,
                 ..
-            } => self.resume_relationship(Some(elapsed_ms), None, hover_index),
-            GameCommand::RelationshipAction { action, index, .. } => {
-                self.resume_relationship(None, Some(action.as_str()), index)
+            } => self.resume_relationship(Some(elapsed_ms), None, None, hover_index),
+            GameCommand::RelationshipAction { action, index, hover_index, .. } => {
+                self.resume_relationship(None, Some(action.as_str()), index, hover_index)
             }
             GameCommand::CompetitionTick { elapsed_ms, .. } => {
                 self.resume_competition(Some(elapsed_ms), None, None)
@@ -410,11 +454,11 @@ impl GameSession {
             GameCommand::EndingAction { action, index, .. } => {
                 self.resume_ending(None, Some(action.as_str()), index)
             }
-            GameCommand::BattleTick { elapsed_ms, .. } => {
-                self.resume_battle(Some(elapsed_ms), None, None)
+            GameCommand::BattleTick { elapsed_ms, pointer, .. } => {
+                self.resume_battle(Some(elapsed_ms), None, None, pointer)
             }
             GameCommand::BattleAction { action, index, .. } => {
-                self.resume_battle(None, Some(action.as_str()), index)
+                self.resume_battle(None, Some(action.as_str()), index, None)
             }
             GameCommand::OpenInventory { tab, .. } => self.open_inventory(tab.as_deref()),
             GameCommand::InventoryAction {
@@ -460,6 +504,10 @@ impl GameSession {
                 let mut events = vec![
                     json!({"type":"statsAllocated","allocations":allocations,"money":reward.money}),
                 ];
+                if let Err(error) = self.trigger_skills(3, &mut events) {
+                    self.block("allocation_skill", error, Value::Null);
+                    return self.response(None, events);
+                }
                 self.run_actions(&mut events);
                 self.response(None, events)
             }
@@ -556,32 +604,35 @@ impl GameSession {
             Some(json!({"kind":"blocked","code":code,"text":message,"details":details}));
     }
 
-    /// Check a roll on a cloned random stream, before committing an autosave.
+    /// Validate input using a cloned random stream without consuming it.
     pub fn validate_roll(&self, forced: Option<u8>) -> Result<(), String> {
         self.planned_roll(forced).map(|_| ())
     }
     fn planned_roll(
         &self,
         forced: Option<u8>,
-    ) -> Result<(ReplayRng, u8, crate::original_rules::Movement), String> {
+    ) -> Result<(ReplayRng, u8, crate::original_rules::Movement, bool), String> {
         if self.state.phase != "playing" || self.state.turn_in_progress {
             return Err("请先完成当前事件。".into());
         }
-        if forced.is_some()
-            && (self.state.spirits.active != Some(0)
-                || self.state.legacy_player.as_ref().unwrap().life().traveling)
-        {
-            return Err("只有当前骰子神的能力可以指定点数。".into());
+        if forced.is_some() && !self.can_choose_die() {
+            return Err("当前不能指定骰子点数。".into());
         }
         let map = self.current_map().ok_or("没有正在进行的地图。")?;
         let start = self.state.tile_id.ok_or("没有角色位置。")?;
         let mut rng = self.state.rng.clone();
         let rolled = roll_dice(&mut rng, forced)?;
-        let movement = plan_movement(map, start, rolled, self.state.entry_step_pending, &mut rng)?;
-        Ok((rng, rolled, movement))
+        // 0x4150a0 consumes the travel-entry trigger on the next roll, making
+        // its first step deterministic. Original .n2 files can retain this
+        // trigger while the separate 0x4b64e8 entry flag is still zero.
+        let travel_entry = self.state.legacy_player.as_ref()
+            .is_some_and(|player| player.i32(0x4b64b0).ok() == Some(1));
+        let entry_step = self.state.entry_step_pending || self.state.native_load_entry_pending || travel_entry;
+        let movement = plan_movement(map, start, rolled, entry_step, &mut rng)?;
+        Ok((rng, rolled, movement, entry_step))
     }
     pub(super) fn roll(&mut self, forced: Option<u8>) -> Result<Vec<Value>, String> {
-        let (rng, rolled, movement) = self.planned_roll(forced)?;
+        let (rng, rolled, movement, entry_step) = self.planned_roll(forced)?;
         let map = self.current_map().ok_or("没有正在进行的地图。")?;
         let mut queue = Vec::new();
         let mut segment = Vec::new();
@@ -599,15 +650,24 @@ impl GameSession {
                 });
             }
         }
-        let mut events = vec![json!({"type":"diceRolled","rolled":rolled})];
+        // 004150a0 preloads the whole route before any intermediate tile effect.
+        // Expose the already planned path without another RNG pass or saved state.
+        let mut events = vec![json!({"type":"diceRolled","rolled":rolled,
+            "fromTileId":self.state.tile_id,"plannedTiles":movement.path,"entryStep":entry_step})];
         self.state.rng = rng;
         self.state.entry_step_pending = movement.entry_step_pending;
+        self.state.native_load_entry_pending = false;
         self.state.last_roll_steps = movement.path.len() as u8;
         self.state.action_queue = queue;
         self.state.turn_in_progress = true;
         self.state.pending = None;
         self.state.scene = json!({});
         self.state.queued_die = Some(rolled);
+        if let Some(player) = self.state.legacy_player.as_mut() {
+            if player.i32(0x4b64b0)? == 1 {
+                player.set_i32(0x4b64b0, 0)?;
+            }
+        }
         if movement.reached_end {
             let player = self.state.legacy_player.as_mut().unwrap();
             player
@@ -659,7 +719,7 @@ impl GameSession {
                 | HostActivity::Fire { .. }
                 | HostActivity::Firebee { .. }
                 | HostActivity::SpiritLottery { .. },
-            ) => GameCommand::MinigameTick { seq, elapsed_ms },
+            ) => GameCommand::MinigameTick { seq, elapsed_ms, fire_buttons: None },
             Some(HostActivity::Relationship { .. }) => GameCommand::RelationshipTick {
                 seq,
                 elapsed_ms,
@@ -670,7 +730,7 @@ impl GameSession {
             }
             Some(HostActivity::Ending { .. }) => GameCommand::EndingTick { seq, elapsed_ms },
             Some(HostActivity::Battle { .. } | HostActivity::FinalBattle { .. }) => {
-                GameCommand::BattleTick { seq, elapsed_ms }
+                GameCommand::BattleTick { seq, elapsed_ms, pointer: None }
             }
             Some(HostActivity::Status { .. }) => GameCommand::StatusTick { seq, elapsed_ms },
             Some(HostActivity::Inventory { .. }) => GameCommand::InventoryTick { seq, elapsed_ms },

@@ -1,17 +1,104 @@
-//! Byte-exact original image composition, presented by Bevy as one 640×480 Image.
-//! Keeping palette arithmetic in byte space avoids GPU color-space/rounding drift.
+//! Byte-exact original image composition for the 640×480 Canvas2D display.
+//! Byte-space palette arithmetic preserves the original color and rounding rules.
 pub use crate::font::GlyphAtlas;
 use crate::scene::*;
 use bevy::prelude::Resource;
 use encoding_rs::GBK;
 use std::{
     collections::{HashMap, HashSet},
-    sync::Arc,
+    sync::{Arc, OnceLock},
 };
 use virtual_life_core::{bmp, flic};
 
 pub const WIDTH: u32 = 640;
 pub const HEIGHT: u32 = 480;
+const PALETTE_FADE_WRITES: u8 = 83;
+
+#[derive(serde::Deserialize)]
+struct MissionPaperSampling {
+    width: u32,
+    height: u32,
+    x: Vec<u16>,
+    y: Vec<u16>,
+}
+
+fn mission_paper_sampling(width: u32, height: u32) -> Option<&'static MissionPaperSampling> {
+    static SAMPLES: OnceLock<Vec<MissionPaperSampling>> = OnceLock::new();
+    let samples = SAMPLES.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../assets/catalog/native-mission-paper-sampling.json"))
+            .expect("Valid DirectDraw mission paper samples")
+    });
+    samples.iter().find(|row| (row.width, row.height) == (width, height))
+}
+
+/// Build the byte-channel program once per composition, not once per pixel.
+/// Each composition starts from the immutable source colours, so cache misses
+/// cannot accumulate another native update.
+struct NativePaletteLookup {
+    indexed: [[u8; 256]; 3],
+    unindexed: Option<[u8; 256]>,
+}
+impl NativePaletteLookup {
+    fn new(operations: &[NativePaletteOp]) -> Self {
+        let indexed = std::array::from_fn(|channel| std::array::from_fn(|source| {
+            operations.iter().fold(source as u8, |value, op| {
+                let (target, steps) = match *op {
+                    NativePaletteOp::Toward { target, steps } => (target[channel], steps),
+                    NativePaletteOp::Darken => (0, PALETTE_FADE_WRITES),
+                    NativePaletteOp::Restore => (source as u8, PALETTE_FADE_WRITES),
+                };
+                palette_channel(value, target, steps)
+            })
+        }));
+        // Some rendered GDI text is represented only by its RGBA colour.
+        // Its foreground belongs to the same front during the dark/restore batch.
+        let affects_unindexed = operations.iter().any(|op| {
+            matches!(op, NativePaletteOp::Darken | NativePaletteOp::Restore)
+        });
+        let unindexed = affects_unindexed.then(|| std::array::from_fn(|source| {
+            operations.iter().fold(source as u8, |value, op| match op {
+                NativePaletteOp::Darken => palette_channel(value, 0, PALETTE_FADE_WRITES),
+                NativePaletteOp::Restore => palette_channel(value, source as u8, PALETTE_FADE_WRITES),
+                NativePaletteOp::Toward { .. } => value,
+            })
+        }));
+        Self { indexed, unindexed }
+    }
+}
+
+fn palette_channel(value: u8, target: u8, steps: u8) -> u8 {
+    let mut current = i16::from(value);
+    let target = i16::from(target);
+    for _ in 0..steps {
+        current = if current > target + 5 {
+            current - 3
+        } else if current < target - 5 {
+            current + 3
+        } else {
+            return target as u8;
+        };
+    }
+    current as u8
+}
+
+fn indexed_palette_color(
+    mut color: [u8; 4],
+    destination_index: Option<u8>,
+    lookup: Option<&NativePaletteLookup>,
+) -> [u8; 4] {
+    if let Some(lookup) = lookup.filter(|_| destination_index != Some(0)) {
+        for (channel, value) in color[..3].iter_mut().enumerate() {
+            *value = if destination_index.is_some() {
+                lookup.indexed[channel][usize::from(*value)]
+            } else if let Some(unindexed) = &lookup.unindexed {
+                unindexed[usize::from(*value)]
+            } else {
+                *value
+            };
+        }
+    }
+    color
+}
 
 #[derive(Clone, Debug)]
 pub struct PixelImage {
@@ -36,6 +123,7 @@ enum Decoded {
         decoder: flic::Decoder,
         frame: u32,
         image: Arc<PixelImage>,
+        first_frame_pixel: Option<u8>,
     },
 }
 #[derive(Resource, Default)]
@@ -43,6 +131,8 @@ pub struct ImageBank {
     pub revision: u64,
     raw: HashMap<String, Arc<[u8]>>,
     decoded: HashMap<String, Decoded>,
+    rgb_indexed: HashMap<String, (Vec<[u32; 2]>, Arc<PixelImage>)>,
+    bitmap_indexed: HashMap<String, Vec<(BitmapPalette, Arc<PixelImage>)>>,
     palettes: HashMap<String, [[u8; 4]; 256]>,
     pub failures: HashMap<String, String>,
     pub requested: HashSet<String>,
@@ -55,6 +145,10 @@ impl ImageBank {
         self.revision = self.revision.wrapping_add(1);
         self.requested.remove(&id);
         self.failures.remove(&id);
+        self.decoded.remove(&id);
+        self.palettes.remove(&id);
+        self.rgb_indexed.remove(&id);
+        self.bitmap_indexed.clear();
         self.raw.insert(id, bytes.into());
     }
     pub fn bytes(&self, id: &str) -> Option<Arc<[u8]>> {
@@ -98,16 +192,19 @@ impl ImageBank {
             {
                 flic::Decoder::new(bytes).and_then(|mut decoder| {
                     let rgba = decoder.next_frame()?;
+                    let indices = decoder.indices();
+                    let first_frame_pixel = indices.first().copied();
                     let image = Arc::new(PixelImage {
                         width: decoder.width as u32,
                         height: decoder.height as u32,
                         rgba,
-                        indices: Some(decoder.indices()),
+                        indices: Some(indices),
                     });
                     Ok(Decoded::Animation {
                         decoder,
                         frame: 0,
                         image,
+                        first_frame_pixel,
                     })
                 })
             } else {
@@ -129,6 +226,7 @@ impl ImageBank {
                 decoder,
                 frame,
                 image,
+                ..
             } => {
                 let target = target % decoder.frame_count as u32;
                 if target < *frame {
@@ -197,12 +295,127 @@ impl ImageBank {
         self.palettes.insert(id.into(), palette);
         Some(palette)
     }
+    fn apply_palette_sections(
+        &mut self,
+        palette: &mut Option<[[u8; 4]; 256]>,
+        sections: &[(String, u8, u8)],
+    ) {
+        for (id, first, last) in sections {
+            if let Some(source) = self.palette(id) {
+                let target = palette.get_or_insert([[0; 4]; 256]);
+                for index in usize::from(*first)..=usize::from(*last) {
+                    target[index] = source[index];
+                }
+            }
+        }
+    }
+
+    fn apply_palette_overrides(&mut self, palette: &mut Option<[[u8; 4]; 256]>, overrides: &[PaletteOverride]) {
+        for over in overrides {
+            if let Some(source) = self.palette(&over.resource_id) {
+                palette.get_or_insert([[0; 4]; 256])[over.index as usize] = source[over.source_index as usize];
+            }
+        }
+    }
+    fn sprite_image(&mut self, sp: &SceneSprite) -> Option<Arc<PixelImage>> {
+        let image = self.image(&sp.resource_id, sp.frame)?;
+        if let Some(spec) = &sp.bitmap_palette
+            && let Some(indices) = &image.indices
+        {
+            if let Some((_, cached)) = self.bitmap_indexed.get(&sp.resource_id)
+                .and_then(|variants| variants.iter().find(|(palette, _)| palette == spec))
+            {
+                return Some(cached.clone());
+            }
+            let mut destination = Some(self.palette(&spec.base)?);
+            self.apply_palette_sections(&mut destination, &spec.sections);
+            self.apply_palette_overrides(&mut destination, &spec.overrides);
+            let mut destination = destination?;
+            if let Some(effect) = &spec.effect {
+                apply_palette_effect(&mut destination, effect);
+            }
+            let rgb = destination.map(|[r, g, b, _]| [r, g, b]);
+            let remap = self.palette(&sp.resource_id)?.map(|[r, g, b, _]| {
+                nearest_palette_index([i32::from(r), i32::from(g), i32::from(b)], &rgb)
+            });
+            // The destination indices survive changes to the primary palette.
+            // The ordinary blitter applies the destination color key to them.
+            let image = Arc::new(PixelImage {
+                indices: Some(indices.iter().map(|&i| remap[usize::from(i)]).collect()),
+                ..(*image).clone()
+            });
+            let variants = self.bitmap_indexed.entry(sp.resource_id.clone()).or_default();
+            if variants.len() == 2 {
+                variants.remove(0);
+            }
+            variants.push((spec.clone(), image.clone()));
+            return Some(image);
+        }
+        if sp.rgb_index_map.is_empty() || image.indices.is_some() {
+            return Some(image);
+        }
+        if let Some((mapping, converted)) = self.rgb_indexed.get(&sp.resource_id) {
+            if mapping == &sp.rgb_index_map {
+                return Some(converted.clone());
+            }
+        }
+        // LoadImage/StretchBlt constructs an indexed destination even for a
+        // 24-bit BMP. Preserve that index for both colour-keying and later
+        // shared-palette changes. The original source RGBA remains untouched.
+        let mapping: HashMap<u32, u8> = sp.rgb_index_map.iter()
+            .filter_map(|[rgb, index]| u8::try_from(*index).ok().map(|index| (*rgb, index)))
+            .collect();
+        let indices: Option<Vec<_>> = image.rgba.chunks_exact(4).map(|pixel| {
+            let rgb = u32::from(pixel[0]) << 16 | u32::from(pixel[1]) << 8 | u32::from(pixel[2]);
+            mapping.get(&rgb).copied()
+        }).collect();
+        let Some(indices) = indices else {
+            self.failures.insert(sp.resource_id.clone(), "BMP colour is absent from its fixed GDI observation".into());
+            return None;
+        };
+        let converted = Arc::new(PixelImage { indices: Some(indices), ..(*image).clone() });
+        self.rgb_indexed.insert(sp.resource_id.clone(), (sp.rgb_index_map.clone(), converted.clone()));
+        Some(converted)
+    }
     pub fn retain_scene(&mut self, used: &HashSet<String>) {
         self.decoded.retain(|id, _| used.contains(id));
+        self.rgb_indexed.retain(|id, _| used.contains(id));
+        self.bitmap_indexed.retain(|id, _| used.contains(id));
         self.palettes.retain(|id, _| used.contains(id));
         self.raw
             .retain(|id, _| used.contains(id) || id.contains("/font/"));
         self.failures.retain(|id, _| used.contains(id));
+    }
+}
+
+fn nearest_palette_index(target: [i32; 3], palette: &[[u8; 3]]) -> u8 {
+    let mut best = 0;
+    let mut distance = i32::MAX;
+    for (index, candidate) in palette.iter().enumerate() {
+        let square = (0..3).map(|channel| (i32::from(candidate[channel]) - target[channel]).pow(2)).sum();
+        if square < distance {
+            distance = square;
+            best = index as u8;
+            if distance == 0 {
+                break;
+            }
+        }
+    }
+    best
+}
+
+fn apply_palette_effect(palette: &mut [[u8; 4]; 256], effect: &PaletteEffect) {
+    for color in &mut palette[22..62] {
+        if effect.grayscale {
+            let gray = ((u16::from(color[0]) + u16::from(color[1]) + u16::from(color[2])) / 3) as u8;
+            color[..3].fill(gray);
+        }
+        for component in &mut color[..3] {
+            if effect.subtract != 0 {
+                *component = component.saturating_sub(effect.subtract).max(1);
+            }
+            *component = (*component).min(effect.ceiling);
+        }
     }
 }
 
@@ -214,10 +427,28 @@ enum Layer {
     Video,
     Summary,
 }
+pub enum CanvasSubmission {
+    Full(Vec<u8>),
+    Palette {
+        bounds: Rect,
+        indices: Vec<u8>,
+        /// Consecutive tables of 256 RGBA entries for the same front surface.
+        palettes: Vec<u8>,
+    },
+    Darken {
+        rgba: Vec<u8>,
+        protected_pixels: Vec<u8>,
+        writes: u8,
+    },
+}
+
 #[derive(Resource)]
 pub struct PixelCanvas {
     pub rgba: Vec<u8>,
     pub revision: u64,
+    /// Ordered native front-surface writes before the final RGBA submission.
+    pub prior_submissions: Vec<CanvasSubmission>,
+    pub mosaic_tiles: Vec<u16>,
     layers: Vec<(i32, usize, Layer)>,
 }
 impl Default for PixelCanvas {
@@ -225,25 +456,77 @@ impl Default for PixelCanvas {
         Self {
             rgba: vec![0; WIDTH as usize * HEIGHT as usize * 4],
             revision: 0,
+            prior_submissions: Vec::new(),
+            mosaic_tiles: Vec::new(),
             layers: Vec::new(),
         }
     }
 }
 
+impl CanvasSubmission {
+    pub(crate) fn darken_front(bank: &mut ImageBank, scene: &SceneFrame) -> Self {
+        let mut surface = PixelCanvas::default();
+        surface.compose(scene, bank);
+        let rgba = std::mem::take(&mut surface.rgba);
+        surface.rgba.resize(rgba.len(), 0);
+        let mut dark = scene.clone();
+        dark.palette_ops.push(NativePaletteOp::Darken);
+        surface.compose(&dark, bank);
+
+        // Compare the two composites to preserve protected pixels even when
+        // index zero has the same RGB as an entry that darkens.
+        let protected_pixels = rgba.chunks_exact(4).zip(surface.rgba.chunks_exact(4))
+            .map(|(original, dark)| u8::from(original == dark))
+            .collect();
+        Self::Darken { rgba, protected_pixels, writes: PALETTE_FADE_WRITES }
+    }
+
+    pub(crate) fn end_image_palette(
+        bank: &mut ImageBank,
+        scene: &SceneFrame,
+        restore: bool,
+    ) -> Option<Self> {
+        let sprite = scene.sprites.iter().find(|sprite| sprite.id == "ending-end-image")?;
+        let image = bank.image(&sprite.resource_id, sprite.frame)?;
+        let indices = image.indices.as_ref()?;
+        let original = bank.palette(&sprite.resource_id)?;
+        let mut active = original;
+        if restore {
+            for color in &mut active[1..] {
+                for channel in &mut color[..3] {
+                    *channel = palette_channel(*channel, 0, PALETTE_FADE_WRITES);
+                }
+            }
+        }
+        // The ordinary final composition supplies the last restored frame.
+        let writes = PALETTE_FADE_WRITES - u8::from(restore);
+        let mut palettes = Vec::with_capacity(usize::from(writes) * 1024);
+        for _ in 0..writes {
+            for (color, source) in active[1..].iter_mut().zip(&original[1..]) {
+                for (channel, original) in color[..3].iter_mut().zip(&source[..3]) {
+                    *channel = palette_channel(*channel, if restore { *original } else { 0 }, 1);
+                }
+            }
+            palettes.extend(active.iter().flatten().copied());
+        }
+        Some(Self::Palette {
+            bounds: Rect::new(sprite.x, sprite.y, image.width, image.height),
+            indices: indices.clone(),
+            palettes,
+        })
+    }
+}
+
 impl PixelCanvas {
     pub fn compose(&mut self, scene: &SceneFrame, bank: &mut ImageBank) {
+        self.mosaic_tiles.clone_from(&scene.mosaic_tiles);
+        let native_palette = (!scene.palette_ops.is_empty())
+            .then(|| NativePaletteLookup::new(&scene.palette_ops));
         for pixel in self.rgba.chunks_exact_mut(4) {
             pixel.copy_from_slice(&[0, 0, 0, 255]);
         }
         let mut palette = scene.palette.as_deref().and_then(|id| bank.palette(id));
-        for (id, first, last) in &scene.palette_sections {
-            if let Some(source) = bank.palette(id) {
-                let p = palette.get_or_insert([[0; 4]; 256]);
-                for i in *first..=*last {
-                    p[i as usize] = source[i as usize];
-                }
-            }
-        }
+        bank.apply_palette_sections(&mut palette, &scene.palette_sections);
         if let Some(colors) = &scene.palette_rgba {
             if colors.len() == 1024 {
                 let p = palette.get_or_insert([[0; 4]; 256]);
@@ -252,12 +535,7 @@ impl PixelCanvas {
                 }
             }
         }
-        for over in &scene.palette_overrides {
-            if let Some(source) = bank.palette(&over.resource_id) {
-                palette.get_or_insert([[0; 4]; 256])[over.index as usize] =
-                    source[over.source_index as usize];
-            }
-        }
+        bank.apply_palette_overrides(&mut palette, &scene.palette_overrides);
         self.layers.clear();
         for (i, sp) in scene.sprites.iter().enumerate() {
             self.layers.push((sp.z, i, Layer::Sprite(i)))
@@ -282,46 +560,33 @@ impl PixelCanvas {
         // Insertion indices are unique across all layer kinds. The complete
         // (z, insertion) key therefore preserves the original stable order.
         self.layers.sort_unstable_by_key(|(z, i, _)| (*z, *i));
+        let mut n1_glyph = None;
         for layer_index in 0..self.layers.len() {
             let layer = self.layers[layer_index].2;
             match layer {
                 Layer::Sprite(index) => {
                     let sp = &scene.sprites[index];
-                    let Some(image) = bank.image(&sp.resource_id, sp.frame) else {
+                    let Some(image) = bank.sprite_image(sp) else {
                         continue;
                     };
-                    let own_palette = sp.palette.as_deref().and_then(|id| bank.palette(id));
+                    let mut own_palette = sp.palette.as_deref().and_then(|id| bank.palette(id));
+                    if !sp.palette_sections.is_empty() {
+                        own_palette = own_palette.or(palette).or_else(|| bank.palette(&sp.resource_id));
+                        bank.apply_palette_sections(&mut own_palette, &sp.palette_sections);
+                    }
                     let chosen = own_palette.as_ref().or(palette.as_ref());
                     let adjusted = sp.palette_effect.as_ref().and_then(|effect| {
                         let mut colors =
                             chosen.copied().or_else(|| bank.palette(&sp.resource_id))?;
-                        for color in &mut colors[22..62] {
-                            if effect.grayscale {
-                                let gray = ((u16::from(color[0])
-                                    + u16::from(color[1])
-                                    + u16::from(color[2]))
-                                    / 3) as u8;
-                                color[..3].fill(gray);
-                            }
-                            for component in &mut color[..3] {
-                                if effect.subtract != 0 {
-                                    *component = component.saturating_sub(effect.subtract).max(1);
-                                }
-                                *component = (*component).min(effect.ceiling);
-                            }
-                        }
+                        apply_palette_effect(&mut colors, effect);
                         Some(colors)
                     });
                     let chosen = adjusted.as_ref().or(chosen);
                     // FLIC decoding already selected a complete frame. Only
                     // indexed bitmap button strips need vertical frame slicing.
-                    let frame_count = if matches!(
-                        bank.decoded.get(&sp.resource_id),
-                        Some(Decoded::Animation { .. })
-                    ) {
-                        None
-                    } else {
-                        sp.frame_count
+                    let (frame_count, first_frame_pixel) = match bank.decoded.get(&sp.resource_id) {
+                        Some(Decoded::Animation { first_frame_pixel, .. }) => (None, *first_frame_pixel),
+                        _ => (sp.frame_count, None),
                     };
                     self.blit_sprite(
                         sp,
@@ -330,6 +595,8 @@ impl PixelCanvas {
                         sp.color_scale.or(scene.color_scale),
                         scene.offset,
                         frame_count,
+                        first_frame_pixel,
+                        native_palette.as_ref(),
                     );
                 }
                 Layer::Fill(index) => {
@@ -339,10 +606,15 @@ impl PixelCanvas {
                         .palette_index
                         .and_then(|i| p.as_ref().or(palette.as_ref()).map(|p| p[i as usize]))
                         .unwrap_or(fill.color);
+                    let color =
+                        indexed_palette_color(color, fill.palette_index, native_palette.as_ref());
                     self.fill(fill.bounds, color, scene.offset);
                 }
                 Layer::Text(index) => {
-                    self.text(&scene.texts[index], bank, palette.as_ref(), scene.offset)
+                    self.text(
+                        &scene.texts[index], bank, palette.as_ref(), scene.offset,
+                        native_palette.as_ref(), &mut n1_glyph,
+                    )
                 }
                 Layer::Video => {
                     let video = scene.video.as_ref().unwrap();
@@ -356,7 +628,9 @@ impl PixelCanvas {
                                 transparent: Transparency::Opaque,
                                 ..Default::default()
                             };
-                            self.sprite(&sp, image, None, None, scene.offset);
+                            self.blit_sprite(
+                                &sp, image, None, None, scene.offset, None, None, native_palette.as_ref(),
+                            );
                             if video.scanlines {
                                 for row in (1..video.bounds.height).step_by(2) {
                                     self.fill(
@@ -379,10 +653,66 @@ impl PixelCanvas {
                     bank,
                     palette.as_ref(),
                     scene.offset,
+                    native_palette.as_ref(),
                 ),
             }
         }
+        if let Some(transform) = &scene.transform {
+            let frozen = PixelImage {
+                width: WIDTH,
+                height: HEIGHT,
+                rgba: self.rgba.clone(),
+                indices: None,
+            };
+            for p in self.rgba.chunks_exact_mut(4) {
+                p.copy_from_slice(&[0, 0, 0, 255]);
+            }
+            let source = transform.source;
+            if transform.direct_draw_sampling
+                && transform.destination == Rect::new(0, 0, WIDTH, HEIGHT)
+                && source.x >= 0 && source.y >= 0
+                && i64::from(source.x) + i64::from(source.width) <= i64::from(WIDTH)
+                && i64::from(source.y) + i64::from(source.height) <= i64::from(HEIGHT)
+            {
+                self.stretch_event_frame(source, &frozen.rgba);
+            } else if source.width > 0 && source.height > 0 {
+                let sp = SceneSprite {
+                    x: transform.destination.x,
+                    y: transform.destination.y,
+                    width: Some(transform.destination.width),
+                    height: Some(transform.destination.height),
+                    source: Some(transform.source),
+                    transparent: Transparency::Opaque,
+                    ..Default::default()
+                };
+                self.sprite(&sp, &frozen, None, None, (0, 0));
+            }
+        }
         self.revision = self.revision.wrapping_add(1);
+    }
+    fn stretch_event_frame(&mut self, source: Rect, front: &[u8]) {
+        if source.width == 0 || source.height == 0 {
+            return;
+        }
+        // Original event rectangles use 16.16 half-step sampling. The
+        // measured DirectDraw horizontal increment floors, the vertical ceils.
+        let step_x = (source.width << 16) / WIDTH;
+        let step_y = (source.height << 16).div_ceil(HEIGHT);
+        let columns: [usize; WIDTH as usize] = std::array::from_fn(|x| {
+            (source.x as usize + ((step_x / 2 + x as u32 * step_x) >> 16) as usize) * 4
+        });
+        for y in 0..HEIGHT {
+            let row_offset = ((step_y / 2 + y * step_y) >> 16).min(source.height - 1);
+            let sy = source.y as u32 + row_offset;
+            let start = (sy * WIDTH * 4) as usize;
+            let row = &front[start..start + WIDTH as usize * 4];
+            let destination = (y * WIDTH * 4) as usize;
+            for (pixel, sx) in self.rgba[destination..destination + WIDTH as usize * 4]
+                .chunks_exact_mut(4).zip(columns)
+            {
+                pixel.copy_from_slice(&row[sx..sx + 4]);
+            }
+        }
     }
     fn pixel(&mut self, x: i32, y: i32, color: [u8; 4]) {
         if x < 0 || y < 0 || x >= WIDTH as i32 || y >= HEIGHT as i32 || color[3] == 0 {
@@ -420,7 +750,7 @@ impl PixelCanvas {
         scale: Option<([u8; 2], [f32; 3])>,
         offset: (i32, i32),
     ) {
-        self.blit_sprite(sp, image, palette, scale, offset, sp.frame_count);
+        self.blit_sprite(sp, image, palette, scale, offset, sp.frame_count, None, None);
     }
     fn blit_sprite(
         &mut self,
@@ -430,6 +760,8 @@ impl PixelCanvas {
         scale: Option<([u8; 2], [f32; 3])>,
         offset: (i32, i32),
         frame_count: Option<u32>,
+        first_frame_pixel: Option<u8>,
+        native_palette: Option<&NativePaletteLookup>,
     ) {
         let count = frame_count.unwrap_or(1).max(1);
         let mut source = sp
@@ -460,16 +792,15 @@ impl PixelCanvas {
         let key = match sp.transparent {
             Transparency::Opaque => None,
             Transparency::Index(key) => Some(key),
-            Transparency::FirstPixel => image
-                .indices
-                .as_ref()
-                .and_then(|v| v.first().copied())
-                .map(|index| {
-                    remap
-                        .as_ref()
-                        .map(|table| table[index as usize])
-                        .unwrap_or(index)
-                }),
+            Transparency::FirstPixel | Transparency::FirstFramePixel => {
+                let current = || image.indices.as_ref().and_then(|indices| indices.first().copied());
+                let index = if sp.transparent == Transparency::FirstFramePixel {
+                    first_frame_pixel.or_else(current)
+                } else {
+                    current()
+                };
+                index.map(|index| remap.as_ref().map_or(index, |table| table[index as usize]))
+            }
         };
         let x_start = 0_i64
             .max(-i64::from(x))
@@ -508,23 +839,49 @@ impl PixelCanvas {
             std::array::from_fn::<_, 256, _>(|raw| {
                 let index = remap.as_ref().map_or(raw as u8, |table| table[raw]);
                 let color = palette[index as usize];
-                (color[3] != 0).then(|| apply_scale(color, index))
+                (color[3] != 0).then(|| {
+                    indexed_palette_color(apply_scale(color, index), Some(index), native_palette)
+                })
             })
         });
         let row_copy = palette.is_none()
             && scale.is_none()
+            && native_palette.is_none_or(|lookup| {
+                image.indices.is_none() && lookup.unindexed.is_none()
+            })
             && sp.index_map.is_empty()
             && sp.transparent == Transparency::Opaque
             && !sp.repeat
             && source.width == width
             && source.height == height;
+        // Offscreen DirectDraw observations for all four original overview
+        // sizes match a truncated 16.16 step starting at half a source step.
+        // In particular, 640 -> 213 samples source 319 at destination 106.
+        // Keep this measured policy local to overview terrain.
+        let direct_draw = sp.direct_draw_sampling
+            && source == Rect::new(0, 0, 640, 480)
+            && matches!((width, height), (213, 160) | (160, 120) | (128, 96) | (160, 96));
+        // The thirteen original paper rectangles have separate measured axes.
+        // At several sizes they differ from the overview's half-step formula.
+        let paper = (sp.direct_draw_sampling && source == Rect::new(0, 0, 256, 171))
+            .then(|| mission_paper_sampling(width, height)).flatten();
+        let sample = |position: u32, source: u32, destination: u32, observed: Option<&[u16]>| -> u32 {
+            if let Some(observed) = observed {
+                u32::from(observed[position as usize])
+            } else if direct_draw {
+                let step = (u64::from(source) << 16) / u64::from(destination);
+                ((step / 2 + u64::from(position) * step) >> 16) as u32
+            } else {
+                (u64::from(position) * u64::from(source) / u64::from(destination)) as u32
+            }
+        };
         for dy in y_start..y_end {
             let yy = y + dy as i32;
             let sy = source.y
                 + if sp.repeat {
                     dy % source.height
                 } else {
-                    (dy as u64 * source.height as u64 / height as u64) as u32
+                    sample(dy, source.height, height, paper.map(|row| row.y.as_slice()))
                 } as i32;
             if sy < 0 || sy >= image.height as i32 {
                 continue;
@@ -549,7 +906,7 @@ impl PixelCanvas {
                     + if sp.repeat {
                         dx % source.width
                     } else {
-                        (dx as u64 * source.width as u64 / width as u64) as u32
+                        sample(dx, source.width, width, paper.map(|row| row.x.as_slice()))
                     } as i32;
                 if sx < 0 || sx >= image.width as i32 {
                     continue;
@@ -571,7 +928,8 @@ impl PixelCanvas {
                     .and_then(|raw| colors.as_ref().and_then(|table| table[raw as usize]))
                     .unwrap_or_else(|| {
                         let color = image.rgba[i * 4..i * 4 + 4].try_into().unwrap();
-                        index.map_or(color, |index| apply_scale(color, index))
+                        let color = index.map_or(color, |index| apply_scale(color, index));
+                        indexed_palette_color(color, index, native_palette)
                     });
                 self.pixel(xx, yy, color);
             }
@@ -583,6 +941,8 @@ impl PixelCanvas {
         bank: &mut ImageBank,
         default_palette: Option<&[[u8; 4]; 256]>,
         offset: (i32, i32),
+        native_palette: Option<&NativePaletteLookup>,
+        n1_glyph: &mut Option<usize>,
     ) {
         let own_palette = text.palette.as_deref().and_then(|id| bank.palette(id));
         let color = text
@@ -594,8 +954,39 @@ impl PixelCanvas {
                     .map(|p| p[i as usize])
             })
             .unwrap_or(text.color);
+        let color = indexed_palette_color(color, text.palette_index, native_palette);
         let ascii = bank.bytes("install/font/ascfont.16");
         let chinese = bank.bytes("install/font/stdfont.16");
+        if let TextFont::N1Bytes(bytes) = &text.font {
+            let mut bytes = bytes.iter().copied();
+            let mut x = text.bounds.x;
+            while let Some(lead) = bytes.next().filter(|&byte| byte != 0) {
+                let (glyph, row_bytes) = if lead < 0xa1 {
+                    let byte = if (0x20..=0x7f).contains(&lead) { lead } else { b' ' };
+                    let start = usize::from(byte) * 16;
+                    (ascii.as_deref().and_then(|font| font.get(start..start + 16)), 1)
+                } else {
+                    // 0040E420/0040E440 seek with the low word of the index.
+                    // 00409D70 zero-fills the row buffer before text output.
+                    let trail = bytes.next().unwrap_or(0);
+                    let index = (i32::from(lead) * 94 + i32::from(trail) - 0x3bbf) as u16;
+                    let start = usize::from(index) * 32;
+                    let glyph = chinese.as_deref().and_then(|font| {
+                        // An EOF read leaves the previous glyph in DAT_004A5408.
+                        if start + 32 <= font.len() {
+                            *n1_glyph = Some(start);
+                        }
+                        n1_glyph.and_then(|start| font.get(start..start + 32))
+                    });
+                    (glyph, 2)
+                };
+                if let Some(glyph) = glyph {
+                    self.bitmap_glyph(text, glyph, row_bytes, (x, text.bounds.y), color, offset);
+                }
+                x += (row_bytes * 8) as i32;
+            }
+            return;
+        }
         let style = match text.font {
             TextFont::Gdi { size, bold } => bank.glyphs.as_ref().map(|atlas| (atlas, size, bold)),
             _ => None,
@@ -648,7 +1039,10 @@ impl PixelCanvas {
                                         255
                                     };
                                     if let Some(p) = default_palette {
-                                        c = p[slot.clamp(0, 255) as usize];
+                                        let index = slot.clamp(0, 255) as u8;
+                                        c = indexed_palette_color(
+                                            p[index as usize], Some(index), native_palette,
+                                        );
                                     }
                                     c[3] = if alpha >= 128 { 255 } else { 0 };
                                 } else {
@@ -659,46 +1053,49 @@ impl PixelCanvas {
                         }
                     }
                 } else {
-                    let (font, start, glyph_width, row_bytes) = if ch.is_ascii() {
-                        (ascii.as_ref(), (ch as usize).clamp(32, 127) * 16, 8, 1)
+                    let (font, start, row_bytes) = if ch.is_ascii() {
+                        (ascii.as_deref(), (ch as usize).clamp(32, 127) * 16, 1)
                     } else {
                         let mut encoded = [0u8; 4];
                         let encoded = ch.encode_utf8(&mut encoded);
                         let (encoded, _, bad) = GBK.encode(encoded);
                         if bad || encoded.len() != 2 || encoded[0] < 0xa1 || encoded[1] < 0xa1 {
-                            (None, 0, 16, 2)
+                            (None, 0, 2)
                         } else {
                             (
-                                chinese.as_ref(),
+                                chinese.as_deref(),
                                 ((encoded[0] as usize - 0xa1) * 94 + encoded[1] as usize - 0xa1)
                                     * 32,
-                                16,
                                 2,
                             )
                         }
                     };
-                    if let Some(font) = font {
-                        for gy in 0..16 {
-                            for gx in 0..glyph_width {
-                                if font
-                                    .get(start + gy * row_bytes + gx / 8)
-                                    .is_some_and(|b| b & (128 >> (gx % 8)) != 0)
-                                {
-                                    self.text_pixel(
-                                        text,
-                                        x + gx as i32,
-                                        y + gy as i32,
-                                        color,
-                                        offset,
-                                    )
-                                }
-                            }
-                        }
+                    if let Some(glyph) = font.and_then(|font| font.get(start..)) {
+                        self.bitmap_glyph(text, glyph, row_bytes, (x, y), color, offset);
                     }
                 }
                 x += advance + text.spacing;
             }
             y += line_height;
+        }
+    }
+    fn bitmap_glyph(
+        &mut self,
+        text: &SceneText,
+        glyph: &[u8],
+        row_bytes: usize,
+        (x, y): (i32, i32),
+        color: [u8; 4],
+        offset: (i32, i32),
+    ) {
+        for (i, &byte) in glyph.iter().take(16 * row_bytes).enumerate() {
+            let gx = ((i % row_bytes) * 8) as i32;
+            let gy = (i / row_bytes) as i32;
+            for bit in 0..8 {
+                if byte & (128 >> bit) != 0 {
+                    self.text_pixel(text, x + gx + bit, y + gy, color, offset);
+                }
+            }
         }
     }
     fn text_pixel(&mut self, text: &SceneText, x: i32, y: i32, color: [u8; 4], offset: (i32, i32)) {
@@ -717,6 +1114,7 @@ impl PixelCanvas {
         bank: &mut ImageBank,
         palette: Option<&[[u8; 4]; 256]>,
         offset: (i32, i32),
+        native_palette: Option<&NativePaletteLookup>,
     ) {
         let Some(actor) = bank.image(&summary.actor_resource, summary.actor_frame) else {
             return;
@@ -743,18 +1141,7 @@ impl PixelCanvas {
                                 summary.original_palette.iter().enumerate().skip(1)
                             {
                                 let target = value.map(|v| i32::from(v) * row / 70);
-                                let mut distance = i32::MAX;
-                                for (index, candidate) in
-                                    summary.original_palette.iter().enumerate()
-                                {
-                                    let square = (0..3)
-                                        .map(|c| (i32::from(candidate[c]) - target[c]).pow(2))
-                                        .sum();
-                                    if square < distance {
-                                        distance = square;
-                                        remap[color] = index as u8;
-                                    }
-                                }
+                                remap[color] = nearest_palette_index(target, &summary.original_palette);
                             }
                             remap
                         })
@@ -802,14 +1189,159 @@ impl PixelCanvas {
             transparent: Transparency::Opaque,
             ..Default::default()
         };
-        self.sprite(&sprite, &composite, palette, None, offset);
+        self.blit_sprite(&sprite, &composite, palette, None, offset, None, None, native_palette);
     }
 }
+
+#[cfg(test)]
+#[path = "pixels_palette_ops_tests.rs"]
+mod palette_ops_tests;
 
 #[cfg(test)]
 mod tests {
     use super::*;
     include!("../tests/support/reference_sprite.rs");
+
+    #[test]
+    fn overview_shrink_matches_observed_direct_draw_coordinates() {
+        let evidence: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../tests/fixtures/original-overview-sampling.json"
+        ))
+        .unwrap();
+        let image = PixelImage {
+            width: 640,
+            height: 480,
+            rgba: (0..480_u32)
+                .flat_map(|y| {
+                    (0..640_u32).flat_map(move |x| {
+                        [x as u8, y as u8, ((x >> 8) | ((y >> 8) << 2)) as u8, 255]
+                    })
+                })
+                .collect(),
+            indices: None,
+        };
+        let cases = evidence["cases"].as_array().unwrap();
+        assert_eq!(cases.len(), 8);
+        for case in cases {
+            assert_eq!(case["separabilityErrors"], 0);
+            assert_eq!(case["outsideNonzero"], 0);
+            let width = case["destination"][0].as_u64().unwrap() as u32;
+            let height = case["destination"][1].as_u64().unwrap() as u32;
+            let origin_x = case["destinationOrigin"][0].as_i64().unwrap() as i32;
+            let origin_y = case["destinationOrigin"][1].as_i64().unwrap() as i32;
+            let xs = case["sourceX"].as_array().unwrap();
+            let ys = case["sourceY"].as_array().unwrap();
+            assert_eq!(xs.len(), width as usize);
+            assert_eq!(ys.len(), height as usize);
+            for clipped in [false, true] {
+                let sp = SceneSprite {
+                    x: origin_x,
+                    y: origin_y,
+                    width: Some(width),
+                    height: Some(height),
+                    direct_draw_sampling: true,
+                    transparent: Transparency::Opaque,
+                    clip: clipped.then(|| {
+                        Rect::new(origin_x + 7, origin_y + 11, width - 16, height - 23)
+                    }),
+                    ..Default::default()
+                };
+                let mut actual = PixelCanvas::default();
+                let mut expected = PixelCanvas::default();
+                actual.sprite(&sp, &image, None, None, (0, 0));
+                for (dy, sy) in ys.iter().enumerate() {
+                    for (dx, sx) in xs.iter().enumerate() {
+                        if clipped
+                            && (dx < 7 || dx >= width as usize - 9
+                                || dy < 11 || dy >= height as usize - 12)
+                        {
+                            continue;
+                        }
+                        let source = (sy.as_u64().unwrap() as usize * 640
+                            + sx.as_u64().unwrap() as usize) * 4;
+                        let target = ((origin_y as usize + dy) * WIDTH as usize
+                            + origin_x as usize + dx) * 4;
+                        expected.rgba[target..target + 4]
+                            .copy_from_slice(&image.rgba[source..source + 4]);
+                    }
+                }
+                assert!(actual.rgba == expected.rgba, "{width}x{height}, clipped={clipped}: {:?}",
+                    actual.rgba.iter().zip(&expected.rgba).position(|(a, b)| a != b));
+
+                // This observation must distinguish the old top-left sampler.
+                let mut old = PixelCanvas::default();
+                scalar_reference_sprite(&mut old, &sp, &image, None, None, (0, 0));
+                assert!(actual.rgba != old.rgba);
+            }
+        }
+    }
+
+    #[test]
+    fn mission_paper_uses_the_measured_axes_and_original_color_key() {
+        let image = PixelImage {
+            width: 256,
+            height: 171,
+            rgba: (0..256 * 171)
+                .flat_map(|i| [(i % 256) as u8, (i / 256) as u8, 245, 255])
+                .collect(),
+            indices: Some((0..256 * 171).map(|i| if i == 4 * 256 + 31 { 1 } else { 2 }).collect()),
+        };
+        for (width, height, pixel, source) in [
+            (28, 18, (0, 0), [4, 4, 245, 255]),
+            (28, 18, (3, 0), [0, 0, 0, 0]),
+            (112, 72, (2, 2), [6, 6, 245, 255]),
+            (140, 90, (4, 8), [7, 15, 245, 255]),
+            (256, 171, (3, 2), [3, 2, 245, 255]),
+        ] {
+            let sprite = SceneSprite {
+                width: Some(width),
+                height: Some(height),
+                direct_draw_sampling: true,
+                transparent: Transparency::Index(1),
+                ..Default::default()
+            };
+            let mut canvas = PixelCanvas::default();
+            canvas.sprite(&sprite, &image, None, None, (0, 0));
+            let offset = (pixel.1 * WIDTH as usize + pixel.0) * 4;
+            assert_eq!(canvas.rgba[offset..offset + 4], source, "{width}x{height} at {pixel:?}");
+        }
+    }
+
+    #[test]
+    fn overview_sampling_does_not_change_repeats_cropped_sources_or_other_sizes() {
+        let image = PixelImage {
+            width: 640,
+            height: 480,
+            rgba: (0..640 * 480_u32)
+                .flat_map(|i| [i as u8, (i / 641) as u8, (i / 256) as u8, 255])
+                .collect(),
+            indices: None,
+        };
+        for (repeat, source, width, height) in [
+            (true, None, 213, 160),
+            (false, Some(Rect::new(1, 2, 639, 478)), 213, 160),
+            (false, None, 127, 95),
+            (false, None, 640, 480),
+        ] {
+            let sp = SceneSprite {
+                x: -3,
+                y: 2,
+                width: Some(width),
+                height: Some(height),
+                clip: Some(Rect::new(7, 13, 600, 450)),
+                source,
+                repeat,
+                direct_draw_sampling: true,
+                transparent: Transparency::Opaque,
+                ..Default::default()
+            };
+            let mut actual = PixelCanvas::default();
+            let mut expected = PixelCanvas::default();
+            actual.sprite(&sp, &image, None, None, (0, 0));
+            scalar_reference_sprite(&mut expected, &sp, &image, None, None, (0, 0));
+            assert!(actual.rgba == expected.rgba);
+        }
+    }
 
     #[test]
     fn optimized_blits_match_the_scalar_renderer_for_clipping_palette_and_alpha() {
@@ -1040,6 +1572,53 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn animation_first_frame_key_survives_seeking_and_asset_replacement() {
+        fn animation(first_pixels: [u8; 2]) -> Vec<u8> {
+            let mut bytes = vec![0u8; 128];
+            bytes[..4].copy_from_slice(&176u32.to_le_bytes());
+            bytes[4..6].copy_from_slice(&0xaf12u16.to_le_bytes());
+            bytes[6..8].copy_from_slice(&2u16.to_le_bytes());
+            bytes[8..10].copy_from_slice(&2u16.to_le_bytes());
+            bytes[10..12].copy_from_slice(&1u16.to_le_bytes());
+            for indices in [first_pixels, [6, 1]] {
+                bytes.extend_from_slice(&24u32.to_le_bytes());
+                bytes.extend_from_slice(&0xf1fau16.to_le_bytes());
+                bytes.extend_from_slice(&1u16.to_le_bytes());
+                bytes.extend_from_slice(&[0; 8]);
+                bytes.extend_from_slice(&8u32.to_le_bytes());
+                bytes.extend_from_slice(&16u16.to_le_bytes());
+                bytes.extend_from_slice(&indices);
+            }
+            bytes
+        }
+
+        let mut bank = ImageBank::default();
+        bank.insert("animation".into(), animation([1, 6]));
+        let mut scene = SceneFrame { palette_rgba: Some(vec![0; 1024]), ..Default::default() };
+        let palette = scene.palette_rgba.as_mut().unwrap();
+        palette[4..8].copy_from_slice(&[124, 0, 0, 255]);
+        palette[24..28].copy_from_slice(&[0, 132, 0, 255]);
+        scene.sprites.push(SceneSprite {
+            resource_id: "animation".into(),
+            frame: 1,
+            transparent: Transparency::FirstFramePixel,
+            ..Default::default()
+        });
+        let mut canvas = PixelCanvas::default();
+        canvas.compose(&scene, &mut bank);
+        assert_eq!(&canvas.rgba[..8], &[0, 132, 0, 255, 0, 0, 0, 255]);
+
+        scene.sprites[0].frame = 0;
+        canvas.compose(&scene, &mut bank);
+        assert_eq!(&canvas.rgba[..8], &[0, 0, 0, 255, 0, 132, 0, 255]);
+
+        bank.insert("animation".into(), animation([6, 1]));
+        scene.sprites[0].frame = 1;
+        canvas.compose(&scene, &mut bank);
+        assert_eq!(&canvas.rgba[..8], &[0, 0, 0, 255, 124, 0, 0, 255]);
+    }
     #[test]
     fn transparency_palette_and_integer_scale_are_exact() {
         let image = PixelImage {
@@ -1146,5 +1725,46 @@ mod tests {
             (0..5).map(|x| canvas.rgba[x * 4]).collect::<Vec<_>>(),
             [0, 40, 30, 40, 0]
         );
+    }
+}
+#[test]
+fn whole_frame_crop_scales_final_fill_layers_and_blackens_zero_source() {
+    let mut bank = ImageBank::default();
+    let mut canvas = PixelCanvas::default();
+    let mut scene = SceneFrame::default();
+    scene.fills.push(SceneFill {
+        bounds: Rect::new(320, 240, 160, 120),
+        color: [9, 19, 29, 255],
+        ..Default::default()
+    });
+    scene.transform = Some(FrameTransform {
+        source: Rect::new(320, 240, 320, 240),
+        destination: Rect::new(0, 0, 640, 480),
+        direct_draw_sampling: true,
+    });
+    canvas.compose(&scene, &mut bank);
+    let at = |x: usize, y: usize| &canvas.rgba[(y * 640 + x) * 4..(y * 640 + x) * 4 + 4];
+    assert_eq!(at(0, 0), [9, 19, 29, 255]);
+    assert_eq!(at(319, 239), [9, 19, 29, 255]);
+    assert_eq!(at(320, 240), [0, 0, 0, 255]);
+    scene.transform.as_mut().unwrap().source = Rect::new(320, 240, 0, 0);
+    canvas.compose(&scene, &mut bank);
+    assert!(canvas.rgba.chunks_exact(4).all(|p| p == [0, 0, 0, 255]));
+}
+
+#[test]
+fn event_stretch_uses_the_measured_horizontal_and_vertical_half_steps() {
+    let mut canvas = PixelCanvas::default();
+    let front: Vec<u8> = (0..HEIGHT)
+        .flat_map(|y| (0..WIDTH).flat_map(move |x| [x as u8, y as u8, 0, 255]))
+        .collect();
+    for (source, at, expected) in [
+        (Rect::new(8, 6, 624, 468), (43, 192), [50, 193, 0, 255]),
+        (Rect::new(64, 48, 512, 384), (2, 2), [65, 50, 0, 255]),
+        (Rect::new(639, 479, 1, 1), (639, 479), [127, 223, 0, 255]),
+    ] {
+        canvas.stretch_event_frame(source, &front);
+        let offset = (at.1 * WIDTH + at.0) as usize * 4;
+        assert_eq!(canvas.rgba[offset..offset + 4], expected);
     }
 }

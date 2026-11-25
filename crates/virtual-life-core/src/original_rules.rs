@@ -93,14 +93,48 @@ pub fn collect_payday(player:&mut LegacyPlayer,rank:i16,base_salary:i16,multipli
     player.add_i32(0x4b648a,total)?;
     Ok(PaydayOutcome{previous_level,level:rank,salary:salary.wrapping_mul(scale),spouse_salary:spouse_salary.wrapping_mul(scale),total,mastered})
 }
-impl CareerRule{
-    /// FUN_0042d4b0, including mastered-career exclusion and diploma gates.
-    pub fn eligible(&self,player:&LegacyPlayer,levels:&[i16])->Result<bool,String>{
-        if self.id>=24 || levels.get(self.id).copied().ok_or("Missing original career history")?==5 || player.life().profession==self.id as i16{return Ok(false);}
-        if player.i16(0x4b6490)?<self.morality || player.i16(0x4b6492)?<self.intelligence || player.i16(0x4b648e)?<self.stamina || player.i16(0x4b6494)?<self.charm || player.i32(0x4b648a)?<self.money{return Ok(false);}
-        if self.degree_required!=0 && !(self.degree_required==1 && player.i16(0x4b64b8)?==1){return Ok(false);}
-        for required in &self.prerequisites{if required.id!=-1 && levels.get(required.id as usize).copied().ok_or("Invalid original career prerequisite")?<required.level{return Ok(false);}}
-        Ok(true)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CareerEligibility {
+    Eligible,
+    Mastered,
+    DegreeRequired,
+    Ineligible,
+}
+
+impl CareerRule {
+    pub fn eligible(&self, player: &LegacyPlayer, levels: &[i16]) -> Result<bool, String> {
+        self.eligibility(player, levels).map(|status| status == CareerEligibility::Eligible)
+    }
+
+    /// FUN_0042d4b0 checks attributes before the diploma and career prerequisites.
+    pub(crate) fn eligibility(&self, player: &LegacyPlayer, levels: &[i16]) -> Result<CareerEligibility, String> {
+        use CareerEligibility::*;
+        if self.id >= 24 {
+            return Ok(Ineligible);
+        }
+        if levels.get(self.id).copied().ok_or("Missing original career history")? == 5 {
+            return Ok(Mastered);
+        }
+        if player.life().profession == self.id as i16
+            || player.i16(0x4b6490)? < self.morality
+            || player.i16(0x4b6492)? < self.intelligence
+            || player.i16(0x4b648e)? < self.stamina
+            || player.i16(0x4b6494)? < self.charm
+            || player.i32(0x4b648a)? < self.money
+        {
+            return Ok(Ineligible);
+        }
+        if self.degree_required != 0 && !(self.degree_required == 1 && player.i16(0x4b64b8)? == 1) {
+            return Ok(DegreeRequired);
+        }
+        for required in &self.prerequisites {
+            if required.id != -1
+                && levels.get(required.id as usize).copied().ok_or("Invalid original career prerequisite")? < required.level
+            {
+                return Ok(Ineligible);
+            }
+        }
+        Ok(Eligible)
     }
 }
 
@@ -114,6 +148,11 @@ pub struct StatShopOffer {pub item:StatShopItem,pub group:usize,pub bought:bool}
 #[derive(Clone,Debug,Serialize,Deserialize,PartialEq)]
 #[serde(rename_all="camelCase")]
 pub struct StatShop {pub offers:Vec<StatShopOffer>,pub purchases:u8}
+
+pub fn stat_shop_growth_amount(group: usize, current: i32, amount: i32) -> i32 {
+    let cap = if group == 4 { 99 } else { 9999 };
+    amount.min(cap - current)
+}
 
 impl StatShop {
     /// FUN_0042b930: two distinct products in each of four attribute groups.
@@ -145,19 +184,19 @@ impl StatShop {
         }
         Ok(shop)
     }
-    /// FUN_0042c620/0042ce40. Three purchases per visit; already-bought products
-    /// remain unavailable. Attribute increments are limited before animation.
+    /// FUN_0042c620/0042ce40. Three purchases per visit, including repeat buys
+    /// from the same slot. Attribute increments are limited before animation.
     pub fn purchase(&mut self,index:usize,player:&mut LegacyPlayer)->Result<Option<u8>,String>{
         if self.purchases>=3{return Err("本次购物已购买三件商品。".into());}
         let offer=self.offers.get_mut(index).ok_or("商品不存在。")?;
-        if offer.bought{return Err("此商品已售出。".into());}
         if player.i32(0x4b648a)?<offer.item.price{return Err("持有金不足。".into());}
         let mut gift=None;
         if offer.group==4 && offer.item.amount<=0{gift=Some((-(offer.item.amount as i8)).min(4)as u8);}
         else{
             let address=*[0x4b6494,0x4b6492,0x4b648e,0x4b6490,0x4b6496].get(offer.group).ok_or("Unknown original shop group")?;
-            let amount=offer.item.amount as i16;let cap=if offer.group==4{99}else{9999};
-            player.set_i16(address,(i32::from(player.i16(address)?)+i32::from(amount)).min(cap)as i16)?;
+            let current = i32::from(player.i16(address)?);
+            let amount = stat_shop_growth_amount(offer.group, current, i32::from(offer.item.amount as i16));
+            player.set_i16(address, (current + amount) as i16)?;
         }
         player.add_i32(0x4b648a,-offer.item.price)?;
         offer.bought=true;self.purchases+=1;Ok(gift)
@@ -266,6 +305,8 @@ mod tests {
         let mut shop=StatShop{offers:vec![StatShopOffer{item:flower,group:4,bought:false},StatShopOffer{item:card,group:4,bought:false}],purchases:0};
         assert_eq!(shop.purchase(0,&mut player).unwrap(),Some(4));assert_eq!(player.life().affection,98);
         assert_eq!(shop.purchase(1,&mut player).unwrap(),None);assert_eq!(player.life().affection,99);assert_eq!(player.stats().money,Some(87000));
+        assert_eq!(shop.purchase(0,&mut player).unwrap(),Some(4));
+        assert_eq!(shop.purchases,3);assert_eq!(player.stats().money,Some(78000));
         assert!(shop.purchase(0,&mut player).is_err());
     }
     #[test]

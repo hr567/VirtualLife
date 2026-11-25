@@ -1,4 +1,27 @@
 use super::*;
+use crate::input::{HitMode, contains};
+
+const HUD_BUTTONS: [Rect; 4] = [
+    Rect::new(558, 247, 52, 30), Rect::new(558, 284, 52, 30),
+    Rect::new(558, 321, 52, 30), Rect::new(558, 358, 52, 30),
+];
+
+#[cfg(feature = "web-client")]
+pub(crate) fn sample_motion_hud(ui: &mut PresentationState, point: (i32, i32), held: bool, released: bool) {
+    let button = HUD_BUTTONS.iter().position(|bounds| contains(*bounds, point, HitMode::MouseHover, true));
+    let input = &mut ui.runtime.motion_hud;
+    input.pressed = if held || released { button } else { None };
+    input.hovered = button.filter(|_| !held || input.hovered == button);
+    ui.pointer = point;
+}
+
+#[cfg(test)]
+#[path = "map_actor_palette_tests.rs"]
+mod actor_palette_tests;
+
+#[cfg(test)]
+#[path = "map_faceback_tests.rs"]
+mod faceback_tests;
 
 fn map_for<'a>(c: &'a SceneContent<'_>, snapshot: &Value) -> &'a Value {
     a(c.maps, "/maps")
@@ -16,6 +39,103 @@ pub(super) fn world(map: &Value, tile: usize) -> (i32, i32) {
         n(map, "/chipOrigin/y") + (n(map, "/chipSize/height") * row).div_euclid(2),
     )
 }
+
+fn camera_for_actor(ui: &PresentationState, actor: (i32, i32)) -> (i32, i32) {
+    if ui.camera == (0, 0) && !b(&ui.profile, "/_cameraManual") {
+        (actor.0 - 320, actor.1 - 245)
+    } else {
+        ui.camera
+    }
+}
+
+pub(super) fn actor_position(map: &Value, snapshot: &Value) -> (i32, i32) {
+    if let Ok(position) = serde_json::from_value(snapshot["_actorPosition"].clone()) {
+        position
+    } else {
+        world(map, n(snapshot, "/tileId").max(0) as usize)
+    }
+}
+
+pub(super) fn camera_for_snapshot(ui: &PresentationState, snapshot: &Value, actor: (i32, i32)) -> (i32, i32) {
+    serde_json::from_value(snapshot["_motionCamera"].clone()).unwrap_or_else(|_| camera_for_actor(ui, actor))
+}
+
+pub(super) fn motion_camera(
+    c: &SceneContent<'_>,
+    motion: &MotionSequence,
+    pose: &MotionPose,
+    anchor: (i32, i32),
+) -> Option<(i32, i32)> {
+    let position = pose.actor_position?;
+    let map = map_for(c, &motion.snapshot);
+    let origin = world(map, motion.snapshot["tileId"].as_u64()? as usize);
+    // 00414BE0 shifts the viewport by each walking step. A camera from a
+    // native save is the starting position, including any offset from the chip.
+    Some((
+        anchor.0.saturating_add(position.0.saturating_sub(origin.0)),
+        anchor.1.saturating_add(position.1.saturating_sub(origin.1)),
+    ))
+}
+
+pub(super) fn apply_pose(snapshot: &mut Value, pose: &MotionPose) {
+    if let Some(position) = pose.actor_position {
+        snapshot["_actorPosition"] = json!(position);
+    }
+    snapshot["_actorResource"] = json!(pose.actor_resource);
+    snapshot["_actorFrame"] = json!(pose.actor_frame);
+    snapshot["mapFacing"] = json!(pose.facing);
+}
+
+pub(super) fn apply_motion_pose(snapshot: &mut Value, motion: &MotionSequence, pose: &MotionPose) {
+    apply_pose(snapshot, pose);
+    // Older saved cues stored the old compass direction on the turn poses.
+    // The turn object already selects the next direction for the spirit.
+    if !pose.walking && pose.actor_resource.is_some()
+        && let Some(walk) = motion.frames[motion.cursor..].iter().find(|frame| frame.walking)
+    {
+        snapshot["mapFacing"] = json!(walk.facing);
+    }
+}
+
+pub(super) fn spirits_on_map(snapshot: &Value) -> bool {
+    n(snapshot, "/life/stage") != 2 && !b(snapshot, "/life/traveling")
+}
+
+pub(crate) fn travel_departure_camera(
+    c: &SceneContent<'_>,
+    departure: &Value,
+    ui: &PresentationState,
+) -> Option<[i32; 2]> {
+    let map = map_for(c, departure);
+    let tile = usize::try_from(departure["tileId"].as_u64()?).ok()?;
+    map["chips"].get(tile)?;
+    // The last displayed step can end between integer tile centers.
+    let actor = ui.runtime.sequence.as_ref()
+        .and_then(|sequence| sequence.cues.iter().rev()
+            .filter_map(|cue| cue.motion.as_ref())
+            .filter(|motion| motion.snapshot["mapId"] == departure["mapId"])
+            .find_map(|motion| motion.frames.iter().rev()
+                .find(|pose| pose.walking)
+                .and_then(|pose| pose.actor_position)))
+        .unwrap_or_else(|| world(map, tile));
+    let (x, y) = camera_for_actor(ui, actor);
+    Some([x, y])
+}
+
+pub(super) fn cycle_overrides<'a>(
+    map: &'a Value,
+    cycles: &'a [PaletteCycle],
+) -> impl Iterator<Item = PaletteOverride> + 'a {
+    let palette = s(&map["backgroundTiles"][0], "/resourceId");
+    cycles.iter().flat_map(move |cycle| {
+        (cycle.first..=cycle.last).map(move |index| PaletteOverride {
+            resource_id: palette.into(),
+            index,
+            source_index: cycle.mapping[index as usize],
+        })
+    })
+}
+
 pub(super) fn compose(
     f: &mut SceneFrame,
     c: &SceneContent<'_>,
@@ -23,20 +143,47 @@ pub(super) fn compose(
     ui: &PresentationState,
 ) {
     let map = map_for(c, snapshot);
-    let actor = if snapshot["_actorPosition"].is_array() {
-        (
-            n(snapshot, "/_actorPosition/0"),
-            n(snapshot, "/_actorPosition/1"),
-        )
-    } else {
-        world(map, n(snapshot, "/tileId").max(0) as usize)
+    let competition_arrival = super::competition::is_arrival(snapshot);
+    let competition_return = f.submission == Some(super::competition::RETURN_MAP_SUBMISSION);
+    let sampled_pointer = if competition_arrival { ui.runtime.competition_arrival_pointer } else { None };
+    let button_state = |id: &str, bounds| {
+        if competition_return {
+            let inside = contains(bounds, ui.pointer, HitMode::MouseHover, true);
+            let released = ui.runtime.competition_return_release
+                && contains(bounds, ui.pointer, HitMode::MouseRelease, true);
+            let pressed = released || inside && ui.runtime.mouse_left_down;
+            return if pressed { (2, false) } else { (u32::from(inside), inside) };
+        }
+        let (hover, pressed) = if let Some(pointer) = sampled_pointer {
+            let inside = contains(bounds, pointer.point, HitMode::MouseHover, true);
+            (inside, inside && pointer.held)
+        } else {
+            (ui.hover.as_deref() == Some(id), ui.pressed.as_deref() == Some(id))
+        };
+        (if pressed { 2 } else { u32::from(hover) }, hover)
     };
-    let (cx, cy) = if ui.camera == (0, 0) && !b(&ui.profile, "/_cameraManual") {
-        (actor.0 - 320, actor.1 - 245)
-    } else {
-        ui.camera
-    };
+    let terrain = native_terrain::surfaces(c, snapshot, ui);
+    native_terrain::palette(f, c, snapshot, native_terrain::display_phase(ui));
+    // Original map construction loads the tooltip and backing before input.
+    f.required_resources.push("install/bmp/help.bmp".into());
+    f.required_resources.push("install/bmp/faceback.bmp".into());
+    for key in ["hoverSound", "clickSound"] {
+        if let Some(resource) = c.native_profile()[key].as_str() {
+            f.required_resources.push(resource.into());
+        }
+    }
+    let (cx, cy) = camera_for_snapshot(ui, snapshot, actor_position(map, snapshot));
     for (i, tile) in a(map, "/backgroundTiles").iter().enumerate() {
+        let surface = terrain.as_ref().and_then(|terrain| terrain.slots.iter().flatten()
+            .find(|slot| slot.row == n(tile, "/row") && slot.column == n(tile, "/column")));
+        if terrain.is_some() && surface.is_none() {
+            continue;
+        }
+        // Original 004150A0 constructs the entire requested route before the
+        // first step. Offscreen resident slots must be ready at that boundary.
+        if surface.is_some() {
+            f.required_resources.push(s(tile, "/resourceId").into());
+        }
         let index = sprite(
             f,
             &format!("map-{i}"),
@@ -49,6 +196,9 @@ pub(super) fn compose(
         sp.transparent = Transparency::Opaque;
         sp.width = Some(n(tile, "/width").max(1) as u32);
         sp.height = Some(n(tile, "/height").max(1) as u32);
+        if let Some(surface) = surface {
+            sp.index_map = native_terrain::index_map(surface.index_map);
+        }
     }
     let stage = n(snapshot, "/life/stage");
     let profession = n(snapshot, "/life/profession");
@@ -75,6 +225,8 @@ pub(super) fn compose(
         suffix.replacen("M00", model, 1).replacen("m00", model, 1)
     );
     let actor_resource = s(snapshot, "/_actorResource");
+    // 00401191 constructs the actor in viewport coordinates. Only terrain
+    // and world objects are translated by the saved or moving map camera.
     let index = sprite(
         f,
         "map-player",
@@ -83,12 +235,18 @@ pub(super) fn compose(
         } else {
             actor_resource.into()
         },
-        actor.0 - 100 - cx,
-        actor.1 - 149 - cy,
+        220,
+        96,
         30,
     );
     f.sprites[index].frame = n(snapshot, "/_actorFrame").max(0) as u32;
     f.sprites[index].transparent = Transparency::FirstPixel;
+    // This original animation alone stores visible indices in 0..40 rather
+    // than 162..201. Preserve the approved resource-defect correction when
+    // light and career transitions install a shared map palette.
+    if f.sprites[index].resource_id == "cd/data/charani/w25/w25w1b.flc" {
+        f.sprites[index].palette = Some(f.sprites[index].resource_id.clone());
+    }
     for item in &ui.runtime.map.decorations {
         let index = sprite(
             f,
@@ -99,20 +257,16 @@ pub(super) fn compose(
             if item.foreground { 60 } else { 10 },
         );
         let sp = &mut f.sprites[index];
-        sp.transparent = Transparency::FirstPixel;
         sp.frame = item.displayed_frame;
-    }
-    let palette = s(&map["backgroundTiles"][0], "/resourceId");
-    for cycle in &ui.runtime.map.cycles {
-        for index in cycle.first..=cycle.last {
-            f.palette_overrides.push(PaletteOverride {
-                resource_id: palette.into(),
-                index,
-                source_index: cycle.mapping[index as usize],
-            });
+        if item.foreground {
+            sp.transparent = Transparency::FirstPixel;
+            native_terrain::floater(sp);
+        } else {
+            sp.transparent = Transparency::FirstFramePixel;
         }
     }
-    if stage != 2 && !b(snapshot, "/life/traveling") {
+    f.palette_overrides.extend(cycle_overrides(map, &ui.runtime.map.cycles));
+    if spirits_on_map(snapshot) {
         let ages = [1, 1, 1, 2, 2, 4, 3];
         let age = ages.get(stage.max(0) as usize).copied().unwrap_or(1);
         for (i, cell) in a(snapshot, "/spirits/positions").iter().enumerate().take(5) {
@@ -149,9 +303,17 @@ pub(super) fn compose(
                     50
                 },
             );
-            f.sprites[index].frame = ui.runtime.map.spirit_frame;
-            f.sprites[index].transparent = Transparency::FirstPixel;
+            f.sprites[index].frame = ui.runtime.map.spirit_frame(i, if attached { facing } else { 0 });
+            f.sprites[index].transparent = Transparency::FirstFramePixel;
         }
+    }
+    // 00408bd0 draws the longlife backing before the keyed HUD and portrait.
+    // The original GDI surface uses shared HUD colors (source237/245 differ
+    // by one channel level), even though its destination indices are unchanged.
+    if snapshot["cheatMode"].as_u64() == Some(2) {
+        let index = sprite(f, "hud-faceback", "install/bmp/faceback.bmp", 541, 34, 99);
+        f.sprites[index].transparent = Transparency::Opaque;
+        f.sprites[index].palette = Some("install/bmp/pm06a010.bmp".into());
     }
     for (resource, x, y, w, h) in [
         ("pm06a011", 0, 0, 4, 480),
@@ -197,6 +359,7 @@ pub(super) fn compose(
             .unwrap_or_else(|| "—".into());
         let x = right - value.len() as i32 * 8;
         text(f, key, value, Rect::new(x, 5, 120, 18), [255; 4]);
+        f.texts.last_mut().unwrap().z = 105;
     }
     text(
         f,
@@ -206,6 +369,41 @@ pub(super) fn compose(
         [255; 4],
     );
     f.texts.last_mut().unwrap().centered = true;
+    let career = snapshot["life"]["profession"].as_u64();
+    let rank = snapshot["life"]["professionLevel"].as_u64().filter(|rank| *rank > 0);
+    let title = match (career, rank) {
+        (Some(career), Some(rank)) => c.rules["statusRendering"]["careerRankNames"][career as usize]
+            [rank as usize - 1].as_str(),
+        (None, _) => match snapshot["life"]["stage"].as_u64() {
+            Some(0) => Some("幼儿"),
+            Some(1) => Some("小学"),
+            Some(2) => Some("初中"),
+            Some(3) => Some("高中"),
+            Some(4) => Some("大学"),
+            Some(5 | 6) => Some("无业"),
+            _ => None,
+        },
+        _ => None,
+    };
+    let mastered = career.is_some_and(|career| career < 24) && rank == Some(5);
+    if mastered {
+        let index = sprite(f, "hud-mastery-star", "install/pm0j/star.bmp", 534, 188, 105);
+        let star = &mut f.sprites[index];
+        star.width = Some(20);
+        star.height = Some(17);
+        star.frame_count = Some(2);
+        star.transparent = Transparency::Index(1);
+        star.playback = Some(Playback { interval_ms: 250, once: false, max_advances: 1, immediate: false });
+    }
+    if let Some(title) = title {
+        let x = if mastered { 554 } else { 534 };
+        for (id, offset, color) in [("hud-title-shadow", 1, [0, 0, 0, 255]), ("hud-title", 0, [255; 4])] {
+            text(f, id, title, Rect::new(x + offset, 187 + offset, (632 - x) as u32, 19), color);
+            let label = f.texts.last_mut().unwrap();
+            label.centered = true;
+            label.z = 106;
+        }
+    }
     text(
         f,
         "age",
@@ -214,45 +412,81 @@ pub(super) fn compose(
         [255; 4],
     );
     f.texts.last_mut().unwrap().centered = true;
-    for (i, (label, y, action)) in [
-        ("参数一览", 247, Action::Game(json!({"type":"openStatus"}))),
+    for (i, (label, action)) in [
+        ("参数一览", Action::Game(json!({"type":"openStatus"}))),
         (
             "道具一览",
-            284,
             Action::Game(json!({"type":"openInventory"})),
         ),
-        ("地图浏览", 321, Action::Ui(UiAction::MapOverview)),
-        ("系统操作", 358, Action::Ui(UiAction::Options)),
+        ("地图浏览", Action::Ui(UiAction::MapOverview)),
+        ("系统操作", Action::Ui(UiAction::Options)),
     ]
     .into_iter()
     .enumerate()
     {
         let id = format!("hud-{i}");
+        let bounds = HUD_BUTTONS[i];
         let idx = sprite(
             f,
             &id,
             format!("install/bmp/pm06a{:02}.bmp", i + 9),
-            558,
-            y,
+            bounds.x,
+            bounds.y,
             104,
         );
         let sp = &mut f.sprites[idx];
         sp.width = Some(52);
         sp.height = Some(30);
         sp.frame_count = Some(3);
-        sp.frame = if ui.pressed.as_deref() == Some(&id) {
-            2
-        } else if ui.hover.as_deref() == Some(&id) {
-            1
+        let (frame, hovered) = if super::motion_active(ui) {
+            let hovered = ui.runtime.motion_hud.hovered == Some(i);
+            let pressed = ui.runtime.motion_hud.pressed == Some(i);
+            (if pressed { 2 } else { u32::from(hovered) }, hovered)
         } else {
-            0
+            button_state(&id, bounds)
         };
-        control(f, &id, label, Rect::new(558, y, 52, 30), action, &[]);
+        sp.frame = frame;
+        control(f, &id, label, bounds, action, &[]);
+        if hovered {
+            let meta = native_shell::data();
+            sprite(
+                f,
+                "hud-tooltip",
+                "install/bmp/help.bmp",
+                480,
+                250 + i as i32 * 37,
+                150,
+            );
+            text(
+                f,
+                "hud-tooltip-text",
+                s(&meta["hudTooltips"], &format!("/{i}")),
+                Rect::new(491, 255 + i as i32 * 37, 120, 16),
+                [0, 0, 0, 255],
+            );
+            f.texts.last_mut().unwrap().font = TextFont::Original;
+        }
     }
-    if snapshot["pending"].is_null()
-        && s(snapshot, "/phase") == "playing"
-        && ui.runtime.motion.is_none()
-    {
+    for (id, index, action, label) in [
+        ("hud-help", 4, UiAction::OpenHelp, "综合帮助"),
+        ("hud-mission", 5, UiAction::OpenMission, "任务信件"),
+    ] {
+        if index == 5 && snapshot["missionLetter"].is_null() {
+            continue;
+        }
+        let sprite_index = f.sprites.len();
+        button(f, id, &native_shell::data()["hud"]["buttons"][index], Action::Ui(action), label, 104, ui);
+        if (sampled_pointer.is_some() || competition_return) && let Some(sp) = f.sprites.get_mut(sprite_index) {
+            sp.frame = button_state(id, f.controls.last().unwrap().bounds).0;
+        }
+    }
+    // 00408D50 draws the selected HUD slot. 00414E8F reselects the cannon
+    // before the walking loop, while input remains blocked by the motion cue.
+    let show_cannon = match super::motion(ui).and_then(|motion| motion.frames.get(motion.cursor)) {
+        Some(pose) => pose.die.is_none(),
+        None => competition_arrival || snapshot["pending"].is_null() && s(snapshot, "/phase") == "playing",
+    };
+    if show_cannon {
         let cannon = sprite(f, "dice-cannon", "install/ani/pm06a14.flc", 544, 373, 105);
         f.sprites[cannon].transparent = Transparency::FirstPixel;
         f.sprites[cannon].frame = if ui.runtime.map.cannon_wrapped {
@@ -261,10 +495,10 @@ pub(super) fn compose(
             ui.runtime.map.cannon_frame
         };
     }
-    let controlled =
-        snapshot["spirits"]["active"].as_u64() == Some(0) && !b(snapshot, "/life/traveling");
-    let dice_open = b(&ui.profile, "/_diceChoices");
-    if controlled && dice_open {
+    let controlled = b(snapshot, "/canChooseDie");
+    // 00408cfd draws all eight choices whenever workstar or the native spirit
+    // permits them. The cannon and Enter remain the separate random roll.
+    if controlled {
         for i in 0..8 {
             let id = format!("dice-{i}");
             let index = sprite(
@@ -278,44 +512,38 @@ pub(super) fn compose(
             f.sprites[index].width = Some(51);
             f.sprites[index].height = Some(63);
             f.sprites[index].frame_count = Some(3);
-            f.sprites[index].frame = if ui.pressed.as_deref() == Some(&id) {
-                2
-            } else if ui.hover.as_deref() == Some(&id) {
-                1
-            } else {
-                0
-            };
+            let bounds = Rect::new(120 + i * 51, 407, 51, 63);
+            f.sprites[index].frame = button_state(&id, bounds).0;
             control(
                 f,
                 &id,
                 &format!("选择 {} 点", i + 1),
-                Rect::new(120 + i * 51, 407, 51, 63),
-                Action::Game(json!({"type":"rollDice","value":i+1})),
-                &[&format!("{}", i + 1)],
+                bounds,
+                Action::Ui(UiAction::ChooseDie { value: (i + 1) as u8, release: None }),
+                &[],
             );
+            // 00414fda scans choices in ascending order. Adjacent native
+            // release rectangles share their edge, so the lower die wins.
+            f.controls.last_mut().unwrap().z = 1000 - i;
         }
-    } else {
-        control(
-            f,
-            "roll",
-            "掷骰子",
-            Rect::new(549, 402, 73, 68),
-            if controlled {
-                Action::Ui(UiAction::SetField {
-                    field: "_diceChoices".into(),
-                    value: json!(true),
-                })
-            } else {
-                Action::Game(json!({"type":"rollDice"}))
-            },
-            &["Space", "Enter"],
-        );
-        f.controls.last_mut().unwrap().enabled =
-            s(snapshot, "/phase") == "playing" && snapshot["pending"].is_null();
     }
-    if let Some(stage) = a(c.rules, "/stages").iter().find(|v| n(v, "/id") == stage) {
-        sound(f, "map-music", c.resolve(s(stage, "/musicPath")), true, 0);
-    }
+    control(
+        f,
+        "roll",
+        "掷骰子",
+        Rect::new(549, 402, 73, 68),
+        Action::Game(json!({"type":"rollDice"})),
+        &["Enter"],
+    );
+    f.controls.last_mut().unwrap().enabled =
+        s(snapshot, "/phase") == "playing" && snapshot["pending"].is_null();
+    // 00410030 draws only the integer counter through 0040e660/0040e580,
+    // at (501,26), using the map's current palette index 1. Keeping this in
+    // map composition also preserves it inside captured zoom frames, while
+    // menus, N1 pages and the bare light/transformation captures omit it.
+    let show_fps = matches!(ui.screen, Screen::Game | Screen::Help) && super::map_fps_visible(ui);
+    paint_map_fps(f, &ui.profile, show_fps);
+    music(f, c, snapshot);
     if s(snapshot, "/pending/kind") == "allocation" {
         super::native_allocation::compose(f, c, snapshot, ui);
     } else if s(snapshot, "/pending/kind") == "blocked" {
@@ -336,32 +564,81 @@ pub(super) fn compose(
         );
     }
 }
+pub(crate) fn paint_map_fps(f: &mut SceneFrame, profile: &Value, visible: bool) {
+    f.texts.retain(|text| text.id != "frame-rate");
+    if visible {
+        text(f, "frame-rate", n(profile, "/_fps").to_string(),
+            Rect::new(501, 26, 80, 16), [0, 0, 0, 255]);
+        let fps = f.texts.last_mut().unwrap();
+        fps.font = TextFont::Original;
+        fps.palette_index = Some(1);
+        fps.z = 110;
+    }
+}
+
+pub(super) fn music(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value) {
+    // 004159a0 loads the travel map's own music from 004771d4. The map
+    // snapshot also keeps transitions and system pages on the visible track.
+    let music = a(c.rules, "/travelMaps").iter()
+        .find(|rule| s(rule, "/mapPath").rsplit('/').next() == Some(s(snapshot, "/mapId")))
+        .or_else(|| a(c.rules, "/stages").iter()
+            .find(|stage| n(stage, "/id") == n(snapshot, "/life/stage")));
+    if let Some(music) = music {
+        sound(f, "map-music", c.resolve(s(music, "/musicPath")), true, 0);
+    }
+}
+pub(crate) fn n1_choice_options(snapshot: &Value) -> Option<&[Value]> {
+    let options = a(snapshot, "/pending/options");
+    (s(snapshot, "/pending/kind") == "choice"
+        && options.iter().any(|option| option["nodeId"].is_i64()))
+        .then_some(options)
+}
+
+pub(super) fn n1_indicator(snapshot: &Value) -> Option<(&'static str, u32)> {
+    if super::native_event_dialogue(snapshot) {
+        Some(("event-next", N1_DIALOGUE_FIRST_FRONT))
+    } else if n1_choice_options(snapshot).is_some() {
+        Some(("event-selector", N1_CHOICE_FIRST_FRONT))
+    } else {
+        None
+    }
+}
+
+pub(crate) fn event_choice_selection(snapshot: &Value, ui: &PresentationState, count: usize) -> (String, usize) {
+    let scope = json!([snapshot["revision"], snapshot["turn"], snapshot["pending"]]).to_string();
+    let selection = if s(&ui.profile, "/_eventChoice/scope") == scope {
+        n(&ui.profile, "/_eventChoice/selection").max(0) as usize
+    } else {
+        0
+    };
+    (scope, selection.min(count.saturating_sub(1)))
+}
+
+pub(crate) fn event_choice_value(scope: &str, selection: usize) -> Value {
+    json!({"scope":scope,"selection":selection})
+}
+
 pub(super) fn event(
     f: &mut SceneFrame,
     c: &SceneContent<'_>,
     snapshot: &Value,
     ui: &PresentationState,
+    surfaces: Option<&N1Surfaces>,
 ) {
-    if snapshot["pending"]["spirit"].as_u64().is_some() {
-        // 0041ea10 draws the 374x348 description at (0x85, 0x42) over
-        // the current map. It does not use the N1 frame or dialogue box.
-        compose(f, c, snapshot, ui);
-        f.controls.clear();
-        f.tick = None;
-        let resource = c.resolve(s(snapshot, "/scene/backgroundResource"));
-        sprite(f, "spirit-description", resource, 133, 66, 150);
-        control(
-            f,
-            "spirit-continue",
-            "继续",
-            Rect::new(0, 0, 640, 480),
-            Action::Game(json!({"type":"chooseOption","index":0})),
-            &["Enter", "Space", "Escape"],
-        );
+    if native_map_events::spirit_panel(f, c, snapshot, ui) {
         return;
     }
     let scene = &snapshot["scene"];
+    let n1_choice = n1_choice_options(snapshot).is_some();
+    let n1_dialogue = super::native_event_dialogue(snapshot);
+    let restored = (surfaces.is_none() && (n1_choice || n1_dialogue))
+        .then(|| N1Surfaces::restored(c, scene));
+    let surfaces = surfaces.or(restored.as_ref());
+    let background_effect = super::n1_palette::background_effect(n(scene, "/backgroundMode"), ui.runtime.background.frame);
     let pattern = c.resolve(s(scene, "/patternResource"));
+    if pattern == "install/bmp/missionbg.bmp" {
+        palette_exit(f, 0x004190B2, true);
+    }
     if !pattern.is_empty() {
         let media = c.media(&pattern);
         if n(&media, "/width") == 80 && n(&media, "/height") == 160 {
@@ -391,21 +668,41 @@ pub(super) fn event(
         }
     }
     sprite(f, "event-frame", "install/bmp/frame.bmp", 0, 0, 1);
+    let background_start = f.sprites.len();
     super::events::background(f, c, scene, ui);
-    for (key, x) in [("leftPortraitResource", 70), ("rightPortraitResource", 482)] {
-        let path = s(scene, &format!("/{key}"));
-        if !path.is_empty() {
-            sprite(f, key, c.resolve(path), x, 304, 10);
+    if let Some(surfaces) = surfaces {
+        f.hold_while_loading = true;
+        for sprite in &mut f.sprites[background_start..] {
+            surfaces.bind(sprite, surfaces.background.as_ref(), &background_effect);
         }
     }
-    let i = sprite(f, "event-talk", "install/bmp/talk.bmp", 166, 304, 11);
-    f.sprites[i].transparent = Transparency::Index(0);
+    for (side, (key, x)) in [("leftPortraitResource", 70), ("rightPortraitResource", 482)].into_iter().enumerate() {
+        let path = s(scene, &format!("/{key}"));
+        if !path.is_empty() {
+            let i = sprite(f, key, c.resolve(path), x, 304, 10);
+            if let Some(surfaces) = surfaces {
+                surfaces.bind(&mut f.sprites[i], surfaces.portraits[side].as_ref(), &background_effect);
+            }
+        }
+    }
+    let body = s(snapshot, "/pending/text");
     let choice = s(snapshot, "/pending/kind") == "choice";
+    let expanded_dialogue = !n1_dialogue && !choice
+        && body.chars().map(dialogue_cells).sum::<usize>() > 176;
+    if !expanded_dialogue {
+        let i = sprite(f, "event-talk", "install/bmp/talk.bmp", 166, 304, 11);
+        f.sprites[i].transparent = Transparency::Index(0);
+    }
+    if n1_choice || n1_dialogue {
+        // The N1 draw loops submit the background, dialogue panel, portraits,
+        // and selector/continuation FLC without a cursor draw.
+        f.requests.push(SceneRequest::CursorHidden(true));
+    }
     if choice {
         let options = a(snapshot, "/pending/options");
         // Other non-N1 host prompts still carry
         // meaningful explanatory text. N1 itself draws only its four options.
-        if !options.iter().any(|option| option.get("nodeId").is_some()) {
+        if !n1_choice {
             text(
                 f,
                 "event-text",
@@ -415,28 +712,27 @@ pub(super) fn event(
             );
         }
         let count = options.len();
-        let scope =
-            json!([snapshot["revision"], snapshot["turn"], snapshot["pending"]]).to_string();
-        let selection = if s(&ui.profile, "/_eventChoice/scope") == scope {
-            n(&ui.profile, "/_eventChoice/selection").max(0) as usize
-        } else {
-            0
-        }
-        .min(count.saturating_sub(1));
+        let (scope, selection) = event_choice_selection(snapshot, ui, count);
         let select = |selection: usize| {
             Action::Ui(UiAction::SetField {
                 field: "_eventChoice".into(),
-                value: json!({"scope":scope,"selection":selection}),
+                value: event_choice_value(&scope, selection),
             })
         };
+        let arrow_row = ui.runtime.n1_choice_arrow_row.filter(|_| n1_choice).unwrap_or(selection);
         let arrow = sprite(
             f,
             "event-selector",
             "install/ani/select.flc",
             176,
-            320 + selection as i32 * 24,
+            320 + arrow_row as i32 * 24,
             20,
         );
+        if n1_choice {
+            // 00409683 installs frame.bmp on the display surfaces. The FLC
+            // draw at 0040B84E copies indices without installing its palette.
+            f.sprites[arrow].palette = Some("install/bmp/frame.bmp".into());
+        }
         f.sprites[arrow].playback = Some(Playback {
             interval_ms: 200,
             max_advances: 1,
@@ -464,8 +760,12 @@ pub(super) fn event(
                 Action::Game(json!({"type":"chooseOption","index":n(option,"/index")})),
                 &[],
             );
-            f.controls.last_mut().unwrap().enabled = !b(option, "/disabled");
-            f.controls.last_mut().unwrap().on_hover = Some(select(i));
+            let control = f.controls.last_mut().unwrap();
+            control.enabled = !b(option, "/disabled");
+            control.touch_only = n1_choice;
+            if !n1_choice {
+                control.on_hover = Some(select(i));
+            }
         }
         if count > 0 {
             control(
@@ -476,9 +776,11 @@ pub(super) fn event(
                 Action::Game(
                     json!({"type":"chooseOption","index":n(&options[selection],"/index")}),
                 ),
-                &["Enter:up"],
+                if n1_choice { &[] } else { &["Enter:up"] },
             );
             f.controls.last_mut().unwrap().enabled = !b(&options[selection], "/disabled");
+        }
+        if count > 0 && !n1_choice {
             for (id, next, keys) in [
                 (
                     "up",
@@ -506,60 +808,133 @@ pub(super) fn event(
             }
         }
     } else {
-        dialogue_text(
-            f,
-            s(snapshot, "/pending/text"),
-            s(snapshot, "/pending/speaker"),
-        );
-        let i = sprite(f, "event-next", "install/ani/3.flc", 446, 396, 20);
-        f.sprites[i].playback = Some(Playback {
-            interval_ms: 250,
-            once: false,
-            max_advances: 1,
-            immediate: false,
-        });
+        let speaker = s(snapshot, "/pending/speaker");
+        if expanded_dialogue {
+            expanded_dialogue_text(f, body, speaker);
+        } else {
+            dialogue_text(f, body, speaker, n1_dialogue);
+            let i = sprite(f, "event-next", "install/ani/3.flc", 446, 396, 20);
+            if n1_dialogue {
+                f.sprites[i].palette = Some("install/bmp/frame.bmp".into());
+            }
+            f.sprites[i].playback = Some(Playback {
+                interval_ms: 250,
+                once: false,
+                max_advances: 1,
+                immediate: false,
+            });
+        }
         control(
             f,
             "event-continue",
             "继续对话",
             Rect::new(0, 0, 640, 480),
             Action::Game(json!({"type":"advanceEvent"})),
-            &["Enter", "Space"],
+            if n1_dialogue {
+                // 0040B56B/0040B60F query DIK_RETURN (1C).
+                &["Enter"]
+            } else {
+                &["Enter", "Space"]
+            },
         );
     }
+}
+
+fn dialogue_cells(ch: char) -> usize {
+    if ch.is_ascii() { 1 } else { 2 }
+}
+
+fn expanded_dialogue_text(f: &mut SceneFrame, body: &str, speaker: &str) {
+    const WIDTH: u32 = 480;
+    const ROW: u32 = 22;
+    let mut rows = Vec::new();
+    for line in body.split('\n') {
+        let mut start = 0;
+        let mut cells = 0;
+        for (offset, ch) in line.char_indices() {
+            if cells + dialogue_cells(ch) > WIDTH as usize / 8 {
+                let prefix = &line[start..offset];
+                let carry = prefix.chars().next_back().filter(|_| "，。、！？；：）』」》…".contains(ch));
+                let split = offset - carry.map_or(0, char::len_utf8);
+                rows.push(&line[start..split]);
+                start = split;
+                cells = carry.map_or(0, dialogue_cells);
+            }
+            cells += dialogue_cells(ch);
+        }
+        rows.push(&line[start..]);
+    }
+    let body_height = (rows.len() as u32 * ROW).min(330);
+    let heading = if speaker.is_empty() { 0 } else { 24 };
+    let top = 460 - (body_height + heading + 46) as i32;
+    let bounds = Rect::new(64, top, 512, body_height + heading + 46);
+    f.fills.push(SceneFill {
+        id: "reading-panel".into(), bounds, color: [28, 25, 22, 255], z: 850,
+        ..Default::default()
+    });
+    if !speaker.is_empty() {
+        text(f, "event-speaker", speaker, Rect::new(80, top + 12, WIDTH, 20), [236, 204, 147, 255]);
+    }
+    text(f, "event-text-expanded", rows.join("\n"),
+        Rect::new(80, top + 12 + heading as i32, WIDTH, body_height), [255, 249, 236, 255]);
+    if let Some(text) = f.texts.last_mut() {
+        text.font = TextFont::Original;
+        text.line_height = ROW;
+    }
+    text(f, "event-text-continue", "继续", Rect::new(518, 431, 42, 20), [236, 204, 147, 255]);
+}
+
+#[cfg(test)]
+#[test]
+fn long_web_dialogue_keeps_the_last_glyph_inside_the_reading_panel() {
+    let body = "这是给下一回合准备的任务说明。".repeat(7) + "收尾线索。";
+    let mut frame = SceneFrame::default();
+    expanded_dialogue_text(&mut frame, &body, "任务委托人");
+    let text = frame.texts.iter().find(|text| text.id == "event-text-expanded").unwrap();
+    assert_eq!(text.text.replace('\n', ""), body);
+    assert!(text.text.ends_with("收尾线索。"));
+    assert!(!text.text.lines().any(|row| row.starts_with('。')));
+    assert!(text.bounds.y + (text.bounds.height as i32) <= 431);
+    assert!(text.bounds.height / text.line_height >= 4);
 }
 
 /// N1 opcode 4: 0040b430 -> 00409d70 -> 0040e580 uses the original
 /// 8x16/16x16 bitmap font. The first line is 32 GBK bytes; the next four
 /// are 36 bytes, 18 pixels apart. These offsets are relative to talk.bmp.
-fn dialogue_text(f: &mut SceneFrame, body: &str, speaker: &str) {
+fn dialogue_text(f: &mut SceneFrame, body: &str, speaker: &str, n1_dialogue: bool) {
     let clip = Rect::new(166, 304, 308, 112);
-    let mut line = |id: &str, value: String, x: i32, y: i32, width: u32, index: u8| {
-        text(f, id, value, Rect::new(x, y, width, 16), [255; 4]);
+    let mut line = |id: &str, value: String, bytes: &[u8], bounds: Rect, index: u8| {
+        text(f, id, value, bounds, [255; 4]);
         let t = f.texts.last_mut().unwrap();
-        t.font = TextFont::Original;
+        t.font = if n1_dialogue {
+            TextFont::N1Bytes(bytes.to_vec())
+        } else {
+            TextFont::Original
+        };
         t.line_height = 16;
         t.clip = Some(clip);
         t.palette = Some("install/bmp/frame.bmp".into());
         t.palette_index = Some(index);
     };
     if !speaker.is_empty() {
-        line("event-speaker", speaker.into(), 172, 306, 296, 1);
+        let (encoded, _, _) = encoding_rs::GBK.encode(speaker);
+        line("event-speaker", speaker.into(), &encoded, Rect::new(172, 306, 296, 16), 1);
     }
-    let (encoded, _, _) = encoding_rs::GBK.encode(body);
-    for (row, start) in [0, 32, 68, 104, 140].into_iter().enumerate() {
-        if start >= encoded.len() {
+    // The optical dialogue catalog round-trips to GBK. Keep the resulting
+    // slices through rasterization, including a lead byte at a row boundary.
+    let (body, _, _) = encoding_rs::GBK.encode(body);
+    let (first, rest) = body.split_at(body.len().min(32));
+    for (row, bytes) in std::iter::once(first).chain(rest.chunks(36)).take(5).enumerate() {
+        if bytes.is_empty() {
             break;
         }
-        let count = if row == 0 { 32 } else { 36 };
-        let bytes = &encoded[start..(start + count).min(encoded.len())];
         let (decoded, _, _) = encoding_rs::GBK.decode(bytes);
+        let (x, width) = if row == 0 { (204, 256) } else { (172, 288) };
         line(
             &format!("event-text-{row}"),
             decoded.into_owned(),
-            if row == 0 { 204 } else { 172 },
-            if row == 0 { 324 } else { 324 + row as i32 * 18 },
-            count as u32 * 8,
+            bytes,
+            Rect::new(x, 324 + row as i32 * 18, width, 16),
             255,
         );
     }
@@ -571,7 +946,16 @@ pub(super) fn overview(
     snapshot: &Value,
     ui: &PresentationState,
 ) {
+    // 00402CD8 copies a complete offscreen terrain before the first flip.
+    f.hold_while_loading = true;
     let map = map_for(c, snapshot);
+    // Original map construction loads the tooltip before any HUD hover.
+    f.required_resources.push("install/bmp/help.bmp".into());
+    for key in ["hoverSound", "clickSound"] {
+        if let Some(resource) = c.native_profile()[key].as_str() {
+            f.required_resources.push(resource.into());
+        }
+    }
     let stage = n(snapshot, "/life/stage");
     let special = b(snapshot, "/life/traveling");
     let meta = a(c.rules, "/mapOverview/maps").iter().find(|v| {
@@ -580,13 +964,14 @@ pub(super) fn overview(
             && (special || n(v, "/index") == stage)
     });
     if let Some(meta) = meta {
-        let palette = s(&meta["tiles"][0], "/resource");
-        f.palette = Some(palette.into());
+        let index_map = native_overview::configure(f, snapshot, meta);
         for (i, tile) in a(meta, "/tiles").iter().enumerate() {
             if let Some(index) = image(f, &format!("overview-{i}"), tile, 0) {
                 f.sprites[index].width = Some(n(meta, "/tileWidth") as u32);
                 f.sprites[index].height = Some(n(meta, "/tileHeight") as u32);
                 f.sprites[index].transparent = Transparency::Opaque;
+                f.sprites[index].direct_draw_sampling = true;
+                f.sprites[index].index_map = index_map.clone();
             }
         }
         let cols = n(meta, "/columns").max(1);
@@ -601,21 +986,7 @@ pub(super) fn overview(
         let y = camera.1 / rows;
         let width = n(meta, "/tileWidth");
         let height = n(meta, "/tileHeight");
-        for (id, left, top, w, h) in [
-            ("top", x, y, width + 1, 1),
-            ("bottom", x, y + height, width + 1, 1),
-            ("left", x, y, 1, height + 1),
-            ("right", x + width, y, 1, height + 1),
-        ] {
-            f.fills.push(SceneFill {
-                id: format!("overview-box-{id}"),
-                bounds: Rect::new(left, top, w.max(1) as u32, h.max(1) as u32),
-                color: [255; 4],
-                z: 1,
-                palette: Some(palette.into()),
-                palette_index: Some(242 + ui.runtime.overview_color),
-            });
-        }
+        native_overview::draw_border(f, x, y, width, height, 242 + ui.runtime.overview_color);
         let markers = &c.rules["mapOverview"]["markers"];
         let player = (x + width / 2 - 24, y + height / 2 - 48);
         let mut marker = markers[0].clone();
@@ -651,8 +1022,8 @@ pub(super) fn overview(
         f,
         "overview-back",
         "关闭地图浏览",
-        Rect::new(0, 0, 640, 480),
+        Rect::new(0, 0, 0, 0),
         Action::Ui(UiAction::Back),
-        &["Escape"],
+        &["Escape", "MouseRight"],
     );
 }

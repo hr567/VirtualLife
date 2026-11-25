@@ -1,0 +1,157 @@
+{
+  "sourceSha256": "e725c9c7dd9de766cd1bf66dba18260858e447980c65efbd292a9cd3687ef4c0",
+  "method": "Actual modern Windows offscreen DirectDraw color-fill observations for raw rectangle examples from the ordinary-battle HUD, plus zero-size controls. Original caller arguments and 00458E40 fallback are independently executed in original-battle-hud-draws.json. No original GUI or historical Win9x behavior is claimed.",
+  "originalFillFunction": "00458E40",
+  "originalCallSites": [
+    "00430FA9",
+    "004310B8",
+    "00431473",
+    "00431511"
+  ],
+  "fillFlags": "01000400",
+  "probeSourceSha256": "83662da0801da8c17d1461d53b8cd6c32f03a361f910f387c1d37faa7c1bfdbe",
+  "observations": [
+    {
+      "type": "method",
+      "pointerBits": 64,
+      "flags": 16778240,
+      "description": "Modern Windows DirectDrawCreate; NULL/DDSCL_NORMAL; IDirectDrawSurface3 explicit 8-bit system-memory offscreen surface. No HWND, primary surface, display change, original game or GUI. Original 00458E40 color-fill flags 0x01000400 and raw LTRB arguments."
+    },
+    {
+      "type": "setup",
+      "stage": "DirectDrawCreate",
+      "hresult": "00000000"
+    },
+    {
+      "type": "setup",
+      "stage": "SetCooperativeLevel",
+      "hresult": "00000000"
+    },
+    {
+      "type": "setup",
+      "stage": "CreateSurface",
+      "hresult": "00000000"
+    },
+    {
+      "type": "setup",
+      "stage": "QueryInterface",
+      "hresult": "00000000"
+    },
+    {
+      "type": "fill",
+      "name": "enemy-first",
+      "rect": [
+        16,
+        23,
+        17,
+        33
+      ],
+      "hresult": "00000000",
+      "succeeded": true,
+      "changedPixels": 10,
+      "mismatches": 0
+    },
+    {
+      "type": "fill",
+      "name": "enemy-last-width60",
+      "rect": [
+        16,
+        23,
+        76,
+        33
+      ],
+      "hresult": "00000000",
+      "succeeded": true,
+      "changedPixels": 600,
+      "mismatches": 0
+    },
+    {
+      "type": "fill",
+      "name": "player-first-width100-reversed",
+      "rect": [
+        531,
+        23,
+        522,
+        33
+      ],
+      "hresult": "88760096",
+      "succeeded": false,
+      "changedPixels": 0,
+      "mismatches": 0
+    },
+    {
+      "type": "fill",
+      "name": "player-last-width100-reversed",
+      "rect": [
+        630,
+        23,
+        621,
+        33
+      ],
+      "hresult": "88760096",
+      "succeeded": false,
+      "changedPixels": 0,
+      "mismatches": 0
+    },
+    {
+      "type": "fill",
+      "name": "player-cooldown",
+      "rect": [
+        474,
+        45,
+        623,
+        56
+      ],
+      "hresult": "00000000",
+      "succeeded": true,
+      "changedPixels": 1639,
+      "mismatches": 0
+    },
+    {
+      "type": "fill",
+      "name": "enemy-cooldown",
+      "rect": [
+        15,
+        45,
+        162,
+        56
+      ],
+      "hresult": "00000000",
+      "succeeded": true,
+      "changedPixels": 1617,
+      "mismatches": 0
+    },
+    {
+      "type": "fill",
+      "name": "zero-width",
+      "rect": [
+        100,
+        23,
+        100,
+        33
+      ],
+      "hresult": "88760096",
+      "succeeded": false,
+      "changedPixels": 0,
+      "mismatches": 0
+    },
+    {
+      "type": "fill",
+      "name": "zero-height",
+      "rect": [
+        16,
+        23,
+        76,
+        23
+      ],
+      "hresult": "88760096",
+      "succeeded": false,
+      "changedPixels": 0,
+      "mismatches": 0
+    },
+    {
+      "type": "result",
+      "passed": true
+    }
+  ]
+}

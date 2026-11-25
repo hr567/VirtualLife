@@ -7,11 +7,15 @@ publish = false
 [features]
 default = []
 test-api = []
-web-client = ["bevy/bevy_winit", "bevy/2d_bevy_render", "bevy/ui_bevy_render", "bevy/bevy_ui_widgets", "bevy/bevy_picking", "bevy/ui_picking", "bevy/bevy_clipboard", "bevy/keyboard", "bevy/mouse", "bevy/touch", "bevy/bevy_audio", "bevy/wav", "bevy/webgpu"]
+web-client = ["bevy/bevy_winit", "bevy/bevy_input_focus", "bevy/keyboard", "bevy/mouse", "bevy/touch", "bevy/bevy_audio", "bevy/wav"]
 
 [dependencies]
-bevy = { workspace = true, features = ["std", "default_app"] }
+bevy = { workspace = true, features = ["std", "async_executor", "bevy_asset", "bevy_log", "bevy_state"] }
 serde.workspace = true
 serde_json.workspace = true
 virtual-life-core = { path = "../virtual-life-core" }
 encoding_rs = "=0.8.42"
+
+[dev-dependencies]
+sha2.workspace = true
+virtual-life-core = { path = "../virtual-life-core", features = ["test-support"] }

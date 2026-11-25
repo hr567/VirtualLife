@@ -8,6 +8,16 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all="camelCase")]
 pub enum HammerPhase { Ready, Playing, Won, Lost, Reward, Finished }
 
+/// The win FLC surface starts cleared. Its first updater decodes frame zero;
+/// later calls advance once after the strict 100ms deadline (004585C0).
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all="camelCase")]
+pub struct HammerWinAnimation {
+    pub frame: u32,
+    pub last_tick: u32,
+    pub decoded: bool,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all="camelCase")]
 pub struct HammerTarget {
@@ -26,12 +36,17 @@ pub struct HammerTarget {
     pub impact_position: [i32;2],
     pub score_frame: Option<u8>,
     pub score_last_tick: u32,
+    /// Last source-rectangle row actually written by 00454AB8..00454AD4.
+    /// A new hit resets the counter, but retains this rectangle. Old captures
+    /// and initial objects have no known crop until the first real update.
+    #[serde(default, skip_serializing_if="Option::is_none")]
+    pub score_source_row: Option<u8>,
 }
 
 impl HammerTarget {
     fn new(x: i32, y: i32) -> Self {
         Self { x,y,kind:0,phase:0,hits:0,frame:0,last_tick:0,sprite_y:0,impact_until:None,
-            impact_position:[0;2],score_frame:None,score_last_tick:0 }
+            impact_position:[0;2],score_frame:None,score_last_tick:0,score_source_row:None }
     }
 
     /// FUN_00454910 / FUN_00454c30, including strict timer boundaries.
@@ -65,6 +80,7 @@ impl HammerTarget {
         if let Some(frame)=self.score_frame {
             if now.wrapping_sub(self.score_last_tick)>50 {
                 self.score_frame=if frame+1<12 {Some(frame+1)} else {None};
+                if let Some(frame)=self.score_frame {self.score_source_row=Some(frame%2);}
                 self.score_last_tick=now;
             }
         }
@@ -105,6 +121,14 @@ pub struct HammerGame {
     pub starting_morality: i16,
     pub reward: Option<BonusAnimation>,
     pub reward_skip: bool,
+    /// Original per-target Play calls; a strike can produce several misses.
+    #[serde(default)] pub sound_sequence: u64,
+    #[serde(default)] pub sound_events: Vec<(usize, u8)>,
+    /// Cumulative calls survive an input followed by a tick in the same frame.
+    #[serde(default)] pub sound_emissions: [u64; 7],
+    /// Absent in old captures; do not invent their unrecorded FLC clock.
+    #[serde(default, skip_serializing_if="Option::is_none")]
+    pub win_animation: Option<HammerWinAnimation>,
 }
 
 impl Default for HammerGame {fn default()->Self {Self::new()}}
@@ -118,7 +142,7 @@ impl HammerGame {
     pub fn new()->Self {
         Self {phase:HammerPhase::Ready,targets:Self::POSITIONS.map(|[x,y]|HammerTarget::new(x,y)),
             score:0,clock_ms:0,started_at:0,result_at:0,remaining_seconds:45,loss_frame:0,loss_last_tick:0,pointer:[102,59],
-            starting_morality:0,reward:None,reward_skip:false}
+            starting_morality:0,reward:None,reward_skip:false,sound_sequence:0,sound_events:Vec::new(),sound_emissions:[0;7],win_animation:None}
     }
 
     pub fn with_morality(current:i16)->Self {let mut game=Self::new();game.starting_morality=current;game}
@@ -132,7 +156,9 @@ impl HammerGame {
 
     pub fn tick(&mut self,elapsed_ms:u32,rng:&mut ReplayRng)->Result<(),String> {
         if self.phase==HammerPhase::Finished {return Err("Hammer game has finished".into());}
+        let updating_win = self.phase == HammerPhase::Won;
         self.clock_ms=self.clock_ms.wrapping_add(elapsed_ms);
+        self.sound_events.clear();
         if self.phase==HammerPhase::Ready {return Ok(());}
         if self.phase==HammerPhase::Playing {
             let elapsed=self.clock_ms.wrapping_sub(self.started_at);
@@ -141,9 +167,26 @@ impl HammerGame {
             if elapsed>Self::DURATION_MS {
                 self.phase=if self.score>=Self::PASS_SCORE {HammerPhase::Won}else{HammerPhase::Lost};
                 self.result_at=self.clock_ms;self.loss_last_tick=self.clock_ms;
+                if self.phase == HammerPhase::Won { self.win_animation = Some(HammerWinAnimation::default()); }
             }
         } else {self.remaining_seconds=0;}
-        for target in &mut self.targets {target.tick(self.clock_ms,rng);}
+        for (index, target) in self.targets.iter_mut().enumerate() {
+            let previous = target.phase;
+            target.tick(self.clock_ms,rng);
+            if previous == 0 && target.phase == 1 { self.sound_events.push((index, 1)); }
+        }
+        self.record_sound_calls();
+        // The iteration that sets the win flag skips this call (0045612A).
+        // The next call sees the original zero timer and decodes frame zero.
+        if updating_win {
+            if let Some(animation) = &mut self.win_animation {
+                if self.clock_ms.wrapping_sub(animation.last_tick) > 100 {
+                    animation.last_tick = self.clock_ms;
+                    if animation.decoded { animation.frame = (animation.frame + 1) % 5; }
+                    animation.decoded = true;
+                }
+            }
+        }
         if self.phase==HammerPhase::Won && self.clock_ms.wrapping_sub(self.result_at)>3000 {
             self.phase=HammerPhase::Reward;
             let final_value=self.final_morality(self.starting_morality)?;
@@ -169,9 +212,23 @@ impl HammerGame {
         let [x,y]=self.pointer;
         let rectangle=[x,y+50,x+35,y+67];
         let mut delta=0;
-        for target in &mut self.targets {delta+=target.hit(rectangle,self.clock_ms);}
+        self.sound_events.clear();
+        for (index, target) in self.targets.iter_mut().enumerate() {
+            let exposed = target.phase == 2;
+            let score = target.hit(rectangle,self.clock_ms);
+            delta += score;
+            if exposed { self.sound_events.push((index, if score < 0 { 6 } else if score > 0 { 2 } else { 3 })); }
+        }
+        self.record_sound_calls();
         self.score=(self.score+delta).max(0);
         Ok(delta)
+    }
+
+    fn record_sound_calls(&mut self) {
+        if !self.sound_events.is_empty() { self.sound_sequence = self.sound_sequence.wrapping_add(1); }
+        for &(_, kind) in &self.sound_events {
+            self.sound_emissions[usize::from(kind)] = self.sound_emissions[usize::from(kind)].wrapping_add(1);
+        }
     }
 
     /// Original numeric-key targeting at target origin +(38,-28).
@@ -244,5 +301,28 @@ mod tests {
             let mut game=HammerGame::new();game.phase=HammerPhase::Reward;game.score=case["score"].as_i64().unwrap() as i32;
             assert_eq!(game.final_morality(case["before"].as_i64().unwrap() as i16).unwrap(),case["after"].as_i64().unwrap() as i16,"{case}");
         }
+    }
+
+    #[test]
+    fn hammer_sound_calls_include_each_exposed_miss_armour_hit_and_spawn() {
+        let mut game = HammerGame::new(); game.start().unwrap();
+        game.targets[0].phase = 2; game.targets[0].kind = 1;
+        game.targets[1].phase = 2; game.targets[1].kind = 0;
+        for hit in 1..=3 {
+            let score = game.strike_index(0).unwrap();
+            assert_eq!(score, if hit == 3 { 5 } else { 0 });
+            assert_eq!(game.sound_events, [(0, if hit == 3 { 2 } else { 3 }), (1, 3)]);
+            assert_eq!(game.sound_sequence, hit);
+        }
+        game.targets[1].kind = 2;
+        game.strike_index(1).unwrap();
+        assert_eq!(game.sound_events, [(1, 6)]);
+        let seed = (0..10000).find(|seed| {
+            let mut rng = ReplayRng::new(*seed);
+            rng.next_rand() % 100 == 0 && (1..=6).contains(&(rng.next_rand() % 10))
+        }).unwrap();
+        let mut spawned = HammerGame::new(); spawned.start().unwrap();
+        spawned.tick(1000, &mut ReplayRng::new(seed)).unwrap();
+        assert_eq!(spawned.sound_events.first(), Some(&(0, 1)));
     }
 }

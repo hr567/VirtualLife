@@ -11,6 +11,10 @@ pub enum GasPhase{Ready,Playing,Help,Hit,Miss,Won,WonWait,Lost,LostFall,LostShak
 #[serde(rename_all="camelCase")]
 pub struct GasAnimation{
     pub resource:String,pub x:i32,pub y:i32,pub frame:i32,pub frame_count:i32,pub interval:u32,pub last_tick:u32,pub initial_frame:bool,
+    /// Last surface actually decoded, separate from the logical reset cursor.
+    /// -1 is a newly cleared native surface; old captures retain their known
+    /// projection until an actual decode establishes this missing history.
+    #[serde(default,skip_serializing_if="Option::is_none")]pub decoded_frame:Option<i32>,
 }
 
 #[cfg(test)]
@@ -49,8 +53,8 @@ mod tests{
     }
 }
 impl GasAnimation{
-    fn new(resource:&str,x:i32,y:i32,count:i32,interval:u32)->Self{Self{resource:format!("install/gas/{resource}.flc"),x,y,frame:0,frame_count:count,interval,last_tick:0,initial_frame:true}}
-    fn tick(&mut self,now:u32){if now.wrapping_sub(self.last_tick)>self.interval{self.last_tick=now;if self.initial_frame{self.initial_frame=false;}else{self.frame=(self.frame+1)%self.frame_count;}}}
+    fn new(resource:&str,x:i32,y:i32,count:i32,interval:u32)->Self{Self{resource:format!("install/gas/{resource}.flc"),x,y,frame:0,frame_count:count,interval,last_tick:0,initial_frame:true,decoded_frame:Some(-1)}}
+    fn tick(&mut self,now:u32){if now.wrapping_sub(self.last_tick)>self.interval{self.last_tick=now;if self.initial_frame{self.initial_frame=false;}else{self.frame=(self.frame+1)%self.frame_count;}self.decoded_frame=Some(self.frame);}}
     fn reset(&mut self){self.frame=0;}
     fn last(&self)->bool{self.frame==self.frame_count-1}
 }
@@ -66,6 +70,14 @@ pub struct GasGame{
     pub animations:Vec<GasAnimation>,pub fire:bool,pub ending_pending:bool,
     pub fall_y:f64,pub fall_velocity:f64,pub shake_frame:usize,
     pub starting_stamina:i16,pub reward:Option<BonusAnimation>,pub reward_skip:bool,
+    /// Ordered requests to the fixed native sound objects: positive numbers
+    /// test/play an ended buffer; negative numbers stop it without rewinding.
+    /// Capture before animation/movement, which can change the branch's state.
+    #[serde(default,skip_serializing_if="Vec::is_empty")]pub sound_calls:Vec<i8>,
+    #[serde(default,skip_serializing_if="Option::is_none")]pub sound_serial:Option<u32>,
+    /// Main loop draws this player before polling the throw key. A rejected
+    /// throw resets logical animations after that draw, for the next loop.
+    #[serde(default,skip_serializing_if="Option::is_none")]pub drawn_player:Option<usize>,
 }
 impl GasGame{
     pub fn new(stamina:i16)->Self{
@@ -78,12 +90,13 @@ impl GasGame{
                 GasAnimation::new("gas03",192,137,5,71),GasAnimation::new("gau10",180,164,23,71),
                 GasAnimation::new("gau08",225,276,2,71),GasAnimation::new("fish",213,417,4,71),
                 GasAnimation::new("fish",289,417,4,71),GasAnimation::new("fish",365,417,4,71)],
-            fire:false,ending_pending:false,fall_y:0.0,fall_velocity:0.2,shake_frame:0,starting_stamina:stamina,reward:None,reward_skip:false}
+            fire:false,ending_pending:false,fall_y:0.0,fall_velocity:0.2,shake_frame:0,starting_stamina:stamina,reward:None,reward_skip:false,sound_calls:Vec::new(),sound_serial:None,drawn_player:None}
     }
     pub fn start(&mut self)->Result<(),String>{if !matches!(self.phase,GasPhase::Ready|GasPhase::Help){return Err("Gas instructions are not open".into());}self.phase=GasPhase::Playing;Ok(())}
     pub fn show_help(&mut self)->Result<(),String>{if self.phase!=GasPhase::Playing{return Err("Gas game is not playing".into());}self.phase=GasPhase::Help;self.phase_last_tick=self.clock_ms;self.fire=false;Ok(())}
     pub fn throw(&mut self)->Result<(),String>{if self.phase!=GasPhase::Playing{return Err("Wait for the current gas game animation".into());}self.fire=true;Ok(())}
     pub fn tick(&mut self,elapsed_ms:u32,rng:&mut ReplayRng)->Result<(),String>{
+        self.sound_calls.clear();self.sound_serial=Some(self.sound_serial.unwrap_or(0).wrapping_add(1));
         self.clock_ms=self.clock_ms.wrapping_add(elapsed_ms);let now=self.clock_ms;
         match self.phase{
             GasPhase::Ready|GasPhase::Help=>{self.tick_fish();if now.wrapping_sub(self.phase_last_tick)>=12000{self.phase=GasPhase::Playing;}},
@@ -123,8 +136,10 @@ impl GasGame{
                 _=>{self.countdown=rng.next_rand()as i32*100%6+300;self.player_state=0;},
             }self.state_pending=false;
         }
-        match self.player_state{0=>self.animations[0].tick(self.clock_ms),1=>self.animations[1].tick(self.clock_ms),_=>{self.animations[2].tick(self.clock_ms);self.animations[3].tick(self.clock_ms);}}
+        match self.player_state{0=>self.animations[0].tick(self.clock_ms),1=>self.animations[1].tick(self.clock_ms),_=>{self.sound_calls.push(9);self.animations[2].tick(self.clock_ms);self.animations[3].tick(self.clock_ms);}}
+        self.drawn_player=Some(self.player_state);
         if self.fire{
+            self.sound_calls.push(-9);
             if self.player_state==0 || self.player_state==2{
                 let hit=(256..285).contains(&self.targets[self.target_state].x);
                 self.phase=if hit{GasPhase::Hit}else{GasPhase::Miss};self.animations[if hit{4}else{5}].reset();self.attempt_frame();return;
@@ -139,19 +154,28 @@ impl GasGame{
         self.targets[self.target_state].tick(self.clock_ms);
     }
     fn attempt_frame(&mut self){
-        let hit=self.phase==GasPhase::Hit;let index=if hit{4}else{5};self.animations[index].tick(self.clock_ms);
+        let hit=self.phase==GasPhase::Hit;let index=if hit{4}else{5};
+        if self.animations[index].frame>if hit{9}else{4}{self.sound_calls.push(if hit{2}else{10});}
+        self.animations[index].tick(self.clock_ms);
         if !hit || self.animations[index].frame<6{self.move_target();}
         else{self.target_state=0;self.target_speed=2;self.targets[0].x=534;}
+        if hit{self.sound_calls.push(-13);}
         self.tick_fish();
     }
     fn reset_player(&mut self,rng:&mut ReplayRng){self.player_state=0;for animation in &mut self.animations[..4]{animation.reset();}self.countdown=rng.next_rand()as i32*100%6+300;}
     fn finish_attempt(&mut self,rng:&mut ReplayRng){
+        self.sound_calls.push(if self.phase==GasPhase::Hit{-2}else{-10});
         if self.phase==GasPhase::Hit{self.results[self.attempts]=true;self.successes+=1;}
         self.attempts+=1;self.reset_player(rng);self.phase=GasPhase::Playing;
     }
     fn tick_fish(&mut self){for index in 0..3{if self.results[index]{self.animations[9+index].tick(self.clock_ms);}}}
-    fn main_tail(&mut self){self.move_target();self.tick_fish();if self.attempts>=3{self.ending_pending=true;}}
-    fn begin_ending(&mut self){self.phase=if self.successes>=1{GasPhase::Won}else{GasPhase::Lost};self.phase_last_tick=self.clock_ms;}
+    fn main_tail(&mut self){
+        self.sound_calls.extend(if self.target_state==3{[4,-11]}else{[11,-4]});
+        self.move_target();self.tick_fish();if self.attempts>=3{self.ending_pending=true;}
+    }
+    fn begin_ending(&mut self){
+        self.phase=if self.successes>=1{self.sound_calls.extend([-4,6]);GasPhase::Won}else{GasPhase::Lost};self.phase_last_tick=self.clock_ms;
+    }
     fn tick_ending(&mut self){
         let elapsed=self.clock_ms.wrapping_sub(self.phase_last_tick);
         match self.phase{
@@ -159,10 +183,13 @@ impl GasGame{
                 if elapsed>=4000{self.phase=GasPhase::WonWait;self.phase_last_tick=self.clock_ms;}
                 else{self.animations[0].tick(self.clock_ms);if elapsed<3000{self.animations[6].tick(self.clock_ms);}self.tick_fish();}
             }
-            GasPhase::WonWait=>if elapsed>=1000{self.begin_reward();},
+            GasPhase::WonWait=>if elapsed>=1000{self.sound_calls.push(-6);self.begin_reward();},
             GasPhase::Lost=>{
-                if self.animations[7].last(){self.phase=GasPhase::LostFall;self.fall_frame();}
-                else{self.move_target();self.animations[7].tick(self.clock_ms);self.tick_fish();}
+                if self.animations[7].last(){self.sound_calls.push(-5);self.phase=GasPhase::LostFall;self.fall_frame();}
+                else{
+                    if self.animations[7].frame==14{self.sound_calls.push(5);}
+                    self.move_target();self.animations[7].tick(self.clock_ms);self.tick_fish();
+                }
             }
             GasPhase::LostFall=>{
                 if self.fall_y>=300.0{self.phase=GasPhase::LostShake;self.phase_last_tick=self.clock_ms;}

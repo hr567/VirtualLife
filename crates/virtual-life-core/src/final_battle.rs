@@ -34,17 +34,65 @@ mod tests {
         for row in vectors["items"].as_array().unwrap(){let mut game=basic(&rules);game.cards=cards(&row["cards"]);let used=game.apply_item(row["item"].as_u64().unwrap()as u8);assert_eq!(used,row["used"].as_bool().unwrap());assert_eq!(game.selection_changed,row["selectionChanged"].as_bool().unwrap());assert_eq!(serde_json::to_value(&game.cards).unwrap(),row["after"]);}
     }
     #[test]
+    fn final_item_scroll_preserves_the_slot_and_the_stored_effect() {
+        let rules = rules();
+        let mut game = basic(&rules);
+        game.phase = FinalBattlePhase::Playing;
+        game.items = [vec![0, 1], vec![9; 15]].concat();
+        game.hp = 1_000;
+        game.displayed_hp = 1_000;
+        game.clock_ms = 9_301;
+        let mut rng = ReplayRng::new(42);
+        let item_hud = |game: &FinalBattleGame| game.drawn_combat.as_ref().unwrap().item_hud.clone().unwrap();
+
+        game.action("selectItem", Some(0), &rules).unwrap();
+        game.tick(1, &rules, &mut rng).unwrap();
+        assert_eq!(item_hud(&game), FinalItemDraws { arrows: [None, Some(0)], preview: None });
+        assert_eq!((game.selected_item, game.active_item), (Some(0), 0));
+
+        game.action("scrollRight", None, &rules).unwrap();
+        assert_eq!(game.item_scroll, 0);
+        game.tick(115, &rules, &mut rng).unwrap();
+        assert_eq!(item_hud(&game), FinalItemDraws { arrows: [None, Some(1)], preview: Some(1) });
+        assert_eq!((game.item_scroll, game.selected_item, game.active_item), (1, Some(1), 0));
+
+        game.action("useItem", None, &rules).unwrap();
+        game.tick(1, &rules, &mut rng).unwrap();
+        assert_eq!(item_hud(&game), FinalItemDraws { arrows: [Some(0), None], preview: Some(1) });
+        assert_eq!((game.item_scroll, game.selected_item, game.active_item), (0, None, 0));
+        assert_eq!(game.items, [vec![0], vec![9; 15]].concat());
+
+        game.tick(1, &rules, &mut rng).unwrap();
+        assert_eq!(item_hud(&game), FinalItemDraws { arrows: [None, None], preview: None });
+        assert_eq!(game.combat_state, 1);
+    }
+
+    #[test]
     fn combat_loop_matches_original_x86_frames_and_rng(){
         let rules=rules();let vectors=vectors();
         for(case,row)in vectors["sequences"].as_array().unwrap().iter().enumerate(){
+            // Native samples above 32 items record the aliasing defect.
+            if row["initial"]["items"].as_array().is_some_and(|items| items.len()>32){continue;}
             let mut game=basic(&rules);game.phase=FinalBattlePhase::Playing;game.hp=30000;game.displayed_hp=30000;game.power=20;
             let mut value=serde_json::to_value(&game).unwrap();for(key,initial)in row["initial"].as_object().unwrap(){value[key]=initial.clone();}game=serde_json::from_value(value).unwrap();
             let mut rng=ReplayRng::new(row["seed"].as_u64().unwrap());
-            for(frame,input)in row["frames"].as_array().unwrap().iter().enumerate(){
+            let frames = row["frames"].as_array().unwrap();
+            for (frame, input) in frames.iter().enumerate() {
                 if let Some(action)=input["action"].as_str(){game.action(action,input["index"].as_u64().map(|n|n as usize),&rules).unwrap_or_else(|error|panic!("case {case} frame {frame}: {error}"));}
                 game.tick(input["elapsedMs"].as_u64().unwrap()as u32,&rules,&mut rng).unwrap();
                 let actual=serde_json::to_value(&game).unwrap();
                 for(key,expected)in input["after"].as_object().unwrap(){if key=="rngState"{assert_eq!(u64::from(rng.state),expected.as_u64().unwrap(),"case {case} frame {frame} rng");}else if key=="rngDraws"{assert_eq!(rng.draws,expected.as_u64().unwrap(),"case {case} frame {frame} draws");}else{assert_eq!(&actual[key],expected,"case {case} frame {frame} field {key}");}}
+                if let Some(previous) = frame.checked_sub(1).map(|index| &frames[index]["after"]) {
+                    let read = |key: &str| previous[key].as_i64().unwrap();
+                    let delta = read("hpDelta");
+                    let expected = serde_json::json!({
+                        "playerHp": read("displayedHp"),
+                        "enemyHp": read("displayedEnemyHp"),
+                        "playerDelta": (read("hpTextY") > 300 && delta != 0).then_some(delta),
+                        "enemyDamage": (read("enemyTextY") > 0).then(|| read("enemyHpDelta")),
+                    });
+                    assert_eq!(actual["drawnCombat"]["health"], expected, "case {case} frame {frame} health draw");
+                }
             }
         }
     }
@@ -81,7 +129,54 @@ impl FinalTrack {
 pub struct FinalCard {pub kind:u8,pub attack:i32,pub defense:i32,pub selected:bool,pub x:i16}
 #[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
 #[serde(rename_all="camelCase")]
+pub struct FinalHandDraw {pub slot:usize,pub kind:u8,pub selected:bool,pub x:i16}
+#[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
+#[serde(rename_all="camelCase")]
+pub struct FinalCombatDraws {
+    pub powers: [i16; 2],
+    pub hand: Vec<FinalHandDraw>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub health: Option<FinalHealthDraw>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item_hud: Option<FinalItemDraws>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct FinalHealthDraw {
+    pub player_hp: i32,
+    pub enemy_hp: i32,
+    pub player_delta: Option<i16>,
+    pub enemy_damage: Option<i16>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct FinalItemDraws {
+    pub arrows: [Option<u32>; 2],
+    pub preview: Option<u8>,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+enum FinalItemScroll {
+    Left,
+    Right,
+}
+
+const BATTLE_ITEM_SLOTS: usize = 16;
+const SHOP_ITEM_SLOTS: usize = 10;
+#[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
+#[serde(rename_all="camelCase")]
 pub struct FinalShopAnimation {pub item:u8,pub phase:u8,pub x:i16,pub y:i16,pub original_x:i16,pub original_y:i16}
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum FinalShopTradeDraw {
+    Hidden,
+    Idle,
+    ConfirmPressed,
+    CancelPressed,
+}
 #[derive(Clone,Debug,Serialize,Deserialize,PartialEq,Eq)]
 #[serde(rename_all="camelCase")]
 pub struct FinalLayer {pub asset_path:String,pub frame:u32,pub x:i32,pub y:i32,pub transparent_index:Option<u8>,pub first_pixel_transparent:bool}
@@ -92,6 +187,9 @@ pub struct FinalBattleGame {
     pub phase:FinalBattlePhase,pub clock_ms:u32,pub intro_step:u8,pub intro_started_ms:u32,pub intro_duration_ms:u32,
     pub valuation:[i32;14],pub money:i32,pub hp:i32,pub enemy_hp:i32,pub power:i16,pub items:Vec<u8>,
     pub cards:Vec<FinalCard>,pub cards_moving:bool,pub selected_item:Option<usize>,pub active_item:i8,pub item_used:bool,pub selection_changed:bool,
+    // The native frame records these reads before advancing the live state.
+    // None preserves older saves until the next combat tick.
+    #[serde(default,skip_serializing_if="Option::is_none")]pub drawn_combat:Option<FinalCombatDraws>,
     pub attack:i16,pub defense:i16,pub enemy_defense:i16,pub shield:u8,pub round:i16,
     /// Original state byte 4e6714: idle 0, heal 1, attack 2, enemy windup 3,
     /// enemy hit 10, victory 11, defeat 12.
@@ -99,7 +197,16 @@ pub struct FinalBattleGame {
     pub displayed_hp:i32,pub displayed_enemy_hp:i32,pub hp_delta:i16,pub enemy_hp_delta:i16,pub hp_text_y:i16,pub enemy_text_y:i16,
     pub enemy_tracks:Vec<FinalTrack>,pub player_tracks:Vec<FinalTrack>,pub intro_tracks:[FinalTrack;2],pub recovery_track:FinalTrack,pub shield_tracks:[FinalTrack;2],
     pub shop_animation:Option<FinalShopAnimation>,pub shop_panel_y:i32,pub shop_message:String,pub item_scroll:usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    item_arrow_tracks: Option<[FinalTrack; 2]>,
     pub shop_selected_buy:Option<usize>,pub shop_selected_sell:Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drawn_shop_trade: Option<FinalShopTradeDraw>,
+    // The reply already drawn beneath the shop's last line before the overlay and flip.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shop_farewell: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub drawn_opening_clear: bool,
     pub opening_started_ms:u32,pub attack_serial:u32,pub sound_serial:u32,pub sounds:Vec<String>,#[serde(default)]pub sound_stops:Vec<String>,
     #[serde(default)]pub layers:Vec<FinalLayer>,#[serde(default)]pub background_track:FinalTrack,
     #[serde(default="default_right_tracks")]pub right_tracks:Vec<FinalTrack>,#[serde(default="default_left_tracks")]pub left_tracks:Vec<FinalTrack>,
@@ -110,6 +217,8 @@ pub struct FinalBattleGame {
     #[serde(default)]pending_shop:Option<(String,Option<usize>)>,
     #[serde(default)]pending_card:Option<usize>,#[serde(default)]pending_use:bool,#[serde(default)]pending_attack:bool,
     #[serde(default)]pending_continue:bool,#[serde(default)]pending_item:Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pending_item_scroll: Option<FinalItemScroll>,
 }
 fn default_right_tracks()->Vec<FinalTrack>{vec![FinalTrack::default();9]}
 fn default_left_tracks()->Vec<FinalTrack>{vec![FinalTrack::default();10]}
@@ -119,40 +228,68 @@ impl FinalBattleGame {
         let index=usize::try_from(input.career+1).map_err(|_|"Invalid final-battle career")?;
         let power=rules.career_power.get(index).copied().ok_or("Invalid final-battle career")?.wrapping_add(input.equipped_count.wrapping_mul(2));
         let hp=if input.career==-1 {i32::from(input.life_level).wrapping_mul(360).wrapping_add(1640)}else{i32::from(input.life_level).wrapping_mul(18).wrapping_add(82).wrapping_mul(rules.career_hp_multipliers[index]).wrapping_mul(20)/10};
-        let free=input.valuation[12].wrapping_add(input.valuation[13]);
-        if !(0..=36).contains(&free){return Err("原版最终战的奖励卡片从第37张起会覆写护盾动画对象指针，无法确定原程序的后续行为。进度已保留。".into());}
+        let free=input.valuation[12].checked_add(input.valuation[13]).ok_or("最终战奖励卡片数量无效。")?;
+        // Both rewards originate in nonnegative signed-word counters. Keep
+        // every earned card in independent storage, including card 37 onward.
+        if input.valuation[12]<0||input.valuation[13]<0||free>65534{return Err("最终战奖励卡片数量无效。".into());}
         Ok(Self{sex:input.sex,phase:FinalBattlePhase::Intro,clock_ms:0,intro_step:0,intro_started_ms:0,intro_duration_ms:10000,
-            valuation:input.valuation,money:0,hp,enemy_hp:30000,power,items:vec![],cards:vec![],cards_moving:false,selected_item:None,active_item:-1,item_used:false,selection_changed:false,
+            valuation:input.valuation,money:0,hp,enemy_hp:30000,power,items:vec![],cards:vec![],cards_moving:false,drawn_combat:None,selected_item:None,active_item:-1,item_used:false,selection_changed:false,
+            item_arrow_tracks: None, pending_item_scroll: None,
+            drawn_shop_trade: None,
+            shop_farewell: None,
+            drawn_opening_clear: false,
             attack:0,defense:0,enemy_defense:0,shield:0,round:0,combat_state:0,enemy_animation:0,player_animation:0,displayed_hp:hp,displayed_enemy_hp:30000,hp_delta:0,enemy_hp_delta:0,hp_text_y:300,enemy_text_y:0,
             enemy_tracks:vec![FinalTrack::default();25],player_tracks:vec![FinalTrack::default();13],intro_tracks:[FinalTrack::default(),FinalTrack::default()],recovery_track:FinalTrack::default(),shield_tracks:[FinalTrack::default(),FinalTrack::default()],
             layers:vec![],background_track:FinalTrack::default(),right_tracks:default_right_tracks(),left_tracks:default_left_tracks(),
             shop_animation:None,shop_panel_y:0,shop_message:rules.shop_texts.get("0x00495c70").cloned().unwrap_or_default(),item_scroll:0,shop_selected_buy:None,shop_selected_sell:None,opening_started_ms:0,attack_serial:0,sound_serial:0,sounds:vec![],sound_stops:vec![],finished:false,pending_card:None,pending_use:false,pending_attack:false,pending_continue:false,pending_item:None,
             intro_display_step:0,intro_message:rules.intro_texts.first().cloned().unwrap_or_default(),intro_displayed_message:String::new(),shop_displayed_panel_y:0,shop_displayed_item_count:0,shop_visible_items:vec![],shop_item_pool:vec![],pending_shop:None})
     }
-    pub fn action(&mut self,action:&str,index:Option<usize>,_rules:&FinalBattleRules)->Result<(),String>{
+    fn last_shop_offset(&self) -> usize {
+        self.items.len().saturating_sub(SHOP_ITEM_SLOTS)
+    }
+
+    pub fn action(&mut self,action:&str,index:Option<usize>,rules:&FinalBattleRules)->Result<(),String>{
         if self.phase==FinalBattlePhase::Shop && matches!(action,"inspectBuy"|"inspectSell"|"cancelShop"|"buy"|"sell"|"scrollLeft"|"scrollRight") {
             if self.shop_animation.is_some() && !matches!(action,"scrollLeft"|"scrollRight") {return Err("请等待卡片移动结束。".into());}
             if matches!(action,"inspectBuy"|"buy") && index.is_none_or(|id|id>=9) {return Err("请选择出售中的卡片。".into());}
-            if matches!(action,"inspectSell"|"sell") && index.is_none_or(|id|id>=self.items.len()||id<self.item_scroll||id>=self.item_scroll+10) {return Err("请选择持有的卡片。".into());}
+            let offset = self.item_scroll.min(self.last_shop_offset());
+            if matches!(action,"inspectSell"|"sell") && index.is_none_or(|id|id>=self.items.len()||id<offset||id>=offset+SHOP_ITEM_SLOTS) {return Err("请选择持有的卡片。".into());}
             self.pending_shop=Some((action.into(),index));return Ok(());
         }
         match action {
             "continue"|"start"=>match self.phase{FinalBattlePhase::Intro|FinalBattlePhase::Shop|FinalBattlePhase::Opening=>self.pending_continue=true,_=>return Err("最终战当前不需要继续。".into())},
-            "selectCard"=>{if self.phase!=FinalBattlePhase::Playing||self.combat_state!=0||self.cards_moving{return Err("请等待卡片或攻击动画结束。".into());}let index=index.ok_or("请选择卡片")?;if index>=self.cards.len(){return Err("卡片不存在。".into());}self.pending_card=Some(index);},
+            "selectCard" => {
+                let settling = self.cards_moving && (self.cards.len() != rules.card_positions.len()
+                    || self.cards.iter().zip(&rules.card_positions).any(|(card, position)| card.x != position[0]));
+                if self.phase != FinalBattlePhase::Playing || self.combat_state != 0 || settling {
+                    return Err("请等待卡片或攻击动画结束。".into());
+                }
+                let index = index.ok_or("请选择卡片")?;
+                if index >= self.cards.len() { return Err("卡片不存在。".into()); }
+                self.pending_card = Some(index);
+            }
             "selectItem"=>{if self.phase!=FinalBattlePhase::Playing||self.item_used{return Err("当前无法选择道具。".into());}let index=index.ok_or("请选择道具")?;if index>=self.items.len(){return Err("道具不存在。".into());}self.pending_item=Some(index);},
             "useItem"=>{if self.phase!=FinalBattlePhase::Playing||self.combat_state!=0||self.item_used||self.selected_item.is_none(){return Err("请先选择可用的道具。".into());}self.pending_use=true;},
             "attack"=>{if self.phase!=FinalBattlePhase::Playing||self.combat_state!=0{return Err("请等待当前攻击结束。".into());}self.pending_attack=true;},
+            "scrollLeft" | "scrollRight" if self.phase == FinalBattlePhase::Playing => {
+                self.pending_item_scroll = Some(if action == "scrollLeft" {
+                    FinalItemScroll::Left
+                } else {
+                    FinalItemScroll::Right
+                });
+            },
             "scrollLeft"=>{self.item_scroll=self.item_scroll.saturating_sub(1);},
-            "scrollRight"=>{let visible=if self.phase==FinalBattlePhase::Shop{10}else{16};if self.item_scroll+visible<self.items.len(){self.item_scroll+=1;}},
+            "scrollRight"=>{if self.item_scroll+BATTLE_ITEM_SLOTS<self.items.len(){self.item_scroll+=1;}},
             _=>return Err("未知的最终战操作。".into()),
         } Ok(())
     }
     pub fn tick(&mut self,elapsed_ms:u32,rules:&FinalBattleRules,rng:&mut ReplayRng)->Result<(),String>{
         if self.finished{return Ok(());}self.clock_ms=self.clock_ms.wrapping_add(elapsed_ms);self.sounds.clear();self.sound_stops.clear();self.layers.clear();
+        self.drawn_opening_clear = false;
         match self.phase {
             FinalBattlePhase::Intro=>self.tick_intro(rules),
             FinalBattlePhase::Shop=>self.tick_shop(rules),
-            FinalBattlePhase::Opening=>{if self.pending_continue||self.clock_ms.wrapping_sub(self.opening_started_ms)>=rules.opening_duration_ms {self.pending_continue=false;self.phase=FinalBattlePhase::Playing;self.item_scroll=0;self.selected_item=None;self.active_item=-1;self.set_item_used(false);}},
+            FinalBattlePhase::Opening=>self.tick_opening(rules),
             FinalBattlePhase::Playing=>self.tick_combat(rules,rng)?,
             FinalBattlePhase::Finished=>{},
         } Ok(())
@@ -184,12 +321,14 @@ impl FinalBattleGame {
     }
     fn tick_shop(&mut self,rules:&FinalBattleRules){
         if self.shop_item_pool.is_empty(){self.shop_item_pool=self.items.clone();self.shop_item_pool.resize(self.items.len().max(32),255);}
+        self.item_scroll = self.item_scroll.min(self.last_shop_offset());
         let command=self.pending_shop.take();let action=command.as_ref().map(|value|value.0.as_str());let index=command.as_ref().and_then(|value|value.1);
-        self.shop_displayed_panel_y=self.shop_panel_y;self.shop_displayed_item_count=self.items.len();
+        self.drawn_shop_trade = Some(FinalShopTradeDraw::Hidden);
+        self.shop_displayed_panel_y=self.shop_panel_y;
         self.shop_panel_y=(self.shop_panel_y+1).min(9);let meta=&rules.intro_animations[1];self.intro_tracks[1].tick(self.clock_ms,meta.frame_count,meta.frame_duration_ms);
         self.object_layer(0x4e6480,self.intro_tracks[1].frame,false,rules);
         if action==Some("scrollLeft") && self.item_scroll>0{self.item_scroll-=1;self.shop_selected_sell=None;}
-        if action==Some("scrollRight") && self.item_scroll+10<self.items.len(){self.item_scroll+=1;self.shop_selected_sell=None;}
+        if action==Some("scrollRight") && self.item_scroll<self.last_shop_offset(){self.item_scroll+=1;self.shop_selected_sell=None;}
         let mut moved_position=None;
         if let Some(mut movement)=self.shop_animation.take(){
             if movement.phase==1 {
@@ -198,12 +337,18 @@ impl FinalBattleGame {
             }
             if movement.phase==2 {
                 self.shop_layer(movement.item,0,movement.original_x,movement.y,rules);moved_position=Some((movement.item,movement.original_x,movement.y));
-                if movement.y+40<movement.original_y{movement.y+=40;}else{movement.y=movement.original_y;if self.items.len()>10{self.item_scroll=self.items.len()-10;}movement.phase=0;self.shop_selected_buy=None;self.shop_message=rules.shop_texts.get("0x00495ca0").cloned().unwrap_or_default();}
+                if movement.y+40<movement.original_y{movement.y+=40;}else{movement.y=movement.original_y;self.item_scroll=self.last_shop_offset();movement.phase=0;self.shop_selected_buy=None;self.shop_message=rules.shop_texts.get("0x00495ca0").cloned().unwrap_or_default();}
             }
             if movement.phase!=0{self.shop_animation=Some(movement);}
         }
         if self.shop_animation.is_none(){
             if let Some(id)=self.shop_selected_buy{
+                // Draw the prior selection's buttons before accepting a new card.
+                self.drawn_shop_trade = Some(match action {
+                    Some("cancelShop") => FinalShopTradeDraw::CancelPressed,
+                    Some("buy") => FinalShopTradeDraw::ConfirmPressed,
+                    _ => FinalShopTradeDraw::Idle,
+                });
                 if action==Some("cancelShop"){self.shop_selected_buy=None;self.shop_message=rules.shop_texts.get("0x00495ca0").cloned().unwrap_or_default();}
                 if action==Some("buy") && self.items.len()<31 {
                     if self.money>rules.item_prices[id]{let position=rules.shop_card_positions[id];self.shop_animation=Some(FinalShopAnimation{item:id as u8,phase:1,x:position[0],y:position[1],original_x:position[0],original_y:position[1]});}
@@ -212,6 +357,11 @@ impl FinalBattleGame {
             }
         }
         if let Some(id)=self.shop_selected_sell{
+            self.drawn_shop_trade = Some(match action {
+                Some("cancelShop") => FinalShopTradeDraw::CancelPressed,
+                Some("sell") => FinalShopTradeDraw::ConfirmPressed,
+                _ => FinalShopTradeDraw::Idle,
+            });
             self.shop_message=rules.shop_texts.get("0x00495c9c").cloned().unwrap_or_default();
             if action==Some("cancelShop"){self.shop_selected_sell=None;self.shop_message=rules.shop_texts.get("0x00495ca0").cloned().unwrap_or_default();}
             if action==Some("sell") && id<self.items.len(){
@@ -228,13 +378,36 @@ impl FinalBattleGame {
             if selected{self.shop_selected_buy=Some(id);self.shop_selected_sell=None;self.shop_message=rules.shop_texts.get(&format!("0x{:08x}",0x495c74+id*4)).cloned().unwrap_or_default();}
             self.shop_layer(id as u8,u32::from(selected),drawn[0],drawn[1],rules);
         }
+        self.item_scroll = self.item_scroll.min(self.last_shop_offset());
+        self.shop_displayed_item_count = self.items.len();
         self.shop_visible_items.clear();
-        for slot in 0..self.items.len().min(10){
-            let item=self.shop_item_pool.get(self.item_scroll+slot).copied().unwrap_or(255);self.shop_visible_items.push(item);
-            let id=self.item_scroll+slot;
+        self.shop_visible_items.extend(self.items.iter().skip(self.item_scroll).take(SHOP_ITEM_SLOTS).copied());
+        for id in self.item_scroll..self.item_scroll + self.shop_visible_items.len() {
             if self.shop_selected_sell==Some(id)||(action==Some("inspectSell")&&index==Some(id)){self.shop_selected_sell=Some(id);self.shop_selected_buy=None;}
         }
-        if self.money<2000||self.pending_continue{self.pending_continue=false;self.phase=FinalBattlePhase::Opening;self.opening_started_ms=self.clock_ms;self.shop_message=rules.shop_texts.get("0x00495ca4").cloned().unwrap_or_default();}
+        if self.money < 2000 || self.pending_continue {
+            self.pending_continue = false;
+            self.phase = FinalBattlePhase::Opening;
+            self.opening_started_ms = self.clock_ms;
+            let farewell = rules.shop_texts.get("0x00495ca4").cloned().unwrap_or_default();
+            self.shop_farewell = Some(std::mem::replace(&mut self.shop_message, farewell));
+        }
+    }
+    fn tick_opening(&mut self, rules: &FinalBattleRules) {
+        if self.shop_farewell.take().is_some() {
+            self.opening_started_ms = self.clock_ms;
+        }
+        if self.pending_continue
+            || self.clock_ms.wrapping_sub(self.opening_started_ms) >= rules.opening_duration_ms
+        {
+            self.pending_continue = false;
+            self.phase = FinalBattlePhase::Playing;
+            self.drawn_opening_clear = true;
+            self.item_scroll = 0;
+            self.selected_item = None;
+            self.active_item = -1;
+            self.set_item_used(false);
+        }
     }
     fn shop_layer(&mut self,item:u8,frame:u32,x:i16,y:i16,rules:&FinalBattleRules){
         self.object_layer(0x4e6738+u32::from(item)*4,frame,false,rules);
@@ -244,8 +417,17 @@ impl FinalBattleGame {
         if self.cards.len()<5{self.sound(0x4e67cc,rules);}
         while self.cards.len()<5 {let kind=(rng.next_rand()%4)as u8;let row=rules.card_kinds[kind as usize];let attack=(rng.next_rand()as i32)%(i32::from(row[1])-i32::from(row[0])+1)+i32::from(row[0]);let defense=(rng.next_rand()as i32)%(i32::from(row[3])-i32::from(row[2])+1)+i32::from(row[2]);self.cards.push(FinalCard{kind,attack,defense,selected:false,x:580});}
         self.cards_moving=false;
-        for(index,card)in self.cards.iter_mut().enumerate(){let target=rules.card_positions[index][0];if card.x!=target{self.cards_moving=true;card.x=(card.x-80).max(target);break;}}
+        let mut moving=None;
+        for(index,card)in self.cards.iter_mut().enumerate(){let target=rules.card_positions[index][0];if card.x!=target{self.cards_moving=true;card.x=(card.x-80).max(target);moving=Some(index);break;}}
+        if let Some(index)=moving{self.record_hand(index,false);}
+        for index in 0..self.cards.len(){
+            if !self.cards_moving{self.record_hand(index,self.cards[index].selected);}
+            else if self.cards[index].x==rules.card_positions[index][0]{self.record_hand(index,false);}
+        }
         if !self.cards_moving{self.stop_sound(0x4e67cc,rules);}
+    }
+    fn record_hand(&mut self,slot:usize,selected:bool){
+        if let Some(draw)=&mut self.drawn_combat{let card=&self.cards[slot];draw.hand.push(FinalHandDraw{slot,kind:card.kind,selected,x:card.x});}
     }
     pub fn recompute_power(&mut self,rules:&FinalBattleRules){
         let mut count=0usize;let(mut attack,mut defense)=(0i16,0i16);
@@ -269,22 +451,81 @@ impl FinalBattleGame {
         }}
         if item>=8{self.selection_changed=true;}self.set_item_used(true);true
     }
-    // Native's 32-byte item array is immediately followed by the item-used
-    // int32. Bonus cards 33..36 alias that scalar; card 37 would corrupt a
-    // heap pointer and is rejected at entry instead of inventing a result.
-    fn set_item_used(&mut self,value:bool){self.item_used=value;for(index,item)in self.items.iter_mut().enumerate().skip(32){*item=if index==32{u8::from(value)}else{0};}}
-    fn consume_item(&mut self,index:usize){
-        if self.items.len()<=32{self.items.remove(index);return;}
-        let mut memory=[0u8;36];memory[..self.items.len()].copy_from_slice(&self.items);memory[32..36].copy_from_slice(&(i32::from(self.item_used)).to_le_bytes());
-        for offset in index..self.items.len()-1{memory[offset]=memory[offset+1];}
-        self.items=memory[..self.items.len()-1].to_vec();self.item_used=i32::from_le_bytes(memory[32..36].try_into().unwrap())==1;
+    fn set_item_used(&mut self,value:bool){self.item_used=value;}
+    fn consume_item(&mut self,index:usize){self.items.remove(index);}
+
+    fn draw_item_arrow(&mut self, side: usize, rules: &FinalBattleRules) -> Result<u32, String> {
+        let meta = rules.resource(["0x004960b4", "0x004960b8"][side])?;
+        let track = &mut self.item_arrow_tracks.get_or_insert_with(Default::default)[side];
+        track.tick(self.clock_ms, meta.frame_count, meta.frame_duration_ms);
+        Ok(track.frame)
     }
+
+    fn tick_item_hud(&mut self, rules: &FinalBattleRules) -> Result<FinalItemDraws, String> {
+        let mut arrows = [None; 2];
+        let scroll = self.pending_item_scroll.take();
+        let previous_scroll = self.item_scroll;
+        if self.item_scroll > 0 {
+            arrows[0] = Some(self.draw_item_arrow(0, rules)?);
+            if scroll == Some(FinalItemScroll::Left) {
+                self.item_scroll -= 1;
+            }
+        }
+        if self.items.len().saturating_sub(self.item_scroll) > BATTLE_ITEM_SLOTS {
+            arrows[1] = Some(self.draw_item_arrow(1, rules)?);
+            if scroll == Some(FinalItemScroll::Right) {
+                self.item_scroll += 1;
+            }
+        }
+        // The selected screen slot follows the scroll. Its already selected
+        // effect is held separately until an item is clicked again.
+        if self.item_scroll != previous_scroll {
+            if let Some(slot) = self.selected_item.and_then(|index| index.checked_sub(previous_scroll))
+                .filter(|&slot| slot < BATTLE_ITEM_SLOTS)
+            {
+                self.selected_item = Some(self.item_scroll + slot);
+            }
+        }
+        let preview = self.selected_item.and_then(|index| self.items.get(index)).copied();
+        Ok(FinalItemDraws { arrows, preview })
+    }
+
     fn tick_combat(&mut self,rules:&FinalBattleRules,rng:&mut ReplayRng)->Result<(),String>{
+        self.drawn_combat = Some(FinalCombatDraws {
+            powers: [self.attack, self.defense],
+            hand: Vec::new(),
+            health: Some(FinalHealthDraw {
+                player_hp: self.displayed_hp,
+                enemy_hp: self.displayed_enemy_hp,
+                player_delta: (self.hp_text_y > 300 && self.hp_delta != 0).then_some(self.hp_delta),
+                enemy_damage: (self.enemy_text_y > 0).then_some(self.enemy_hp_delta),
+            }),
+            item_hud: None,
+        });
         let background=rules.resource("0x004961fc")?;self.background_track.tick(self.clock_ms,background.frame_count,background.frame_duration_ms);self.object_layer(0x4e6558,self.background_track.frame,true,rules);
         self.tick_bars();self.fill_cards(rules,rng);
         if !self.cards_moving&&self.combat_state==0 {if let Some(index)=self.pending_card.take(){self.sound(0x4e67d0,rules);let kind=self.cards[index].kind;for card in &mut self.cards{if card.selected&&card.kind!=kind{card.selected=false;}}self.cards[index].selected=true;self.selection_changed=true;}}
         if self.combat_state==0 {self.recompute_power(rules);}
-        if self.pending_use&&self.combat_state==0&&!self.item_used {if let Some(index)=self.selected_item.take(){let item=self.items[index];self.active_item=item as i8;if self.apply_item(item){self.consume_item(index);if self.items.len()<=self.item_scroll+15{self.item_scroll=self.item_scroll.saturating_sub(1);}if item<2{self.sound(0x4e66fc,rules);self.combat_state=1;}}}}
+        let item_hud = self.tick_item_hud(rules)?;
+        self.drawn_combat.as_mut().unwrap().item_hud = Some(item_hud);
+        if self.pending_use && self.combat_state == 0 && !self.item_used {
+            if let Some(index) = self.selected_item.take() {
+                if let Some(&visible_item) = self.items.get(index) {
+                    let item = u8::try_from(self.active_item).unwrap_or(visible_item);
+                    self.active_item = item as i8;
+                    if self.apply_item(item) {
+                        self.consume_item(index);
+                        if self.items.len().saturating_sub(self.item_scroll) < BATTLE_ITEM_SLOTS {
+                            self.item_scroll = self.item_scroll.saturating_sub(1);
+                        }
+                        if item < 2 {
+                            self.sound(0x4e66fc, rules);
+                            self.combat_state = 1;
+                        }
+                    }
+                }
+            }
+        }
         self.pending_use=false;
         if let Some(index)=self.pending_item.take(){if !self.item_used&&index<self.items.len(){self.selected_item=Some(index);self.active_item=self.items[index]as i8;}}
         if self.pending_attack&&self.combat_state==0&&self.selection_changed {
@@ -348,7 +589,8 @@ impl FinalBattleGame {
         if self.enemy_hp<self.displayed_enemy_hp{self.displayed_enemy_hp=(self.displayed_enemy_hp-step).max(self.enemy_hp);}else if self.enemy_hp>self.displayed_enemy_hp{self.displayed_enemy_hp=(self.displayed_enemy_hp+step).min(self.enemy_hp);}
     }
     pub fn valid_saved_state(&self,rules:&FinalBattleRules)->bool{
-        self.sex<2&&self.cards.len()<=5&&self.cards.iter().all(|card|card.kind<4)&&self.items.len()<=36&&self.items.iter().all(|&item|item<10)
+        self.sex<2&&self.cards.len()<=5&&self.cards.iter().all(|card|card.kind<4)&&self.items.len()<=65534&&self.items.iter().all(|&item|item<10)
+        &&self.drawn_combat.as_ref().is_none_or(|draw|draw.hand.len()<=6&&draw.hand.iter().all(|card|card.slot<5&&card.kind<4))
         &&self.enemy_tracks.len()==25&&self.player_tracks.len()==13&&self.right_tracks.len()==9&&self.left_tracks.len()==10
         &&self.enemy_tracks.iter().zip(&rules.enemy_animations).all(|(track,meta)|track.frame<meta.frame_count)
         &&self.player_tracks.iter().zip(&rules.player_animations).all(|(track,meta)|track.frame<meta.frame_count)
@@ -356,8 +598,46 @@ impl FinalBattleGame {
         &&matches!(self.combat_state,0|1|2|3|10|11|12)&&self.intro_step<=6
         &&(self.combat_state!=3||(1..=10).contains(&self.enemy_animation))&&(self.combat_state!=10||(11..=20).contains(&self.enemy_animation))
         &&self.selected_item.is_none_or(|index|index<self.items.len())&&self.pending_card.is_none_or(|index|index<self.cards.len())
-        &&self.shop_selected_buy.is_none_or(|index|index<9)&&self.shop_selected_sell.is_none_or(|index|index<36)
-        &&(self.shop_item_pool.is_empty()||self.shop_item_pool.len()>=self.items.len().max(32)&&self.shop_item_pool.len()<=36)&&self.shop_item_pool.iter().all(|&item|item<10||item==255)
+        &&self.shop_selected_buy.is_none_or(|index|index<9)&&self.shop_selected_sell.is_none_or(|index|index<self.items.len())
+        &&(self.shop_item_pool.is_empty()||self.shop_item_pool.len()>=self.items.len().max(32)&&self.shop_item_pool.len()<=65534)&&self.shop_item_pool.iter().all(|&item|item<10||item==255)
         &&self.shop_animation.as_ref().is_none_or(|animation|animation.item<9&&animation.phase<=2)
+    }
+}
+
+
+#[cfg(test)]
+mod repaired_storage_tests {
+    use super::*;
+    fn rules() -> FinalBattleRules {
+        let catalog: Value = serde_json::from_str(include_str!("../../../assets/catalog/rules.json")).unwrap();
+        serde_json::from_value(catalog["finalBattle"].clone()).unwrap()
+    }
+    #[test]
+    fn every_reward_card_survives_flags_use_sale_and_scrolling() {
+        let rules=rules();
+        for count in [32,33,36,37,64] {
+            let mut valuation=[0;14];valuation[12]=count;
+            let mut game=FinalBattleGame::new(FinalBattleInput{sex:0,career:-1,life_level:1,equipped_count:0,valuation},&rules).unwrap();
+            game.intro_step=5;game.intro_duration_ms=0;
+            let mut rng=ReplayRng::new(42);
+            game.tick(0,&rules,&mut rng).unwrap();
+            assert_eq!(game.phase,FinalBattlePhase::Shop);
+            assert_eq!(game.items,vec![9;count as usize]);
+            game.money=100_000;game.item_scroll=count as usize-10;
+            game.action("inspectSell",Some(count as usize-1),&rules).unwrap();game.tick(1,&rules,&mut rng).unwrap();
+            game.action("sell",Some(count as usize-1),&rules).unwrap();game.tick(1,&rules,&mut rng).unwrap();
+            assert_eq!(game.items,vec![9;count as usize-1]);
+            assert!(game.valid_saved_state(&rules));
+            game.action("continue",None,&rules).unwrap();game.tick(1,&rules,&mut rng).unwrap();
+            game.action("continue",None,&rules).unwrap();game.tick(1,&rules,&mut rng).unwrap();
+            assert_eq!(game.phase,FinalBattlePhase::Playing);
+            assert_eq!(game.items,vec![9;count as usize-1]);
+            game.cards=vec![FinalCard{kind:2,attack:10,defense:5,selected:true,x:29}];
+            assert!(game.apply_item(9));game.consume_item(game.items.len()-1);
+            assert!(game.item_used);assert_eq!(game.items,vec![9;count as usize-2]);
+            game.set_item_used(false);assert_eq!(game.items,vec![9;count as usize-2]);
+            assert!(game.valid_saved_state(&rules));
+            assert_eq!(rng.draws,0);
+        }
     }
 }

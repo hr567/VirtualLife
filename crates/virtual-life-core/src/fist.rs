@@ -16,12 +16,20 @@ pub struct FistGame {
     pub player_state:i32,
     pub strike_frame:i16,
     pub strike_last_tick:u32,
+    /// SHUT is explicitly decoded to zero during construction. Resetting the
+    /// strike counter after a miss does not replace that object's surface.
+    #[serde(default,skip_serializing_if="Option::is_none")]
+    pub strike_surface_frame:Option<u8>,
     pub target_x:i16,
     /// 0/1 normal left/right, 2/3 happy, 4/5 angry, 6 stunned.
     pub target_state:i32,
     pub resume_state:i32,
     pub target_speed:i16,
     pub target_frame:i16,
+    /// Each of the four native FLC objects keeps its decoded surface. A hit
+    /// resets the shared counter to -1 without decoding boss04 until its timer.
+    #[serde(default)]
+    pub target_frames:[u8;4],
     pub target_last_tick:u32,
     pub target_interval:u32,
     pub combo:i16,
@@ -49,8 +57,8 @@ impl Default for FistGame {fn default()->Self {Self::new(0)}}
 impl FistGame {
     pub fn new(morality:i16)->Self {
         Self {phase:FistPhase::Ready,clock_ms:0,player_x:258,player_state:0,
-            strike_frame:-1,strike_last_tick:0,target_x:21,target_state:1,resume_state:0,
-            target_speed:4,target_frame:-1,target_last_tick:0,target_interval:50,
+            strike_frame:-1,strike_last_tick:0,strike_surface_frame:Some(0),target_x:21,target_state:1,resume_state:0,
+            target_speed:4,target_frame:-1,target_frames:[0;4],target_last_tick:0,target_interval:50,
             combo:0,misses:0,score:0,remaining_seconds:60,second_last_tick:0,
             left:false,right:false,fire:false,phase_last_tick:0,win_frame:0,
             loss_y:-75,loss_velocity:32,loss_shake_frame:0,starting_morality:morality,
@@ -123,6 +131,7 @@ impl FistGame {
             3 if (now.wrapping_sub(self.strike_last_tick) as i32)>150=>{
                 self.strike_frame=self.strike_frame.wrapping_add(1);
                 if self.strike_frame>=8 {self.strike_frame=-1;self.player_state=0;}
+                else {self.strike_surface_frame=Some(self.strike_frame as u8);}
                 self.strike_last_tick=now;
             }
             _=>{}
@@ -178,6 +187,9 @@ impl FistGame {
                 if self.target_state==6 {self.target_state=self.resume_state;self.target_interval=50;}
             }
             self.target_last_tick=now;
+            if let Some(frame)=self.target_frames.get_mut((self.target_state/2) as usize) {
+                *frame=self.target_frame as u8;
+            }
         }
         if (now.wrapping_sub(self.second_last_tick) as i32)>=1000 {self.remaining_seconds=self.remaining_seconds.wrapping_sub(1);self.second_last_tick=now;}
     }

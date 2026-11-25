@@ -12,6 +12,7 @@ crate-type = ["rlib"]
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
+encoding_rs = "=0.8.42"
 
 [features]
 # Offline browser evidence generation only. Never enabled in the production WASM client.
@@ -19,4 +20,8 @@ test-support = []
 
 [[example]]
 name = "export_web_scenarios"
+required-features = ["test-support"]
+
+[[example]]
+name = "export_final_ending_entrypoints"
 required-features = ["test-support"]

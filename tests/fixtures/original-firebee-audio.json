@@ -1,0 +1,4031 @@
+{
+  "schemaVersion": 1,
+  "method": "Original x86 Firebee full frame loop, actual Play/Stop/Release wrappers and natural exit; controlled success at inert COM boundary.",
+  "limits": [
+    "No original GUI, DirectSound device, PCM playback, physical output, cursor advance, or natural PCM-end observation.",
+    "Original loading, clock/input, drawing, and unused graphics destruction remain isolated; resource identities are read from original PE pointer table.",
+    "Reward entry is reached by the real caller before cleanup, then the reward helper returns immediately; this probe does not execute reward animation or measure its duration.",
+    "The equal-time case supplies controlled key-query responses. It is a fresh old-recorder differential control, not an added or changed historical fixture or physical keyboard observation.",
+    "COM returns S_OK and final Release reference count 0; no synthetic device time or completion is used.",
+    "Fixed buffer persistence is demonstrated by absence of Stop/Release on empty event frames and actual release on natural module exit.",
+    "Buffer/object addresses are deterministic harness allocations, not Windows heap addresses. Wrapper playFlag is not a physical device status query."
+  ],
+  "pins": {
+    "tools/original-firebee-vectors.py": "46ba390d3f03e61b87d4976381fc5984ad655d82e5713c749127eacd7686d4a8",
+    "tests/fixtures/original-firebee.json": "fc2bb56bb901ea2a2125f2a58c7965323b15103848c124a3d16d74e0817c5fc5",
+    "research/original/N2Game.exe": "e725c9c7dd9de766cd1bf66dba18260858e447980c65efbd292a9cd3687ef4c0"
+  },
+  "recorderSha256": "9aefeae83f5c2607a8a591da18938bc107ace2b3cf49b0e2ff6d143dc965b37e",
+  "scratchProvenance": {
+    "probeSha256": "7f39e673f278d35d132a4054025efdc19a6565f858e56347a54332f938b546fc",
+    "fullObservationFileSha256": "ce780f125ec55734a9062d9ff8c1f9587f799c9d4291bae2dce9ae3df9523c29"
+  },
+  "instrumentedLoopSourceSha256": "f266886c7fc0c3976d60bc173247ac6e63459f6ae8a7b46217ac380f0edf50f4",
+  "substitutionCount": 5,
+  "codeRangeSha256": {
+    "0x004458C0..0x0044592C": "c3e415c4a61c1599d5a2ce59289fcb112d7db8621071bef9aaebbda216712c19",
+    "0x00445BC0..0x00445CE1": "601556c5577f9f49010c8c89b6d5f6b23003efdf6a655dfd933ae6fd2a44927c",
+    "0x00445DF0..0x00446D01": "2c242cfd7b9e270bc9127e931c1e5d18c1a4487f4bc6a4d811cdcde9d1a452b5",
+    "0x0045A310..0x0045A46F": "142a6954db4996da9c7db2fec93cf2be0d40bbe2569ce24d4614ae4f1d75f642"
+  },
+  "verification": {
+    "oldFixtureFrameComparisons": 1757,
+    "freshControlFrameComparisons": 4,
+    "instrumentedFramesExecuted": 1761,
+    "frozenRecorderControlFramesExecuted": 4,
+    "comparedFieldValues": 40503,
+    "comparedInputFrames": 1761,
+    "distinctOldFixtureFrames": 1753,
+    "totalNativeFrameExecutions": 1765,
+    "fields": [
+      "wave",
+      "direction",
+      "playerState",
+      "playerX",
+      "failed",
+      "shotAt",
+      "finished",
+      "descentAt",
+      "score",
+      "rowY",
+      "health",
+      "enemyShots",
+      "playerShots",
+      "enemies",
+      "explosions",
+      "death",
+      "rngState",
+      "rngDraws",
+      "drawnEnemies",
+      "drawnEnemyShots",
+      "drawnPlayerShots",
+      "drawnExplosions",
+      "sounds"
+    ],
+    "allComparisonsExact": true
+  },
+  "resources": [
+    {
+      "number": 1,
+      "slotAddress": "0x004E6C3C",
+      "object": "0x20014000",
+      "buffer": "0x200D0000",
+      "resource": "sound\\gb\\gbsg01.wav"
+    },
+    {
+      "number": 2,
+      "slotAddress": "0x004E6C40",
+      "object": "0x20015000",
+      "buffer": "0x200D0100",
+      "resource": "sound\\gb\\gbsg02.wav"
+    },
+    {
+      "number": 3,
+      "slotAddress": "0x004E6C44",
+      "object": "0x20016000",
+      "buffer": "0x200D0200",
+      "resource": "sound\\gb\\gbsg03.wav"
+    },
+    {
+      "number": 4,
+      "slotAddress": "0x004E6C48",
+      "object": "0x20017000",
+      "buffer": "0x200D0300",
+      "resource": "sound\\gb\\gbsg04.wav"
+    },
+    {
+      "number": 5,
+      "slotAddress": "0x004E6C4C",
+      "object": "0x20018000",
+      "buffer": "0x200D0400",
+      "resource": "sound\\gb\\gbsg05.wav"
+    },
+    {
+      "number": 6,
+      "slotAddress": "0x004E6C50",
+      "object": "0x20019000",
+      "buffer": "0x200D0500",
+      "resource": "sound\\gb\\gbsg06.wav"
+    },
+    {
+      "number": 7,
+      "slotAddress": "0x004E6C54",
+      "object": "0x2001A000",
+      "buffer": "0x200D0600",
+      "resource": "sound\\gb\\gbsg07.wav"
+    },
+    {
+      "number": 9,
+      "slotAddress": "0x004E6C58",
+      "object": "0x2001B000",
+      "buffer": "0x200D0700",
+      "resource": "sound\\gb\\gbsg09.wav"
+    },
+    {
+      "number": 10,
+      "slotAddress": "0x004E6C5C",
+      "object": "0x2001C000",
+      "buffer": "0x200D0800",
+      "resource": "sound\\gb\\gbsg10.wav"
+    },
+    {
+      "number": 11,
+      "slotAddress": "0x004E6C60",
+      "object": "0x2001D000",
+      "buffer": "0x200D0900",
+      "resource": "sound\\gb\\gbsg11.wav"
+    }
+  ],
+  "cases": [
+    {
+      "name": "event-empty-replay",
+      "fixtureCaseIndex": 0,
+      "seed": 1,
+      "initial": {},
+      "baseline": "frozen fixture",
+      "followNaturalExit": false,
+      "rewardAnimationIsolated": false,
+      "comparison": {
+        "matchedFrames": 4,
+        "matchedFieldValues": 92,
+        "allFieldsExact": true,
+        "actualProjectionSha256": "49b403ca59c3c152472bd06293043d00548b559c9b1c512f7b35c68b8478cf43",
+        "expectedProjectionSha256": "49b403ca59c3c152472bd06293043d00548b559c9b1c512f7b35c68b8478cf43"
+      },
+      "fullObservation": {
+        "sha256": "b598325045a6462e204fd94eaea24b2484f3f0bd251daacba23b79f7499ca8cc",
+        "audioFrames": 4,
+        "events": 16,
+        "wrapperCalls": {
+          "Play": 4,
+          "Stop": 4
+        },
+        "comCalls": {
+          "Play": 4,
+          "Stop": 4
+        }
+      },
+      "selectedFrameIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "sampledFrames": [
+        {
+          "frameIndex": 0,
+          "input": {
+            "time": 16,
+            "left": true,
+            "right": false,
+            "fire": true
+          },
+          "time": 16,
+          "sounds": [
+            4
+          ],
+          "finished": 0,
+          "score": 0,
+          "rngState": 1304996533,
+          "rngDraws": 36,
+          "eventCountThroughFrame": 12,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        },
+        {
+          "frameIndex": 1,
+          "input": {
+            "time": 32,
+            "left": true,
+            "right": false,
+            "fire": false
+          },
+          "time": 32,
+          "sounds": [],
+          "finished": 0,
+          "score": 0,
+          "rngState": 3707600809,
+          "rngDraws": 72,
+          "eventCountThroughFrame": 12,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        },
+        {
+          "frameIndex": 2,
+          "input": {
+            "time": 48,
+            "left": true,
+            "right": false,
+            "fire": true
+          },
+          "time": 48,
+          "sounds": [
+            4
+          ],
+          "finished": 0,
+          "score": 0,
+          "rngState": 2298630877,
+          "rngDraws": 108,
+          "eventCountThroughFrame": 16,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 2,
+              "stopCalls": 2,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        },
+        {
+          "frameIndex": 3,
+          "input": {
+            "time": 64,
+            "left": true,
+            "right": false,
+            "fire": false
+          },
+          "time": 64,
+          "sounds": [],
+          "finished": 0,
+          "score": 0,
+          "rngState": 2827958353,
+          "rngDraws": 144,
+          "eventCountThroughFrame": 16,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 2,
+              "stopCalls": 2,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00445F54",
+          "object": "0x2001B000",
+          "buffer": "0x200D0700",
+          "number": 9,
+          "loopArgument": 1
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x2001B000",
+          "buffer": "0x200D0700",
+          "number": 9
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0700",
+          "number": 9
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3B4",
+          "buffer": "0x200D0700",
+          "number": 9,
+          "arguments": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00445F61",
+          "object": "0x20014000",
+          "buffer": "0x200D0000",
+          "number": 1,
+          "loopArgument": 1
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20014000",
+          "buffer": "0x200D0000",
+          "number": 1
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0000",
+          "number": 1
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3B4",
+          "buffer": "0x200D0000",
+          "number": 1,
+          "arguments": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 0,
+          "time": 16,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x004466C3",
+          "object": "0x20017000",
+          "buffer": "0x200D0300",
+          "number": 4,
+          "loopArgument": 0
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 0,
+          "time": 16,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20017000",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 0,
+          "time": 16,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 0,
+          "time": 16,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3D0",
+          "buffer": "0x200D0300",
+          "number": 4,
+          "arguments": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 2,
+          "time": 48,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x004466C3",
+          "object": "0x20017000",
+          "buffer": "0x200D0300",
+          "number": 4,
+          "loopArgument": 0
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 2,
+          "time": 48,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20017000",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 2,
+          "time": 48,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 2,
+          "time": 48,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3D0",
+          "buffer": "0x200D0300",
+          "number": 4,
+          "arguments": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "releaseBufferOrder": [],
+      "finalBuffers": [
+        {
+          "number": 1,
+          "buffer": "0x200D0000",
+          "released": false,
+          "playCalls": 1,
+          "stopCalls": 1
+        },
+        {
+          "number": 2,
+          "buffer": "0x200D0100",
+          "released": false,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 3,
+          "buffer": "0x200D0200",
+          "released": false,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 4,
+          "buffer": "0x200D0300",
+          "released": false,
+          "playCalls": 2,
+          "stopCalls": 2
+        },
+        {
+          "number": 5,
+          "buffer": "0x200D0400",
+          "released": false,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 6,
+          "buffer": "0x200D0500",
+          "released": false,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 7,
+          "buffer": "0x200D0600",
+          "released": false,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 9,
+          "buffer": "0x200D0700",
+          "released": false,
+          "playCalls": 1,
+          "stopCalls": 1
+        },
+        {
+          "number": 10,
+          "buffer": "0x200D0800",
+          "released": false,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 11,
+          "buffer": "0x200D0900",
+          "released": false,
+          "playCalls": 0,
+          "stopCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "natural-failure-release",
+      "fixtureCaseIndex": 80,
+      "seed": 42,
+      "initial": {
+        "enemyShots": [
+          [
+            315,
+            348
+          ]
+        ]
+      },
+      "baseline": "frozen fixture",
+      "followNaturalExit": true,
+      "rewardAnimationIsolated": false,
+      "comparison": {
+        "matchedFrames": 100,
+        "matchedFieldValues": 2300,
+        "allFieldsExact": true,
+        "actualProjectionSha256": "7f0e8825be267fa11b7b8e725ebd626bffe3c6a7c822c0a8bf0718b2bba25341",
+        "expectedProjectionSha256": "7f0e8825be267fa11b7b8e725ebd626bffe3c6a7c822c0a8bf0718b2bba25341"
+      },
+      "fullObservation": {
+        "sha256": "aade9ba77bdf138733ffe0674c6982a3c97dbd9b203c4ded7c9419de6a868839",
+        "audioFrames": 100,
+        "events": 37,
+        "wrapperCalls": {
+          "Play": 3,
+          "Release": 10,
+          "Stop": 3
+        },
+        "comCalls": {
+          "Play": 3,
+          "Release": 10,
+          "Stop": 3
+        }
+      },
+      "selectedFrameIndices": [
+        0,
+        1,
+        98,
+        99
+      ],
+      "sampledFrames": [
+        {
+          "frameIndex": 0,
+          "input": {
+            "time": 16
+          },
+          "time": 16,
+          "sounds": [
+            7
+          ],
+          "finished": 0,
+          "score": 0,
+          "rngState": 2041303598,
+          "rngDraws": 36,
+          "eventCountThroughFrame": 12,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        },
+        {
+          "frameIndex": 1,
+          "input": {
+            "time": 32
+          },
+          "time": 32,
+          "sounds": [],
+          "finished": 0,
+          "score": 0,
+          "rngState": 2102173554,
+          "rngDraws": 72,
+          "eventCountThroughFrame": 12,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        },
+        {
+          "frameIndex": 98,
+          "input": {
+            "time": 1584
+          },
+          "time": 1584,
+          "sounds": [],
+          "finished": 0,
+          "score": 0,
+          "rngState": 1446615414,
+          "rngDraws": 3564,
+          "eventCountThroughFrame": 12,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        },
+        {
+          "frameIndex": 99,
+          "input": {
+            "time": 1600
+          },
+          "time": 1600,
+          "sounds": [],
+          "finished": 1,
+          "score": 0,
+          "rngState": 807960890,
+          "rngDraws": 3600,
+          "eventCountThroughFrame": 12,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00445F54",
+          "object": "0x2001B000",
+          "buffer": "0x200D0700",
+          "number": 9,
+          "loopArgument": 1
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x2001B000",
+          "buffer": "0x200D0700",
+          "number": 9
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0700",
+          "number": 9
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3B4",
+          "buffer": "0x200D0700",
+          "number": 9,
+          "arguments": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00445F61",
+          "object": "0x20014000",
+          "buffer": "0x200D0000",
+          "number": 1,
+          "loopArgument": 1
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20014000",
+          "buffer": "0x200D0000",
+          "number": 1
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0000",
+          "number": 1
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3B4",
+          "buffer": "0x200D0000",
+          "number": 1,
+          "arguments": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 0,
+          "time": 16,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00446549",
+          "object": "0x2001A000",
+          "buffer": "0x200D0600",
+          "number": 7,
+          "loopArgument": 0
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 0,
+          "time": 16,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x2001A000",
+          "buffer": "0x200D0600",
+          "number": 7
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 0,
+          "time": 16,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0600",
+          "number": 7
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 0,
+          "time": 16,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3D0",
+          "buffer": "0x200D0600",
+          "number": 7,
+          "arguments": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "isolatedDisplayFade",
+          "frameIndex": 99,
+          "time": 1600,
+          "address": "0x00457050"
+        },
+        {
+          "kind": "moduleCleanupCall",
+          "frameIndex": 99,
+          "time": 1600,
+          "address": "0x00446CDB",
+          "target": "0x00445BC0"
+        },
+        {
+          "kind": "moduleCleanupEntry",
+          "frameIndex": 99,
+          "time": 1600,
+          "address": "0x00445BC0",
+          "callerReturn": "0x00446CE0"
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x20014000",
+          "buffer": "0x200D0000",
+          "number": 1
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0000",
+          "number": 1
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x20015000",
+          "buffer": "0x200D0100",
+          "number": 2
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0100",
+          "number": 2
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x20016000",
+          "buffer": "0x200D0200",
+          "number": 3
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0200",
+          "number": 3
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x20017000",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x20018000",
+          "buffer": "0x200D0400",
+          "number": 5
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0400",
+          "number": 5
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x20019000",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x2001A000",
+          "buffer": "0x200D0600",
+          "number": 7
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0600",
+          "number": 7
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x2001B000",
+          "buffer": "0x200D0700",
+          "number": 9
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0700",
+          "number": 9
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x2001C000",
+          "buffer": "0x200D0800",
+          "number": 10
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0800",
+          "number": 10
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x2001D000",
+          "buffer": "0x200D0900",
+          "number": 11
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 99,
+          "time": 1600,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0900",
+          "number": 11
+        },
+        {
+          "kind": "moduleCleanupReturn",
+          "frameIndex": 99,
+          "time": 1600,
+          "address": "0x00446CE0",
+          "allTenBuffersReleased": true
+        },
+        {
+          "kind": "moduleReturn",
+          "frameIndex": 99,
+          "time": 1600,
+          "address": "0x00446D00",
+          "callerReturn": "0x200FFFF0"
+        }
+      ],
+      "releaseBufferOrder": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        10,
+        11
+      ],
+      "finalBuffers": [
+        {
+          "number": 1,
+          "buffer": "0x200D0000",
+          "released": true,
+          "playCalls": 1,
+          "stopCalls": 1
+        },
+        {
+          "number": 2,
+          "buffer": "0x200D0100",
+          "released": true,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 3,
+          "buffer": "0x200D0200",
+          "released": true,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 4,
+          "buffer": "0x200D0300",
+          "released": true,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 5,
+          "buffer": "0x200D0400",
+          "released": true,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 6,
+          "buffer": "0x200D0500",
+          "released": true,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 7,
+          "buffer": "0x200D0600",
+          "released": true,
+          "playCalls": 1,
+          "stopCalls": 1
+        },
+        {
+          "number": 9,
+          "buffer": "0x200D0700",
+          "released": true,
+          "playCalls": 1,
+          "stopCalls": 1
+        },
+        {
+          "number": 10,
+          "buffer": "0x200D0800",
+          "released": true,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 11,
+          "buffer": "0x200D0900",
+          "released": true,
+          "playCalls": 0,
+          "stopCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "duplicate-index-shift-and-reward-release",
+      "fixtureCaseIndex": 0,
+      "seed": 1,
+      "initial": {},
+      "baseline": "frozen fixture",
+      "followNaturalExit": true,
+      "rewardAnimationIsolated": true,
+      "comparison": {
+        "matchedFrames": 1653,
+        "matchedFieldValues": 38019,
+        "allFieldsExact": true,
+        "actualProjectionSha256": "608363f9336ca32488dab71d98732eabd28951c730531db26e4138a39b002eba",
+        "expectedProjectionSha256": "608363f9336ca32488dab71d98732eabd28951c730531db26e4138a39b002eba"
+      },
+      "fullObservation": {
+        "sha256": "4b3394ffc84d742df5926c0fea52e65a3fc09d9d9858615c2a6790f465cea512",
+        "audioFrames": 1653,
+        "events": 3367,
+        "wrapperCalls": {
+          "Play": 835,
+          "Release": 10,
+          "Stop": 835
+        },
+        "comCalls": {
+          "Play": 835,
+          "Release": 10,
+          "Stop": 835
+        }
+      },
+      "selectedFrameIndices": [
+        27,
+        66,
+        67,
+        68,
+        1652
+      ],
+      "sampledFrames": [
+        {
+          "frameIndex": 27,
+          "input": {
+            "time": 448,
+            "left": true,
+            "right": false,
+            "fire": false
+          },
+          "time": 448,
+          "sounds": [
+            6,
+            6
+          ],
+          "finished": 0,
+          "score": 40,
+          "rngState": 1623862794,
+          "rngDraws": 979,
+          "eventCountThroughFrame": 84,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 14,
+              "stopCalls": 14,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 5,
+              "stopCalls": 5,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        },
+        {
+          "frameIndex": 66,
+          "input": {
+            "time": 1072,
+            "left": true,
+            "right": false,
+            "fire": true
+          },
+          "time": 1072,
+          "sounds": [
+            4,
+            6
+          ],
+          "finished": 0,
+          "score": 130,
+          "rngState": 488305858,
+          "rngDraws": 2187,
+          "eventCountThroughFrame": 212,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 34,
+              "stopCalls": 34,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 17,
+              "stopCalls": 17,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        },
+        {
+          "frameIndex": 67,
+          "input": {
+            "time": 1088,
+            "left": true,
+            "right": false,
+            "fire": false
+          },
+          "time": 1088,
+          "sounds": [
+            6
+          ],
+          "finished": 0,
+          "score": 130,
+          "rngState": 632957577,
+          "rngDraws": 2216,
+          "eventCountThroughFrame": 216,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 34,
+              "stopCalls": 34,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 18,
+              "stopCalls": 18,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        },
+        {
+          "frameIndex": 68,
+          "input": {
+            "time": 1104,
+            "left": true,
+            "right": false,
+            "fire": true
+          },
+          "time": 1104,
+          "sounds": [
+            4,
+            6,
+            6
+          ],
+          "finished": 0,
+          "score": 150,
+          "rngState": 1315523140,
+          "rngDraws": 2245,
+          "eventCountThroughFrame": 228,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 35,
+              "stopCalls": 35,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 20,
+              "stopCalls": 20,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        },
+        {
+          "frameIndex": 1652,
+          "input": {
+            "time": 26448,
+            "left": false,
+            "right": true,
+            "fire": true
+          },
+          "time": 26448,
+          "sounds": [
+            7
+          ],
+          "finished": 1,
+          "score": 480,
+          "rngState": 48458642,
+          "rngDraws": 35419,
+          "eventCountThroughFrame": 3340,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 779,
+              "stopCalls": 779,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 48,
+              "stopCalls": 48,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 6,
+              "stopCalls": 6,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00445F54",
+          "object": "0x2001B000",
+          "buffer": "0x200D0700",
+          "number": 9,
+          "loopArgument": 1
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x2001B000",
+          "buffer": "0x200D0700",
+          "number": 9
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0700",
+          "number": 9
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3B4",
+          "buffer": "0x200D0700",
+          "number": 9,
+          "arguments": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00445F61",
+          "object": "0x20014000",
+          "buffer": "0x200D0000",
+          "number": 1,
+          "loopArgument": 1
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20014000",
+          "buffer": "0x200D0000",
+          "number": 1
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0000",
+          "number": 1
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3B4",
+          "buffer": "0x200D0000",
+          "number": 1,
+          "arguments": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 27,
+          "time": 448,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00446919",
+          "object": "0x20019000",
+          "buffer": "0x200D0500",
+          "number": 6,
+          "loopArgument": 0
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 27,
+          "time": 448,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20019000",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 27,
+          "time": 448,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 27,
+          "time": 448,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3D0",
+          "buffer": "0x200D0500",
+          "number": 6,
+          "arguments": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 27,
+          "time": 448,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00446919",
+          "object": "0x20019000",
+          "buffer": "0x200D0500",
+          "number": 6,
+          "loopArgument": 0
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 27,
+          "time": 448,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20019000",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 27,
+          "time": 448,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 27,
+          "time": 448,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3D0",
+          "buffer": "0x200D0500",
+          "number": 6,
+          "arguments": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 66,
+          "time": 1072,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x004466C3",
+          "object": "0x20017000",
+          "buffer": "0x200D0300",
+          "number": 4,
+          "loopArgument": 0
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 66,
+          "time": 1072,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20017000",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 66,
+          "time": 1072,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 66,
+          "time": 1072,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3D0",
+          "buffer": "0x200D0300",
+          "number": 4,
+          "arguments": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 66,
+          "time": 1072,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00446919",
+          "object": "0x20019000",
+          "buffer": "0x200D0500",
+          "number": 6,
+          "loopArgument": 0
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 66,
+          "time": 1072,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20019000",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 66,
+          "time": 1072,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 66,
+          "time": 1072,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3D0",
+          "buffer": "0x200D0500",
+          "number": 6,
+          "arguments": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 67,
+          "time": 1088,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00446919",
+          "object": "0x20019000",
+          "buffer": "0x200D0500",
+          "number": 6,
+          "loopArgument": 0
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 67,
+          "time": 1088,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20019000",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 67,
+          "time": 1088,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 67,
+          "time": 1088,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3D0",
+          "buffer": "0x200D0500",
+          "number": 6,
+          "arguments": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 68,
+          "time": 1104,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x004466C3",
+          "object": "0x20017000",
+          "buffer": "0x200D0300",
+          "number": 4,
+          "loopArgument": 0
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 68,
+          "time": 1104,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20017000",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 68,
+          "time": 1104,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 68,
+          "time": 1104,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3D0",
+          "buffer": "0x200D0300",
+          "number": 4,
+          "arguments": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 68,
+          "time": 1104,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00446919",
+          "object": "0x20019000",
+          "buffer": "0x200D0500",
+          "number": 6,
+          "loopArgument": 0
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 68,
+          "time": 1104,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20019000",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 68,
+          "time": 1104,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 68,
+          "time": 1104,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3D0",
+          "buffer": "0x200D0500",
+          "number": 6,
+          "arguments": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 68,
+          "time": 1104,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00446919",
+          "object": "0x20019000",
+          "buffer": "0x200D0500",
+          "number": 6,
+          "loopArgument": 0
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 68,
+          "time": 1104,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20019000",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 68,
+          "time": 1104,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 68,
+          "time": 1104,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3D0",
+          "buffer": "0x200D0500",
+          "number": 6,
+          "arguments": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x0044661B",
+          "object": "0x2001A000",
+          "buffer": "0x200D0600",
+          "number": 7,
+          "loopArgument": 0
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x2001A000",
+          "buffer": "0x200D0600",
+          "number": 7
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0600",
+          "number": 7
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3D0",
+          "buffer": "0x200D0600",
+          "number": 7,
+          "arguments": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "isolatedRewardEntry",
+          "frameIndex": 1652,
+          "time": 26448,
+          "address": "0x00445CF0",
+          "callerReturn": "0x00446C81",
+          "arguments": [
+            5280,
+            133,
+            96
+          ],
+          "allTenBuffersStillBound": true,
+          "releasedBufferCount": 0
+        },
+        {
+          "kind": "isolatedRewardReturn",
+          "frameIndex": 1652,
+          "time": 26448,
+          "address": "0x00446C81"
+        },
+        {
+          "kind": "isolatedDisplayFade",
+          "frameIndex": 1652,
+          "time": 26448,
+          "address": "0x00457050"
+        },
+        {
+          "kind": "moduleCleanupCall",
+          "frameIndex": 1652,
+          "time": 26448,
+          "address": "0x00446CDB",
+          "target": "0x00445BC0"
+        },
+        {
+          "kind": "moduleCleanupEntry",
+          "frameIndex": 1652,
+          "time": 26448,
+          "address": "0x00445BC0",
+          "callerReturn": "0x00446CE0"
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x20014000",
+          "buffer": "0x200D0000",
+          "number": 1
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0000",
+          "number": 1
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x20015000",
+          "buffer": "0x200D0100",
+          "number": 2
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0100",
+          "number": 2
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x20016000",
+          "buffer": "0x200D0200",
+          "number": 3
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0200",
+          "number": 3
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x20017000",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x20018000",
+          "buffer": "0x200D0400",
+          "number": 5
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0400",
+          "number": 5
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x20019000",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0500",
+          "number": 6
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x2001A000",
+          "buffer": "0x200D0600",
+          "number": 7
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0600",
+          "number": 7
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x2001B000",
+          "buffer": "0x200D0700",
+          "number": 9
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0700",
+          "number": 9
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x2001C000",
+          "buffer": "0x200D0800",
+          "number": 10
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0800",
+          "number": 10
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "address": "0x0045A310",
+          "callerReturn": "0x00445BDA",
+          "object": "0x2001D000",
+          "buffer": "0x200D0900",
+          "number": 11
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 1652,
+          "time": 26448,
+          "method": "Release",
+          "vtableOffset": "0x00000008",
+          "callerReturn": "0x0045A320",
+          "buffer": "0x200D0900",
+          "number": 11
+        },
+        {
+          "kind": "moduleCleanupReturn",
+          "frameIndex": 1652,
+          "time": 26448,
+          "address": "0x00446CE0",
+          "allTenBuffersReleased": true
+        },
+        {
+          "kind": "moduleReturn",
+          "frameIndex": 1652,
+          "time": 26448,
+          "address": "0x00446D00",
+          "callerReturn": "0x200FFFF0"
+        }
+      ],
+      "releaseBufferOrder": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        10,
+        11
+      ],
+      "finalBuffers": [
+        {
+          "number": 1,
+          "buffer": "0x200D0000",
+          "released": true,
+          "playCalls": 1,
+          "stopCalls": 1
+        },
+        {
+          "number": 2,
+          "buffer": "0x200D0100",
+          "released": true,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 3,
+          "buffer": "0x200D0200",
+          "released": true,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 4,
+          "buffer": "0x200D0300",
+          "released": true,
+          "playCalls": 779,
+          "stopCalls": 779
+        },
+        {
+          "number": 5,
+          "buffer": "0x200D0400",
+          "released": true,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 6,
+          "buffer": "0x200D0500",
+          "released": true,
+          "playCalls": 48,
+          "stopCalls": 48
+        },
+        {
+          "number": 7,
+          "buffer": "0x200D0600",
+          "released": true,
+          "playCalls": 6,
+          "stopCalls": 6
+        },
+        {
+          "number": 9,
+          "buffer": "0x200D0700",
+          "released": true,
+          "playCalls": 1,
+          "stopCalls": 1
+        },
+        {
+          "number": 10,
+          "buffer": "0x200D0800",
+          "released": true,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 11,
+          "buffer": "0x200D0900",
+          "released": true,
+          "playCalls": 0,
+          "stopCalls": 0
+        }
+      ]
+    },
+    {
+      "name": "equal-clock-independent-inputs",
+      "fixtureCaseIndex": null,
+      "seed": 1,
+      "initial": {},
+      "baseline": "fresh execution of pinned old recorder with four controlled inputs at 16ms",
+      "followNaturalExit": false,
+      "rewardAnimationIsolated": false,
+      "comparison": {
+        "matchedFrames": 4,
+        "matchedFieldValues": 92,
+        "allFieldsExact": true,
+        "actualProjectionSha256": "876858603fab35c2beec28407c49ffea35f09e814623e942646f35921986648e",
+        "expectedProjectionSha256": "876858603fab35c2beec28407c49ffea35f09e814623e942646f35921986648e"
+      },
+      "fullObservation": {
+        "sha256": "1c0851c5d19989fea28a0fce06804c629a62b506850ba993ef4278030e65a159",
+        "audioFrames": 4,
+        "events": 16,
+        "wrapperCalls": {
+          "Play": 4,
+          "Stop": 4
+        },
+        "comCalls": {
+          "Play": 4,
+          "Stop": 4
+        }
+      },
+      "selectedFrameIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "sampledFrames": [
+        {
+          "frameIndex": 0,
+          "input": {
+            "time": 16,
+            "left": true,
+            "fire": true
+          },
+          "time": 16,
+          "sounds": [
+            4
+          ],
+          "finished": 0,
+          "score": 0,
+          "rngState": 1304996533,
+          "rngDraws": 36,
+          "eventCountThroughFrame": 12,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        },
+        {
+          "frameIndex": 1,
+          "input": {
+            "time": 16,
+            "left": true,
+            "fire": false
+          },
+          "time": 16,
+          "sounds": [],
+          "finished": 0,
+          "score": 0,
+          "rngState": 3707600809,
+          "rngDraws": 72,
+          "eventCountThroughFrame": 12,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        },
+        {
+          "frameIndex": 2,
+          "input": {
+            "time": 16,
+            "left": true,
+            "fire": true
+          },
+          "time": 16,
+          "sounds": [
+            4
+          ],
+          "finished": 0,
+          "score": 0,
+          "rngState": 2298630877,
+          "rngDraws": 108,
+          "eventCountThroughFrame": 16,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 2,
+              "stopCalls": 2,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        },
+        {
+          "frameIndex": 3,
+          "input": {
+            "time": 16,
+            "left": true,
+            "fire": false
+          },
+          "time": 16,
+          "sounds": [],
+          "finished": 0,
+          "score": 0,
+          "rngState": 2827958353,
+          "rngDraws": 144,
+          "eventCountThroughFrame": 16,
+          "buffers": [
+            {
+              "number": 1,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0000",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 2,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0100",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 3,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0200",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 4,
+              "released": false,
+              "playCalls": 2,
+              "stopCalls": 2,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0300",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 5,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0400",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 6,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0500",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 7,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0600",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 9,
+              "released": false,
+              "playCalls": 1,
+              "stopCalls": 1,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0700",
+              "actualWrapperPlayFlag": 1
+            },
+            {
+              "number": 10,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0800",
+              "actualWrapperPlayFlag": 0
+            },
+            {
+              "number": 11,
+              "released": false,
+              "playCalls": 0,
+              "stopCalls": 0,
+              "actualWrapperDevice": "0x200FF000",
+              "actualWrapperBuffer": "0x200D0900",
+              "actualWrapperPlayFlag": 0
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00445F54",
+          "object": "0x2001B000",
+          "buffer": "0x200D0700",
+          "number": 9,
+          "loopArgument": 1
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x2001B000",
+          "buffer": "0x200D0700",
+          "number": 9
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0700",
+          "number": 9
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3B4",
+          "buffer": "0x200D0700",
+          "number": 9,
+          "arguments": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x00445F61",
+          "object": "0x20014000",
+          "buffer": "0x200D0000",
+          "number": 1,
+          "loopArgument": 1
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20014000",
+          "buffer": "0x200D0000",
+          "number": 1
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0000",
+          "number": 1
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": -1,
+          "time": 0,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3B4",
+          "buffer": "0x200D0000",
+          "number": 1,
+          "arguments": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 0,
+          "time": 16,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x004466C3",
+          "object": "0x20017000",
+          "buffer": "0x200D0300",
+          "number": 4,
+          "loopArgument": 0
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 0,
+          "time": 16,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20017000",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 0,
+          "time": 16,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 0,
+          "time": 16,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3D0",
+          "buffer": "0x200D0300",
+          "number": 4,
+          "arguments": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 2,
+          "time": 16,
+          "method": "Play",
+          "address": "0x0045A370",
+          "callerReturn": "0x004466C3",
+          "object": "0x20017000",
+          "buffer": "0x200D0300",
+          "number": 4,
+          "loopArgument": 0
+        },
+        {
+          "kind": "wrapperEntry",
+          "frameIndex": 2,
+          "time": 16,
+          "method": "Stop",
+          "address": "0x0045A3E0",
+          "callerReturn": "0x0045A39C",
+          "object": "0x20017000",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 2,
+          "time": 16,
+          "method": "Stop",
+          "vtableOffset": "0x00000048",
+          "callerReturn": "0x0045A406",
+          "buffer": "0x200D0300",
+          "number": 4
+        },
+        {
+          "kind": "comCall",
+          "frameIndex": 2,
+          "time": 16,
+          "method": "Play",
+          "vtableOffset": "0x00000030",
+          "callerReturn": "0x0045A3D0",
+          "buffer": "0x200D0300",
+          "number": 4,
+          "arguments": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "releaseBufferOrder": [],
+      "finalBuffers": [
+        {
+          "number": 1,
+          "buffer": "0x200D0000",
+          "released": false,
+          "playCalls": 1,
+          "stopCalls": 1
+        },
+        {
+          "number": 2,
+          "buffer": "0x200D0100",
+          "released": false,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 3,
+          "buffer": "0x200D0200",
+          "released": false,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 4,
+          "buffer": "0x200D0300",
+          "released": false,
+          "playCalls": 2,
+          "stopCalls": 2
+        },
+        {
+          "number": 5,
+          "buffer": "0x200D0400",
+          "released": false,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 6,
+          "buffer": "0x200D0500",
+          "released": false,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 7,
+          "buffer": "0x200D0600",
+          "released": false,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 9,
+          "buffer": "0x200D0700",
+          "released": false,
+          "playCalls": 1,
+          "stopCalls": 1
+        },
+        {
+          "number": 10,
+          "buffer": "0x200D0800",
+          "released": false,
+          "playCalls": 0,
+          "stopCalls": 0
+        },
+        {
+          "number": 11,
+          "buffer": "0x200D0900",
+          "released": false,
+          "playCalls": 0,
+          "stopCalls": 0
+        }
+      ]
+    }
+  ]
+}

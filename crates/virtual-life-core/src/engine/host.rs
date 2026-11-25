@@ -2,6 +2,26 @@
 use super::*;
 
 impl GameSession {
+    fn dialogue_speaker(&self, speaker: DialogueSpeaker) -> String {
+        match speaker {
+            DialogueSpeaker::Player => self.state.player.as_ref().map(|player| player.name.clone()).unwrap_or_default(),
+            DialogueSpeaker::Named { name } => name,
+        }
+    }
+
+    pub(super) fn pending_snapshot(&self) -> Option<Value> {
+        let mut pending = self.state.pending.clone()?;
+        if pending["kind"] == "dialogue" && pending["speaker"].is_null()
+            && let Some(HostActivity::Notice { pages, page, .. }) = &self.state.host_activity
+            && let Some(id) = pages.get(*page)
+            && let Some(text) = self.program.as_ref().and_then(|program| program.dialogue(*id))
+            && let Some(speaker) = split_dialogue(text).speaker
+        {
+            pending["speaker"] = json!(self.dialogue_speaker(speaker));
+        }
+        Some(pending)
+    }
+
     // 0040a190: zero preserves the current portrait. Only the left portrait
     // resolves 998..1006 through the player/career table at 00477258.
     fn event_portrait(&self, id: i32, left: bool) -> Option<String> {
@@ -58,6 +78,16 @@ impl GameSession {
                 }
             }
         }
+        for (side, left) in [("left", true), ("right", false)] {
+            // 0040B640 clears visibility while leaving the installed color band.
+            // Old saves retain the ID of the last portrait on each side.
+            if scene[format!("{side}PortraitResource")].is_null()
+                && let Some(id) = scene[format!("{side}PortraitId")].as_i64().filter(|id| *id != 0)
+                && let Some(resource) = self.event_portrait(id as i32, left)
+            {
+                scene[format!("{side}PortraitPaletteResource")] = json!(resource);
+            }
+        }
         scene
     }
     pub(super) fn refresh_host_activity(&mut self) {
@@ -65,7 +95,7 @@ impl GameSession {
             Some(HostActivity::StatShop { shop }) => {
                 let mut options=shop.offers.iter().enumerate().map(|(index,offer)|{
                     let benefit=if offer.group==4 && offer.item.amount<=0{"鲜花礼物".to_string()}else{format!("{} +{}",["魅力","智力","体能","道德","爱情"][offer.group],offer.item.amount)};
-                    json!({"index":index,"text":format!("{} · {}元 · {}{}",offer.item.name,offer.item.price,benefit,if offer.bought{"（已购买）"}else{""}),"disabled":offer.bought||shop.purchases>=3})
+                    json!({"index":index,"text":format!("{} · {}元 · {}",offer.item.name,offer.item.price,benefit),"disabled":shop.purchases>=3})
                 }).collect::<Vec<_>>();
                 options.push(json!({"index":shop.offers.len(),"text":"离开商店"}));
                 self.state.pending = Some(
@@ -75,8 +105,7 @@ impl GameSession {
                 self.state.phase = "event".into();
             }
             Some(HostActivity::Career { careers, .. }) => {
-                let player = self.state.legacy_player.as_ref().unwrap();
-                let mut options=careers.iter().map(|career|json!({"index":career.id,"text":career.name,"disabled":!career.eligible(player,&self.state.career_levels).unwrap_or(false)})).collect::<Vec<_>>();
+                let mut options=careers.iter().map(|career|json!({"index":career.id,"text":career.name,"disabled":!self.career_eligible(career)})).collect::<Vec<_>>();
                 options.push(json!({"index":24,"text":"离开人才市场"}));
                 self.state.pending =
                     Some(json!({"kind":"choice","text":"选择职业","options":options}));
@@ -90,9 +119,7 @@ impl GameSession {
                         .dialogue(pages[*page])
                         .unwrap(),
                 );
-                self.state.pending = Some(
-                    json!({"kind":"dialogue","text":text.text,"dialogueId":pages[*page],"speaker":Value::Null}),
-                );
+                self.state.pending = Some(json!({"kind":"dialogue","text":text.text,"dialogueId":pages[*page],"speaker":Value::Null}));
                 self.state.phase = "event".into();
             }
             Some(HostActivity::SchoolExam { exam }) => {
@@ -352,7 +379,7 @@ impl GameSession {
             self.state.host_activity,
             Some(HostActivity::Battle { .. } | HostActivity::FinalBattle { .. })
         ) {
-            return self.resume_battle(None, Some("continue"), None);
+            return self.resume_battle(None, Some("continue"), None, None);
         }
         if let Some(HostActivity::Competition { game, .. }) = &self.state.host_activity {
             let action = match game.phase {
@@ -504,8 +531,14 @@ impl GameSession {
                         player.set_i16(0x4b64cc, target.target as i16).unwrap();
                         player.set_i32(0x4b64d0, 0).unwrap();
                     }
-                    events.push(json!({"type":"missionAccepted","index":mission.index}));
+                    let index = mission.index;
                     self.state.active_mission = Some(mission);
+                    let letter = self.mission_letter_view(true);
+                    if self.state.turn_in_progress {
+                        self.state.pending_mission_letter = letter;
+                    } else {
+                        events.push(json!({"type":"missionAccepted","index":index,"letter":letter,"context":self.presentation_context()}));
+                    }
                 }
                 NoticeContinuation::ResolveMission { success } => {
                     if let Err(error) = self.resolve_mission(success, &mut events) {
@@ -541,6 +574,7 @@ impl GameSession {
         let mut selected_career = None;
         let mut entering_adulthood = false;
         let mut property_preview = None;
+        let career_visit = matches!(self.state.host_activity, Some(HostActivity::Career { .. }));
         let finished = match self.state.host_activity.as_mut().unwrap() {
             HostActivity::NativeShop { shop } => {
                 if index == shop.offers.len() {
@@ -714,12 +748,12 @@ impl GameSession {
                         return self
                             .response(Some(("invalid_career", "职业不存在。".into())), vec![]);
                     };
-                    if !career
-                        .eligible(
-                            self.state.legacy_player.as_ref().unwrap(),
-                            &self.state.career_levels,
-                        )
-                        .unwrap_or(false)
+                    if !(if self.cheat_mode == Some(9) {
+                        career.id < 24 && self.state.legacy_player.as_ref().unwrap().life().profession != career.id as i16
+                            && self.state.career_levels.get(career.id).is_some_and(|rank| *rank != 5)
+                    } else {
+                        career.eligible(self.state.legacy_player.as_ref().unwrap(), &self.state.career_levels).unwrap_or(false)
+                    })
                     {
                         return self.response(
                             Some(("career_requirements", "尚未满足这个职业的条件。".into())),
@@ -776,11 +810,14 @@ impl GameSession {
             }
         };
         if let Some(career) = selected_career {
+            let before_context = self.presentation_context();
+            let before_career = self.state.legacy_player.as_ref().unwrap().life().profession;
             if let Err(error) = self.choose_career(career) {
                 return self.response(Some(("career_change", error)), vec![]);
             }
-            events.push(json!({"type":"careerChanged","career":career}));
+            if !entering_adulthood { self.career_change_event(career, before_career, before_context, &mut events); }
         }
+        if finished && career_visit { self.finish_career_visit(); }
         if entering_adulthood && self.state.legacy_player.as_ref().unwrap().life().profession == -1
         {
             self.choose_career(4).unwrap();
@@ -822,6 +859,7 @@ impl GameSession {
         while !self.state.action_queue.is_empty() && self.state.phase != "blocked" {
             let mut action = self.state.action_queue.remove(0);
             if !action.spirit_checked {
+                let before_context = self.presentation_context();
                 let from_facing = self.state.map_facing;
                 let map = self.current_map().unwrap();
                 let mut from = self.state.tile_id.unwrap();
@@ -833,7 +871,7 @@ impl GameSession {
                     from = to;
                 }
                 self.state.map_facing = facing;
-                events.push(json!({"type":"moved","fromTileId":self.state.tile_id,"tiles":action.path,"rolled":self.state.queued_die.take(),"fromFacing":from_facing,"facing":facing}));
+                events.push(json!({"type":"moved","fromTileId":self.state.tile_id,"tiles":action.path,"landed":action.landed,"rolled":self.state.queued_die.take(),"fromFacing":from_facing,"facing":facing,"context":before_context}));
                 self.state.tile_id = Some(action.tile_id);
             }
             if action.landed && !action.spirit_checked {
@@ -884,6 +922,7 @@ impl GameSession {
                 }
                 0x5dec | 0x5df6 | 0x5e01 | 0x5e0b | 0x5e15 => {}
                 id => {
+                    events.push(json!({"type":"eventSceneEntered","eventId":id,"context":self.presentation_context()}));
                     self.state.vm = Some(LegacyVm::new(id));
                     self.state.phase = "event".into();
                     self.advance_vm(events);
@@ -901,10 +940,11 @@ impl GameSession {
             self.block("missing_events", "缺少原版事件数据。".into(), Value::Null);
             return;
         };
-        let Some(vm) = &mut self.state.vm else {
+        let State { vm, rng, n1_choice_text_slots, .. } = &mut self.state;
+        let Some(vm) = vm else {
             return;
         };
-        let batch = match vm.advance(program, &mut || self.state.rng.next_rand()) {
+        let batch = match vm.advance_with_choice_text(program, &mut || rng.next_rand(), n1_choice_text_slots) {
             Ok(batch) => batch,
             Err(error) => {
                 self.block("event_decode", error, Value::Null);
@@ -912,7 +952,9 @@ impl GameSession {
             }
         };
         for effect in batch.effects {
-            events.push(serde_json::to_value(&effect).unwrap());
+            let mut event = serde_json::to_value(&effect).unwrap();
+            event["context"] = self.presentation_context();
+            events.push(event);
             match effect {
                 VmEffect::Pattern {
                     resource_id,
@@ -923,7 +965,6 @@ impl GameSession {
                     self.state.scene["patternScrollMode"] = json!(scroll_mode);
                     self.state.scene["patternSerial"] =
                         json!(self.state.scene["patternSerial"].as_u64().unwrap_or(0) + 1);
-                    self.state.scene["backgroundResource"] = Value::Null;
                 }
                 VmEffect::Background {
                     resource_id, mode, ..
@@ -945,15 +986,7 @@ impl GameSession {
                     right_id,
                 } => {
                     self.update_event_portraits(left_id, right_id);
-                    let speaker = content.speaker.map(|speaker| match speaker {
-                        DialogueSpeaker::Player => self
-                            .state
-                            .player
-                            .as_ref()
-                            .map(|p| p.name.clone())
-                            .unwrap_or_default(),
-                        DialogueSpeaker::Named { name } => name,
-                    });
+                    let speaker = content.speaker.map(|speaker| self.dialogue_speaker(speaker));
                     self.state.pending = Some(
                         json!({"kind":"dialogue","text":content.text,"speaker":speaker,"dialogueId":dialogue_id,"leftPortraitId":left_id,"rightPortraitId":right_id}),
                     );
@@ -972,6 +1005,8 @@ impl GameSession {
                         Some(json!({"kind":"choice","text":"请选择","options":options}));
                 }
                 VmEffect::ApplyResult { result } => {
+                    let before_context = self.presentation_context();
+                    let before_career = self.state.legacy_player.as_ref().unwrap().life().profession;
                     let player = self.state.legacy_player.as_mut().unwrap();
                     for delta in result.changes {
                         let current = if delta.wrapping_bits == 32 {
@@ -995,13 +1030,14 @@ impl GameSession {
                         if player.life().profession != career {
                             player.set_i16(0x4b64a2, career).unwrap();
                             player.set_i16(0x4b64a6, 5).unwrap();
-                            player.set_i32(0x4b6538, 3).unwrap();
-                            if self.state.career_history.len() < 98 {
+                            player.set_i16(0x4b6538, 3).unwrap();
+                            // This result writes the last slot as well (FUN_0040BB10).
+                            if self.state.career_history.len() < 99 {
                                 self.state.career_history.push(
                                     json!({"year":player.life().year,"career":career,"rank":3}),
                                 );
                             }
-                            events.push(json!({"type":"careerChanged","career":career}));
+                            self.career_change_event(career, before_career, before_context, events);
                         }
                     }
                 }
@@ -1164,6 +1200,7 @@ impl GameSession {
         }
         self.sync_player();
         if batch.finished {
+            events.push(json!({"type":"eventSceneLeft","context":self.presentation_context()}));
             self.state.vm = None;
             self.state.pending = None;
             self.state.scene = json!({});
@@ -1205,7 +1242,9 @@ impl GameSession {
                     let pages = (0..mission.words[3 + mode].max(1))
                         .map(|offset| i32::from(mission.words[mode]) + i32::from(offset))
                         .collect();
-                    self.state.scene = json!({"backgroundResource":self.program.as_ref().unwrap().background_resource(i32::from(mission.words[9]))});
+                    let background = self.program.as_ref().unwrap()
+                        .mission_background_resource(i32::from(mission.words[9]));
+                    self.state.scene = json!({"backgroundResource": background});
                     if let Err(error) =
                         self.show_notice(pages, NoticeContinuation::ResolveMission { success })
                     {
@@ -1235,6 +1274,7 @@ impl GameSession {
                 .unwrap()
                 .i16(0x4b64aa)
                 .unwrap();
+            let departure_context = self.presentation_context();
             match self
                 .state
                 .spirits
@@ -1247,7 +1287,7 @@ impl GameSession {
                         .unwrap()
                         .set_i16(0x4b64d6, -1)
                         .unwrap();
-                    events.push(json!({"type":"spiritDeparted","spirit":spirit}));
+                    events.push(json!({"type":"spiritDeparted","spirit":spirit,"spiritId":spirit,"context":departure_context,"afterContext":self.presentation_context()}));
                 }
                 Ok(None) => {}
                 Err(error) => {
@@ -1256,19 +1296,54 @@ impl GameSession {
                 }
             }
         }
+        if let Some(letter) = self.state.pending_mission_letter.take() {
+            events.push(json!({"type":"missionAccepted","index":letter.index,"letter":letter,"context":self.presentation_context()}));
+        }
+        let before_level = self.state.legacy_player.as_ref().unwrap().life().life_level;
         let player = self.state.legacy_player.as_mut().unwrap();
-        let outcome = match player.settle_turn_numbers() {
+        let outcome = match player.settle_turn_experience() {
             Ok(outcome) => outcome,
             Err(error) => {
                 self.block("turn_numbers", error, Value::Null);
                 return;
             }
         };
-        let stage = player.life().stage;
-        let traveling = player.life().traveling;
+        self.sync_player();
+        self.experience_level_event(before_level, "turn", events);
+        if let Some([before, after]) = self.state.pending_level_loss.take() {
+            events.push(json!({"type":"experienceLevelChanged","beforeLevel":before,
+                "afterLevel":after,"cause":"mission","context":self.presentation_context()}));
+        }
+        events.append(&mut self.state.deferred_map_effects);
+        // 0x4159a0 checks after level/career effects, before either travel's
+        // early return or zero-HP recovery. The divisor uses signed integers.
+        let player = self.state.legacy_player.as_ref().unwrap();
+        let hp = player.i16(0x4b6486).unwrap();
+        let max_hp = player.i16(0x4b6484).unwrap();
+        let money_before_recovery = player.i32(0x4b648a).unwrap();
+        let age_before_recovery = self.state.stats.age;
+        let year_before_recovery = player.i16(0x4b649c).unwrap();
+        if hp < max_hp / 10 {
+            events.push(json!({"type":"lowHpWarning","hp":hp,"maxHp":max_hp,"context":self.presentation_context()}));
+        }
+        let outcome = match self.state.legacy_player.as_mut().unwrap().settle_turn_clock_and_recovery(outcome) {
+            Ok(outcome) => outcome,
+            Err(error) => { self.block("turn_numbers", error, Value::Null); return; }
+        };
+        let life = self.state.legacy_player.as_ref().unwrap().life();
+        let stage = life.stage;
+        let traveling = life.traveling;
         self.state.turn_in_progress = false;
         self.sync_player();
-        events.push(json!({"type":"turnCompleted","outcome":outcome}));
+        let mut completed = json!({"type":"turnCompleted","outcome":outcome});
+        if outcome.recovered_from_zero_hp {
+            let mut recovery = self.presentation_context();
+            recovery["stats"]["age"] = json!(age_before_recovery);
+            recovery["life"]["year"] = json!(year_before_recovery);
+            completed["recoveryContext"] = recovery;
+            completed["recoveryCost"] = json!(i64::from(money_before_recovery) - self.state.stats.money.unwrap_or(0));
+        }
+        events.push(completed);
         if traveling {
             if self
                 .state
@@ -1314,16 +1389,7 @@ impl GameSession {
             };
             events.push(json!({"type":"birthday","resource":format!("install/bmp/{prefix}{:02}.bmp",outcome.stage_turn/5),"age":self.state.stats.age}));
         }
-        let limit = self
-            .rules
-            .as_ref()
-            .and_then(|rules| rules["stages"].as_array())
-            .and_then(|stages| {
-                stages
-                    .iter()
-                    .find(|item| item["id"].as_i64() == Some(i64::from(stage)))
-            })
-            .and_then(|item| item["stageTurns"].as_i64());
+        let limit = self.stage_turn_limit(stage);
         if stage == 6 {
             if let Some(remaining) = limit.map(|limit| limit - i64::from(outcome.stage_turn)) {
                 if remaining == 10 || remaining == 3 {
@@ -1348,16 +1414,7 @@ impl GameSession {
         events: &mut Vec<Value>,
     ) {
         let stage = self.state.legacy_player.as_ref().unwrap().life().stage;
-        let limit = self
-            .rules
-            .as_ref()
-            .and_then(|rules| rules["stages"].as_array())
-            .and_then(|stages| {
-                stages
-                    .iter()
-                    .find(|item| item["id"].as_i64() == Some(i64::from(stage)))
-            })
-            .and_then(|item| item["stageTurns"].as_i64());
+        let limit = self.stage_turn_limit(stage);
         if self
             .state
             .legacy_player
@@ -1395,6 +1452,11 @@ impl GameSession {
                     .unwrap()
                     .set_i16(0x4b64be, 0)
                     .unwrap();
+                // 0x4162f2 leaves the map only for a timed, non-final stage.
+                // In high school this occurs before the graduation exam.
+                if stage != 6 {
+                    events.push(json!({"type":"mapDeparture","context":self.presentation_context()}));
+                }
                 match stage {
                     0 | 1 | 2 | 4 => {
                         if let Err(error) =

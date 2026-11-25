@@ -1,4 +1,4 @@
-//! Ordered compressed-resource predictions. Decoding and GPU uploads stay on demand.
+//! Ordered compressed-resource predictions. Decoding and canvas composition stay on demand.
 use crate::scene::Screen;
 use serde_json::Value;
 use std::collections::HashSet;

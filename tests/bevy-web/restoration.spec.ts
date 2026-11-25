@@ -1,10 +1,19 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { control, diagnostic, freeze, importScenario, open, ready, saveSelected } from './helpers';
-import { bmp, png } from './images';
+import { continueNewGameGuide, noMidSave, control, diagnostic, freeze, importScenario, open, ready } from './helpers';
+import { png } from './images';
 test.use({hasTouch:true});
 
 const manifest=JSON.parse(readFileSync('assets/manifest.json','utf8'));
+interface PortraitObservation {
+  resource: string;
+  width: number;
+  height: number;
+  colorKey: number;
+  display: [source: number, destination: number, red: number, green: number, blue: number][];
+}
+const originalN1 = JSON.parse(readFileSync('tests/fixtures/original-n1-bitmaps-gdi.json','utf8')).portraits as
+  Record<string, {left: PortraitObservation; right: PortraitObservation}>;
 function resource(id:string):Buffer {const sha=manifest.resources[id].sha256;return readFileSync(manifest.objects.find((o:{sha256:string})=>o.sha256===sha).path);}
 function consoleErrors(page:Page):string[]{
   const errors:string[]=[];page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});return errors;
@@ -20,16 +29,21 @@ async function finishTransition(page:Page):Promise<void>{
   }
   throw new Error('Original event transition did not finish');
 }
-async function originalPortrait(page:Page,id:string,x:number):Promise<void>{
-  const bytes=resource(id),source=bmp(bytes),actual=png(await page.locator('#game-canvas').screenshot());
-  const offset=bytes.readUInt32LE(10),stride=Math.ceil(source.width/4)*4;
-  let checked=0;
-  for(let y=0;y<source.height;y++)for(let col=0;col<source.width;col++){
-    if(bytes[offset+(source.height-1-y)*stride+col]===1)continue;
-    const from=(y*source.width+col)*4,to=((y+304)*640+x+col)*4;
-    expect(actual.rgba.subarray(to,to+3)).toEqual(source.rgba.subarray(from,from+3));checked++;
+async function originalPortrait(page:Page, original:PortraitObservation, x:number):Promise<void>{
+  const bytes = resource(original.resource), actual = png(await page.locator('#game-canvas').screenshot());
+  const offset = bytes.readUInt32LE(10), stride = Math.ceil(original.width/4)*4;
+  const entries = new Map(original.display.map(([source, index, r, g, b]) => [source, {index, r, g, b}]));
+  let checked = 0, mismatches = 0;
+  for (let y=0; y<original.height; y++) for (let col=0; col<original.width; col++) {
+    const source = bytes[offset+(original.height-1-y)*stride+col]!;
+    const color = entries.get(source)!;
+    if (color.index === original.colorKey) continue;
+    const to = ((y+304)*640+x+col)*4;
+    checked++;
+    if (actual.rgba[to] !== color.r || actual.rgba[to+1] !== color.g || actual.rgba[to+2] !== color.b) mismatches++;
   }
   expect(checked).toBeGreaterThan(100);
+  expect(mismatches, original.resource).toBe(0);
 }
 
 test('restored N1 portraits use player expressions and dialogue clicks cover the entire original screen',async({page},info)=>{
@@ -42,25 +56,45 @@ test('restored N1 portraits use player expressions and dialogue clicks cover the
   await expect.poll(async()=>(await diagnostic(page)).snapshot.lastSeq).not.toBe(before);
   await finishTransition(page);
   expect(((await diagnostic(page)).snapshot.pending as {dialogueId:number}).dialogueId).toBe(13069);
-  await originalPortrait(page,'install/bmp/umf02d.bmp',70);
+  await originalPortrait(page,originalN1.dynamicExpression!.left,70);
   await page.screenshot({path:info.outputPath('restored-player-expression.png')});
   await importScenario(page,'n1-expression');
-  await originalPortrait(page,'install/bmp/pm208c.bmp',482);
+  await originalPortrait(page,originalN1.dialogueExpression!.right,482);
   await page.screenshot({path:info.outputPath('restored-dialogue-expression.png')});
   expect(errors).toEqual([]);
   expect(logs).toEqual([]);
 });
 
-for(const id of ['birthday-before','life-notice-10','life-notice-3'])test(`restored ${id} waits for its visible sequence and resumes from save`,async({page},info)=>{
+test('restored N1 park portraits match the constructed GDI bitmap colors', async ({page}) => {
+  await page.setViewportSize({width:640,height:480});
+  const errors = await open(page);
+  await freeze(page);
+  await importScenario(page,'activity-event-n1-choice');
+  await originalPortrait(page,originalN1.park!.left,70);
+  await originalPortrait(page,originalN1.park!.right,482);
+  expect(errors).toEqual([]);
+});
+
+for(const id of ['birthday-before','life-notice-10','life-notice-3'])test(`restored ${id} waits for its visible sequence while mid-presentation saving stays unavailable`,async({page},info)=>{
   const logs=consoleErrors(page);
   const errors=await open(page);await freeze(page);
   await importScenario(page,id);await control(page,'继续对话');await ready(page);
-  await expect.poll(async()=>(await diagnostic(page)).controls.some(c=>c.label==='继续人生')).toBe(true);
   const seq=(await diagnostic(page)).snapshot.lastSeq;
+  // The original event zoom now precedes the birthday/life notice. Advance
+  // only visible time; do not skip the queue or issue another domain command.
+  for(let frame=0;frame<180;frame++){
+    if((await diagnostic(page)).controls.some(c=>c.label==='继续人生'))break;
+    await tick(page,16);
+  }
+  expect((await diagnostic(page)).controls.some(c=>c.label==='继续人生')).toBe(true);
+  expect((await diagnostic(page)).snapshot.lastSeq).toBe(seq);
+  if(id.startsWith('life-notice-')) {
+    const corner=await page.locator('#game-canvas').evaluate((canvas: HTMLCanvasElement) =>
+      Array.from(canvas.getContext('2d')!.getImageData(195,120,1,1).data));
+    expect(corner).not.toEqual([255,0,127,255]);
+  }
   await page.screenshot({path:info.outputPath(`restored-${id}.png`)});
-  await page.keyboard.press('F6');await ready(page);await saveSelected(page);
-  await expect.poll(async()=>(await diagnostic(page)).notice).toContain('进度已保存');
-  await control(page,'读取选中槽位');await ready(page);
+  await noMidSave(page);await ready(page);
   expect((await diagnostic(page)).controls.some(c=>c.label==='继续人生')).toBe(true);
   expect((await diagnostic(page)).snapshot.lastSeq).toBe(seq);
   await control(page,'继续人生');await ready(page);
@@ -70,8 +104,8 @@ for(const id of ['birthday-before','life-notice-10','life-notice-3'])test(`resto
 });
 
 // Each original payroll animation advances one visible frame per tick. Give
-// each independent save/restore scenario its own budget on CI's software GPU.
-for(const id of ['payday-promotion','payday-demotion','payday-mastery'])test(`restored ${id} completes its visible sequence and resumes from save`,async({page},info)=>{
+// each independent save/restore scenario its own budget on CI.
+for(const id of ['payday-promotion','payday-demotion','payday-mastery'])test(`restored ${id} completes its visible sequence while mid-presentation saving stays unavailable`,async({page},info)=>{
   const logs=consoleErrors(page);
   test.setTimeout(300_000);
   const errors=await open(page);await freeze(page);
@@ -81,9 +115,7 @@ for(const id of ['payday-promotion','payday-demotion','payday-mastery'])test(`re
   await tick(page,16);
   for(let i=0;i<10;i++)await tick(page,25);
   await page.screenshot({path:info.outputPath(`restored-${id}.png`)});
-  await page.keyboard.press('F6');await ready(page);await saveSelected(page);
-  await expect.poll(async()=>(await diagnostic(page)).notice).toContain('进度已保存');
-  await control(page,'读取选中槽位');await ready(page);
+  await noMidSave(page);await ready(page);
   expect((await diagnostic(page)).snapshot.lastSeq).toBe(seq);
   for(let i=0;i<500;i++){
     if((await diagnostic(page)).controls.some(c=>c.label==='掷骰子'))break;
@@ -116,24 +148,25 @@ test('restored startup and new-life movies decode, keep scanlines and skip throu
   }
   expect(captionPixels,'Original prologue caption must render in its fixed band').toBeGreaterThan(20);
   await page.screenshot({path:info.outputPath('restored-prologue.png')});
-  await page.keyboard.press('F6');await ready(page);await saveSelected(page);
-  await expect.poll(async()=>(await diagnostic(page)).notice).toContain('进度已保存');
-  await control(page,'读取选中槽位');await ready(page);
+  await noMidSave(page);await ready(page);
   expect((await diagnostic(page)).controls.some(c=>c.label==='跳过开场影片')).toBe(true);
   expect((await diagnostic(page)).snapshot.lastSeq).toBe(seq);
-  for(let i=0;i<22;i++){
+  for(let i=0;i<160;i++){
     if((await diagnostic(page)).controls.some(c=>c.label==='掷骰子'))break;
-    await tick(page,100000);
+    if(!await continueNewGameGuide(page))await tick(page,100000);
   }
   expect((await diagnostic(page)).controls.some(c=>c.label==='掷骰子')).toBe(true);
   expect((await diagnostic(page)).snapshot.lastSeq).toBe(seq);
   const outroHash=manifest.resources['derived/proepi/aopen03.webm'].sha256;
   const outroPath=manifest.objects.find((object:{sha256:string})=>object.sha256===outroHash).path;
   expect(requests.some(url=>url.endsWith(outroPath)),'Prologue must never load a defeat outro').toBe(false);
-  await page.keyboard.press('F10');await ready(page);await control(page,'开始新游戏');await control(page,'确定');await ready(page);
+  await page.reload();await ready(page);await freeze(page);await control(page,'开始新游戏');await control(page,'确定');await ready(page);
   await page.setViewportSize({width:844,height:390});
   const canvas=await page.locator('#game-canvas').boundingBox();
   await page.touchscreen.tap(canvas!.x+20,canvas!.y+20);await ready(page);
+  for(let i=0;i<100&&!((await diagnostic(page)).controls.some(c=>c.label==='掷骰子'));i++){
+    if(!await continueNewGameGuide(page))await tick(page,100);
+  }
   expect((await diagnostic(page)).controls.some(c=>c.label==='掷骰子')).toBe(true);
   await page.screenshot({path:info.outputPath('restored-map-mobile-landscape.png')});
   expect(errors).toEqual([]);

@@ -1,0 +1,1579 @@
+{
+  "formatVersion": 1,
+  "sourceKind": "pre-audit28-rust-game-session-replay",
+  "method": "Historical Rust compatibility evidence, not an original x86 oracle. Execute all 13,353 unmodified public route commands with the preserved audit27 GameSession release rlib. The old implementation has no ordinary soundSerial. Derive the additive serial only from each actual battleTick sounds.length + soundStops.length; non-tick commands retain the previous arrays but add zero. Start absent at the exact natural opening checkpoint. Independently replay both visible Intro bridge ticks and all 93 later endpoints against the same old rlib; both bridges emit zero calls and every subsequent count agrees.",
+  "routePath": "tests/fixtures/browser-battle-damage-text-route.json",
+  "routeSha256": "dd07705ebb769f4f9c1dbb0483aa29939cfce115ae6d43db15af62c3382c86fd",
+  "routeCommands": 13353,
+  "sourcePayloadSha256": "f1320f0e0eebfc7516bbb7b19e6b6a438eb18583c0c33235f9161f5539d44dbc",
+  "checkpointPayloadSha256": "801cb771e1b8661decee2584995ec70e82cde5756e6026241f56d06a9be95159",
+  "checkpointCommandPrefix": 13233,
+  "sourceImplementation": {
+    "rlib": "target/release/deps/libvirtual_life_core-e2ead69966441f44.rlib",
+    "sha256": "d19f417eb8e2d71188cd77972b28e07bfe1a1548ef99ea7efdd82cf520fa18ff",
+    "bytes": 37752206
+  },
+  "independentObserver": {
+    "path": "output/audit28/old-damage-audio-serial.rs",
+    "sha256": "dc7ec6357b8ecd6f1b942a90ec48296623f21377f1d517bbc3d68e7ba5736d4f",
+    "reportPath": "output/audit28/old-damage-audio-serial.json",
+    "reportSha256": "570c6a2b41a71833dc2fb4c9f489ccf36316cd677e71b4d707cc454f788165fe"
+  },
+  "checks": {
+    "sourcePayloadUnchanged": true,
+    "checkpointPayloadUnchanged": true,
+    "oldOrdinarySnapshotsWithoutSerial": 2075,
+    "visibleMatchedEndpoints": 93
+  },
+  "visibleBridgeRows": [
+    {
+      "seq": 13260,
+      "command": {
+        "elapsedMs": 1,
+        "seq": 13260,
+        "type": "battleTick"
+      },
+      "clockMs": 27,
+      "phase": "intro",
+      "sounds": [],
+      "soundStops": [],
+      "added": 0,
+      "expectedSerial": null
+    },
+    {
+      "seq": 13262,
+      "command": {
+        "elapsedMs": 1,
+        "seq": 13262,
+        "type": "battleTick"
+      },
+      "clockMs": 28,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [],
+      "added": 0,
+      "expectedSerial": null
+    }
+  ],
+  "endpoints": [
+    {
+      "seq": 13261,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13261,
+        "type": "battleTick"
+      },
+      "clockMs": 127,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 1
+    },
+    {
+      "seq": 13262,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13262,
+        "type": "battleTick"
+      },
+      "clockMs": 228,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 2
+    },
+    {
+      "seq": 13263,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13263,
+        "type": "battleTick"
+      },
+      "clockMs": 329,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 3
+    },
+    {
+      "seq": 13264,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13264,
+        "type": "battleTick"
+      },
+      "clockMs": 430,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 4
+    },
+    {
+      "seq": 13265,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13265,
+        "type": "battleTick"
+      },
+      "clockMs": 531,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 5
+    },
+    {
+      "seq": 13266,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13266,
+        "type": "battleTick"
+      },
+      "clockMs": 632,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 6
+    },
+    {
+      "seq": 13267,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13267,
+        "type": "battleTick"
+      },
+      "clockMs": 733,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 7
+    },
+    {
+      "seq": 13268,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13268,
+        "type": "battleTick"
+      },
+      "clockMs": 834,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 8
+    },
+    {
+      "seq": 13269,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13269,
+        "type": "battleTick"
+      },
+      "clockMs": 935,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 9
+    },
+    {
+      "seq": 13270,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13270,
+        "type": "battleTick"
+      },
+      "clockMs": 1036,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 10
+    },
+    {
+      "seq": 13271,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13271,
+        "type": "battleTick"
+      },
+      "clockMs": 1137,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 11
+    },
+    {
+      "seq": 13272,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13272,
+        "type": "battleTick"
+      },
+      "clockMs": 1238,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 12
+    },
+    {
+      "seq": 13273,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13273,
+        "type": "battleTick"
+      },
+      "clockMs": 1339,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 13
+    },
+    {
+      "seq": 13274,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13274,
+        "type": "battleTick"
+      },
+      "clockMs": 1440,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 14
+    },
+    {
+      "seq": 13275,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13275,
+        "type": "battleTick"
+      },
+      "clockMs": 1541,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 15
+    },
+    {
+      "seq": 13276,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13276,
+        "type": "battleTick"
+      },
+      "clockMs": 1642,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 16
+    },
+    {
+      "seq": 13277,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13277,
+        "type": "battleTick"
+      },
+      "clockMs": 1743,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 17
+    },
+    {
+      "seq": 13278,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13278,
+        "type": "battleTick"
+      },
+      "clockMs": 1844,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 18
+    },
+    {
+      "seq": 13279,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13279,
+        "type": "battleTick"
+      },
+      "clockMs": 1945,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 19
+    },
+    {
+      "seq": 13280,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13280,
+        "type": "battleTick"
+      },
+      "clockMs": 2046,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 20
+    },
+    {
+      "seq": 13281,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13281,
+        "type": "battleTick"
+      },
+      "clockMs": 2147,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 21
+    },
+    {
+      "seq": 13282,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13282,
+        "type": "battleTick"
+      },
+      "clockMs": 2248,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 22
+    },
+    {
+      "seq": 13283,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13283,
+        "type": "battleTick"
+      },
+      "clockMs": 2349,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 1,
+      "expectedSerial": 23
+    },
+    {
+      "seq": 13284,
+      "command": {
+        "action": "selectCard",
+        "index": 2,
+        "seq": 13284,
+        "type": "battleAction"
+      },
+      "clockMs": 2349,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady"
+      ],
+      "soundStops": [],
+      "added": 0,
+      "expectedSerial": 23
+    },
+    {
+      "seq": 13285,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13285,
+        "type": "battleTick"
+      },
+      "clockMs": 2450,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady",
+        "card"
+      ],
+      "soundStops": [],
+      "added": 2,
+      "expectedSerial": 25
+    },
+    {
+      "seq": 13286,
+      "command": {
+        "action": "attack",
+        "index": null,
+        "seq": 13286,
+        "type": "battleAction"
+      },
+      "clockMs": 2450,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady",
+        "card"
+      ],
+      "soundStops": [],
+      "added": 0,
+      "expectedSerial": 25
+    },
+    {
+      "seq": 13287,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13287,
+        "type": "battleTick"
+      },
+      "clockMs": 2551,
+      "phase": "playing",
+      "sounds": [
+        "cooldownReady",
+        "showCards"
+      ],
+      "soundStops": [],
+      "added": 2,
+      "expectedSerial": 27
+    },
+    {
+      "seq": 13288,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13288,
+        "type": "battleTick"
+      },
+      "clockMs": 2652,
+      "phase": "playing",
+      "sounds": [
+        "combo1"
+      ],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 2,
+      "expectedSerial": 29
+    },
+    {
+      "seq": 13289,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13289,
+        "type": "battleTick"
+      },
+      "clockMs": 2753,
+      "phase": "playing",
+      "sounds": [
+        "combo1"
+      ],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 2,
+      "expectedSerial": 31
+    },
+    {
+      "seq": 13290,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13290,
+        "type": "battleTick"
+      },
+      "clockMs": 2854,
+      "phase": "playing",
+      "sounds": [
+        "combo1"
+      ],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 2,
+      "expectedSerial": 33
+    },
+    {
+      "seq": 13291,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13291,
+        "type": "battleTick"
+      },
+      "clockMs": 2955,
+      "phase": "playing",
+      "sounds": [
+        "combo1"
+      ],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 2,
+      "expectedSerial": 35
+    },
+    {
+      "seq": 13292,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13292,
+        "type": "battleTick"
+      },
+      "clockMs": 3056,
+      "phase": "playing",
+      "sounds": [
+        "combo1"
+      ],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 2,
+      "expectedSerial": 37
+    },
+    {
+      "seq": 13293,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13293,
+        "type": "battleTick"
+      },
+      "clockMs": 3157,
+      "phase": "playing",
+      "sounds": [
+        "combo1"
+      ],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 2,
+      "expectedSerial": 39
+    },
+    {
+      "seq": 13294,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13294,
+        "type": "battleTick"
+      },
+      "clockMs": 3258,
+      "phase": "playing",
+      "sounds": [
+        "combo1"
+      ],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 2,
+      "expectedSerial": 41
+    },
+    {
+      "seq": 13295,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13295,
+        "type": "battleTick"
+      },
+      "clockMs": 3359,
+      "phase": "playing",
+      "sounds": [
+        "combo1"
+      ],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 2,
+      "expectedSerial": 43
+    },
+    {
+      "seq": 13296,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13296,
+        "type": "battleTick"
+      },
+      "clockMs": 3460,
+      "phase": "playing",
+      "sounds": [
+        "combo1"
+      ],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 2,
+      "expectedSerial": 45
+    },
+    {
+      "seq": 13297,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13297,
+        "type": "battleTick"
+      },
+      "clockMs": 3561,
+      "phase": "playing",
+      "sounds": [
+        "combo1"
+      ],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 2,
+      "expectedSerial": 47
+    },
+    {
+      "seq": 13298,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13298,
+        "type": "battleTick"
+      },
+      "clockMs": 3662,
+      "phase": "playing",
+      "sounds": [
+        "combo1",
+        "playerWeak"
+      ],
+      "soundStops": [
+        "cooldownReady",
+        "combo1"
+      ],
+      "added": 4,
+      "expectedSerial": 51
+    },
+    {
+      "seq": 13299,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13299,
+        "type": "battleTick"
+      },
+      "clockMs": 3763,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 52
+    },
+    {
+      "seq": 13300,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13300,
+        "type": "battleTick"
+      },
+      "clockMs": 3864,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 53
+    },
+    {
+      "seq": 13301,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13301,
+        "type": "battleTick"
+      },
+      "clockMs": 3965,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 54
+    },
+    {
+      "seq": 13302,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13302,
+        "type": "battleTick"
+      },
+      "clockMs": 4066,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 55
+    },
+    {
+      "seq": 13303,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13303,
+        "type": "battleTick"
+      },
+      "clockMs": 4167,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 56
+    },
+    {
+      "seq": 13304,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13304,
+        "type": "battleTick"
+      },
+      "clockMs": 4268,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 57
+    },
+    {
+      "seq": 13305,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13305,
+        "type": "battleTick"
+      },
+      "clockMs": 4369,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 58
+    },
+    {
+      "seq": 13306,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13306,
+        "type": "battleTick"
+      },
+      "clockMs": 4470,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 59
+    },
+    {
+      "seq": 13307,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13307,
+        "type": "battleTick"
+      },
+      "clockMs": 4571,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 60
+    },
+    {
+      "seq": 13308,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13308,
+        "type": "battleTick"
+      },
+      "clockMs": 4672,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 61
+    },
+    {
+      "seq": 13309,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13309,
+        "type": "battleTick"
+      },
+      "clockMs": 4773,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 62
+    },
+    {
+      "seq": 13310,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13310,
+        "type": "battleTick"
+      },
+      "clockMs": 4874,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 63
+    },
+    {
+      "seq": 13311,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13311,
+        "type": "battleTick"
+      },
+      "clockMs": 4975,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 64
+    },
+    {
+      "seq": 13312,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13312,
+        "type": "battleTick"
+      },
+      "clockMs": 5076,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 65
+    },
+    {
+      "seq": 13313,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13313,
+        "type": "battleTick"
+      },
+      "clockMs": 5177,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 66
+    },
+    {
+      "seq": 13314,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13314,
+        "type": "battleTick"
+      },
+      "clockMs": 5278,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 67
+    },
+    {
+      "seq": 13315,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13315,
+        "type": "battleTick"
+      },
+      "clockMs": 5379,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 68
+    },
+    {
+      "seq": 13316,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13316,
+        "type": "battleTick"
+      },
+      "clockMs": 5480,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 69
+    },
+    {
+      "seq": 13317,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13317,
+        "type": "battleTick"
+      },
+      "clockMs": 5581,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 70
+    },
+    {
+      "seq": 13318,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13318,
+        "type": "battleTick"
+      },
+      "clockMs": 5682,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 71
+    },
+    {
+      "seq": 13319,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13319,
+        "type": "battleTick"
+      },
+      "clockMs": 5783,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 72
+    },
+    {
+      "seq": 13320,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13320,
+        "type": "battleTick"
+      },
+      "clockMs": 5884,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 73
+    },
+    {
+      "seq": 13321,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13321,
+        "type": "battleTick"
+      },
+      "clockMs": 5985,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 74
+    },
+    {
+      "seq": 13322,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13322,
+        "type": "battleTick"
+      },
+      "clockMs": 6086,
+      "phase": "playing",
+      "sounds": [
+        "enemyDefence"
+      ],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 2,
+      "expectedSerial": 76
+    },
+    {
+      "seq": 13323,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13323,
+        "type": "battleTick"
+      },
+      "clockMs": 6187,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 77
+    },
+    {
+      "seq": 13324,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13324,
+        "type": "battleTick"
+      },
+      "clockMs": 6288,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 78
+    },
+    {
+      "seq": 13325,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13325,
+        "type": "battleTick"
+      },
+      "clockMs": 6389,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 79
+    },
+    {
+      "seq": 13326,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13326,
+        "type": "battleTick"
+      },
+      "clockMs": 6490,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 80
+    },
+    {
+      "seq": 13327,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13327,
+        "type": "battleTick"
+      },
+      "clockMs": 6591,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 81
+    },
+    {
+      "seq": 13328,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13328,
+        "type": "battleTick"
+      },
+      "clockMs": 6692,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 82
+    },
+    {
+      "seq": 13329,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13329,
+        "type": "battleTick"
+      },
+      "clockMs": 6793,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 83
+    },
+    {
+      "seq": 13330,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13330,
+        "type": "battleTick"
+      },
+      "clockMs": 6894,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 84
+    },
+    {
+      "seq": 13331,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13331,
+        "type": "battleTick"
+      },
+      "clockMs": 6995,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 85
+    },
+    {
+      "seq": 13332,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13332,
+        "type": "battleTick"
+      },
+      "clockMs": 7096,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 86
+    },
+    {
+      "seq": 13333,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13333,
+        "type": "battleTick"
+      },
+      "clockMs": 7197,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 87
+    },
+    {
+      "seq": 13334,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13334,
+        "type": "battleTick"
+      },
+      "clockMs": 7298,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 88
+    },
+    {
+      "seq": 13335,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13335,
+        "type": "battleTick"
+      },
+      "clockMs": 7399,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 89
+    },
+    {
+      "seq": 13336,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13336,
+        "type": "battleTick"
+      },
+      "clockMs": 7500,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 90
+    },
+    {
+      "seq": 13337,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13337,
+        "type": "battleTick"
+      },
+      "clockMs": 7601,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 91
+    },
+    {
+      "seq": 13338,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13338,
+        "type": "battleTick"
+      },
+      "clockMs": 7702,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 92
+    },
+    {
+      "seq": 13339,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13339,
+        "type": "battleTick"
+      },
+      "clockMs": 7803,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 93
+    },
+    {
+      "seq": 13340,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13340,
+        "type": "battleTick"
+      },
+      "clockMs": 7904,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 94
+    },
+    {
+      "seq": 13341,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13341,
+        "type": "battleTick"
+      },
+      "clockMs": 8005,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 95
+    },
+    {
+      "seq": 13342,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13342,
+        "type": "battleTick"
+      },
+      "clockMs": 8106,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 96
+    },
+    {
+      "seq": 13343,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13343,
+        "type": "battleTick"
+      },
+      "clockMs": 8207,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 97
+    },
+    {
+      "seq": 13344,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13344,
+        "type": "battleTick"
+      },
+      "clockMs": 8308,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 98
+    },
+    {
+      "seq": 13345,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13345,
+        "type": "battleTick"
+      },
+      "clockMs": 8409,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 99
+    },
+    {
+      "seq": 13346,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13346,
+        "type": "battleTick"
+      },
+      "clockMs": 8510,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 100
+    },
+    {
+      "seq": 13347,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13347,
+        "type": "battleTick"
+      },
+      "clockMs": 8611,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 101
+    },
+    {
+      "seq": 13348,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13348,
+        "type": "battleTick"
+      },
+      "clockMs": 8712,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 102
+    },
+    {
+      "seq": 13349,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13349,
+        "type": "battleTick"
+      },
+      "clockMs": 8813,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 103
+    },
+    {
+      "seq": 13350,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13350,
+        "type": "battleTick"
+      },
+      "clockMs": 8914,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 104
+    },
+    {
+      "seq": 13351,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13351,
+        "type": "battleTick"
+      },
+      "clockMs": 9015,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 105
+    },
+    {
+      "seq": 13352,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13352,
+        "type": "battleTick"
+      },
+      "clockMs": 9116,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 106
+    },
+    {
+      "seq": 13353,
+      "command": {
+        "elapsedMs": 101,
+        "seq": 13353,
+        "type": "battleTick"
+      },
+      "clockMs": 9217,
+      "phase": "playing",
+      "sounds": [],
+      "soundStops": [
+        "cooldownReady"
+      ],
+      "added": 1,
+      "expectedSerial": 107
+    }
+  ]
+}

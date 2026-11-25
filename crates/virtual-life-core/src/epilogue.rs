@@ -22,21 +22,33 @@ impl EndingFlow{
  pub fn tick(&mut self,elapsed_ms:u32,rules:&EpilogueRules){match self.phase{
   EndingPhase::Summary=>{let summary=self.summary.as_mut().unwrap();summary.tick(elapsed_ms);if summary.finished{self.summary=None;self.movie=Some(EndingMovie::new(self.victory,rules));self.phase=EndingPhase::Movie;}}
   EndingPhase::Movie=>{let movie=self.movie.as_mut().unwrap();movie.tick(elapsed_ms,rules);if movie.phase==MoviePhase::Finished{self.movie=None;if self.victory{self.credits=Some(EndingCredits::new(&rules.credits));self.phase=EndingPhase::Credits;}else{self.phase=EndingPhase::Finished;}}}
-  EndingPhase::Credits=>{let credits=self.credits.as_mut().unwrap();credits.tick(elapsed_ms,&rules.credits);if credits.finished{self.credits=None;self.phase=EndingPhase::EndImage;}}
+  EndingPhase::Credits => {
+   let credits = self.credits.as_mut().unwrap();
+   credits.tick(elapsed_ms, &rules.credits);
+   if credits.finished {
+    if credits.before_rotation.is_none() {
+     self.credits = None;
+    }
+    self.phase = EndingPhase::EndImage;
+   }
+  }
   _=>{}
  }}
  pub fn action(&mut self,action:&str)->Result<(),String>{match self.phase{
   EndingPhase::Summary=>{let summary=self.summary.as_mut().unwrap();match action{"continue"=>summary.input(true,false,false),"escape"=>summary.input_escape(),"sDown"=>summary.input(false,true,false),"sUp"=>summary.input(false,false,true),_=>return Err("无效的人生回顾操作。".into())}}
   EndingPhase::Movie=>{if action!="escape"{return Err("按 Escape 跳过结局影片。".into());}self.movie.as_mut().unwrap().escape_released=true;}
   EndingPhase::Credits=>{let credits=self.credits.as_mut().unwrap();match action{"escape"=>credits.input_escape(),"sDown"=>credits.input_s(true),"sUp"=>credits.input_s(false),_=>return Err("无效的片尾名单操作。".into())}}
-  EndingPhase::EndImage=>{if action!="continue"&&action!="escape"{return Err("请继续查看转世选择。".into());}self.phase=EndingPhase::Reincarnation;}
+  EndingPhase::EndImage=>{if action!="continue"&&action!="escape"{return Err("请继续查看转世选择。".into());}self.credits=None;self.phase=EndingPhase::Reincarnation;}
   _=>return Err("当前结局阶段不接受此操作。".into()),
  }Ok(())}
 }
 
 #[derive(Clone,Debug,Deserialize)]
 #[serde(rename_all="camelCase")]
-pub struct EpilogueRules{pub subtitles:[Vec<Subtitle>;2],pub segments:Vec<Segment>,pub credits:CreditsRules,pub outro_metadata:VideoMetadata,pub loss_outro_metadata:VideoMetadata}
+pub struct EpilogueRules{
+ pub subtitles:[Vec<Subtitle>;2],pub segments:Vec<Segment>,pub credits:CreditsRules,
+ pub movie_metadata:VideoMetadata,pub outro_metadata:VideoMetadata,pub loss_outro_metadata:VideoMetadata,
+}
 #[derive(Clone,Debug,Deserialize)]
 #[serde(rename_all="camelCase")]
 pub struct Subtitle{pub text:String,pub segment:usize,pub duration_ms:u32}
@@ -61,19 +73,28 @@ pub struct EndingMovie{
  pub displayed_subtitle:Option<usize>,pub segment:usize,pub video_time_ms:u32,
  pub displayed_video_time_ms:u32,pub narration_started:bool,pub narration_started_ms:u32,
  pub last_subtitle_ms:u32,pub seek_serial:u32,pub escape_released:bool,
+ #[serde(default, skip_serializing_if = "Option::is_none")]
+ pub outgoing_video_time_ms: Option<u32>,
 }
 impl EndingMovie{
  pub fn new(victory:bool,rules:&EpilogueRules)->Self{
   let segment=rules.subtitles[usize::from(victory)][0].segment;
   Self{phase:MoviePhase::Subtitles,victory,clock_ms:0,subtitle_index:0,displayed_subtitle:None,segment,
    video_time_ms:rules.segments[segment].start_ms,displayed_video_time_ms:rules.segments[segment].start_ms,
-   narration_started:false,narration_started_ms:0,last_subtitle_ms:0,seek_serial:0,escape_released:false}
+   narration_started:false,narration_started_ms:0,last_subtitle_ms:0,seek_serial:0,escape_released:false,
+   outgoing_video_time_ms:None}
  }
  pub fn tick(&mut self,elapsed_ms:u32,rules:&EpilogueRules){
   if self.phase==MoviePhase::Finished{return;}
+  self.outgoing_video_time_ms = None;
   self.clock_ms=self.clock_ms.wrapping_add(elapsed_ms);
   if std::mem::take(&mut self.escape_released){self.phase=MoviePhase::Finished;return;}
-  self.video_time_ms=self.video_time_ms.saturating_add(elapsed_ms);self.displayed_video_time_ms=self.video_time_ms;
+  self.video_time_ms = self.video_time_ms.saturating_add(elapsed_ms);
+  // 00451B50 leaves the video surface intact at stream EOF. The segment's
+  // seek and subtitle update below still run on this iteration.
+  if self.phase == MoviePhase::Outro || self.video_time_ms < rules.movie_metadata.duration_ms {
+   self.displayed_video_time_ms = self.video_time_ms;
+  }
   match self.phase{
    MoviePhase::Subtitles=>{
     let segment=&rules.segments[self.segment];
@@ -90,7 +111,15 @@ impl EndingMovie{
        self.segment=next.segment;self.video_time_ms=rules.segments[self.segment].start_ms;self.seek_serial=self.seek_serial.wrapping_add(1);
       }}
      }
-    }else{self.phase=MoviePhase::Outro;self.video_time_ms=0;self.displayed_video_time_ms=0;self.displayed_subtitle=None;self.seek_serial=self.seek_serial.wrapping_add(1);}
+    } else {
+     // 00452428 draws the subtitle clip before 00452779 opens the outro.
+     self.outgoing_video_time_ms = Some(self.displayed_video_time_ms);
+     self.phase = MoviePhase::Outro;
+     self.video_time_ms = 0;
+     self.displayed_video_time_ms = 0;
+     self.displayed_subtitle = None;
+     self.seek_serial = self.seek_serial.wrapping_add(1);
+    }
    }
    MoviePhase::Outro=>{let duration=if self.victory{rules.outro_metadata.duration_ms}else{rules.loss_outro_metadata.duration_ms};if self.video_time_ms>=duration{self.phase=MoviePhase::Finished;}}
    MoviePhase::Finished=>{}
@@ -104,16 +133,51 @@ pub struct EndingCredits{
  pub clock_ms:u32,pub offset:i32,pub speed:i32,pub last_scroll_ms:u32,pub fade_started_ms:u32,
  pub fading_in:bool,pub fading_out:bool,pub brightness:u8,pub finished:bool,
  pub escape_released:bool,pub s_pressed:bool,pub s_released:bool,
+ #[serde(default, skip_serializing_if = "Option::is_none")]
+ palette_cycle: Option<CreditsPaletteCycle>,
+ #[serde(default, skip_serializing_if = "Option::is_none")]
+ pub before_rotation: Option<CreditsPicture>,
 }
+
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+struct CreditsPaletteCycle {
+ stage: CreditsPaletteStage,
+ started_ms: u32,
+}
+
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+enum CreditsPaletteStage {
+ #[default]
+ Rising,
+ Holding,
+ Falling,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CreditsPicture {
+ pub offset: i32,
+ pub brightness: u8,
+}
+
 impl EndingCredits{
  pub fn new(rules:&CreditsRules)->Self{Self{clock_ms:0,offset:rules.rect[3]-rules.rect[1],speed:-1,last_scroll_ms:0,fade_started_ms:0,
-  fading_in:true,fading_out:false,brightness:0,finished:false,escape_released:false,s_pressed:false,s_released:false}}
+  fading_in:true,fading_out:false,brightness:0,finished:false,escape_released:false,s_pressed:false,s_released:false,
+  palette_cycle:Some(CreditsPaletteCycle::default()),before_rotation:None}}
  /// 004597a0 replaces the keyboard event buffer each frame; 00459b60/ba0
  /// inspect its final event. A newer S edge supersedes an earlier one.
  pub fn input_s(&mut self,pressed:bool){self.s_pressed=pressed;self.s_released=!pressed;self.escape_released=false;}
  pub fn input_escape(&mut self){self.escape_released=true;self.s_pressed=false;self.s_released=false;}
  pub fn tick(&mut self,elapsed_ms:u32,rules:&CreditsRules){
   if self.finished{return;}
+  let old_picture = CreditsPicture { offset: self.offset, brightness: self.brightness };
+  let cycle = self.palette_cycle.get_or_insert(CreditsPaletteCycle {
+   // A legacy snapshot lacks the phase and the time of its last palette change.
+   started_ms: self.clock_ms,
+   ..Default::default()
+  });
+  self.before_rotation = None;
   self.clock_ms=self.clock_ms.wrapping_add(elapsed_ms);
   if std::mem::take(&mut self.escape_released)&&!self.fading_in&&!self.fading_out{self.fading_out=true;self.fade_started_ms=self.clock_ms;}
   let s_pressed=std::mem::take(&mut self.s_pressed);let s_released=std::mem::take(&mut self.s_released);
@@ -122,6 +186,22 @@ impl EndingCredits{
    self.offset=self.offset.wrapping_add(self.speed);
    if !self.fading_out && rules.paragraphs.last().map_or(false,|row|row.y.wrapping_add(self.offset)<80){self.fading_out=true;self.fade_started_ms=self.clock_ms;}
    self.last_scroll_ms=self.clock_ms;
+  }
+  // 00452DE0 advances at most one palette stage per poll. At the falling
+  // boundary it submits the retained text with the still-installed palette.
+  let palette_ms = self.clock_ms.wrapping_sub(cycle.started_ms);
+  let next_stage = match cycle.stage {
+   CreditsPaletteStage::Rising if palette_ms >= 2_000 => Some(CreditsPaletteStage::Holding),
+   CreditsPaletteStage::Holding if palette_ms > 1_000 => Some(CreditsPaletteStage::Falling),
+   CreditsPaletteStage::Falling if palette_ms > 2_000 => {
+    self.before_rotation = Some(old_picture);
+    Some(CreditsPaletteStage::Rising)
+   }
+   _ => None,
+  };
+  if let Some(stage) = next_stage {
+   cycle.stage = stage;
+   cycle.started_ms = self.clock_ms;
   }
   let elapsed=self.clock_ms.wrapping_sub(self.fade_started_ms);
   if self.fading_in{
@@ -167,6 +247,9 @@ mod tests{
    game.subtitle_index = rules.subtitles[usize::from(victory)].len();
    game.tick(0, &rules);
    assert_eq!(game.phase, MoviePhase::Outro);
+   assert_eq!(game.outgoing_video_time_ms, Some(rules.segments[game.segment].start_ms));
+   game = serde_json::from_value(serde_json::to_value(game).unwrap()).unwrap();
+   assert!(game.outgoing_video_time_ms.is_some());
    assert_eq!(case["frames"].as_array().unwrap().len(), 2);
    for frame in case["frames"].as_array().unwrap() {
     game.tick(frame["elapsedMs"].as_u64().unwrap() as u32, &rules);
@@ -174,6 +257,7 @@ mod tests{
     assert_eq!(game.phase != MoviePhase::Finished, frame["after"]["alive"].as_bool().unwrap(), "{case}");
     assert_eq!(actual["phase"], frame["after"]["phase"]);
     assert_eq!(actual["videoTimeMs"], frame["after"]["videoTimeMs"]);
+    assert_eq!(game.outgoing_video_time_ms, None);
     game = serde_json::from_value(actual).unwrap();
    }
   }
@@ -188,11 +272,63 @@ mod tests{
    game.tick(1,&rules);assert_eq!(game.phase,MoviePhase::Finished);
   }
  }
+ #[test]
+ fn caption_loop_keeps_last_drawn_video_at_stream_eof() {
+  let rules = rules();
+  for (victory, later_caption) in [(false, 5), (true, 6)] {
+   let mut game = EndingMovie::new(victory, &rules);
+   game.narration_started = true;
+   game.tick(2_999, &rules);
+   game.tick(1, &rules);
+   assert_eq!((game.displayed_video_time_ms, game.video_time_ms), (3_000, 0));
+
+   game.segment = 1;
+   game.subtitle_index = later_caption;
+   game.last_subtitle_ms = game.clock_ms;
+   game.video_time_ms = 3_150;
+   game.tick(1_800, &rules);
+   assert_eq!(game.displayed_video_time_ms, 4_950);
+   game.tick(50, &rules);
+   assert_eq!((game.displayed_video_time_ms, game.video_time_ms), (4_950, 3_150));
+   assert_eq!(game.displayed_subtitle, Some(later_caption));
+   game.tick(1, &rules);
+   assert_eq!(game.displayed_video_time_ms, 3_151);
+  }
+ }
  #[test]fn credits_require_key_release_and_single_frame_scroll(){let rules=rules();let mut game=EndingCredits::new(&rules.credits);
   game.escape_released=true;game.tick(2500,&rules.credits);assert!(!game.fading_in);assert!(!game.fading_out);assert_eq!(game.offset,359);
   game.s_pressed=true;game.tick(50,&rules.credits);assert_eq!(game.offset,359);game.tick(1,&rules.credits);assert_eq!(game.offset,319);
   game.input_s(false);game.tick(49,&rules.credits);game.input_escape();game.tick(1,&rules.credits);assert!(game.fading_out);assert_eq!(game.speed,-1);
   game.tick(2500,&rules.credits);assert!(!game.finished);assert_eq!(game.brightness,0);game.tick(1,&rules.credits);assert!(game.finished);
+ }
+ #[test]
+ fn credits_replays_the_previous_picture_at_the_native_palette_boundary() {
+  let rules = rules();
+  let mut credits = EndingCredits::new(&rules.credits);
+  for ms in [1999, 1, 1000, 1, 1999, 1] {
+   credits.tick(ms, &rules.credits);
+   assert!(credits.before_rotation.is_none());
+  }
+  credits = serde_json::from_value(serde_json::to_value(credits).unwrap()).unwrap();
+  let expected = CreditsPicture { offset: credits.offset, brightness: credits.brightness };
+  credits.tick(1, &rules.credits);
+  assert_eq!(credits.clock_ms, 5_002);
+  assert_eq!(credits.before_rotation, Some(expected));
+  credits.tick(0, &rules.credits);
+  assert!(credits.before_rotation.is_none());
+
+  let mut ending = EndingFlow::new(true, None, &rules);
+  ending.phase = EndingPhase::Credits;
+  ending.movie = None;
+  ending.credits = Some(EndingCredits::new(&rules.credits));
+  ending.tick(2500, &rules);
+  ending.action("escape").unwrap();
+  for ms in [1, 1000, 500, 1501] { ending.tick(ms, &rules); }
+  assert_eq!(ending.phase, EndingPhase::EndImage);
+  let retained = ending.credits.as_ref().unwrap().before_rotation.unwrap();
+  assert_eq!(retained, CreditsPicture { offset: 357, brightness: 89 });
+  ending.action("continue").unwrap();
+  assert!(ending.credits.is_none());
  }
  #[test]fn movie_keeps_caption_for_its_final_frame_and_waits_before_voice(){let rules=rules();let mut game=EndingMovie::new(true,&rules);
   game.tick(200,&rules);assert!(!game.narration_started);game.tick(1,&rules);assert!(game.narration_started);
@@ -213,10 +349,9 @@ mod tests{
  }
  #[test]fn ending_frames_match_original_x86(){
   let mut rules=rules();let fixture:Value=serde_json::from_str(include_str!("../../../tests/fixtures/original-epilogue.json")).unwrap();
-  // The historical adapter fixes OBJ+4 to 1 for every subtitle-table case,
-  // and its DirectShow completion hook always uses aopen04's duration.
-  // Preserve those original vectors with their actual simulated device;
-  // production and the separate outro-boundary vectors use each real clip.
+  // The historical adapter reports a successful sample at any position in
+  // the caption clip and uses AOPEN04's duration for both outros.
+  rules.movie_metadata.duration_ms=u32::MAX;
   rules.loss_outro_metadata.duration_ms=rules.outro_metadata.duration_ms;
   for(sequence,row)in fixture["movies"].as_array().unwrap().iter().enumerate(){let mut game=EndingMovie::new(row["victory"].as_bool().unwrap(),&rules);
    for(frame,row)in row["frames"].as_array().unwrap().iter().enumerate(){game.escape_released=row["escape"].as_bool().unwrap();game.tick(row["elapsedMs"].as_u64().unwrap()as u32,&rules);let actual=serde_json::to_value(&game).unwrap();

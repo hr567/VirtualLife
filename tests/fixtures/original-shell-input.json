@@ -1,0 +1,1299 @@
+{
+  "sourceSha256": "e725c9c7dd9de766cd1bf66dba18260858e447980c65efbd292a9cd3687ef4c0",
+  "functions": [
+    "0x00459a20",
+    "0x00459b00",
+    "0x0045aae0"
+  ],
+  "callSites": [
+    "0x00403903",
+    "0x00403940",
+    "0x00404038",
+    "0x0040408e",
+    "0x00422b67",
+    "0x00422ba3"
+  ],
+  "input": "one DIMOFS_BUTTON0 release; no prior press; double-click flag set only for doubleClick vectors",
+  "vectors": [
+    {
+      "screen": "menu",
+      "control": "menu-0",
+      "kind": "release",
+      "point": [
+        237,
+        143
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "menu",
+      "control": "menu-0",
+      "kind": "release",
+      "point": [
+        392,
+        168
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "menu",
+      "control": "menu-0",
+      "kind": "release",
+      "point": [
+        236,
+        143
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "menu",
+      "control": "menu-0",
+      "kind": "release",
+      "point": [
+        393,
+        143
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "menu",
+      "control": "menu-0",
+      "kind": "release",
+      "point": [
+        237,
+        142
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "menu",
+      "control": "menu-0",
+      "kind": "release",
+      "point": [
+        392,
+        169
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "menu",
+      "control": "menu-0",
+      "kind": "release",
+      "point": [
+        238,
+        144
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "menu",
+      "control": "menu-0",
+      "kind": "release",
+      "point": [
+        300,
+        150
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        134,
+        117
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        407,
+        138
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        133,
+        117
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        408,
+        117
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        134,
+        116
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        407,
+        139
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        135,
+        118
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        427,
+        125
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        154,
+        139
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        154,
+        142
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        134,
+        117
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        477,
+        138
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        133,
+        117
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        478,
+        117
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        134,
+        116
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        477,
+        139
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        135,
+        118
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        427,
+        125
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        154,
+        139
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        154,
+        142
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        134,
+        369
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        407,
+        390
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        133,
+        369
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        408,
+        369
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        134,
+        368
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        407,
+        391
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        135,
+        370
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        427,
+        377
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        154,
+        391
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        154,
+        394
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        134,
+        369
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        477,
+        390
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        133,
+        369
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        478,
+        369
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        134,
+        368
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        477,
+        391
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        135,
+        370
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        427,
+        377
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        154,
+        391
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "mainLoad",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        154,
+        394
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        144,
+        71
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        337,
+        96
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        143,
+        71
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        338,
+        71
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        144,
+        70
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        337,
+        97
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        145,
+        72
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        357,
+        79
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        164,
+        93
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        164,
+        96
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        144,
+        71
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        446,
+        92
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        143,
+        71
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        447,
+        71
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        144,
+        70
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        446,
+        93
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        145,
+        72
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        357,
+        79
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        164,
+        93
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        164,
+        96
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        144,
+        323
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        337,
+        348
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        143,
+        323
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        338,
+        323
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        144,
+        322
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        337,
+        349
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        145,
+        324
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        357,
+        331
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        164,
+        345
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        164,
+        348
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        144,
+        323
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        446,
+        344
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        143,
+        323
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        447,
+        323
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        144,
+        322
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        446,
+        345
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        145,
+        324
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        357,
+        331
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        164,
+        345
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "save",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        164,
+        348
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        144,
+        71
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        337,
+        96
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        143,
+        71
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        338,
+        71
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        144,
+        70
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        337,
+        97
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        145,
+        72
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        357,
+        79
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        164,
+        93
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "release",
+      "point": [
+        164,
+        96
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        144,
+        71
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        446,
+        92
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        143,
+        71
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        447,
+        71
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        144,
+        70
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        446,
+        93
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        145,
+        72
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        357,
+        79
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        164,
+        93
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-0",
+      "kind": "doubleClick",
+      "point": [
+        164,
+        96
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        144,
+        323
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        337,
+        348
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        143,
+        323
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        338,
+        323
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        144,
+        322
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        337,
+        349
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        145,
+        324
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        357,
+        331
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        164,
+        345
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "release",
+      "point": [
+        164,
+        348
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        144,
+        323
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        446,
+        344
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        143,
+        323
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        447,
+        323
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        144,
+        322
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        446,
+        345
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        145,
+        324
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        357,
+        331
+      ],
+      "accepted": true
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        164,
+        345
+      ],
+      "accepted": false
+    },
+    {
+      "screen": "load",
+      "control": "save-slot-7",
+      "kind": "doubleClick",
+      "point": [
+        164,
+        348
+      ],
+      "accepted": false
+    }
+  ]
+}

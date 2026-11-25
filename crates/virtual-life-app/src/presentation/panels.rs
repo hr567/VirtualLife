@@ -1,4 +1,5 @@
 use super::*;
+use crate::input::{HitMode, contains};
 
 pub(super) fn compose(
     f: &mut SceneFrame,
@@ -6,10 +7,14 @@ pub(super) fn compose(
     snapshot: &Value,
     ui: &PresentationState,
 ) {
+    f.sampled_mouse_release = true;
     match s(snapshot, "/pending/kind") {
         "inventory" => inventory(f, c, snapshot, ui),
         "status" => status(f, c, snapshot, ui),
-        "relationship" => relationship(f, c, snapshot, ui),
+        "relationship" => {
+            f.palette_exit = Some(RELATIONSHIP_PALETTE_EXIT);
+            relationship(f, c, snapshot, ui);
+        }
         _ => {}
     }
 }
@@ -65,6 +70,31 @@ fn item_button(
         }
     }
 }
+
+fn inventory_action_button(
+    f: &mut SceneFrame,
+    id: &str,
+    label: &str,
+    meta: &Value,
+    action: &str,
+    empty: bool,
+    ui: &PresentationState,
+) {
+    let Some(sprite) = button_art(f, id, meta, 6, ui) else { return };
+    let bounds = Rect::new(sprite.x, sprite.y, sprite.width.unwrap_or(82), sprite.height.unwrap_or(26));
+    let released = ui.runtime.inventory_action_release.as_deref() == Some(id);
+    if released {
+        sprite.frame = 2;
+        // Submit the release iteration even when its crop matches the last held frame.
+        f.submission = Some(0x0045a186);
+    } else if empty {
+        let inside = contains(bounds, ui.pointer, HitMode::MouseHover, true);
+        sprite.frame = if inside && ui.runtime.mouse_left_down { 2 } else { u32::from(inside) };
+    }
+    control(f, id, label, bounds, game("inventoryAction", action, None), &[]);
+    f.controls.last_mut().unwrap().enabled = !empty;
+}
+
 fn back(
     f: &mut SceneFrame,
     metadata: &Value,
@@ -72,9 +102,16 @@ fn back(
     x: Option<i32>,
     action: Action,
     label: &str,
-    ui: &PresentationState,
+    hovered: bool,
 ) {
-    let hovered = ui.hover.as_deref() == Some("panel-back");
+    // Both native animation objects exist throughout the panel. Their clocks
+    // already live in core backTracks; a first hover must not pause them to load.
+    for v in a(metadata, "") {
+        let resource = s(v, "/resource");
+        if !f.required_resources.iter().any(|id| id == resource) {
+            f.required_resources.push(resource.into());
+        }
+    }
     let mut v = metadata[usize::from(hovered)].clone();
     if let Some(x) = x {
         v["x"] = json!(x)
@@ -92,17 +129,64 @@ fn back(
             n(&v, "/height") as u32,
         ),
         action,
-        &["Escape"],
+        &[],
     );
 }
 
+#[cfg(test)]
+#[test]
+fn panel_back_retains_both_resources_without_replacing_core_animation_tracks() {
+    let rules: Value =
+        serde_json::from_str(include_str!("../../../../assets/catalog/rules.json")).unwrap();
+    for meta in [
+        &rules["inventory"]["rendering"]["back"],
+        &rules["statusRendering"]["back"],
+        &rules["statusRendering"]["skills"]["back"],
+        &rules["statusRendering"]["careerHistory"]["back"],
+    ] {
+        let tracks = json!([{"frame":3},{"frame":9}]);
+        for hovered in [false, true, false] {
+            let mut frame = SceneFrame::default();
+            back(
+                &mut frame,
+                meta,
+                &tracks,
+                None,
+                Action::Game(json!({"type":"closePanel"})),
+                "返回",
+                hovered,
+            );
+            for v in a(meta, "") {
+                assert_eq!(
+                    frame
+                        .required_resources
+                        .iter()
+                        .filter(|id| id.as_str() == s(v, "/resource"))
+                        .count(),
+                    1
+                );
+            }
+            let sprite = frame.sprites.iter().find(|v| v.id == "panel-back").unwrap();
+            assert_eq!(sprite.frame, if hovered { 9 } else { 3 });
+            assert!(
+                sprite.playback.is_none(),
+                "Core remains the owner of both clocks"
+            );
+            assert!(frame.controls.iter().find(|v| v.id == "panel-back").unwrap().keys.is_empty(),
+                "Native panel Back only checks the pointer; confirmation keyboard shortcuts are separate");
+        }
+    }
+}
+
 fn inventory(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &PresentationState) {
+    f.hold_while_loading = true;
     let st = &snapshot["pending"]["state"];
     let rules = &c.rules["inventory"];
     let r = &rules["rendering"];
     let tab = s(st, "/tab");
     let tabs = ["ordinary", "special", "equipment"];
     let equipment = tab == "equipment";
+    let empty = a(st, "/entries").is_empty();
     let background = &r["backgrounds"][tabs.iter().position(|v| *v == tab).unwrap_or(0)];
     image(f, "inventory-background", background, 0);
     let palette = s(background, "/resource");
@@ -133,8 +217,8 @@ fn inventory(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Pr
     if tab == "ordinary" {
         image(f, "inventory-hp-label", &r["hpLabel"], 2);
         image(f, "inventory-hp-frame", &r["hpFrame"], 2);
-        let width =
-            (n(snapshot, "/stats/hp") * 260 / n(snapshot, "/stats/maxHp").max(1)).clamp(0, 260);
+        let hp = ui.runtime.inventory_hp_before_use.unwrap_or_else(|| n(snapshot, "/stats/hp") as i64);
+        let width = (hp * 260 / i64::from(n(snapshot, "/stats/maxHp").max(1))).clamp(0, 260);
         if width > 0 {
             if let Some(i) = image(f, "inventory-hp-fill", &r["hpFill"], 3) {
                 f.sprites[i].source = Some(Rect::new(0, 0, width as u32, 12));
@@ -166,7 +250,11 @@ fn inventory(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Pr
     let equipped = a(snapshot, "/pending/equipped");
     for (i, entry) in a(st, "/entries").iter().enumerate() {
         let definition = &rules[tab][n(entry, "/id").max(0) as usize];
-        let color = if equipment && (b(entry, "/equipped") || equipped.contains(&entry["id"])) {
+        let color = if selected_index == Some(i) {
+            // Native selection uses palette entry 1 even for worn equipment;
+            // entry 211 marks only equipped rows that are not selected.
+            1
+        } else if equipment && (b(entry, "/equipped") || equipped.contains(&entry["id"])) {
             211
         } else {
             255
@@ -265,48 +353,39 @@ fn inventory(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Pr
         .iter()
         .enumerate()
         {
-            item_button(
+            inventory_action_button(
                 f,
                 &format!("inventory-action-{action}"),
                 label,
                 &r["equipmentButtons"][i],
-                game("inventoryAction", action, None),
-                false,
+                action,
+                empty,
                 ui,
             );
-            if let Some(ctrl) = f.controls.last_mut() {
-                ctrl.enabled = !a(st, "/entries").is_empty();
-            }
         }
     } else {
         if tab == "ordinary" {
-            item_button(
+            inventory_action_button(
                 f,
                 "inventory-use",
                 "使用选中道具",
                 &r["buttons"][3],
-                game("inventoryAction", "use", None),
-                false,
+                "use",
+                empty,
                 ui,
             );
-            if let Some(ctrl) = f.controls.last_mut() {
-                ctrl.enabled = !a(st, "/entries").is_empty();
-            }
         }
         let mut drop = r["buttons"][4].clone();
         drop["x"] = json!(if tab == "special" { 316 } else { 403 });
-        item_button(
+        inventory_action_button(
             f,
             "inventory-drop",
             "丢弃选中道具",
             &drop,
-            game("inventoryAction", "drop", None),
-            false,
+            "drop",
+            empty,
             ui,
         );
-        if let Some(ctrl) = f.controls.last_mut() {
-            ctrl.enabled = !a(st, "/entries").is_empty();
-        }
     }
     back(
         f,
@@ -315,7 +394,7 @@ fn inventory(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Pr
         Some(if equipment { 553 } else { 543 }),
         game("inventoryAction", "close", None),
         "返回地图",
-        ui,
+        ui.hover.as_deref() == Some("panel-back"),
     );
     if b(st, "/confirmDrop") {
         for ctrl in &mut f.controls {
@@ -331,6 +410,7 @@ fn inventory(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Pr
             32,
             ui,
         );
+        f.controls.last_mut().unwrap().keys = vec!["KeyY".into(), "Enter".into()];
         button(
             f,
             "inventory-confirm-no",
@@ -340,14 +420,105 @@ fn inventory(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Pr
             32,
             ui,
         );
+        f.controls.last_mut().unwrap().keys = vec!["KeyN".into(), "Escape".into()];
     }
     f.tick = Some(json!({"type":"inventoryTick"}));
+}
+
+pub(crate) fn refresh_inventory_animations(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value) {
+    let state = &snapshot["pending"]["state"];
+    let selected = state["selectedIndex"].as_u64()
+        .and_then(|index| a(state, "/entries").get(index as usize));
+    let hover_back = c.resolve(s(&c.rules["inventory"]["rendering"]["back"][1], "/resource"));
+    for sprite in &mut f.sprites {
+        match sprite.id.as_str() {
+            "inventory-preview" => {
+                if let Some(entry) = selected {
+                    sprite.frame = n(entry, "/frame").max(0) as u32;
+                }
+            }
+            "panel-back" => {
+                let track = usize::from(sprite.resource_id == hover_back);
+                sprite.frame = n(&state["backTracks"][track], "/frame").max(0) as u32;
+            }
+            _ => {}
+        }
+    }
+}
+
+pub(crate) fn inventory_departure_frame(mut first: SceneFrame, destination: Option<&str>) -> SceneFrame {
+    if let Some(tab) = destination {
+        let id = format!("inventory-tab-{tab}");
+        if let Some(button) = first.sprites.iter_mut().find(|sprite| sprite.id == id) {
+            button.frame = 2;
+        }
+    } else {
+        // 00459DB8 returns on the release without drawing either Back track.
+        first.sprites.retain(|sprite| sprite.id != "panel-back");
+    }
+
+    // 00405ABF and the other two exit paths redraw just the old base and tabs.
+    let sprites = first.sprites.iter().filter(|sprite| {
+        sprite.id == "inventory-background" || sprite.id.starts_with("inventory-tab-")
+    }).cloned().collect();
+    SceneFrame {
+        key: std::mem::take(&mut first.key),
+        sprites,
+        sounds: std::mem::take(&mut first.sounds),
+        requests: std::mem::take(&mut first.requests),
+        description: std::mem::take(&mut first.description),
+        palette: first.palette.clone(),
+        palette_sections: first.palette_sections.clone(),
+        hold_while_loading: true,
+        submission: Some(crate::runtime::INVENTORY_DEPARTURE_FRONT),
+        prior_frames: vec![first],
+        ..Default::default()
+    }
+}
+
+pub(crate) fn restore_inventory_confirmation(frame: &mut SceneFrame, backdrop: &SceneFrame) {
+    frame.sprites.retain(|sprite| {
+        matches!(sprite.id.as_str(), "inventory-confirmation" | "inventory-confirm-yes"
+            | "inventory-confirm-no" | "shell-cursor")
+    });
+    frame.sprites.splice(0..0, backdrop.sprites.iter().filter(|sprite| sprite.id != "shell-cursor").cloned());
+    frame.texts.clone_from(&backdrop.texts);
+    frame.fills.clone_from(&backdrop.fills);
+    frame.palette.clone_from(&backdrop.palette);
+    frame.palette_sections.clone_from(&backdrop.palette_sections);
+}
+
+pub(crate) fn restore_inventory_after_confirmation(frame: &mut SceneFrame, previous: &SceneFrame) {
+    // The modal flip returns the previously displayed surface as the back
+    // buffer. The caller repaints the list, preview, return button and cursor.
+    const REDRAW_Z: i32 = 20_000;
+    frame.sprites.retain(|sprite| {
+        matches!(sprite.id.as_str(), "inventory-preview" | "panel-back" | "shell-cursor")
+            || sprite.id.starts_with("inventory-row-")
+    });
+    for sprite in &mut frame.sprites {
+        sprite.z += REDRAW_Z;
+    }
+    for text in &mut frame.texts {
+        text.z += REDRAW_Z;
+    }
+    frame.sprites.splice(0..0, previous.sprites.iter().cloned());
+    frame.texts.splice(0..0, previous.texts.iter().cloned());
+    frame.fills.clone_from(&previous.fills);
+    frame.palette.clone_from(&previous.palette);
+    frame.palette_sections.clone_from(&previous.palette_sections);
+}
+
+pub(super) fn status_palette_variant(rules: &Value, snapshot: &Value) -> usize {
+    let portrait = n(snapshot, "/statusOverview/portraitIndex").max(0) as usize;
+    n(&rules["statusRendering"]["hpGdi"]["portraitVariants"][portrait], "").max(0) as usize
 }
 
 fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &PresentationState) {
     let st = &snapshot["pending"]["state"];
     let r = &c.rules["statusRendering"];
     let page = s(st, "/page");
+    f.hold_while_loading = matches!(page, "overview" | "careerHistory" | "skills" | "investment");
     let property = page == "house" || page == "investment";
     let list = if page == "skills" || page == "careerHistory" {
         &r[page]
@@ -356,6 +527,8 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
     };
     let housing = &snapshot["pending"]["housing"];
     let transition = &st["transition"];
+    let opening_mosaic = &st["openingMosaic"];
+    let mosaic_opening = !opening_mosaic.is_null();
     let background = if page == "house" {
         &r["house"]["styles"][n(housing, "/style").max(0) as usize]["layers"][0]
     } else if page == "investment" {
@@ -370,21 +543,31 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
     if page != "house" {
         image(f, "parameters-background", background, 0);
     }
+    if page == "investment" && mosaic_opening {
+        // 0042A4F5 flips the background before 0042A540 copies the completed back buffer.
+        f.prior_frames.push(SceneFrame {
+            palette: f.palette.clone(),
+            sprites: f.sprites.clone(),
+            ..Default::default()
+        });
+        f.submission = Some(crate::runtime::STATUS_INVESTMENT_MOSAIC);
+    }
+    if mosaic_opening {
+        f.mosaic_tiles = serde_json::from_value(opening_mosaic["order"].clone())
+            .expect("Native transition tile order serializes");
+    }
     if page == "overview" {
         let overview = &snapshot["statusOverview"];
         let portrait = &r["portraits"][n(overview, "/portraitIndex").max(0) as usize];
         image(f, "parameters-portrait", portrait, 2);
         f.palette_sections
             .push((s(portrait, "/resource").into(), 202, 221));
-        let variant = n(
-            &r["hpGdi"]["portraitVariants"][n(overview, "/portraitIndex").max(0) as usize],
-            "",
-        );
+        let variant = status_palette_variant(c.rules, snapshot);
         for kind in ["hpLabel", "hpFrame", "hpFill"] {
             if kind == "hpFill" && n(overview, "/hpWidth") <= 0 {
                 continue;
             }
-            let rule = &r["hpGdi"]["variants"][variant.max(0) as usize]["images"][kind];
+            let rule = &r["hpGdi"]["variants"][variant]["images"][kind];
             if let Some(i) = image(
                 f,
                 &format!("parameters-{kind}"),
@@ -514,6 +697,16 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
                     ui,
                 );
             } else {
+                // 0045A090 draws the disabled strip face before the keyed cover.
+                if let Some(face) = button_art(
+                    f,
+                    &format!("parameters-disabled-face-{i}"),
+                    &r["buttons"][i],
+                    6,
+                    ui,
+                ) {
+                    face.frame = 2;
+                }
                 image(
                     f,
                     &format!("parameters-disabled-{i}"),
@@ -530,7 +723,23 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
             for (i, layer) in a(layers, "").iter().take(count).enumerate() {
                 image(f, &format!("house-layer-{i}"), layer, i as i32 + 1);
             }
+            if mosaic_opening {
+                // Finish the rain front before 0043B528 copies the newest layer onto it.
+                let mut rain_front = f.sprites.clone();
+                rain_front.pop();
+                f.prior_frames.push(SceneFrame {
+                    palette: f.palette.clone(),
+                    sprites: rain_front,
+                    ..Default::default()
+                });
+                f.submission = Some(crate::runtime::STATUS_HOUSE_MOSAIC);
+                f.hold_while_loading = true;
+            }
             if !transition.is_null() {
+                // The EXE constructs the last furniture surface before its first input poll.
+                if let Some(layer) = a(layers, "").get(count) {
+                    f.required_resources.push(s(layer, "/resource").into());
+                }
                 let unit = n(transition, "/unitSize").max(1);
                 for (i, col) in a(transition, "/columns").iter().enumerate() {
                     let revealed = if b(col, "/finished") {
@@ -581,7 +790,7 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
             game("statusAction", "close", None),
             &["Enter", "Escape:up"],
         );
-        f.controls.last_mut().unwrap().enabled = transition.is_null();
+        f.controls.last_mut().unwrap().enabled = transition.is_null() && !mosaic_opening;
         f.requests.push(SceneRequest::CursorHidden(true));
     } else if !list.is_null() {
         let offset = n(st, "/scroll").max(0) as usize;
@@ -683,10 +892,11 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
                 ui,
             );
         }
-        for (i, meta) in a(list, "/tabs").iter().enumerate() {
+        // 0041D6F0 draws the first skills tab from the constructed pair.
+        if let Some(meta) = a(list, "/tabs").first() {
             button(
                 f,
-                &format!("parameters-tab-{i}"),
+                "parameters-tab-0",
                 meta,
                 Action::Game(json!({"type":"statusAction","action":"page","page":"skills"})),
                 "职业技能",
@@ -705,23 +915,20 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
         let top = n(rect, "/1");
         let right = n(rect, "/2");
         let bottom = n(rect, "/3");
-        for y in top..bottom {
-            let index = if page == "skills" {
-                (y - top) / 9
-            } else if history.len() > 10 {
-                (y - top) / (171 / (history.len() - 10) as i32).max(1)
-            } else {
-                0
-            };
-            control(
-                f,
-                &format!("parameters-track-{y}"),
-                "参数列表滚动条",
-                Rect::new(left, y, (right - left).max(0) as u32, 1),
-                Action::Game(json!({"type":"statusAction","action":"scroll","index":index})),
-                &[],
-            );
-        }
+        control(
+            f,
+            "parameters-scroll-track",
+            "参数列表滚动条",
+            Rect::new(left, top, (right - left).max(0) as u32, (bottom - top).max(0) as u32),
+            Action::Game(json!({"type":"statusAction","action":"scroll","index":offset})),
+            &[],
+        );
+        f.controls.last_mut().unwrap().native_scroll = Some(crate::scene::NativeScroll {
+            item_count: if page == "skills" { 26 } else { history.len() as u32 },
+            visible_items: if page == "skills" { 4 } else { 10 },
+            top_button_height: 0,
+            pixel_step: Some(if page == "skills" { 9 } else { 171 / (history.len().saturating_sub(10) as u32).max(1) }),
+        });
     }
     if !property {
         let backs = if list.is_null() {
@@ -731,6 +938,14 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
         };
         f.palette_sections
             .push((s(&backs[0], "/resource").into(), 162, 190));
+        let art = &backs[0];
+        let bounds = Rect::new(
+            n(art, "/x"),
+            n(art, "/y"),
+            n(art, "/width") as u32,
+            n(art, "/height") as u32,
+        );
+        let hovered = contains(bounds, ui.pointer, HitMode::MouseHover, true);
         back(
             f,
             backs,
@@ -742,10 +957,12 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
             } else {
                 "返回参数一览"
             },
-            ui,
+            hovered,
         );
     }
-    f.tick = Some(json!({"type":"statusTick"}));
+    if !mosaic_opening {
+        f.tick = Some(json!({"type":"statusTick"}));
+    }
 }
 fn display(v: &Value) -> String {
     match v {
@@ -774,6 +991,70 @@ fn wrap_bytes(value: &str, width: usize) -> Vec<String> {
         out.push(line)
     }
     out
+}
+
+fn relationship_offer_bounds(index: usize) -> Rect {
+    Rect::new(210 + index as i32 * 101, 78, 90, 100)
+}
+
+pub(crate) fn relationship_offer_at(pointer: (i32, i32)) -> Option<usize> {
+    (0..4).find(|&index| contains(relationship_offer_bounds(index), pointer, HitMode::MouseHover, true))
+}
+
+#[cfg(feature = "web-client")]
+pub(crate) fn relationship_offer_release_at(pointer: (i32, i32)) -> Option<usize> {
+    (0..4).find(|&index| contains(relationship_offer_bounds(index), pointer, HitMode::MouseRelease, true))
+}
+
+fn relationship_answer_rows<'a>(
+    c: &'a SceneContent<'a>,
+    question: &'a Value,
+    mut y: i32,
+) -> impl Iterator<Item = (&'a str, String, Rect)> + 'a {
+    a(question, "/answers").iter().enumerate().map(move |(index, answer)| {
+        let label = answer.as_str().unwrap_or("");
+        let prefix = c.rules["relationships"]["answerPrefixes"][index].as_str().unwrap_or("");
+        let value = format!("{prefix}{label}");
+        let height = wrap_bytes(&value, 51).len().max(1) as u32 * 16;
+        let bounds = Rect::new(112, y, 410, height);
+        y += height as i32;
+        (label, value, bounds)
+    })
+}
+
+fn relationship_answer_cursor(f: &mut SceneFrame, c: &SceneContent<'_>, y: i32) {
+    const RESOURCE: &str = "install/pm0l/select1.flc";
+    let index = sprite(f, "relationship-answer-cursor", RESOURCE, 114, y, 3);
+    // The selector only uses indices that the room keeps from its base palette.
+    f.sprites[index].palette = Some("install/pm0l/pm0lb01.bmp".into());
+    f.sprites[index].playback = Some(Playback {
+        interval_ms: n(&c.media(RESOURCE), "/frameDelayMs").max(1) as u32,
+        once: false,
+        max_advances: 1,
+        immediate: false,
+    });
+}
+
+pub(crate) fn submit_relationship_return(frame: &mut SceneFrame, previous: &SceneFrame) {
+    // After the question loop flips, 004388E1 only puts the text and cursor
+    // onto the former front surface. Return to that surface before fading.
+    let question = frame.clone();
+    frame.sprites.clone_from(&previous.sprites);
+    frame.texts.clone_from(&previous.texts);
+    frame.fills.clone_from(&previous.fills);
+    frame.texts.extend(question.texts.iter().filter(|text|
+        text.id == "relationship-message" || text.id.starts_with("relationship-question-")
+            || text.id.starts_with("relationship-answer-")
+    ).cloned().map(|mut text| {
+        text.z = 12001;
+        text
+    }));
+    frame.sprites.extend(question.sprites.iter().find(|sprite| sprite.id == "shell-cursor").cloned()
+        .map(|mut cursor| {
+            cursor.z = 12002;
+            cursor
+        }));
+    frame.prior_frames.push(question);
 }
 
 fn relationship(
@@ -814,9 +1095,8 @@ fn relationship(
     let candidates: Vec<i32> = if phase == "dates" || phase == "dateConfirm" {
         a(house, "/state/contacts")
             .iter()
-            .filter_map(Value::as_i64)
-            .filter(|v| *v >= 0)
             .take(4)
+            .map_while(|person| person.as_i64().filter(|&id| id >= 0))
             .map(|v| v as i32)
             .collect()
     } else if phase == "marriages" || phase == "marriageConfirm" {
@@ -866,27 +1146,27 @@ fn relationship(
         134,
         4,
     );
-    let exit = sprite(
-        f,
-        "relationship-exit",
-        "install/public/button/exita.flc",
-        519,
-        292,
-        50,
-    );
-    f.sprites[exit].playback = Some(Playback {
-        interval_ms: n(&c.media("install/public/button/exita.flc"), "/frameDelayMs").max(1) as u32,
-        once: false,
-        max_advances: 1,
-        immediate: false,
-    });
+    const EXIT: &str = "install/public/button/exita.flc";
+    let hovered = ui.hover.as_deref() == Some("relationship-exit");
+    for (track, id) in RELATIONSHIP_EXIT_TRACKS.iter().enumerate() {
+        let exit = sprite(f, id, EXIT, 519, 292, 50);
+        f.sprites[exit].playback = Some(Playback {
+            interval_ms: n(&c.media(EXIT), "/frameDelayMs").max(1) as u32,
+            once: false,
+            max_advances: 1,
+            immediate: false,
+        });
+        if track != usize::from(hovered) {
+            f.sprites[exit].clip = Some(Rect::new(0, 0, 0, 0));
+        }
+    }
     control(
         f,
         "relationship-exit",
         "离开关系屋",
-        Rect::new(519, 292, 62, 62),
+        RELATIONSHIP_EXIT_BOUNDS,
         game("relationshipAction", "close", None),
-        &["Escape"],
+        &["Escape:up"],
     );
     for (key, x) in [("money", 77), ("charm", 229), ("romance", 401)] {
         text(
@@ -962,7 +1242,7 @@ fn relationship(
                 },
                 None,
             ),
-            &["Enter", "Space"],
+            &["Enter"],
         );
     } else if phase == "question" {
         let question = &snapshot["pending"]["question"];
@@ -983,18 +1263,12 @@ fn relationship(
             };
             y += 16;
         }
-        for (i, answer) in a(question, "/answers").iter().enumerate() {
-            let prefix = c.rules["relationships"]["answerPrefixes"][i]
-                .as_str()
-                .unwrap_or("");
-            let value = format!("{prefix}{}", answer.as_str().unwrap_or(""));
-            let rows = wrap_bytes(&value, 51);
-            let height = rows.len().max(1) as u32 * 16;
+        for (i, (label, value, bounds)) in relationship_answer_rows(c, question, y).enumerate() {
             text(
                 f,
                 &format!("relationship-answer-{i}"),
                 value,
-                Rect::new(112, y, 410, height),
+                bounds,
                 [255; 4],
             );
             f.texts.last_mut().unwrap().font = TextFont::Gdi {
@@ -1004,46 +1278,27 @@ fn relationship(
             control(
                 f,
                 &format!("relationship-answer-{i}"),
-                answer.as_str().unwrap_or(""),
-                Rect::new(112, y, 410, height),
-                if selected == i {
-                    game("relationshipAction", "answer", Some(i))
-                } else {
-                    Action::Ui(UiAction::SetField {
-                        field: "_relationshipAnswer".into(),
-                        value: json!(i),
-                    })
-                },
+                label,
+                bounds,
+                Action::Ui(UiAction::RelationshipAnswerClick { index: i, double: false }),
                 &[],
             );
             // 4389d0 selects on the first click and submits an already selected
             // row on the next click; DIK_A/B/C submit their own rows directly.
+            let choice = f.controls.last_mut().unwrap();
+            choice.double_click_bounds = Some(choice.bounds);
+            choice.on_double_click = Some(Action::Ui(UiAction::RelationshipAnswerClick { index: i, double: true }));
             control(
                 f,
                 &format!("relationship-answer-key-{i}"),
-                answer.as_str().unwrap_or(""),
+                label,
                 Rect::new(-1, -1, 0, 0),
                 game("relationshipAction", "answer", Some(i)),
                 &[["KeyA", "KeyB", "KeyC"][i]],
             );
             if selected == i {
-                let k = sprite(
-                    f,
-                    "relationship-answer-cursor",
-                    "install/pm0l/select1.flc",
-                    114,
-                    y,
-                    51,
-                );
-                f.sprites[k].playback = Some(Playback {
-                    interval_ms: n(&c.media("install/pm0l/select1.flc"), "/frameDelayMs").max(1)
-                        as u32,
-                    once: false,
-                    max_advances: 1,
-                    immediate: false,
-                });
+                relationship_answer_cursor(f, c, bounds.y);
             }
-            y += height as i32;
         }
         for (key, delta) in [("ArrowUp", -1), ("ArrowDown", 1)] {
             control(
@@ -1080,11 +1335,12 @@ fn relationship(
                 f,
                 &id,
                 &format!("选择第 {} 位人物", i + 1),
-                Rect::new(210 + i as i32 * 101, 78, 90, 100),
+                relationship_offer_bounds(i),
                 game("relationshipAction", action_name, Some(i)),
                 &[],
             );
-            if phase == "meet" && ui.hover.as_deref() == Some(&id) {
+            f.controls.last_mut().unwrap().native_held = phase != "meet";
+            if phase == "meet" && house["selectedPerson"].is_null() && ui.hover.as_deref() == Some(&id) {
                 hover = Some(i);
             }
         }
@@ -1117,6 +1373,14 @@ fn relationship(
         }
     }
     if phase != "question" {
+        let question = &snapshot["pending"]["question"];
+        if question.is_object() {
+            let selected = n(&ui.profile, "/_relationshipAnswer").clamp(0, 2) as usize;
+            let y = 371 + wrap_bytes(s(question, "/prompt"), 51).len() as i32 * 16;
+            if let Some((_, _, bounds)) = relationship_answer_rows(c, question, y).nth(selected) {
+                relationship_answer_cursor(f, c, bounds.y);
+            }
+        }
         text(
             f,
             "relationship-message",
@@ -1129,11 +1393,21 @@ fn relationship(
             bold: true,
         };
     }
+    if phase == "notice" && house["noticeKind"] == 1 {
+        hover = relationship_offer_at(ui.pointer);
+    }
     let mut tick = json!({"type":"relationshipTick"});
     if let Some(index) = hover {
         tick["hoverIndex"] = json!(index)
     }
     f.tick = Some(tick);
+    // The FLCs keep their source indices on the room's shared surface.
+    f.palette = Some("install/pm0l/pm0lb01.bmp".into());
+    f.palette_sections.push(("install/public/button/yes_a.flc".into(), 163, 200));
+    f.palette_sections.push(("install/pm0l/pm0lb06a.flc".into(), 201, 254));
+    for bitmap in f.sprites.iter_mut().filter(|sprite| sprite.playback.is_none()) {
+        bitmap.palette = Some(bitmap.resource_id.clone());
+    }
     sound(
         f,
         "relationship-music",
@@ -1146,99 +1420,71 @@ fn relationship(
 #[cfg(test)]
 mod relationship_input_tests {
     use super::*;
-    use virtual_life_core::{
-        relationships::{RelationshipHouse, RelationshipRules, RelationshipState},
-        rng::ReplayRng,
+    use crate::runtime::{
+        GameHost,
+        relationship_input_tests::{app, dispatch},
     };
+    use bevy::prelude::App;
 
-    fn frame(
-        c: &SceneContent<'_>,
-        house: &RelationshipHouse,
-        ui: &PresentationState,
-    ) -> SceneFrame {
-        let snapshot = json!({"life":{"profession":-1},"pending":{"kind":"relationship","state":house,"question":house.question().unwrap()}});
+    fn frame(c: &SceneContent<'_>, app: &App) -> SceneFrame {
+        let host = app.world().resource::<GameHost>();
         let mut frame = SceneFrame::default();
-        relationship(&mut frame, c, &snapshot, ui);
+        relationship(&mut frame, c, &host.snapshot, &host.ui);
         frame
     }
-
-    fn answer(control: &SceneControl, house: &mut RelationshipHouse, rng: &mut ReplayRng) {
-        let Action::Game(value) = &control.action else {
-            panic!("Expected a real relationship command");
-        };
-        assert_eq!(value["type"], "relationshipAction");
-        assert_eq!(value["action"], "answer");
-        house
-            .answer(value["index"].as_u64().unwrap() as usize, rng)
-            .unwrap();
+    fn domain(app: &App) -> String {
+        app.world().resource::<GameHost>().session.as_ref().unwrap().save()
     }
 
     #[test]
     fn relationship_click_selects_before_submitting_and_abc_answers_real_questions() {
         let rules: Value =
             serde_json::from_str(include_str!("../../../../assets/catalog/rules.json")).unwrap();
-        let relationship_rules: RelationshipRules =
-            serde_json::from_value(rules["relationships"].clone()).unwrap();
         let c = SceneContent {
             manifest: &Value::Null,
             maps: &Value::Null,
             rules: &rules,
         };
-        let mut rng = ReplayRng::new(42);
-        let mut house = RelationshipHouse::new(
-            &relationship_rules,
-            RelationshipState {
-                sex: 0,
-                stage: 3,
-                money: 100_000,
-                charm: 9999,
-                romance: 100,
-                contacts: [-1; 8],
-                new_targets: [-1; 8],
-                dating_target: -1,
-                spouse: -1,
-                gift_level: 1,
-            },
-            false,
-            &mut rng,
-        )
-        .unwrap();
-        house.meet().unwrap();
-        house.hover(0, &mut rng).unwrap();
-        house.select_offer(0).unwrap();
-        let before = house.clone();
-        let before_rng = rng.clone();
-        let mut ui = PresentationState {
-            screen: Screen::Game,
-            ..Default::default()
-        };
-        let first = frame(&c, &house, &ui);
+        let mut app = app();
+        let before = domain(&app);
+        let initial = app.world().resource::<GameHost>().snapshot.clone();
+        // Use an incorrect row in both questions so this real public session
+        // reaches the rejection notice regardless of the native gift level.
+        let selected_index = (initial["pending"]["state"]["answerPositions"][0].as_u64().unwrap() as usize + 1) % 3;
+        // The first click must select a currently unselected row. Navigation
+        // is local UI input and also passes through the production scheduler.
+        let initial_selection = (selected_index + 1) % 3;
+        dispatch(&mut app, [Action::Ui(UiAction::SetField {
+            field: "_relationshipAnswer".into(), value: json!(initial_selection),
+        })]);
+        let first = frame(&c, &app);
         let choice = first
             .controls
             .iter()
-            .find(|control| control.id == "relationship-answer-1")
+            .find(|control| control.id == format!("relationship-answer-{selected_index}"))
             .unwrap();
         assert!(
             choice.on_hover.is_none(),
             "Moving over an answer must not select or submit it"
         );
-        let Action::Ui(UiAction::SetField { field, value }) = &choice.action else {
-            panic!("First click must only select");
-        };
-        ui.profile[field] = value.clone();
-        assert_eq!(house, before);
-        assert_eq!(rng, before_rng);
+        assert_eq!(choice.double_click_bounds, Some(choice.bounds));
+        assert_eq!(choice.on_double_click, Some(Action::Ui(UiAction::RelationshipAnswerClick { index: selected_index, double: true })));
+        assert_eq!(choice.action, Action::Ui(UiAction::RelationshipAnswerClick { index: selected_index, double: false }));
+        dispatch(&mut app, [choice.action.clone()]);
+        assert_eq!(domain(&app), before, "First click must only select, preserving the domain and RNG");
+        assert_eq!(app.world().resource::<GameHost>().ui.profile["_relationshipAnswer"], selected_index);
         let restored_ui: PresentationState =
-            serde_json::from_value(serde_json::to_value(&ui).unwrap()).unwrap();
-        let selected = frame(&c, &house, &restored_ui);
+            serde_json::from_value(serde_json::to_value(&app.world().resource::<GameHost>().ui).unwrap()).unwrap();
+        app.world_mut().resource_mut::<GameHost>().ui = restored_ui;
+        let selected = frame(&c, &app);
         let choice = selected
             .controls
             .iter()
-            .find(|control| control.id == "relationship-answer-1")
+            .find(|control| control.id == format!("relationship-answer-{selected_index}"))
             .unwrap();
-        answer(choice, &mut house, &mut rng);
-        assert_eq!(house.question_index, 1);
-        let second = frame(&c, &house, &ui);
+        dispatch(&mut app, [choice.action.clone()]);
+        assert_eq!(app.world().resource::<GameHost>().snapshot["pending"]["state"]["questionIndex"], 1);
+        let second = frame(&c, &app);
         for (index, key) in ["KeyA", "KeyB", "KeyC"].iter().enumerate() {
             let control = second
                 .controls
@@ -1248,21 +1494,25 @@ mod relationship_input_tests {
             let Action::Game(value) = &control.action else {
                 panic!("ABC must submit directly");
             };
+            assert_eq!(value["type"], "relationshipAction");
+            assert_eq!(value["action"], "answer");
             assert_eq!(value["index"], index);
         }
-        let key_c = second
+        let second_wrong = (initial["pending"]["state"]["answerPositions"][1].as_u64().unwrap() as usize + 1) % 3;
+        let key = second
             .controls
             .iter()
-            .find(|control| control.keys.contains(&"KeyC".into()))
+            .find(|control| control.keys.contains(&["KeyA", "KeyB", "KeyC"][second_wrong].into()))
             .unwrap();
-        answer(key_c, &mut house, &mut rng);
+        dispatch(&mut app, [key.action.clone()]);
+        let after = &app.world().resource::<GameHost>().snapshot;
         assert_eq!(
-            house.question_index, 0,
+            after["pending"]["state"]["questionIndex"], 0,
             "The second real answer settles and resets the questionnaire"
         );
         assert_eq!(
-            house.phase,
-            virtual_life_core::relationships::RelationshipPhase::Notice
+            after["pending"]["state"]["phase"], "notice"
         );
+        assert_eq!(after["lastSeq"].as_u64().unwrap(), initial["lastSeq"].as_u64().unwrap() + 2);
     }
 }

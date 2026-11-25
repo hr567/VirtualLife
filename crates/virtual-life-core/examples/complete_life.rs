@@ -130,7 +130,6 @@ fn command(
         "minigame" => match (p["game"].as_str().unwrap_or(""), phase) {
             ("tracking", "memorize") => action("minigame", "startShuffle", 0),
             ("tracking", "choose") => action("minigame", "choose", (seed + iteration) % 5),
-            ("tracking", "roundResult") => action("minigame", "nextRound", 0),
             ("spiritSlots", "spinning") => action("minigame", "stop", 0),
             (_, "ready" | "help") => action("minigame", "start", 0),
             ("gas", "playing") => action("minigame", "throw", 0),

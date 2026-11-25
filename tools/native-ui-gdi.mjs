@@ -5,8 +5,8 @@ import { createHash } from 'node:crypto';
 export const referenceSha256 = 'e725c9c7dd9de766cd1bf66dba18260858e447980c65efbd292a9cd3687ef4c0';
 const hash = value => createHash('sha256').update(value).digest('hex');
 const fnv32 = bytes => { let result=2166136261; for(const v of bytes)result=Math.imul(result^v,16777619)>>>0; return result; };
-export async function nativeGdi(manifest) {
-  const fixture=JSON.parse(await readFile('tests/fixtures/original-native-ui-gdi.json','utf8'));
+export async function nativeGdi(manifest, path='tests/fixtures/original-native-ui-gdi.json') {
+  const fixture=JSON.parse(await readFile(path,'utf8'));
   if(fixture.sourceSha256!==referenceSha256)throw new Error('Native GDI reference identity changed');
   const objects=new Map(manifest.objects.map(o=>[o.sha256,o]));
   for(const [kind,context]of Object.entries(fixture.contexts)) {

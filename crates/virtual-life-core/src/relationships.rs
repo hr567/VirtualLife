@@ -121,7 +121,7 @@ impl RelationshipHouse {
             let elapsed=self.clock_ms.wrapping_sub(self.notice_at);
             if (self.notice_kind==1 && elapsed>10000) || (self.notice_kind==2 && elapsed>=10000) {self.advance_notice()?;}
         }
-        if self.phase==RelationshipPhase::Meet {
+        if self.phase==RelationshipPhase::Meet && self.selected_person.is_none() {
             self.hovered_offer=hovered_offer;
             if let Some(index)=hovered_offer {self.hover(index,rng)?;}
         }
@@ -131,6 +131,9 @@ impl RelationshipHouse {
     pub fn hover(&mut self,index:usize,rng:&mut ReplayRng)->Result<(),String> {
         if self.phase!=RelationshipPhase::Meet {return Err("Relationship introduction is not active".into());}
         let person=*self.offers.get(index).ok_or("Relationship offer index is out of range")?;
+        // A failed requirements check keeps the selected portrait and
+        // suppresses introduction redraws, including their two RNG calls.
+        if self.selected_person.is_some() {return Ok(());}
         self.hovered_offer=Some(index);self.message=self.people[person as usize].introduction.clone();
         self.answer_positions=[(rng.next_rand()%3) as usize,(rng.next_rand()%3) as usize];
         self.question_index=0;self.correct=0;Ok(())
@@ -138,13 +141,13 @@ impl RelationshipHouse {
 
     /// Call after this frame's hover update, as in the original input loop.
     pub fn select_offer(&mut self,index:usize)->Result<(),String> {
-        if self.phase!=RelationshipPhase::Meet || self.hovered_offer!=Some(index) {return Err("Hover the original candidate before selecting it".into());}
-        if self.state.contact_count()>=4 {self.text("full");self.show_notice(1);return Ok(());}
+        if self.phase!=RelationshipPhase::Meet {return Err("Relationship introduction is not active".into());}
         let person=*self.offers.get(index).ok_or("Relationship offer index is out of range")?;
+        if self.state.contact_count()>=4 {self.text("full");self.show_notice(1);return Ok(());}
         let rule=&self.people[person as usize];
         self.selected_person=Some(person);
         if self.state.charm<rule.charm_required || self.state.money<i32::from(rule.cost) {
-            self.message=self.requirements_failed.clone();self.selected_person=None;return Ok(());
+            self.message=self.requirements_failed.clone();return Ok(());
         }
         self.phase=RelationshipPhase::Question;self.question_index=0;self.correct=0;
         self.message=rule.questions[0].prompt.clone();Ok(())
@@ -213,11 +216,11 @@ impl RelationshipHouse {
     }
     pub fn reject_selection(&mut self)->Result<(),String> {
         match self.phase {
-            RelationshipPhase::DateConfirm=>{self.state.dating_target=-1;self.phase=RelationshipPhase::Dates;self.text("date");}
-            RelationshipPhase::MarriageConfirm=>{self.state.spouse=-1;self.phase=RelationshipPhase::Marriages;self.text("marriage");}
+            RelationshipPhase::DateConfirm=>{self.state.dating_target=-1;self.phase=RelationshipPhase::Dates;}
+            RelationshipPhase::MarriageConfirm=>{self.state.spouse=-1;self.phase=RelationshipPhase::Marriages;}
             _=>return Err("No relationship selection to reject".into()),
         }
-        self.selected_person=None;Ok(())
+        self.selected_person=None;self.message.clear();Ok(())
     }
     pub fn confirm_selection(&mut self)->Result<(),String> {
         self.return_kind=match self.phase {RelationshipPhase::DateConfirm=>2,RelationshipPhase::MarriageConfirm=>3,_=>return Err("No relationship selection to confirm".into())};

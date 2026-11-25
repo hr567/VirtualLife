@@ -149,6 +149,7 @@ pub(super) fn compose(
     if !active && !["settling", "result"].contains(&s(&ui.profile[FIELD], "/phase")) {
         return false;
     }
+    palette_exit(f, 0x004372B9, true);
     let meta = c.native_fortune();
     let state = state(snapshot, ui);
     let phase = s(&state, "/phase");
@@ -209,7 +210,7 @@ pub(super) fn compose(
                 "继续",
                 Rect::new(0, 0, 640, 480),
                 change(&state, "phase", json!("question")),
-                &["Enter", "Space"],
+                &["Enter"],
             );
         }
         "question" => {
@@ -314,7 +315,7 @@ pub(super) fn compose(
                 "继续",
                 Rect::new(0, 0, 640, 480),
                 action.clone(),
-                &["Enter", "Space"],
+                &["Enter"],
             );
             delay(f, &state, n(meta, "/delays/explanation") as u64 + 1, action);
         }
@@ -341,7 +342,7 @@ pub(super) fn compose(
                 "继续",
                 Rect::new(0, 0, 640, 480),
                 done.clone(),
-                &["Enter", "Space", "Escape"],
+                &["Enter", "Escape"],
             );
             delay(f, &state, n(meta, "/delays/result") as u64, done);
         }
@@ -386,6 +387,14 @@ fn scrollbar(
     let parts = a(meta, "/scroll/parts");
     if parts.len() < 6 {
         return;
+    }
+    // Keep both pressed arrow bitmaps available throughout the contact. A
+    // foreground load would clear pointer capture before the release arrives.
+    for part in parts {
+        let resource = s(part, "/resource");
+        if !f.required_resources.iter().any(|id| id == resource) {
+            f.required_resources.push(resource.into());
+        }
     }
     let x = n(meta, "/scroll/x");
     let y = n(meta, "/scroll/y");
@@ -579,6 +588,43 @@ mod tests {
                 .iter()
                 .any(|control| control.id == "fortune-scroll-down")
         );
+    }
+    #[test]
+    fn scrollbar_retains_both_arrow_states_while_pressed_or_dragged() {
+        let c = content();
+        let mut snap = snapshot();
+        snap["nativeView"]["recordId"] = json!(48);
+        let mut ui = ui();
+        ui.profile[FIELD] = state(&snap, &ui);
+        ui.profile[FIELD]["phase"] = json!("question");
+        let parts = a(c.native_fortune(), "/scroll/parts");
+        for pressed in [
+            None,
+            Some("fortune-scroll-up"),
+            Some("fortune-scroll-down"),
+            Some("fortune-track-20"),
+        ] {
+            ui.pressed = pressed.map(str::to_owned);
+            let mut frame = SceneFrame::default();
+            compose(&mut frame, &c, &snap, &ui);
+            for part in parts {
+                assert_eq!(
+                    frame
+                        .required_resources
+                        .iter()
+                        .filter(|id| id.as_str() == s(part, "/resource"))
+                        .count(),
+                    1
+                );
+            }
+            for (id, base) in [("fortune-scroll-up", 0), ("fortune-scroll-down", 2)] {
+                let sprite = frame.sprites.iter().find(|sprite| sprite.id == id).unwrap();
+                assert_eq!(
+                    sprite.resource_id,
+                    s(&parts[base + usize::from(pressed == Some(id))], "/resource")
+                );
+            }
+        }
     }
     #[test]
     fn final_explanation_settles_once_then_keeps_a_restorable_result_overlay() {

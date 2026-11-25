@@ -38961,7 +38961,8 @@
         "height": 180,
         "frameRate": "24/1",
         "frames": 544,
-        "durationMs": 22667
+        "durationMs": 22667,
+        "emptyFrameRanges": [[1, 29]]
       },
       "derivedFrom": "d2791f94e4e3a7f038c81987268b7a9f110150207a2e391b6dcef2628174b473"
     },
@@ -47567,7 +47568,8 @@
         "height": 180,
         "frameRate": "24/1",
         "frames": 120,
-        "durationMs": 5000
+        "durationMs": 5000,
+        "emptyFrameRanges": [[74, 74]]
       },
       "derivedFrom": "b7cde260d0dcbda07ac7883d7d67274442adbbec7e5828dfa01d55196f4b44ea"
     },

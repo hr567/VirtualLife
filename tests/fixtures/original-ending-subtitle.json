@@ -1,0 +1,372 @@
+{
+  "formatVersion": 1,
+  "source": {
+    "path": "research/original/N2Game.exe",
+    "sha256": "e725c9c7dd9de766cd1bf66dba18260858e447980c65efbd292a9cd3687ef4c0"
+  },
+  "method": "Microsoft Visual Studio dumpbin /disasm; each instruction verified against original PE bytes; import names and RECT read from PE; no original process execution",
+  "subtitle": {
+    "rectAddress": "0046B958",
+    "rect": [
+      90,
+      430,
+      550,
+      455
+    ],
+    "flags": 1,
+    "flagsName": "DT_CENTER",
+    "importAddress": "0046B1B4",
+    "imported": {
+      "dll": "USER32.dll",
+      "name": "DrawTextA"
+    }
+  },
+  "subtitleRectangleSetup": [
+    {
+      "address": "004524CD",
+      "bytes": "8b0d58b94600",
+      "instruction": "mov ecx,dword ptr ds:[0046B958h]"
+    },
+    {
+      "address": "004524D3",
+      "bytes": "a160b94600",
+      "instruction": "mov eax,dword ptr ds:[0046B960h]"
+    },
+    {
+      "address": "004524D8",
+      "bytes": "8b155cb94600",
+      "instruction": "mov edx,dword ptr ds:[0046B95Ch]"
+    },
+    {
+      "address": "004524DE",
+      "bytes": "894c2414",
+      "instruction": "mov dword ptr [esp+14h],ecx"
+    },
+    {
+      "address": "004524E2",
+      "bytes": "8b0d64b94600",
+      "instruction": "mov ecx,dword ptr ds:[0046B964h]"
+    },
+    {
+      "address": "004524E8",
+      "bytes": "8944241c",
+      "instruction": "mov dword ptr [esp+1Ch],eax"
+    },
+    {
+      "address": "004524EC",
+      "bytes": "8b851c010000",
+      "instruction": "mov eax,dword ptr [ebp+0000011Ch]"
+    },
+    {
+      "address": "004524F2",
+      "bytes": "894c2420",
+      "instruction": "mov dword ptr [esp+20h],ecx"
+    },
+    {
+      "address": "004524F6",
+      "bytes": "8d4c242c",
+      "instruction": "lea ecx,[esp+2Ch]"
+    },
+    {
+      "address": "004524FA",
+      "bytes": "c744242c64000000",
+      "instruction": "mov dword ptr [esp+2Ch],64h"
+    },
+    {
+      "address": "00452502",
+      "bytes": "51",
+      "instruction": "push ecx"
+    },
+    {
+      "address": "00452503",
+      "bytes": "6800040001",
+      "instruction": "push 1000400h"
+    },
+    {
+      "address": "00452508",
+      "bytes": "6a00",
+      "instruction": "push 0"
+    },
+    {
+      "address": "0045250A",
+      "bytes": "8d4c2420",
+      "instruction": "lea ecx,[esp+20h]"
+    },
+    {
+      "address": "0045250E",
+      "bytes": "c784248800000000000000",
+      "instruction": "mov dword ptr [esp+00000088h],0"
+    },
+    {
+      "address": "00452519",
+      "bytes": "89542424",
+      "instruction": "mov dword ptr [esp+24h],edx"
+    },
+    {
+      "address": "0045251D",
+      "bytes": "8b10",
+      "instruction": "mov edx,dword ptr [eax]"
+    },
+    {
+      "address": "0045251F",
+      "bytes": "6a00",
+      "instruction": "push 0"
+    },
+    {
+      "address": "00452521",
+      "bytes": "51",
+      "instruction": "push ecx"
+    },
+    {
+      "address": "00452522",
+      "bytes": "50",
+      "instruction": "push eax"
+    },
+    {
+      "address": "00452523",
+      "bytes": "ff5214",
+      "instruction": "call dword ptr [edx+14h]"
+    }
+  ],
+  "subtitleDraw": [
+    {
+      "address": "0045259C",
+      "bytes": "8b8550020000",
+      "instruction": "mov eax,dword ptr [ebp+00000250h]"
+    },
+    {
+      "address": "004525A2",
+      "bytes": "8d4c2414",
+      "instruction": "lea ecx,[esp+14h]"
+    },
+    {
+      "address": "004525A6",
+      "bytes": "6a01",
+      "instruction": "push 1"
+    },
+    {
+      "address": "004525A8",
+      "bytes": "8d1440",
+      "instruction": "lea edx,[eax+eax*2]"
+    },
+    {
+      "address": "004525AB",
+      "bytes": "8b8544020000",
+      "instruction": "mov eax,dword ptr [ebp+00000244h]"
+    },
+    {
+      "address": "004525B1",
+      "bytes": "51",
+      "instruction": "push ecx"
+    },
+    {
+      "address": "004525B2",
+      "bytes": "6aff",
+      "instruction": "push 0FFFFFFFFh"
+    },
+    {
+      "address": "004525B4",
+      "bytes": "8b0c90",
+      "instruction": "mov ecx,dword ptr [eax+edx*4]"
+    },
+    {
+      "address": "004525B7",
+      "bytes": "8b54241c",
+      "instruction": "mov edx,dword ptr [esp+1Ch]"
+    },
+    {
+      "address": "004525BB",
+      "bytes": "51",
+      "instruction": "push ecx"
+    },
+    {
+      "address": "004525BC",
+      "bytes": "52",
+      "instruction": "push edx"
+    },
+    {
+      "address": "004525BD",
+      "bytes": "ff15b4b14600",
+      "instruction": "call dword ptr ds:[0046B1B4h]"
+    }
+  ],
+  "endImageInput": [
+    {
+      "address": "00452D45",
+      "bytes": "8b0d0c644b00",
+      "instruction": "mov ecx,dword ptr ds:[004B640Ch]"
+    },
+    {
+      "address": "00452D4B",
+      "bytes": "e8506a0000",
+      "instruction": "call 004597A0"
+    },
+    {
+      "address": "00452D50",
+      "bytes": "8b0d0c644b00",
+      "instruction": "mov ecx,dword ptr ds:[004B640Ch]"
+    },
+    {
+      "address": "00452D56",
+      "bytes": "6a01",
+      "instruction": "push 1"
+    },
+    {
+      "address": "00452D58",
+      "bytes": "e8036e0000",
+      "instruction": "call 00459B60"
+    },
+    {
+      "address": "00452D5D",
+      "bytes": "84c0",
+      "instruction": "test al,al"
+    },
+    {
+      "address": "00452D5F",
+      "bytes": "7536",
+      "instruction": "jne 00452D97"
+    },
+    {
+      "address": "00452D61",
+      "bytes": "8b0d0c644b00",
+      "instruction": "mov ecx,dword ptr ds:[004B640Ch]"
+    },
+    {
+      "address": "00452D67",
+      "bytes": "6a39",
+      "instruction": "push 39h"
+    },
+    {
+      "address": "00452D69",
+      "bytes": "e8f26d0000",
+      "instruction": "call 00459B60"
+    },
+    {
+      "address": "00452D6E",
+      "bytes": "84c0",
+      "instruction": "test al,al"
+    },
+    {
+      "address": "00452D70",
+      "bytes": "7525",
+      "instruction": "jne 00452D97"
+    },
+    {
+      "address": "00452D72",
+      "bytes": "8b0d0c644b00",
+      "instruction": "mov ecx,dword ptr ds:[004B640Ch]"
+    },
+    {
+      "address": "00452D78",
+      "bytes": "6a1c",
+      "instruction": "push 1Ch"
+    },
+    {
+      "address": "00452D7A",
+      "bytes": "e8e16d0000",
+      "instruction": "call 00459B60"
+    },
+    {
+      "address": "00452D7F",
+      "bytes": "84c0",
+      "instruction": "test al,al"
+    },
+    {
+      "address": "00452D81",
+      "bytes": "7514",
+      "instruction": "jne 00452D97"
+    },
+    {
+      "address": "00452D83",
+      "bytes": "8b0d0c644b00",
+      "instruction": "mov ecx,dword ptr ds:[004B640Ch]"
+    },
+    {
+      "address": "00452D89",
+      "bytes": "8b4114",
+      "instruction": "mov eax,dword ptr [ecx+14h]"
+    },
+    {
+      "address": "00452D8C",
+      "bytes": "85c0",
+      "instruction": "test eax,eax"
+    },
+    {
+      "address": "00452D8E",
+      "bytes": "7507",
+      "instruction": "jne 00452D97"
+    },
+    {
+      "address": "00452D90",
+      "bytes": "8b411c",
+      "instruction": "mov eax,dword ptr [ecx+1Ch]"
+    },
+    {
+      "address": "00452D93",
+      "bytes": "85c0",
+      "instruction": "test eax,eax"
+    },
+    {
+      "address": "00452D95",
+      "bytes": "74b4",
+      "instruction": "je 00452D4B"
+    }
+  ],
+  "mouseButtonState": [
+    {
+      "address": "0045988A",
+      "bytes": "8b4c241d",
+      "instruction": "mov ecx,dword ptr [esp+1Dh]"
+    },
+    {
+      "address": "0045988E",
+      "bytes": "8b44241c",
+      "instruction": "mov eax,dword ptr [esp+1Ch]"
+    },
+    {
+      "address": "00459892",
+      "bytes": "8b54241e",
+      "instruction": "mov edx,dword ptr [esp+1Eh]"
+    },
+    {
+      "address": "00459896",
+      "bytes": "81e1ff000000",
+      "instruction": "and ecx,0FFh"
+    },
+    {
+      "address": "0045989C",
+      "bytes": "894e1c",
+      "instruction": "mov dword ptr [esi+1Ch],ecx"
+    },
+    {
+      "address": "0045989F",
+      "bytes": "8b8e3c030000",
+      "instruction": "mov ecx,dword ptr [esi+0000033Ch]"
+    },
+    {
+      "address": "004598A5",
+      "bytes": "25ff000000",
+      "instruction": "and eax,0FFh"
+    },
+    {
+      "address": "004598AA",
+      "bytes": "81e2ff000000",
+      "instruction": "and edx,0FFh"
+    },
+    {
+      "address": "004598B0",
+      "bytes": "3bcd",
+      "instruction": "cmp ecx,ebp"
+    },
+    {
+      "address": "004598B2",
+      "bytes": "894614",
+      "instruction": "mov dword ptr [esi+14h],eax"
+    },
+    {
+      "address": "004598B5",
+      "bytes": "895618",
+      "instruction": "mov dword ptr [esi+18h],edx"
+    }
+  ]
+}

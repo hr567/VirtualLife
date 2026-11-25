@@ -76,14 +76,10 @@ impl EquipmentWorkshop {
         else {
             *money -= definition.price / 2;
             known[definition.id].level += 1;
-            // This is intentionally >0, not >=0. Original equipment id zero
-            // is excluded from this count. Full inventories also skip updating
-            // their existing carried level even though research was charged.
-            let count = carried.iter().filter(|item| item.id > 0).count();
-            if count < 8 {
-                let index = carried.iter().position(|item| item.id == definition.id as i16).unwrap_or(count);
-                carried[index] = EquipmentSlot { id: definition.id as i16, level: i16::from(known[definition.id].level) };
-            }
+            // Research upgrades the selected carried item, even when all slots
+            // are occupied. ID zero is an ordinary valid equipment identifier.
+            let slot = carried.iter_mut().find(|item| item.id == definition.id as i16).unwrap();
+            slot.level = i16::from(known[definition.id].level);
             EquipmentOutcome::Upgraded
         };
         self.outcome = Some(outcome);
@@ -136,7 +132,7 @@ mod tests {
     }
 
     #[test]
-    fn research_preserves_original_id_zero_and_full_inventory_behavior() {
+    fn research_updates_full_inventory_and_equipment_zero() {
         let (mut known, mut carried) = inventory();
         for (index, slot) in carried.iter_mut().enumerate() { *slot = EquipmentSlot { id: (index + 1) as i16, level: 0 }; known[index + 1].learned = true; }
         let mut visit = EquipmentWorkshop::new(&known, &carried, false, &mut ReplayRng::new(1)).unwrap();
@@ -144,13 +140,19 @@ mod tests {
         let mut money = 2000;
         assert_eq!(visit.research(&definition(1), &mut known, &mut carried, &mut money).unwrap(), EquipmentOutcome::Upgraded);
         assert_eq!(known[1].level, 1);
-        assert_eq!(carried[0].level, 0); // Original full-slot bug.
+        assert_eq!(carried[0].level, 1);
         carried[7].id = 0;
         let mut visit = EquipmentWorkshop::new(&known, &carried, false, &mut ReplayRng::new(1)).unwrap();
         visit.set_mode("research").unwrap();
         assert_eq!(visit.research(&definition(1), &mut known, &mut carried, &mut money).unwrap(), EquipmentOutcome::Upgraded);
         assert_eq!(carried[0].level, 2);
         assert_eq!(money, 0);
+        known[0].learned = true;
+        let mut visit = EquipmentWorkshop::new(&known, &carried, false, &mut ReplayRng::new(1)).unwrap();
+        visit.set_mode("research").unwrap();
+        money = 1000;
+        visit.research(&definition(0), &mut known, &mut carried, &mut money).unwrap();
+        assert_eq!(carried[7].level, 1);
     }
 
     #[test]
@@ -168,7 +170,13 @@ mod tests {
             let mut visit = EquipmentWorkshop { offered_id: id, force_purchase: false, mode: Some(mode.into()), outcome: None };
             if mode == "purchase" { visit.purchase(&definitions[id], &mut known, &carried, &mut first, &mut money).unwrap(); }
             else { visit.research(&definitions[id], &mut known, &mut carried, &mut money).unwrap(); }
-            assert_eq!(serde_json::json!({"money": money, "known": known, "carried": carried, "first": first}), case["after"], "equipment {id} {mode}");
+            let mut expected = case["after"].clone();
+            if mode == "research" && known[id].level > case["before"]["known"][id]["level"].as_u64().unwrap() as u8 {
+                for slot in expected["carried"].as_array_mut().unwrap() {
+                    if slot["id"].as_i64() == Some(id as i64) { slot["level"] = serde_json::json!(known[id].level); break; }
+                }
+            }
+            assert_eq!(serde_json::json!({"money": money, "known": known, "carried": carried, "first": first}), expected, "equipment {id} {mode}");
         }
     }
 }

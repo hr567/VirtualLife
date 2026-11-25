@@ -38,6 +38,7 @@ pub struct LegacyProgram {
     choices: BTreeMap<i32, [u16; 5]>,
     conditions: BTreeMap<i32, Vec<u16>>,
     results: BTreeMap<i32, Vec<u16>>,
+    last_result: Option<Vec<u16>>,
     pub source_node_count: usize,
     pub duplicate_node_count: usize,
 }
@@ -74,25 +75,42 @@ impl LegacyProgram {
             }
             Ok(result)
         }
+        let last_result = catalog.results.records.last().map(|record| record.words.clone());
         Ok(Self {
             duplicate_node_count: source_node_count - nodes.len(), source_node_count,
             nodes, choices, dialogues: text_index(catalog.dialogues), portraits: text_index(catalog.portraits), backgrounds: text_index(catalog.backgrounds),
             conditions: words_index(catalog.conditions, 29)?, results: words_index(catalog.results, 59)?,
+            last_result,
         })
     }
 
     pub fn has_node(&self, id: i32) -> bool { self.nodes.contains_key(&id) }
+    /// Apply only reviewed exact-record repairs, without changing source data.
+    pub fn with_corrections(mut self) -> Self {
+        for words in self.nodes.values_mut() { *words = crate::corrections::corrected_event_node(*words); }
+        self
+    }
     pub fn node_words(&self, id: i32) -> Option<[u16; 6]> { self.nodes.get(&id).copied() }
     pub fn dialogue(&self, id: i32) -> Option<&str> { self.dialogues.get(&id).map(String::as_str) }
     pub fn background_resource(&self, id: i32) -> Option<String> {
-        self.backgrounds.get(&id).map(|name| format!("install/bmp/{}", name.replace('\\', "/").to_lowercase()))
+        self.background_resource_in(id, "bmp")
+    }
+    pub(crate) fn mission_background_resource(&self, id: i32) -> Option<String> {
+        self.background_resource_in(id, "mission")
+    }
+    fn background_resource_in(&self, id: i32, directory: &str) -> Option<String> {
+        self.backgrounds.get(&id)
+            .map(|name| format!("install/{directory}/{}", name.replace('\\', "/").to_lowercase()))
     }
     pub fn portrait_resource(&self, id: i32) -> Option<String> {
         self.portraits.get(&id).map(|name| format!("install/bmp/{}", name.replace('\\', "/").to_lowercase()))
     }
     pub fn result_delta(&self, id: i32) -> Result<ResultDelta, String> {
-        let words = self.results.get(&id).ok_or_else(|| format!("Original result record {id} is missing"))?;
-        Ok(ResultDelta::from_words(id, words))
+        // 00409C20 reads into one buffer. At EOF a failed read leaves the
+        // final physical record there for 0040BB10 to apply.
+        let words = self.results.get(&id).or(self.last_result.as_ref())
+            .ok_or_else(|| format!("Original result record {id} is missing"))?;
+        Ok(ResultDelta::from_words(signed(words[0]), words))
     }
     pub fn condition_setup(&self, id: i32) -> Result<ConditionSetup, String> {
         let words = self.conditions.get(&id).ok_or_else(|| format!("Original condition record {id} is missing"))?;
@@ -504,6 +522,10 @@ pub fn split_dialogue(raw: &str) -> DialogueText {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ChoiceOption { pub index: usize, pub node_id: i32, pub dialogue_id: i32, pub text: String, pub next_node: i32 }
+
+// One source record per original 256-byte choice buffer. A miss in
+// 00409AC0 leaves the existing record in that row's buffer.
+pub(crate) type ChoiceTextSlots = [Option<i32>; 4];
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NativeCall { pub node_id: i32, pub opcode: u16, pub args: [i32; 3], pub original_next: i32, pub function_address: Option<u32> }
@@ -562,10 +584,12 @@ pub struct LegacyVm {
     pub instructions_executed: u64,
     #[serde(default)] queued_effects: Vec<VmEffect>,
     #[serde(default)] relationship_nodes: Vec<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    choice_text_slots: Option<ChoiceTextSlots>,
 }
 
 impl LegacyVm {
-    pub fn new(start_node: i32) -> Self { Self { program_counter: start_node, pending: None, finished: false, instructions_executed: 0, queued_effects: vec![], relationship_nodes: vec![] } }
+    pub fn new(start_node: i32) -> Self { Self { program_counter: start_node, pending: None, finished: false, instructions_executed: 0, queued_effects: vec![], relationship_nodes: vec![], choice_text_slots: None } }
     fn finish(&mut self, effects: &mut Vec<VmEffect>) { self.finished = true; self.pending = None; effects.push(VmEffect::Finished); }
 
     pub fn resume(&mut self, input: VmInput) -> Result<(), String> {
@@ -607,6 +631,18 @@ impl LegacyVm {
     }
 
     pub fn advance(&mut self, program: &LegacyProgram, next_random: &mut dyn FnMut() -> u32) -> Result<VmBatch, String> {
+        let mut slots = self.choice_text_slots.take();
+        let batch = self.advance_with_choice_text(program, next_random, &mut slots);
+        self.choice_text_slots = slots;
+        batch
+    }
+
+    pub(crate) fn advance_with_choice_text(
+        &mut self,
+        program: &LegacyProgram,
+        next_random: &mut dyn FnMut() -> u32,
+        choice_text_slots: &mut Option<ChoiceTextSlots>,
+    ) -> Result<VmBatch, String> {
         let mut effects = std::mem::take(&mut self.queued_effects);
         if self.pending.is_some() || self.finished { return Ok(VmBatch { effects, pending: self.pending.clone(), finished: self.finished }); }
         for _ in 0..1024 {
@@ -628,7 +664,9 @@ impl LegacyVm {
                 }
                 3 => { effects.push(VmEffect::Portraits { transition: a, left_id: b, right_id: c }); self.program_counter = next; }
                 4 => {
-                    let raw = program.dialogue(a).ok_or_else(|| format!("Original dialogue {a} is missing"))?;
+                    // 00409D70 clears its local buffer before the lookup,
+                    // then presents the dialogue even when that buffer stays empty.
+                    let raw = program.dialogue(a).unwrap_or_default();
                     effects.push(VmEffect::Dialogue { dialogue_id: a, content: split_dialogue(raw), left_id: b, right_id: c });
                     self.pending = Some(VmPending::Dialogue { next_node: next });
                     break;
@@ -638,13 +676,21 @@ impl LegacyVm {
                 7 => {
                     let group = program.choices.get(&c).ok_or_else(|| format!("Original choice group {c} is missing"))?;
                     let mut options = Vec::new();
+                    let mut slots = choice_text_slots.unwrap_or_default();
                     for choice_node in group[1..].iter().copied().map(signed).filter(|id| *id > 0) {
                         let node = program.node_words(choice_node).ok_or_else(|| format!("Original choice node {choice_node} is missing"))?;
                         let dialogue_id = signed(node[3]);
-                        let text = program.dialogue(dialogue_id).ok_or_else(|| format!("Original choice dialogue {dialogue_id} is missing"))?.to_owned();
-                        options.push(ChoiceOption { index: options.len(), node_id: choice_node, dialogue_id, text, next_node: signed(node[2]) });
+                        let index = options.len();
+                        let text = if let Some(text) = program.dialogue(dialogue_id) {
+                            slots[index] = Some(dialogue_id);
+                            text
+                        } else {
+                            slots[index].and_then(|id| program.dialogue(id)).unwrap_or_default()
+                        };
+                        options.push(ChoiceOption { index, node_id: choice_node, dialogue_id, text: text.into(), next_node: signed(node[2]) });
                     }
                     if options.is_empty() { return Err(format!("Original choice group {c} has no positive node references")); }
+                    *choice_text_slots = Some(slots);
                     effects.push(VmEffect::Choice { group_id: c, options: options.clone() });
                     self.pending = Some(VmPending::Choice { group_id: c, options });
                     break;
@@ -701,6 +747,52 @@ mod tests {
         assert!(!batch.finished);
         vm.resume(VmInput::Continue).unwrap();
         assert!(vm.advance(&p,&mut || 0).unwrap().finished);
+    }
+
+    #[test]
+    fn original_missing_dialogue_waits_with_empty_text_and_retains_the_next_node() {
+        let p = LegacyProgram::from_json(include_str!("../../../assets/catalog/events.json")).unwrap();
+        for (node, dialogue, next) in [
+            (4676, 13312, 4677), (4704, 13321, 4705), (5011, 13617, 5012),
+            (11291, 10058, 21033), (11646, 3278, 23034), (12381, 10073, 10893),
+            (13599, 1566, 13600), (15564, 93, 15566), (22917, 13200, 22918),
+            (31815, 3343, 31816), (31828, 3343, 31829),
+        ] {
+            assert!(p.dialogue(dialogue).is_none());
+            let mut vm = LegacyVm::new(node);
+            let batch = vm.advance(&p, &mut || panic!("dialogue consumed RNG")).unwrap();
+            assert!(matches!(batch.effects.as_slice(), [VmEffect::Dialogue { dialogue_id, content, .. }]
+                if *dialogue_id == dialogue && content.text.is_empty() && content.speaker.is_none()));
+            assert_eq!(vm.pending, Some(VmPending::Dialogue { next_node: next }));
+            vm.resume(VmInput::Continue).unwrap();
+            assert_eq!(vm.program_counter, next);
+        }
+    }
+
+    #[test]
+    fn original_missing_results_apply_the_final_physical_record() {
+        let p = LegacyProgram::from_json(include_str!("../../../assets/catalog/events.json")).unwrap();
+        let tail = p.result_delta(6002).unwrap();
+        assert_eq!(tail.changes.iter().map(|change| (change.name.as_str(), change.delta)).collect::<Vec<_>>(),
+            [("charm", -100), ("morality", -70)]);
+        for (node, missing) in [(21390, 1063), (25903, 1368), (16344, 2176)] {
+            assert!(!p.results.contains_key(&missing));
+            let batch = LegacyVm::new(node).advance(&p, &mut || panic!("result consumed RNG")).unwrap();
+            assert!(matches!(&batch.effects[0], VmEffect::ApplyResult { result } if *result == tail));
+            assert!(batch.finished);
+        }
+
+        let mut first = vec![0; 59];
+        first[0] = 1;
+        let mut higher = first.clone();
+        higher[0] = 9;
+        let mut last = first.clone();
+        last[10] = 8;
+        let p = LegacyProgram::from_json(&json!({"program":{},"results":{"records":[
+            {"words":first},{"words":higher},{"words":last}
+        ]}}).to_string()).unwrap();
+        assert_eq!(p.result_delta(1).unwrap().original_words[10], 0);
+        assert_eq!(p.result_delta(2).unwrap().original_words, last);
     }
 
     #[test]
@@ -1040,5 +1132,42 @@ mod tests {
             for write in result.writes {memory.insert(write.address,write.value);}
             assert_eq!(memory,fixture_memory(&case["after"]),"{}",case["name"]);
         }
+    }
+}
+
+
+#[cfg(test)]
+mod correction_tests {
+    use super::*;
+    #[test]
+    fn repaired_nodes_restore_dialogue_and_complete_the_government_branch() {
+        let source=include_str!("../../../assets/catalog/events.json");
+        let original=LegacyProgram::from_json(source).unwrap();
+        let corrected=LegacyProgram::from_json(source).unwrap().with_corrections();
+        for (before,after) in crate::corrections::EVENT_NODE_CORRECTIONS {
+            assert_eq!(original.node_words(i32::from(before[0])),Some(before));
+            assert_eq!(corrected.node_words(i32::from(before[0])),Some(after));
+        }
+        for (node,dialogue) in [(21897,5504),(22327,5053),(26343,8231),(26289,8217)] {
+            let mut vm=LegacyVm::new(node);
+            let batch=vm.advance(&corrected,&mut ||panic!("no random operation")).unwrap();
+            assert!(batch.effects.iter().any(|effect|matches!(effect,VmEffect::Dialogue{dialogue_id,..} if *dialogue_id==dialogue)));
+        }
+        let mut vm=LegacyVm::new(26272);
+        vm.advance(&corrected,&mut ||0).unwrap();vm.resume(VmInput::Choose{index:1}).unwrap();
+        let mut dialogues=vec![];let mut results=vec![];
+        for _ in 0..16 {
+            let batch=vm.advance(&corrected,&mut ||panic!("no random operation")).unwrap();
+            for effect in batch.effects {match effect{
+                VmEffect::Dialogue{dialogue_id,..}=>dialogues.push(dialogue_id),
+                VmEffect::ApplyResult{result}=>results.push(result),
+                _=>{}
+            }}
+            if batch.finished{break;}
+            vm.resume(VmInput::Continue).unwrap();
+        }
+        assert!(vm.finished);assert_eq!(dialogues,vec![8215,8216,8217,11250]);
+        assert_eq!(results.len(),1);assert_eq!(results[0].result_id,1417);
+        assert!(results[0].changes.iter().any(|change|change.address==0x4b6490&&change.delta==-100));
     }
 }

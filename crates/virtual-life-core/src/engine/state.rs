@@ -107,8 +107,26 @@ pub struct Profile {
 }
 
 impl Profile {
+    /// New characters use the original eight-byte ANSI edit-control limit.
+    /// Existing saves retain their historical validation and are migrated by
+    /// the format owner, rather than silently truncating an imported name.
+    pub fn validate_new_name(name: &str) -> Result<(), String> {
+        let (encoded, _, invalid) = encoding_rs::GBK.encode(name);
+        if invalid || name.chars().any(|character| character.is_control()) {
+            return Err("姓名只能包含原版GBK字库支持的字符。".into());
+        }
+        if encoded.is_empty() || encoded.len() > 8 {
+            return Err("姓名最多8个GBK字节（通常为4个汉字）。".into());
+        }
+        Ok(())
+    }
+    pub(super) fn validate_new(&self) -> Result<(), String> {
+        self.validate()?;
+        Self::validate_new_name(&self.name)
+    }
+
     pub(super) fn validate(&self) -> Result<(), String> {
-        if self.name.trim().is_empty() || self.name.chars().count() > 64 {
+        if self.name.is_empty() || self.name.chars().count() > 64 {
             return Err("姓名应为 1–64 个字符。".into());
         }
         if !["male", "female"].contains(&self.sex.as_str()) {
@@ -158,21 +176,42 @@ pub(super) struct State {
     pub(super) rng: ReplayRng,
     pub(super) legacy_player: Option<LegacyPlayer>,
     pub(super) entry_step_pending: bool,
+    /// The executable's load-selection flag forces one entry step without
+    /// rewriting the entry flag stored in the original save record.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) native_load_entry_pending: bool,
     pub(super) vm: Option<LegacyVm>,
+    /// Option labels survive the end of an N1 event and native-format loads.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) n1_choice_text_slots: Option<crate::legacy_vm::ChoiceTextSlots>,
     pub(super) pending: Option<Value>,
     pub(super) scene: Value,
     pub(super) turn_in_progress: bool,
     pub(super) action_queue: Vec<TileAction>,
     pub(super) pending_allocation: Option<StudentReward>,
     pub(super) active_condition: Option<ActiveCondition>,
+    /// Last attribute threshold retained in an original save after a mission ends.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) last_mission_stat_threshold: Option<i32>,
     pub(super) host_activity: Option<HostActivity>,
     pub(super) shop_visits: u8,
+    /// Absent in older browser snapshots; retained .n2 bytes remain the fallback.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) career_visits: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) school_exam_visited: Option<bool>,
+    /// Native gas/tracking first-visit integers; older captures use .n2 backing.
+    /// Keep raw values because the original reads them only for save/load copies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) minigame_first_visits: Option<[i32; 2]>,
     pub(super) career_levels: Vec<i16>,
     pub(super) career_history: Vec<Value>,
     pub(super) active_mission: Option<ActiveMission>,
     pub(super) inventory: Inventory,
     pub(super) queued_die: Option<u8>,
     pub(super) travel_origin: Option<MapPosition>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) travel_origin_camera: Option<[i32; 2]>,
     pub(super) study_origin: Option<MapPosition>,
     pub(super) spouse_index: i8,
     pub(super) promotion_years: Vec<i16>,
@@ -198,6 +237,20 @@ pub(super) struct State {
     pub(super) map_decorations: Option<MapDecorations>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) battle_persistent: Option<BattlePersistent>,
+    /// Original .n2 record retained for fields without a live browser owner,
+    /// including the two normally unreachable carried-equipment slots.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) native_save_backing: Option<Vec<u8>>,
+    /// Original 0x4a4f58 postpones a career transformation until map settlement.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) deferred_map_effects: Vec<Value>,
+    /// Original 0x4a4f54 displays the accepted letter after returning to the
+    /// map and expiring spirits, before level and career presentations.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) pending_mission_letter: Option<MissionLetterView>,
+    /// 0x4a4f5c records a mission's immediate level loss for the later map cue.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) pending_level_loss: Option<[i16; 2]>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]

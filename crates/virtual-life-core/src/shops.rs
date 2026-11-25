@@ -23,6 +23,14 @@ pub struct HousingCatalog{pub styles:Vec<HouseStyle>,pub investment_rows:Vec<[i3
 pub struct HousingState{pub style:i8,pub furniture:i16,pub investment_stage:u8,pub purchase_years:Vec<i16>}
 impl Default for HousingState{fn default()->Self{Self{style:-1,furniture:0,investment_stage:0,purchase_years:vec![]}}}
 impl HousingState{
+    pub(crate) fn can_add_furniture(&self) -> bool {
+        match self.style {
+            0..=2 => self.furniture < 15,
+            3 => self.furniture < 14,
+            _ => false,
+        }
+    }
+
     pub fn buy(&mut self,style:&HouseStyle,player:&mut LegacyPlayer)->Result<(),String>{
         if self.investment_stage!=0 || self.style!=-1 || style.id>3{return Err("住宅购买状态无效。".into());}
         // The original comparison is strict: an exact-price balance fails.
@@ -99,7 +107,7 @@ impl NativeShop{
             _=>return Err("Invalid original item-shop career".into()),
         }
         let mut offers=Vec::new();
-        if housing.style>=0 && (housing.style<3 && housing.furniture<=14 || housing.style==3 && housing.furniture<14){
+        if housing.can_add_furniture(){
             let index=housing.style as usize*15+housing.furniture as usize;
             let item=catalog.furniture.get(index).ok_or("Missing original furniture offer")?;
             offers.push(NativeShopOffer{category:0,catalog_index:index,inventory_id:-1,price:item.price,description:item.description.clone(),resource:item.resource.clone(),purchased:false,bonus_attribute:Some(item.bonus_attribute),bonus_amount:item.bonus_amount});
@@ -126,6 +134,17 @@ impl NativeShop{
     pub fn purchase(&mut self,index:usize,player:&mut LegacyPlayer,housing:&mut HousingState,ordinary:&mut [i16],special:&mut [i16],known:&[EquipmentKnowledge],carried:&mut [EquipmentSlot])->Result<NativePurchase,String>{
         let offer=self.offers.get_mut(index).ok_or("此商品不存在。")?;
         if offer.purchased{return Err("此商品已售出。".into());}
+        let inventory = match offer.category {
+            2 => Some(ordinary),
+            3 => Some(special),
+            _ => None,
+        };
+        if let Some(items) = &inventory {
+            let carried_count: i32 = items.iter().map(|&amount| i32::from(amount)).sum();
+            if carried_count >= 8 {
+                return Err("这类道具的携带数量已达八件。".into());
+            }
+        }
         if player.i32(0x4b648a)?<offer.price{return Err("持有金不足。".into());}
         let mut received=true;
         match offer.category{
@@ -145,9 +164,9 @@ impl NativeShop{
                 }else{received=false;}
             }
             2|3=>{
-                let inventory=if offer.category==2{ordinary}else{special};
-                if inventory.iter().map(|amount|i32::from(*amount)).sum::<i32>()>=8{return Err("这类道具的携带数量已达八件。".into());}
-                let quantity=inventory.get_mut(offer.inventory_id as usize).ok_or("Invalid original inventory item")?;*quantity=quantity.wrapping_add(1);
+                let quantity = inventory.and_then(|items| items.get_mut(offer.inventory_id as usize))
+                    .ok_or("Invalid original inventory item")?;
+                *quantity = quantity.wrapping_add(1);
             }
             _=>return Err("Unknown original item-shop category".into()),
         }
@@ -215,5 +234,18 @@ mod tests{
         let equipment=shop.offers.iter().position(|offer|offer.category==1).unwrap();let item=shop.offers.iter().position(|offer|offer.category==2).unwrap();let initial=player.clone();
         assert!(shop.purchase(item,&mut player,&mut housing,&mut ordinary,&mut special,&known,&mut carried).is_err());assert_eq!(player,initial);
         assert!(shop.purchase(equipment,&mut player,&mut housing,&mut ordinary,&mut special,&known,&mut carried).unwrap().received);assert_eq!(carried[0],EquipmentSlot{id:0,level:0});assert_eq!(player,initial);
+        player.set_i32(0x4b648a, 0).unwrap();
+        special[0] = 8;
+        for category in [2, 3] {
+            let item = shop.offers.iter().position(|offer| offer.category == category).unwrap();
+            assert_eq!(
+                shop.purchase(item, &mut player, &mut housing, &mut ordinary, &mut special, &known, &mut carried),
+                Err("这类道具的携带数量已达八件。".into())
+            );
+            assert!(!shop.offers[item].purchased);
+        }
+        assert_eq!(player.stats().money, Some(0));
+        assert_eq!(ordinary.iter().sum::<i16>(), 8);
+        assert_eq!(special.iter().sum::<i16>(), 8);
     }
 }

@@ -1,0 +1,294 @@
+{
+  "sourceSha256": "e725c9c7dd9de766cd1bf66dba18260858e447980c65efbd292a9cd3687ef4c0",
+  "method": "Original x86 0x433e9b..0x433f52/0x434186; 0x45a090 is the only stub, recording button draw and an in-bounds release.",
+  "cases": [
+    {
+      "name": "ready-selected",
+      "state": {
+        "phase": "playing",
+        "playerCooldown": 2,
+        "playerTenths": 30,
+        "playerSeconds": 3,
+        "selected": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "playerAttacking": false,
+        "enemyAttacking": false,
+        "dealing": false,
+        "resultStarted": false,
+        "won": false,
+        "lost": false
+      },
+      "buttonVisible": true,
+      "attackAccepted": true
+    },
+    {
+      "name": "ready-unselected",
+      "state": {
+        "phase": "playing",
+        "playerCooldown": 2,
+        "playerTenths": 30,
+        "playerSeconds": 3,
+        "selected": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "playerAttacking": false,
+        "enemyAttacking": false,
+        "dealing": false,
+        "resultStarted": false,
+        "won": false,
+        "lost": false
+      },
+      "buttonVisible": true,
+      "attackAccepted": false
+    },
+    {
+      "name": "enemy-attacking",
+      "state": {
+        "phase": "playing",
+        "playerCooldown": 2,
+        "playerTenths": 30,
+        "playerSeconds": 3,
+        "selected": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "playerAttacking": false,
+        "enemyAttacking": true,
+        "dealing": false,
+        "resultStarted": false,
+        "won": false,
+        "lost": false
+      },
+      "buttonVisible": true,
+      "attackAccepted": false
+    },
+    {
+      "name": "enemy-attacking-unselected",
+      "state": {
+        "phase": "playing",
+        "playerCooldown": 2,
+        "playerTenths": 30,
+        "playerSeconds": 3,
+        "selected": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "playerAttacking": false,
+        "enemyAttacking": true,
+        "dealing": false,
+        "resultStarted": false,
+        "won": false,
+        "lost": false
+      },
+      "buttonVisible": true,
+      "attackAccepted": false
+    },
+    {
+      "name": "tenths-before-boundary",
+      "state": {
+        "phase": "playing",
+        "playerCooldown": 2,
+        "playerTenths": 29,
+        "playerSeconds": 3,
+        "selected": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "playerAttacking": false,
+        "enemyAttacking": false,
+        "dealing": false,
+        "resultStarted": false,
+        "won": false,
+        "lost": false
+      },
+      "buttonVisible": false,
+      "attackAccepted": false
+    },
+    {
+      "name": "seconds-before-boundary",
+      "state": {
+        "phase": "playing",
+        "playerCooldown": 2,
+        "playerTenths": 30,
+        "playerSeconds": 1,
+        "selected": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "playerAttacking": false,
+        "enemyAttacking": false,
+        "dealing": false,
+        "resultStarted": false,
+        "won": false,
+        "lost": false
+      },
+      "buttonVisible": false,
+      "attackAccepted": false
+    },
+    {
+      "name": "zero-cooldown-ready",
+      "state": {
+        "phase": "playing",
+        "playerCooldown": 0,
+        "playerTenths": 10,
+        "playerSeconds": 0,
+        "selected": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "playerAttacking": false,
+        "enemyAttacking": false,
+        "dealing": false,
+        "resultStarted": false,
+        "won": false,
+        "lost": false
+      },
+      "buttonVisible": true,
+      "attackAccepted": true
+    },
+    {
+      "name": "dealing",
+      "state": {
+        "phase": "playing",
+        "playerCooldown": 2,
+        "playerTenths": 30,
+        "playerSeconds": 3,
+        "selected": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "playerAttacking": false,
+        "enemyAttacking": false,
+        "dealing": true,
+        "resultStarted": false,
+        "won": false,
+        "lost": false
+      },
+      "buttonVisible": false,
+      "attackAccepted": false
+    },
+    {
+      "name": "player-attacking",
+      "state": {
+        "phase": "playing",
+        "playerCooldown": 2,
+        "playerTenths": 30,
+        "playerSeconds": 3,
+        "selected": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "playerAttacking": true,
+        "enemyAttacking": false,
+        "dealing": false,
+        "resultStarted": false,
+        "won": false,
+        "lost": false
+      },
+      "buttonVisible": false,
+      "attackAccepted": false
+    },
+    {
+      "name": "result-started",
+      "state": {
+        "phase": "playing",
+        "playerCooldown": 2,
+        "playerTenths": 30,
+        "playerSeconds": 3,
+        "selected": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "playerAttacking": false,
+        "enemyAttacking": false,
+        "dealing": false,
+        "resultStarted": true,
+        "won": false,
+        "lost": false
+      },
+      "buttonVisible": false,
+      "attackAccepted": false
+    },
+    {
+      "name": "won",
+      "state": {
+        "phase": "playing",
+        "playerCooldown": 2,
+        "playerTenths": 30,
+        "playerSeconds": 3,
+        "selected": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "playerAttacking": false,
+        "enemyAttacking": false,
+        "dealing": false,
+        "resultStarted": false,
+        "won": true,
+        "lost": false
+      },
+      "buttonVisible": false,
+      "attackAccepted": false
+    },
+    {
+      "name": "lost",
+      "state": {
+        "phase": "playing",
+        "playerCooldown": 2,
+        "playerTenths": 30,
+        "playerSeconds": 3,
+        "selected": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "playerAttacking": false,
+        "enemyAttacking": false,
+        "dealing": false,
+        "resultStarted": false,
+        "won": false,
+        "lost": true
+      },
+      "buttonVisible": false,
+      "attackAccepted": false
+    }
+  ]
+}

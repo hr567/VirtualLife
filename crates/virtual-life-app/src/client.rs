@@ -1,36 +1,22 @@
-//! The Bevy window, input, image and audio lifecycle for the browser client.
+//! The Bevy window, input and audio lifecycle for the browser client.
 use crate::{
-    PlatformRequests,
     audio::synchronization::{PlaybackState, WaveCache, out_of_sync},
     pixels::*,
     runtime::*,
     scene::*,
 };
 use bevy::{
-    asset::RenderAssetUsages,
     audio::{PlaybackSettings, Volume},
-    camera::ScalingMode,
     prelude::*,
-    render::{
-        render_resource::{Extent3d, TextureDimension, TextureFormat},
-        renderer::RenderDevice,
-    },
     window::WindowResolution,
 };
-use std::{
-    collections::HashMap,
-    sync::{Arc, Mutex},
-    time::Duration,
-};
+use std::{collections::HashMap, time::Duration};
 
-#[derive(Resource)]
-struct DisplayImage(Handle<Image>);
-#[derive(Component)]
-struct OriginalCanvas;
 struct AudioTrack {
     entity: Entity,
     resource: String,
     serial: u64,
+    epoch: u64,
     origin: Duration,
     duration: Duration,
     applied: Option<PlaybackState>,
@@ -40,138 +26,121 @@ struct AudioTrack {
 struct PlayingAudio(HashMap<String, AudioTrack>);
 #[derive(Resource, Default)]
 struct AudioWaves(WaveCache<Handle<AudioSource>>);
-#[derive(Resource, Default, Clone)]
-struct DeviceFailure(Arc<Mutex<Option<String>>>);
 
-pub fn configure(app: &mut App, canvas_2d: bool) {
-    let mut plugins = DefaultPlugins
-        .build()
-        .set(ImagePlugin::default_nearest())
-        .set(WindowPlugin {
-            primary_window: Some(Window {
-                title: "虚拟人生".into(),
-                canvas: Some("#game-canvas".into()),
-                resolution: WindowResolution::new(640, 480),
-                fit_canvas_to_parent: true,
-                prevent_default_event_handling: true,
-                ..default()
-            }),
+pub fn configure(app: &mut App) {
+    let plugins = DefaultPlugins.set(WindowPlugin {
+        primary_window: Some(Window {
+            title: "虚拟人生".into(),
+            canvas: Some("#game-canvas".into()),
+            resolution: WindowResolution::new(640, 480),
+            fit_canvas_to_parent: true,
+            prevent_default_event_handling: false,
             ..default()
-        });
-    if canvas_2d {
-        // Keep the existing window, physical input, audio and schedules.
-        plugins = plugins
-            .disable::<bevy::render::RenderPlugin>()
-            .disable::<bevy::core_pipeline::CorePipelinePlugin>()
-            .disable::<bevy::post_process::PostProcessPlugin>()
-            .disable::<bevy::gizmos_render::GizmoRenderPlugin>()
-            .disable::<bevy::sprite_render::SpriteRenderPlugin>()
-            .disable::<bevy::ui_render::UiRenderPlugin>();
-    }
+        }),
+        ..default()
+    });
     app.add_plugins(plugins);
     app.add_plugins(crate::input::InputPlugin)
         .init_resource::<PlayingAudio>()
         .init_resource::<AudioWaves>()
-        .init_resource::<DeviceFailure>()
-        .insert_resource(ClearColor(Color::BLACK))
+        .add_systems(Update, receive_audio_feedback.before(receive_platform))
+        .add_systems(Update, bind_audio_clock.after(apply_actions).before(advance_game))
         .add_systems(PostUpdate, synchronize_audio);
-    if !canvas_2d {
-        app.add_systems(Startup, setup_canvas)
-            .add_systems(
-                PreUpdate,
-                device_failure.after(crate::input::GameInputSystems),
-            )
-            .add_systems(PostUpdate, upload_canvas.before(synchronize_audio));
-    }
+    #[cfg(feature = "test-api")]
+    app.add_systems(PostUpdate, inspect_audio.after(synchronize_audio));
 }
 
-fn setup_canvas(
-    mut commands: Commands,
-    mut images: ResMut<Assets<Image>>,
-    device: Res<RenderDevice>,
-    failure: Res<DeviceFailure>,
-) {
-    let image = Image::new(
-        Extent3d {
-            width: WIDTH,
-            height: HEIGHT,
-            depth_or_array_layers: 1,
-        },
-        TextureDimension::D2,
-        vec![0; WIDTH as usize * HEIGHT as usize * 4],
-        TextureFormat::Rgba8UnormSrgb,
-        RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
-    );
-    let handle = images.add(image);
-    commands.spawn((
-        Camera2d,
-        Msaa::Off,
-        Projection::Orthographic(OrthographicProjection {
-            scaling_mode: ScalingMode::AutoMin {
-                min_width: WIDTH as f32,
-                min_height: HEIGHT as f32,
-            },
-            ..OrthographicProjection::default_2d()
-        }),
-    ));
-    commands.spawn((
-        Sprite {
-            image: handle.clone(),
-            custom_size: Some(Vec2::new(WIDTH as f32, HEIGHT as f32)),
-            ..default()
-        },
-        OriginalCanvas,
-    ));
-    commands.insert_resource(DisplayImage(handle));
-    let failed = failure.0.clone();
-    device
-        .wgpu_device()
-        .set_device_lost_callback(move |reason, message| {
-            if let Ok(mut failed) = failed.lock() {
-                *failed = Some(format!(
-                    "显示设备已中断（{reason:?}）：{message}。请刷新页面后读取最近成功保存的存档。"
-                ));
-            }
-        });
+fn bind_audio_clock(mut host: ResMut<GameHost>) {
+    host.ui.runtime.device_audio = !host.test_clock && host.audio_device_available != Some(false);
+    host.ui.runtime.audio_disabled = !host.test_clock && host.audio_device_available == Some(false);
 }
-fn upload_canvas(
-    pixels: Res<PixelCanvas>,
-    display: Option<Res<DisplayImage>>,
-    mut images: ResMut<Assets<Image>>,
+
+/// Consume the previous device state before this update can request another
+/// Play, rewind, or full restore. Feedback cannot create or revive a cue.
+fn receive_audio_feedback(
+    mut host: ResMut<GameHost>,
+    playing: Res<PlayingAudio>,
+    sinks: Query<&AudioSink>,
 ) {
-    if !pixels.is_changed() {
-        return;
-    }
-    let Some(display) = display else { return };
-    if let Some(mut image) = images.get_mut(&display.0) {
-        if let Some(data) = image.data.as_mut() {
-            data.copy_from_slice(&pixels.rgba);
+    host.ui.runtime.device_audio = !host.test_clock && host.audio_device_available != Some(false);
+    host.ui.runtime.audio_disabled = !host.test_clock && host.audio_device_available == Some(false);
+    if !host.ui.runtime.device_audio { return; }
+    let epoch = host.audio_epoch;
+    host.ui.runtime.one_shots.retain_mut(|sound| {
+        let Some(track) = playing.0.get(&sound.id).filter(|track| {
+            track.epoch == epoch && track.resource == sound.resource_id
+                && track.serial == sound.restart_serial
+        }) else { return true; };
+        let Ok(sink) = sinks.get(track.entity) else { return true; };
+        if sink.empty() { return false; }
+        sound.position_ms = Some(track.origin.saturating_add(sink.position())
+            .min(track.duration).as_millis().min(u128::from(u64::MAX)) as u64);
+        true
+    });
+    if let Some(cue) = host.ui.runtime.sequence.as_mut().and_then(|sequence| sequence.cues.front_mut()) {
+        if let Some((id, resource)) = crate::presentation::native_cue_audio_identity(cue) {
+            if let Some(track) = playing.0.get(id).filter(|track| {
+                track.epoch == epoch && track.resource == resource && track.serial == cue.serial
+            }) {
+                if let (Some(audio), Ok(sink)) = (cue.audio.as_mut(), sinks.get(track.entity)) {
+                    audio.position_ms = track.origin.saturating_add(sink.position())
+                        .min(track.duration).as_millis().min(u128::from(u64::MAX)) as u64;
+                    audio.finished |= sink.empty();
+                }
+            }
         }
     }
-}
-fn device_failure(
-    failure: Res<DeviceFailure>,
-    mut host: ResMut<GameHost>,
-    mut requests: ResMut<PlatformRequests>,
-) {
-    let error = failure.0.lock().ok().and_then(|mut error| error.take());
-    if let Some(error) = error {
-        host.request(&mut requests, "fatal", serde_json::json!({"message":error}));
-        host.error = Some(error);
-        host.hidden = true;
+    if let Some(state) = host.ui.runtime.spirit_audio.as_mut() {
+        let identities = crate::presentation::spirit_audio_identities(state);
+        let serial = state.serial;
+        for ((id, resource), audio) in identities.into_iter()
+            .zip([Some(&mut state.appearance), state.description.as_mut()])
+        {
+            let Some(audio) = audio else { continue; };
+            let Some(track) = playing.0.get(id).filter(|track| {
+                track.epoch == epoch && track.resource == resource && track.serial == serial
+            }) else { continue; };
+            let Ok(sink) = sinks.get(track.entity) else { continue; };
+            audio.position_ms = track.origin.saturating_add(sink.position())
+                .min(track.duration).as_millis().min(u128::from(u64::MAX)) as u64;
+            audio.finished |= sink.empty();
+        }
+    }
+    if let Some(state) = host.ui.runtime.payroll_audio.as_mut() {
+        // One payday owns three buffers; an explicit mastery Play can replace
+        // only the levelup playback episode while retaining the same group.
+        for ((id, resource), audio) in crate::presentation::payroll_audio_identities()
+            .into_iter().zip([state.levelup.as_mut(), state.demotion.as_mut(), state.money.as_mut()])
+        {
+            let Some(audio) = audio else { continue; };
+            let Some(track) = playing.0.get(id).filter(|track| {
+                track.epoch == epoch && track.resource == resource && track.serial == audio.serial
+            }) else { continue; };
+            let Ok(sink) = sinks.get(track.entity) else { continue; };
+            audio.position_ms = track.origin.saturating_add(sink.position())
+                .min(track.duration).as_millis().min(u128::from(u64::MAX)) as u64;
+            audio.finished |= sink.empty();
+        }
     }
 }
 
 fn synchronize_audio(
     mut commands: Commands,
-    host: Res<GameHost>,
+    mut host: ResMut<GameHost>,
     scene: Res<CurrentScene>,
     bank: Res<ImageBank>,
     mut sources: ResMut<Assets<AudioSource>>,
     mut playing: ResMut<PlayingAudio>,
     mut waves: ResMut<AudioWaves>,
     mut sinks: Query<(&mut PlaybackSettings, Option<&mut AudioSink>)>,
+    #[cfg(feature = "test-api")] mut audio_observations: ResMut<TestAudioState>,
 ) {
+    // These are scene-level buffer releases (native Play/Stop instead sets
+    // SceneSound.paused). Drop queued sources too, including pending players,
+    // so clearing a temporary stop marker cannot recreate a released buffer.
+    if host.ui.runtime.device_audio {
+        host.ui.runtime.one_shots.retain(|sound| !scene.0.stopped_sounds.contains(&sound.resource_id));
+    }
     // Mark and retain in linear time without allocating a wanted map, ended
     // vector or cloned IDs each frame. Last occurrence still wins for an ID.
     for track in playing.0.values_mut() {
@@ -179,13 +148,25 @@ fn synchronize_audio(
     }
     for sound in &scene.0.sounds {
         if let Some(track) = playing.0.get_mut(&sound.id) {
-            track.wanted =
-                sound.resource_id == track.resource && sound.restart_serial == track.serial;
+            track.wanted = host.audio_epoch == track.epoch
+                && sound.resource_id == track.resource && sound.restart_serial == track.serial;
         }
     }
-    playing.0.retain(|_, track| {
+    playing.0.retain(|_id, track| {
         let keep = track.wanted && !scene.0.stopped_sounds.contains(&track.resource);
         if !keep {
+            #[cfg(feature = "test-api")]
+            {
+                let reason = if scene.0.stopped_sounds.contains(&track.resource) {
+                    "resource-stopped"
+                } else if scene.0.sounds.iter().any(|sound| sound.id == *_id) {
+                    "replaced"
+                } else {
+                    "scene-removed"
+                };
+                let sink = sinks.get(track.entity).ok().and_then(|(_, sink)| sink);
+                record_audio_stop(&mut audio_observations, _id, track, sink, reason, host.ui.time_ms);
+            }
             commands.entity(track.entity).despawn();
         }
         keep
@@ -199,14 +180,16 @@ fn synchronize_audio(
     let ui_paused = host.hidden
         || host.loading
         || host.error.is_some()
-        || !matches!(
-            host.ui.screen,
-            Screen::Menu | Screen::Profile | Screen::Game
-        )
+        || host.ui.screen == Screen::Exited
         || host.test_clock && host.frame_ms == 0;
     for sound in &scene.0.sounds {
-        let paused = if sound.id.starts_with("ui-") {
+        let keep_battle_audio_playing = host.loading && !host.test_clock
+            && matches!(sound.id.as_str(), "battle-music" | "battle-door")
+            && playing.0.get(&sound.id).is_some_and(|track| track.applied.is_some_and(|state| !state.paused));
+        let paused = sound.paused || if sound.id.starts_with("ui-") || sound.id == "map-music" {
             ui_paused
+        } else if keep_battle_audio_playing {
+            host.paused_except_loading()
         } else {
             game_paused
         };
@@ -236,7 +219,7 @@ fn synchronize_audio(
                         if paused { sink.pause() } else { sink.play() }
                     }
                     track.applied = Some(state);
-                    if !paused && sound.position_ms.is_some() {
+                    if !sound.preserve_cursor && !paused && sound.position_ms.is_some() {
                         let expected = wave
                             .info
                             .position(sound.position_ms.unwrap_or(0), sound.looped);
@@ -263,6 +246,11 @@ fn synchronize_audio(
         }
         if restart {
             if let Some(track) = playing.0.remove(&sound.id) {
+                #[cfg(feature = "test-api")]
+                {
+                    let sink = sinks.get(track.entity).ok().and_then(|(_, sink)| sink);
+                    record_audio_stop(&mut audio_observations, &sound.id, &track, sink, "resynchronized", host.ui.time_ms);
+                }
                 commands.entity(track.entity).despawn();
             }
         }
@@ -271,6 +259,47 @@ fn synchronize_audio(
                 .info
                 .position(sound.position_ms.unwrap_or(0), sound.looped)
             else {
+                // A restored cursor can already be at the end while the old
+                // device had not yet reported empty. No new PCM can be queued
+                // here; pending asset/sink creation above remains unaffected.
+                if host.ui.runtime.device_audio {
+                    host.ui.runtime.one_shots.retain(|queued| {
+                        queued.id != sound.id || queued.resource_id != sound.resource_id
+                            || queued.restart_serial != sound.restart_serial
+                    });
+                    if let Some(cue) = host.ui.runtime.sequence.as_mut().and_then(|sequence| sequence.cues.front_mut()) {
+                        if cue.serial == sound.restart_serial
+                            && crate::presentation::native_cue_audio_identity(cue)
+                                == Some((sound.id.as_str(), sound.resource_id.as_str()))
+                        {
+                            if let Some(audio) = cue.audio.as_mut() { audio.finished = true; }
+                        }
+                    }
+                    if let Some(state) = host.ui.runtime.spirit_audio.as_mut()
+                        .filter(|state| state.serial == sound.restart_serial)
+                    {
+                        let identities = crate::presentation::spirit_audio_identities(state);
+                        for ((id, resource), audio) in identities.into_iter()
+                            .zip([Some(&mut state.appearance), state.description.as_mut()])
+                        {
+                            if id == sound.id && resource == sound.resource_id {
+                                if let Some(audio) = audio { audio.finished = true; }
+                            }
+                        }
+                    }
+                    if let Some(state) = host.ui.runtime.payroll_audio.as_mut() {
+                        for ((id, resource), audio) in crate::presentation::payroll_audio_identities()
+                            .into_iter().zip([state.levelup.as_mut(), state.demotion.as_mut(), state.money.as_mut()])
+                        {
+                            let Some(audio) = audio else { continue; };
+                            if audio.serial == sound.restart_serial
+                                && id == sound.id && resource == sound.resource_id
+                            {
+                                audio.finished = true;
+                            }
+                        }
+                    }
+                }
                 continue;
             };
             let handle = if origin.is_zero() {
@@ -309,6 +338,7 @@ fn synchronize_audio(
                     entity,
                     resource: sound.resource_id.clone(),
                     serial: sound.restart_serial,
+                    epoch: host.audio_epoch,
                     origin,
                     duration: wave.duration,
                     applied: None,
@@ -317,4 +347,52 @@ fn synchronize_audio(
             );
         }
     }
+}
+
+/// Capture the sink at the removal site, before deferred despawn can erase it.
+/// Polling sees only earlier PostUpdate snapshots and can miss a complete tail.
+#[cfg(feature = "test-api")]
+fn record_audio_stop(
+    observed: &mut TestAudioState,
+    id: &str,
+    track: &AudioTrack,
+    sink: Option<&AudioSink>,
+    reason: &str,
+    app_time_ms: u64,
+) {
+    if observed.stops.len() == 128 {
+        observed.stops.remove(0);
+    }
+    observed.stops.push(serde_json::json!({
+        "id":id,"entity":format!("{:?}",track.entity),"resource":track.resource,
+        "serial":track.serial,"originMs":track.origin.as_millis() as u64,
+        "durationMs":track.duration.as_millis() as u64,"reason":reason,"appTimeMs":app_time_ms,
+        "paused":sink.map(|sink| sink.is_paused()),"empty":sink.map(|sink| sink.empty()),
+        "positionMs":sink.map(|sink| sink.position().as_millis() as u64),
+    }));
+}
+
+/// Observe actual Bevy players and sinks; the test build cannot mutate them.
+#[cfg(feature = "test-api")]
+fn inspect_audio(
+    playing: Res<PlayingAudio>,
+    scene: Res<CurrentScene>,
+    sinks: Query<(&PlaybackSettings, Option<&AudioSink>)>,
+    mut observed: ResMut<TestAudioState>,
+) {
+    let mut tracks = playing.0.iter().map(|(id, track)| {
+        let sink = sinks.get(track.entity).ok().and_then(|(_, sink)| sink);
+        let sound = scene.0.sounds.iter().rev().find(|sound| sound.id == *id);
+        serde_json::json!({
+            "id":id,"entity":format!("{:?}",track.entity),"resource":track.resource,
+            "serial":track.serial,"originMs":track.origin.as_millis() as u64,
+            "paused":sink.map(|sink| sink.is_paused()),
+            "positionMs":sink.map(|sink| sink.position().as_millis() as u64),
+            "durationMs":track.duration.as_millis() as u64,
+            "expectedPositionMs":sound.and_then(|sound| sound.position_ms),
+            "preserveCursor":sound.map(|sound| sound.preserve_cursor),
+        })
+    }).collect::<Vec<_>>();
+    tracks.sort_by(|a,b|a["id"].as_str().cmp(&b["id"].as_str()));
+    observed.tracks = serde_json::Value::Array(tracks);
 }

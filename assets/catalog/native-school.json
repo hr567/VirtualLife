@@ -147,7 +147,7 @@
     "y": 120,
     "width": 320,
     "height": 240,
-    "transparent": "firstPixel",
+    "transparent": 1,
     "frameCount": 33,
     "interval": 142
   },
@@ -157,7 +157,7 @@
     "y": 120,
     "width": 320,
     "height": 240,
-    "transparent": "firstPixel",
+    "transparent": 1,
     "frameCount": 35,
     "interval": 142
   },
@@ -168,7 +168,7 @@
       "y": 0,
       "width": 640,
       "height": 480,
-      "transparent": "firstPixel",
+      "transparent": 1,
       "frameCount": 16,
       "interval": 370
     },
@@ -178,7 +178,7 @@
       "y": 0,
       "width": 640,
       "height": 480,
-      "transparent": "firstPixel",
+      "transparent": 1,
       "frameCount": 15,
       "interval": 142
     },
@@ -188,7 +188,7 @@
       "y": 0,
       "width": 640,
       "height": 431,
-      "transparent": "firstPixel",
+      "transparent": 1,
       "frameCount": 5,
       "interval": 35
     },
@@ -198,7 +198,7 @@
       "y": 0,
       "width": 640,
       "height": 431,
-      "transparent": "firstPixel",
+      "transparent": 1,
       "frameCount": 5,
       "interval": 35
     }

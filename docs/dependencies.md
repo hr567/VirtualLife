@@ -24,7 +24,11 @@
 | js-sys | 0.3.106 |
 | web-sys | 0.3.106 |
 
-上述版本在冻结日与 crates.io 未撤回、非预发布的最新稳定版本核对。除 `encoding_rs` 位于 app crate 外，版本集中在 workspace dependencies；各 crate 通过 `workspace = true` 共享。Bevy 关闭默认 feature 后显式启用网页所需的渲染、窗口、键鼠、触控、picking、音频和 WebGPU 功能。
+上述版本在冻结日与 crates.io 未撤回、非预发布的最新稳定版本核对。除 `encoding_rs` 由 core 与 app crate 直接声明同一固定版本外，版本集中在 workspace dependencies；各 crate 通过 `workspace = true` 共享。Bevy 关闭默认 feature，网页保留调度、窗口、键鼠、触控和音频所需功能；Canvas 2D 通过浏览器 API 显示已合成的像素，不启用 Bevy 的图形渲染后端。
+
+当前 `virtual-life-app` 显式启用基础特性 `std`、`async_executor`、`bevy_asset`、`bevy_log`、`bevy_state`；`web-client` 增加 `bevy_winit`、`bevy_input_focus`、`keyboard`、`mouse`、`touch`、`bevy_audio`、`wav`。基础集合不再通过 `default_app` 隐式启用未使用的 `reflect_auto_register`；网页集合不启用渲染、UI绘制、picking或后端特性。直接依赖仍使用标准 Bevy 0.20.1，没有增加分包依赖或本地 Bevy 补丁。
+
+2026-11-17 的锁文件已移除 `bevy_render`、`wgpu`、`wgpu-core`、`wgpu-hal` 和 `naga`。标准 Bevy 的窗口输入链仍必需 `bevy_winit → bevy_input_focus → bevy_camera → bevy_image / bevy_mesh / wgpu-types`，其中 `wgpu-types` 继续依赖 `naga-types`。这些传递包提供场景数据、格式与描述类型及CPU辅助代码；`wgpu-types`、`naga-types` 不提供适配器或设备创建实现。它们仍存在于依赖树，不能称为所有带GPU名称的包已经清零。标准 `bevy_winit → bevy_window → bevy_image` 特性链还会注册CPU侧 `ImagePlugin`，但它不初始化GPU；应用没有创建 Bevy Image、Camera、Sprite 显示链，也没有注册GPU渲染或相机插件，像素仅交给 Canvas 2D。
 
 | npm 直接开发依赖 | 冻结版本 |
 |---|---|
@@ -39,9 +43,9 @@ npm 版本与官方 registry 的 `latest` 标签核对；Node 类型声明包的
 
 “更新直接依赖到最新稳定版”不意味着把每个传递依赖强制替换成最新 major。Cargo 按上游声明的兼容范围解析；例如 `thiserror = "1.0.7"` 接受 1.x，不能替换为 2.x。范围规则见 [Cargo 官方说明](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html)。
 
-冻结日实际检查的重点结果如下；它们来自当前锁文件、下载的上游 manifest 与官方 crates.io 元数据：
+冻结日实际检查的重点结果如下；它们来自当日锁文件、下载的上游 manifest 与官方 crates.io 元数据，不表示后续删减显示依赖后的完整依赖树：
 
-| 包 | 当前锁定 | 官方最新稳定版 | 原因 |
+| 包 | 冻结日锁定 | 冻结日官方最新稳定版 | 当时的约束 |
 |---|---|---|---|
 | rand | 0.10.3 | 0.10.3 | 当前只有一个版本；`bevy_math`、`bevy_shape` 等要求 0.10 系列 |
 | getrandom | 0.4.3 | 0.4.3 | 当前只有一个版本；`rand`、`uuid` 和平台相关 `jobserver` 路径要求 0.4 系列 |

@@ -1,4 +1,4 @@
-//! Fresh Bevy save format. Legacy website and Windows saves are rejected.
+//! Internal snapshots and strict migration of the previous Bevy envelope.
 use super::*;
 pub(super) const SAVE_VERSION: u32 = 1;
 pub(super) const SAVE_FORMAT: &str = "virtual-life-bevy-save";
@@ -14,6 +14,128 @@ pub(super) struct Save {
 }
 
 impl GameSession {
+    /// Catalogs that were actually shipped with the preceding Bevy client.
+    pub fn legacy_content_identities() -> &'static [&'static str] {
+        &["714096cc73b463bffcfcae9a45f3166c5197068b3df432bc1bd8e8ecc3875e22"]
+    }
+    pub fn validate_legacy_save(&self, data: &str) -> Result<(), GameError> {
+        self.parse_legacy_save(data)
+            .map(|_| ())
+            .map_err(|(code, message)| GameError {
+                code: code.into(),
+                message,
+            })
+    }
+    pub fn restore_legacy_save(&mut self, data: &str) -> GameResponse {
+        match self.parse_legacy_save(data) {
+            Ok(save) => {
+                self.state = save.state;
+                self.recover_n1_choice_text();
+                self.credit_hammer_reward();
+                if self.state.phase == "event"
+                    && matches!(
+                        self.state.host_activity,
+                        Some(HostActivity::Fortune { .. } | HostActivity::Ending { .. } | HostActivity::StatShop { .. })
+                    )
+                {
+                    self.refresh_host_activity();
+                }
+                self.response(None, vec![json!({"type":"stateRestored"})])
+            }
+            Err(e) => self.response(Some(e), vec![]),
+        }
+    }
+    fn parse_legacy_save(&self, data: &str) -> Result<Save, (&'static str, String)> {
+        let invalid = |e: String| ("invalid_save", e);
+        let raw: Value = serde_json::from_str(data).map_err(|e| invalid(e.to_string()))?;
+        let mut save: Save = serde_json::from_str(data).map_err(|e| invalid(e.to_string()))?;
+        if save.format != SAVE_FORMAT
+            || save.version != SAVE_VERSION
+            || save.state.schema_version != SAVE_VERSION
+        {
+            return Err(("save_version", "不支持此旧网页存档版本。".into()));
+        }
+        if save.content_hash != self.content_hash
+            && !Self::legacy_content_identities().contains(&save.content_hash.as_str())
+        {
+            return Err((
+                "content_mismatch",
+                "旧网页存档不属于已知原版资源版本。".into(),
+            ));
+        }
+        // The old checksum used Rust struct order. The browser's presentation
+        // envelope reordered object keys, so hashing the incoming JSON is wrong.
+        // Recreate that order and omit only fields absent before an extension.
+        let mut ordered: OrderedJson =
+            serde_json::from_str(&serde_json::to_string(&save.state).unwrap()).unwrap();
+        ordered.retain_present(&raw["state"]);
+        if serde_json::to_value(&ordered).unwrap() != raw["state"] {
+            return Err((
+                "invalid_save",
+                "旧网页存档包含未知或无法无损恢复的状态。".into(),
+            ));
+        }
+        if digest(&serde_json::to_vec(&ordered).unwrap()) != save.checksum {
+            return Err(("save_checksum", "旧网页存档校验失败。".into()));
+        }
+        save.content_hash = self.content_hash.clone();
+        save.checksum = digest(&serde_json::to_vec(&save.state).unwrap());
+        let mut save = self.parse_save(&serde_json::to_string(&save).unwrap())?;
+        // Only after authentication and structural validation, bring active
+        // simulations onto the explicitly repaired original rules.
+        if let Some(HostActivity::Fortune { game }) = &mut save.state.host_activity {
+            if game.record.format == 2 {
+                let record = self
+                    .questionnaires
+                    .as_ref()
+                    .and_then(|q| q["fortune"]["records"].as_array())
+                    .and_then(|records| {
+                        records
+                            .iter()
+                            .find(|r| r["id"].as_u64() == Some(game.record.id as u64))
+                    })
+                    .ok_or_else(|| invalid("旧测验编号不在原版资料中。".into()))?;
+                let record: FortuneRecord =
+                    serde_json::from_value(record.clone()).map_err(|e| invalid(e.to_string()))?;
+                let mut replay = FortuneGame::new(record).map_err(invalid)?;
+                for &answer in &game.answers {
+                    replay.answer(answer).map_err(invalid)?;
+                }
+                match game.phase {
+                    FortunePhase::Finished => replay.advance().map_err(invalid)?,
+                    FortunePhase::Cancelled => replay.cancel().map_err(invalid)?,
+                    _ => {}
+                }
+                if replay.phase != game.phase || replay.question_index != game.question_index {
+                    return Err(invalid("旧测验答题进度不完整。".into()));
+                }
+                *game = replay;
+            }
+        }
+        if let Some(HostActivity::Ending { flow }) = &mut save.state.host_activity {
+            if let Some(summary) = &mut flow.summary {
+                let last = summary
+                    .paragraphs
+                    .last()
+                    .ok_or_else(|| invalid("结局段落缺失。".into()))?;
+                summary.end_bottom = last
+                    .y
+                    .checked_add(last.height)
+                    .ok_or_else(|| invalid("结局段落位置溢出。".into()))?;
+                summary.allocated_paragraphs = summary.paragraphs.len();
+            }
+        }
+        save.state.blockers.retain(|blocker| {
+            ![
+                "fortune_records_32_33_37_uninitialized_original_memory",
+                "final_bonus_cards_37_and_above_overwrite_original_heap_pointers",
+                "original_event_nonadvancing_opcode_zero",
+            ]
+            .contains(&blocker.as_str())
+        });
+        Ok(save)
+    }
+
     pub fn save(&self) -> String {
         let state = serde_json::to_vec(&self.state).unwrap();
         serde_json::to_string(&Save {
@@ -40,14 +162,34 @@ impl GameSession {
         match self.parse_save(save_json) {
             Ok(save) => {
                 self.state = save.state;
+                self.recover_n1_choice_text();
+                self.credit_hammer_reward();
+                if self.state.phase == "event" && matches!(self.state.host_activity, Some(HostActivity::StatShop { .. })) {
+                    // Recompute available slots for saves created by the old
+                    // one-purchase-per-slot rule.
+                    self.refresh_host_activity();
+                }
                 self.response(None, vec![json!({"type":"stateRestored"})])
             }
             Err(error) => self.response(Some(error), vec![]),
         }
     }
 
+    fn recover_n1_choice_text(&mut self) {
+        // An older Web save can still identify the visible rows of an open choice.
+        if self.state.n1_choice_text_slots.is_none()
+            && let Some(VmPending::Choice { options, .. }) = self.state.vm.as_ref().and_then(|vm| vm.pending.as_ref())
+        {
+            let mut slots = [None; 4];
+            for (slot, option) in slots.iter_mut().zip(options) {
+                *slot = Some(option.dialogue_id);
+            }
+            self.state.n1_choice_text_slots = Some(slots);
+        }
+    }
+
     fn parse_save(&self, save_json: &str) -> Result<Save, (&'static str, String)> {
-        let save: Save = match serde_json::from_str(save_json) {
+        let mut save: Save = match serde_json::from_str(save_json) {
             Ok(save) => save,
             Err(e) => return Err(("invalid_save", e.to_string())),
         };
@@ -84,9 +226,33 @@ impl GameSession {
         {
             return Err(("invalid_save", "存档的战斗或物品栏记录不完整。".into()));
         }
+        if save.state.deferred_map_effects.len() > 1
+            || (!save.state.deferred_map_effects.is_empty() && !save.state.turn_in_progress)
+            || save
+                .state
+                .deferred_map_effects
+                .iter()
+                .any(|effect| effect["type"] != "careerChanged")
+        {
+            return Err(("invalid_save", "存档中的延迟职业演出无效。".into()));
+        }
+        if save.state.pending_mission_letter.as_ref().is_some_and(|letter| {
+            !save.state.turn_in_progress
+                || usize::try_from(letter.index).ok()
+                    .and_then(|index| super::mission_letters::MISSION_LETTERS.get(index))
+                    .is_none_or(|text| *text != letter.text)
+        }) {
+            return Err(("invalid_save", "存档中的待展示任务信件无效。".into()));
+        }
+        if save.state.pending_level_loss.is_some_and(|[before, after]| {
+            !save.state.turn_in_progress || !(2..=50).contains(&before) || after != before - 1
+        }) {
+            return Err(("invalid_save", "存档中的延迟降级演出无效。".into()));
+        }
         if save.state.inventory.ordinary.len() != 13
             || save.state.inventory.special.len() != 27
             || save.state.career_levels.len() != 25
+            || save.state.career_visits.is_some_and(|visits| visits > 3)
             || save.state.gas_target_state.is_some_and(|state| state > 3)
             || save.state.map_facing.is_some_and(|facing| facing > 3)
             || save.state.relationship_candidates.len() != 8
@@ -159,6 +325,26 @@ impl GameSession {
         {
             return Err(("invalid_save", "存档缺少原版角色状态。".into()));
         }
+        // Earlier web saves used the dialogue directory for mission notices.
+        let mission = match &save.state.host_activity {
+            Some(HostActivity::Notice {
+                continuation: NoticeContinuation::AcceptMission { mission },
+                ..
+            }) => Some(mission),
+            Some(HostActivity::Notice {
+                continuation: NoticeContinuation::ResolveMission { .. },
+                ..
+            }) => save.state.active_mission.as_ref(),
+            _ => None,
+        };
+        if let Some(background) = mission.and_then(|mission| mission.words.get(9)).copied().map(i32::from)
+            && let Some(program) = &self.program
+            && let Some(previous) = program.background_resource(background)
+            && save.state.scene["backgroundResource"] == previous
+        {
+            save.state.scene["backgroundResource"] = json!(program.mission_background_resource(background));
+            save.checksum = digest(&serde_json::to_vec(&save.state).unwrap());
+        }
         Ok(save)
     }
     pub(super) fn valid_saved_activity(&self, state: &State) -> bool {
@@ -174,6 +360,15 @@ impl GameSession {
                         && transition.unit_size == 2
                         && !transition.finished
                         && transition.valid_saved_state()
+                });
+                let valid_opening = panel.opening_mosaic.as_ref().is_none_or(|mosaic| {
+                    matches!(panel.page, StatusPage::House | StatusPage::Investment)
+                        && panel.transition.is_none()
+                        && mosaic.kind == crate::transition::TransitionKind::Mosaic
+                        && mosaic.duration_seconds == 2
+                        && mosaic.unit_size == 16
+                        && !mosaic.finished
+                        && mosaic.valid_saved_state()
                 });
                 let valid_continuation = match continuation {
                     Some(StatusContinuation::NativeShop { bonus, .. }) => {
@@ -191,6 +386,7 @@ impl GameSession {
                         && saved.back_tracks[1].frame < 5
                 });
                 valid_transition
+                    && valid_opening
                     && valid_continuation
                     && valid_overview
                     && panel.back_tracks[0].frame < 6
@@ -287,10 +483,34 @@ impl GameSession {
                     || game.combo_count > 5
                     || game.attack_kind > 4
                     || game.help_page > 9
+                    || game.pending_help && (game.help || !matches!(game.phase, BattlePhase::Playing | BattlePhase::Result))
+                    || game.pending_help_next && !game.help
+                    || game.help_caller_clock.is_some() && (!game.help || !matches!(game.phase, BattlePhase::Playing | BattlePhase::Result))
+                    || game.drawn_help.iter().chain(game.help_backdrop.iter()).any(|draw| {
+                        draw.page >= 9 || game.tracks.get(&format!("help{}", draw.page)).is_none_or(|track| {
+                            draw.animation.resource != track.resource
+                                || draw.animation.frame_count != track.frame_count
+                                || !(0..track.frame_count).contains(&draw.animation.frame)
+                                || draw.animation.interval != track.interval
+                                || draw.animation.x != track.x || draw.animation.y != track.y
+                        })
+                    })
+                    || game.help_backdrop.as_ref().is_some_and(|draw| game.help || draw.page != 8 || game.drawn_help.as_ref() != Some(draw))
                     || game
                         .pending_select
                         .is_some_and(|index| index >= game.card_count)
                     || game.hovered_card.is_some_and(|index| index >= 5)
+                    || game.drawn_bitmaps.as_ref().and_then(|draw| draw.hovered.as_ref())
+                        .is_some_and(|hover| hover.slot >= game.card_capacity || !(0..15).contains(&hover.card.kind))
+                    || game.drawn_hud.as_ref().and_then(|draw| draw.attack_button_frame)
+                        .is_some_and(|frame| frame > 2)
+                    || game.pending_start && (game.phase != BattlePhase::Intro || game.help)
+                    || game.drawn_scene.as_ref().is_some_and(|draw| match draw.phase {
+                        BattlePhase::Intro =>
+                            !matches!(game.phase, BattlePhase::Intro | BattlePhase::Playing | BattlePhase::Reward | BattlePhase::Finished),
+                        BattlePhase::Result => !matches!(game.phase, BattlePhase::Reward | BattlePhase::Finished),
+                        _ => true,
+                    })
                 {
                     return false;
                 }
@@ -371,4 +591,107 @@ pub(super) fn digest(bytes: &[u8]) -> String {
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect()
+}
+
+// Preserve serializer field order independently from serde_json's sorted maps.
+enum OrderedJson {
+    Scalar(Value),
+    Array(Vec<Self>),
+    Object(Vec<(String, Self)>),
+}
+impl OrderedJson {
+    fn retain_present(&mut self, raw: &Value) {
+        match self {
+            Self::Object(fields) => {
+                fields.retain(|(key, _)| raw.get(key).is_some());
+                for (key, v) in fields {
+                    v.retain_present(&raw[key.as_str()]);
+                }
+            }
+            Self::Array(items) => {
+                for (i, v) in items.iter_mut().enumerate() {
+                    v.retain_present(&raw[i]);
+                }
+            }
+            Self::Scalar(_) => {}
+        }
+    }
+}
+impl Serialize for OrderedJson {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::{SerializeMap, SerializeSeq};
+        match self {
+            Self::Scalar(v) => v.serialize(s),
+            Self::Array(items) => {
+                let mut out = s.serialize_seq(Some(items.len()))?;
+                for v in items {
+                    out.serialize_element(v)?;
+                }
+                out.end()
+            }
+            Self::Object(fields) => {
+                let mut out = s.serialize_map(Some(fields.len()))?;
+                for (k, v) in fields {
+                    out.serialize_entry(k, v)?;
+                }
+                out.end()
+            }
+        }
+    }
+}
+impl<'de> Deserialize<'de> for OrderedJson {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct Visitor;
+        impl<'de> serde::de::Visitor<'de> for Visitor {
+            type Value = OrderedJson;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a JSON value")
+            }
+            fn visit_bool<E: serde::de::Error>(self, v: bool) -> Result<Self::Value, E> {
+                Ok(OrderedJson::Scalar(v.into()))
+            }
+            fn visit_i64<E: serde::de::Error>(self, v: i64) -> Result<Self::Value, E> {
+                Ok(OrderedJson::Scalar(v.into()))
+            }
+            fn visit_u64<E: serde::de::Error>(self, v: u64) -> Result<Self::Value, E> {
+                Ok(OrderedJson::Scalar(v.into()))
+            }
+            fn visit_f64<E: serde::de::Error>(self, v: f64) -> Result<Self::Value, E> {
+                Ok(OrderedJson::Scalar(json!(v)))
+            }
+            fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Self::Value, E> {
+                Ok(OrderedJson::Scalar(v.into()))
+            }
+            fn visit_string<E: serde::de::Error>(self, v: String) -> Result<Self::Value, E> {
+                Ok(OrderedJson::Scalar(v.into()))
+            }
+            fn visit_none<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+                Ok(OrderedJson::Scalar(Value::Null))
+            }
+            fn visit_unit<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+                Ok(OrderedJson::Scalar(Value::Null))
+            }
+            fn visit_seq<A: serde::de::SeqAccess<'de>>(
+                self,
+                mut a: A,
+            ) -> Result<Self::Value, A::Error> {
+                let mut items = vec![];
+                while let Some(v) = a.next_element()? {
+                    items.push(v);
+                }
+                Ok(OrderedJson::Array(items))
+            }
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                mut a: A,
+            ) -> Result<Self::Value, A::Error> {
+                let mut fields = vec![];
+                while let Some(v) = a.next_entry()? {
+                    fields.push(v);
+                }
+                Ok(OrderedJson::Object(fields))
+            }
+        }
+        d.deserialize_any(Visitor)
+    }
 }

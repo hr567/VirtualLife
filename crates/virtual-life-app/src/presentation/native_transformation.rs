@@ -66,8 +66,13 @@ pub(super) fn compose(
     // Actor replacement changes only 162..201; every captured frame still
     // uses the old portrait's 202..221, including the final bookend.
     let before = &cue.data["before"];
-    let character = ((if s(before, "/player/sex") == "female" { 31 } else { 0 })
-        + n(before, "/life/stage") + n(before, "/life/profession").max(0)).clamp(0, 61) as usize;
+    let character = ((if s(before, "/player/sex") == "female" {
+        31
+    } else {
+        0
+    }) + n(before, "/life/stage")
+        + n(before, "/life/profession").max(0))
+    .clamp(0, 61) as usize;
     if let Some(face) = c.rules["characters"]["portraits"][character].as_str() {
         f.palette_sections.push((c.resolve(face), 202, 221));
     }

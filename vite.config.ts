@@ -48,15 +48,14 @@ function discAssets(): Plugin {
       // The entry filename stays constant when inline CSS or markup changes.
       buildHash.update(await readFile(path.join(destination, 'index.html')));
       const catalogs = ['assets/manifest.json', 'assets/catalog/maps.json', 'assets/catalog/rules.json', 'assets/catalog/events.json', 'assets/catalog/questionnaires.json', 'assets/catalog/glyphs.json', 'assets/catalog/native-ui.json', 'assets/catalog/native-housing.json', 'assets/catalog/native-fortune.json', 'assets/catalog/native-school.json', 'assets/catalog/native-allocation.json', 'assets/catalog/native-profile.json'];
-      catalogs.push('assets/styles/manifest.json');
+      // Optional art and manual files are cached on demand. Their versions still invalidate the shell.
+      buildHash.update(await readFile(path.resolve(destination, 'assets/styles/manifest.json')));
       for (const file of catalogs) buildHash.update(await readFile(path.resolve(destination, file)));
       const manualText = await readFile('public/manual/provenance.json', 'utf8');
       buildHash.update(manualText);
-      const manual = JSON.parse(manualText) as { files: { path: string }[] };
-      const manualFiles = ['manual/provenance.json', ...manual.files.map(file => 'manual/' + file.path)];
       const buildId = buildHash.digest('hex').slice(0, 16);
       const initial = shell.filter(file => !file.startsWith('assets/diorama-'));
-      const files = [...new Set(['index.html', ...initial, ...catalogs, ...manualFiles])];
+      const files = [...new Set(['index.html', ...initial, ...catalogs])];
       await writeFile(path.join(destination, 'shell-files.json'), JSON.stringify(files));
       await writeFile(path.join(destination, 'sw.js'), worker.replace('__BUILD_ID__', buildId));
     },

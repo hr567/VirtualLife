@@ -325,7 +325,10 @@ fn career_audio_model_restore_ignores_saved_device_feedback() {
             }
             let frame = content.compose(&snapshot, &restored);
             let sound = voice(&frame).expect("model mode does not consume device completion");
-            assert_eq!(sound.position_ms, Some(front(&restored).unwrap().elapsed_ms));
+            assert_eq!(
+                sound.position_ms,
+                Some(front(&restored).unwrap().elapsed_ms)
+            );
             assert!(!sound.preserve_cursor);
         }
     }

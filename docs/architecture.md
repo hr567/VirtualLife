@@ -23,13 +23,15 @@ flowchart LR
 
 - `virtual-life-core` 保留原版整数、随机数、事件解释器和各玩法算法，提供 `GameSession`、`GameCommand`、`GameSnapshot` 与效果类型。该包不依赖 Bevy，原始机器码样本和本地流程探针可独立验证规则。
 - `virtual-life-app` 拥有 Bevy 应用、输入状态、场景生命周期、原版表现、图像合成、音频实体和预取规划。网页构建启用 `web-client`，原生测试使用无窗口应用。
-- `virtual-life-web` 执行浏览器平台请求，启动 Bevy WASM，并通过 `web/platform.js` 适配文件选择、IME、IndexedDB、CacheStorage、页面状态和影片解码。`web/display.js` 只显示 Rust 已合成的 RGBA 帧；JavaScript 适配层不维护第二份玩法状态或重绘游戏元素。
+- `virtual-life-web` 启动 WASM 并执行浏览器请求。`web/platform.js` 连接输入、IME、媒体与 DOM，`web/storage.js` 管理存档事务，`web/assets.js` 管理资源校验和缓存。`web/display.js` 显示原始 RGBA 帧，`web/graphics.js` 使用 Rust 提交的图层和标签增强显示。
 
 旧 TypeScript 游戏视图、游戏 Worker 及其消息协议已经移除。静态网页负责装载、画布尺寸和启动失败提示；隐藏的 IME 与可访问描述由 Bevy 状态驱动。
 
 ## 状态、输入和时间
 
 有序 Bevy 系统先接收浏览器事件和物理输入，再处理命令、推进当前活动、生成场景及更新图像和音频。`GameSession::send` 分配连续命令序号；需要严格验证外部序号时使用 `dispatch`。核心模块直接调用 Rust 接口，浏览器边界通过请求与完成队列传递平台结果。
+
+`engine/` 中按战斗、小游戏、学校、面板、结局和关系拆分命令实现，共用同一 `GameSession`。应用按 `runtime/{platform,actions,clock,prepare}.rs` 分离收件、动作、计时和场景准备。`presentation/activity_clock.rs` 从当前快照和界面状态直接选择 `GameCommand`，无需先构造一帧绘制列表。修改阻塞画面、关系屋悬停或活动结束条件时应一并验证时钟。
 
 原版 CRT 随机流采用 32 位回绕和 15 位结果。地图初始化、奖励计数、抽卡、关系屋悬停和房产转场等消耗共享随机数的行为保留在核心。不可识别的操作返回错误；已知未定义原始数据保留进度并提示，不随机补造规则。
 
@@ -91,10 +93,10 @@ Rust 预取规划根据当前场景、角色和临近人生阶段生成有序资
 
 IndexedDB 数据库 `virtual-life-bevy` 的版本 3 保存原版八槽 `native-0` 至 `native-7`、设置及迁移记录。文件格式为原版 7980 字节 `.n2`；旧 Bevy 九槽和文件作为只读来源，先保留不可变副本，在稳定地图转换，原件不删除。没有投骰前自动保存。完整格式、来源备份及原子写入约束见 [存档说明](storage.md)。
 
-Service Worker 按构建 ID 缓存应用壳，原素材内容缓存 `virtual-life-disc-v1` 跨构建复用。旧页面关闭前不会强制接管，避免同一会话混用引擎和目录。缓存配额失败仍允许联网读取，不清除存档。启动或显示失败的 DOM 提示保留重新加载与已有存档导出；页面刷新后从最近成功保存的记录恢复，未保存的进度不视为已持久化。
+Service Worker 按构建 ID 缓存启动所需的 JS、WASM 和规则目录。说明书、高清资源和立体场景按需缓存，首次访问仍需联网。说明书和画质清单参与构建 ID。原素材内容缓存 `virtual-life-disc-v1` 跨构建复用。旧页面关闭前不会强制接管，避免同一会话混用引擎和目录。缓存配额失败仍允许联网读取，不清除存档。启动或显示失败的 DOM 提示保留重新加载与已有存档导出；页面刷新后从最近成功保存的记录恢复，未保存的进度不视为已持久化。
 
 ## 构建与验证边界
 
-`tools/build-wasm.mjs` 构建 `virtual-life-web`，从 Cargo lockfile 读取 `wasm-bindgen` 版本并核对 CLI，再生成 `web/wasm/` 绑定。Vite 默认使用 `/VirtualLife/` 基础路径，Cloudflare 预览构建使用 `/`。构建时复制实际素材并生成应用壳清单和 Service Worker 构建 ID。
+`tools/build-wasm.mjs` 构建 `virtual-life-web`，从 Cargo lockfile 读取 `wasm-bindgen` 版本并核对 CLI，再生成 `web/wasm/` 绑定。Vite 默认使用 `/VirtualLife/` 基础路径，Cloudflare 预览与正式构建使用 `/`。构建时复制实际素材并生成应用壳清单和 Service Worker 构建 ID。
 
 测试输入接口由独立 `test-api` 特性和 localhost 检查共同限制，测试产物写到 `output/test-site/`；生产构建写到 `dist/`。资源完整性、规则样本、平台事务、输入、原素材像素和实际浏览器流程分别验收，详见 [验证说明](validation.md) 与 [保真边界](fidelity.md)。

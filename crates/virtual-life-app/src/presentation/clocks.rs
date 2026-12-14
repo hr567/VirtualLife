@@ -23,7 +23,8 @@ pub(crate) fn update_options_back(ui: &mut PresentationState, elapsed_ms: u32) {
     let in_game_exit = ui.screen == Screen::ExitConfirm && ui.profile["_exitApplication"] != true;
     if ui.runtime.last_key != key {
         let system_menu = |key: &str| matches!(key, "Options:menu" | "Options:");
-        let child = ui.screen == Screen::Saves || in_game_exit
+        let child = ui.screen == Screen::Saves
+            || in_game_exit
             || ui.screen == Screen::Options && matches!(page, "volume" | "exit");
         if child && system_menu(&ui.runtime.last_key) {
             ui.runtime.suspended_system_back = Some(SuspendedSystemBack {
@@ -53,7 +54,12 @@ pub(crate) fn update_options_back(ui: &mut PresentationState, elapsed_ms: u32) {
         }
     }
 
-    if !in_game_exit && !matches!(ui.screen, Screen::Options | Screen::Saves | Screen::MainOptions) {
+    if !in_game_exit
+        && !matches!(
+            ui.screen,
+            Screen::Options | Screen::Saves | Screen::MainOptions
+        )
+    {
         return;
     }
     if ui.runtime.options_first {
@@ -84,7 +90,8 @@ pub fn update_presentation(
     ui: &mut PresentationState,
     elapsed_ms: u32,
 ) {
-    if ui.screen == Screen::Game && !super::sequence_active(ui)
+    if ui.screen == Screen::Game
+        && !super::sequence_active(ui)
         && let Some(camera) = ui.runtime.travel_return_camera.take()
     {
         ui.camera = camera;
@@ -143,8 +150,15 @@ mod map_snapshot_tests {
 
     #[test]
     fn overview_marker_waits_for_first_draw_and_reads_legacy_border_fields() {
-        let c = SceneContent { manifest: &Value::Null, maps: &Value::Null, rules: &Value::Null };
-        let mut ui = PresentationState { screen: Screen::MapOverview, ..Default::default() };
+        let c = SceneContent {
+            manifest: &Value::Null,
+            maps: &Value::Null,
+            rules: &Value::Null,
+        };
+        let mut ui = PresentationState {
+            screen: Screen::MapOverview,
+            ..Default::default()
+        };
         crate::presentation::reset_overview_clock(&mut ui);
         for (elapsed, frame) in [(5000, 0), (0, 0), (100, 0), (1, 1), (0, 1), (5000, 2)] {
             update_presentation(&c, &Value::Null, &mut ui, elapsed);
@@ -154,7 +168,11 @@ mod map_snapshot_tests {
             update_presentation(&c, &Value::Null, &mut restored, 1);
             let mut uninterrupted = ui.clone();
             update_presentation(&c, &Value::Null, &mut uninterrupted, 1);
-            assert_eq!(json!(restored), json!(uninterrupted), "the marker clock survives a presentation round trip");
+            assert_eq!(
+                json!(restored),
+                json!(uninterrupted),
+                "the marker clock survives a presentation round trip"
+            );
         }
         ui.screen = Screen::Game;
         update_presentation(&c, &Value::Null, &mut ui, 1);
@@ -163,7 +181,10 @@ mod map_snapshot_tests {
         update_presentation(&c, &Value::Null, &mut ui, 1000);
         assert_eq!(ui.runtime.overview_frame, 0);
         let mut legacy = json!(&ui);
-        legacy["runtime"].as_object_mut().unwrap().remove("overview_first");
+        legacy["runtime"]
+            .as_object_mut()
+            .unwrap()
+            .remove("overview_first");
         legacy["runtime"]["overview_color"] = json!(4);
         legacy["runtime"]["overview_pending_color"] = json!(0);
         assert!(serde_json::from_value::<PresentationState>(legacy).is_ok());
@@ -171,9 +192,16 @@ mod map_snapshot_tests {
 
     #[test]
     fn native_options_back_decodes_zero_on_first_visible_call_then_waits_one_interval() {
-        let c = SceneContent { manifest: &Value::Null, maps: &Value::Null, rules: &Value::Null };
+        let c = SceneContent {
+            manifest: &Value::Null,
+            maps: &Value::Null,
+            rules: &Value::Null,
+        };
         for screen in [Screen::Options, Screen::Saves, Screen::MainOptions] {
-            let mut ui = PresentationState { screen, ..Default::default() };
+            let mut ui = PresentationState {
+                screen,
+                ..Default::default()
+            };
             update_presentation(&c, &Value::Null, &mut ui, 500);
             assert_eq!(ui.runtime.options_frames, [0, 0]);
             assert!(!ui.runtime.options_first);
@@ -182,7 +210,11 @@ mod map_snapshot_tests {
             update_presentation(&c, &Value::Null, &mut ui, 1);
             assert_eq!(ui.runtime.options_frames, [1, 1]);
             update_presentation(&c, &Value::Null, &mut ui, 500);
-            assert_eq!(ui.runtime.options_frames, [2, 2], "a delayed frame still advances only once");
+            assert_eq!(
+                ui.runtime.options_frames,
+                [2, 2],
+                "a delayed frame still advances only once"
+            );
         }
     }
 
@@ -230,7 +262,11 @@ mod map_snapshot_tests {
         let cannon_frame = |ui: &PresentationState| {
             let mut frame = crate::scene::SceneFrame::default();
             super::super::map::compose(&mut frame, &c, &snapshot, ui);
-            frame.sprites.iter().find(|sprite| sprite.id == "dice-cannon").map(|sprite| sprite.frame)
+            frame
+                .sprites
+                .iter()
+                .find(|sprite| sprite.id == "dice-cannon")
+                .map(|sprite| sprite.frame)
         };
         let mut ui = PresentationState {
             screen: Screen::Game,
@@ -296,16 +332,19 @@ pub fn accept_response(
     events: &[Value],
     ui: &mut PresentationState,
 ) {
-    super::native_tracking::capture(c,previous,next,ui);
+    super::native_tracking::capture(c, previous, next, ui);
     super::native_panels::accept_equipment_result(previous, next, events, ui);
     super::native_panels::accept_stat_shop_purchase(previous, next, ui);
     super::native_panels::accept_furniture_growth(previous, next, ui);
     // 0040B49F and 0040B725 construct and seek a fresh FLC for each
     // dialogue or choice, including consecutive nodes using the same file.
-    if super::native_event_dialogue(next) && events.iter().any(|event| event["type"] == "dialogue") {
+    if super::native_event_dialogue(next) && events.iter().any(|event| event["type"] == "dialogue")
+    {
         ui.runtime.animations.remove("event-next");
     }
-    if super::map::n1_choice_options(next).is_some() && events.iter().any(|event| event["type"] == "choice") {
+    if super::map::n1_choice_options(next).is_some()
+        && events.iter().any(|event| event["type"] == "choice")
+    {
         ui.runtime.animations.remove("event-selector");
         ui.runtime.n1_choice_arrow_row = None;
     }
@@ -344,9 +383,9 @@ pub fn accept_response(
         }
     }
     if previous["mapId"] != next["mapId"]
-        || events
-            .iter()
-            .any(|event| ["newGameStarted", "reincarnated", "stageChanged"].contains(&s(event, "/type")))
+        || events.iter().any(|event| {
+            ["newGameStarted", "reincarnated", "stageChanged"].contains(&s(event, "/type"))
+        })
     {
         // A stage reset can reload the same map at a different starting tile.
         let camera_event = events
@@ -363,22 +402,33 @@ pub fn accept_response(
         ui.profile["_cameraManual"] = json!(stage_camera.is_some());
     }
     super::events::accept(c, previous, next, events, ui);
-    let retained_firebee_exit = events.iter().any(|event| {
-        s(event, "/type") == "firebeeGameplayFrame" && b(event, "/completed")
-    }) && ui.runtime.sequence.as_ref().is_some_and(|sequence| sequence.cues.iter().any(|cue| {
-        cue.kind == "firebee-gameplay-frame" && b(&cue.data, "/completed")
-            && super::minigames::valid_firebee_frame(cue)
-    })) || ui.runtime.sequence.as_ref().is_some_and(|sequence| sequence.cues.iter().any(|cue| {
-        cue.kind == "minigame-reward-frame"
-            && s(&cue.data, "/snapshot/pending/game") == "firebee"
-            && super::minigames::valid_reward_frame(cue)
-    }));
-    if !retained_firebee_exit && events.iter().any(|event| {
-        s(event, "/type") == "minigameCompleted" && s(event, "/game") == "firebee"
-    }) {
+    let retained_firebee_exit = events
+        .iter()
+        .any(|event| s(event, "/type") == "firebeeGameplayFrame" && b(event, "/completed"))
+        && ui.runtime.sequence.as_ref().is_some_and(|sequence| {
+            sequence.cues.iter().any(|cue| {
+                cue.kind == "firebee-gameplay-frame"
+                    && b(&cue.data, "/completed")
+                    && super::minigames::valid_firebee_frame(cue)
+            })
+        })
+        || ui.runtime.sequence.as_ref().is_some_and(|sequence| {
+            sequence.cues.iter().any(|cue| {
+                cue.kind == "minigame-reward-frame"
+                    && s(&cue.data, "/snapshot/pending/game") == "firebee"
+                    && super::minigames::valid_reward_frame(cue)
+            })
+        });
+    if !retained_firebee_exit
+        && events
+            .iter()
+            .any(|event| s(event, "/type") == "minigameCompleted" && s(event, "/game") == "firebee")
+    {
         // Compatibility responses without a retained submission release here.
         // Current gameplay and reward exits release only after their last Flip.
-        ui.runtime.one_shots.retain(|sound| !sound.id.starts_with("firebee-"));
+        ui.runtime
+            .one_shots
+            .retain(|sound| !sound.id.starts_with("firebee-"));
     }
 }
 
@@ -515,7 +565,9 @@ pub(super) fn motion_cue(
         motion: Some(sequence),
         data: if s(effect, "/type") == "diceRolled" {
             json!({"terrainRoute":effect})
-        } else { Value::Null },
+        } else {
+            Value::Null
+        },
         ..Default::default()
     })
 }
@@ -599,11 +651,20 @@ pub(super) fn initialize_map(c: &SceneContent<'_>, snapshot: &Value, ui: &mut Pr
     }
 }
 
-pub(super) fn update_map(c: &SceneContent<'_>, snapshot: &Value, ui: &mut PresentationState, dt: u32) {
+pub(super) fn update_map(
+    c: &SceneContent<'_>,
+    snapshot: &Value,
+    ui: &mut PresentationState,
+    dt: u32,
+) {
     update_map_frame(c, snapshot, ui, dt, false);
 }
 
-pub(super) fn redraw_arrival_map(c: &SceneContent<'_>, snapshot: &Value, ui: &mut PresentationState) {
+pub(super) fn redraw_arrival_map(
+    c: &SceneContent<'_>,
+    snapshot: &Value,
+    ui: &mut PresentationState,
+) {
     update_map_frame(c, snapshot, ui, 0, true);
 }
 
@@ -615,16 +676,20 @@ fn update_map_frame(
     arrival_redraw: bool,
 ) {
     initialize_map(c, snapshot, ui);
-    let Some(map) = a(c.maps, "/maps").iter().find(|map| map["id"] == snapshot["mapId"]) else {
+    let Some(map) = a(c.maps, "/maps")
+        .iter()
+        .find(|map| map["id"] == snapshot["mapId"])
+    else {
         return;
     };
     let motion = super::motion(ui);
     let lottery = s(snapshot, "/pending/game") == "spiritSlots";
     // 00410030 still redraws the map on the final slowdown iteration.
     // The following Sleep(1000) keeps the submitted map and slot indices.
-    let lottery_redraw = lottery && (s(snapshot, "/pending/state/phase") != "result"
-        || s(&ui.runtime.previous_snapshot, "/pending/game") == "spiritSlots"
-            && s(&ui.runtime.previous_snapshot, "/pending/state/phase") == "stopping");
+    let lottery_redraw = lottery
+        && (s(snapshot, "/pending/state/phase") != "result"
+            || s(&ui.runtime.previous_snapshot, "/pending/game") == "spiritSlots"
+                && s(&ui.runtime.previous_snapshot, "/pending/state/phase") == "stopping");
     let poll_cannon = ui.screen == Screen::Game && motion.is_none() && !lottery;
     let map_active = matches!(ui.screen, Screen::Game | Screen::Help)
         && (arrival_redraw || lottery_redraw || snapshot["pending"].is_null());
@@ -640,7 +705,9 @@ fn update_map_frame(
     // already account for the preceding map clock; only new time may advance.
     state.last_draw_clock.get_or_insert(state.clock);
     state.clock = state.clock.saturating_add(u64::from(dt));
-    let Some((cx, cy)) = viewport else { return; };
+    let Some((cx, cy)) = viewport else {
+        return;
+    };
     let previous_draw = state.last_draw_clock.unwrap_or(0);
     let draw_dt = state.clock.saturating_sub(previous_draw);
     state.last_draw_clock = Some(state.clock);
@@ -736,10 +803,15 @@ fn update_map_spirits(snapshot: &Value, state: &mut MapAnimationState, previous_
     if count == 0 || !super::map::spirits_on_map(snapshot) {
         return;
     }
-    let legacy = state.spirit_animations.is_none().then(|| MapSpiritAnimation {
-        frame: std::mem::take(&mut state.spirit_frame),
-        last_tick: Some(previous_draw.saturating_sub(std::mem::take(&mut state.spirit_elapsed))),
-    });
+    let legacy = state
+        .spirit_animations
+        .is_none()
+        .then(|| MapSpiritAnimation {
+            frame: std::mem::take(&mut state.spirit_frame),
+            last_tick: Some(
+                previous_draw.saturating_sub(std::mem::take(&mut state.spirit_elapsed)),
+            ),
+        });
     let animations = state.spirit_animations.get_or_insert_with(Default::default);
     let attached = snapshot["spirits"]["active"].as_u64();
     let facing = n(snapshot, "/mapFacing").clamp(0, 3) as usize;
@@ -766,12 +838,21 @@ fn update_map_spirits(snapshot: &Value, state: &mut MapAnimationState, previous_
     }
 }
 
-fn advance_cues(c: &SceneContent<'_>, sounds: &mut Vec<SceneSound>, elapsed_ms: u32, device_audio: bool) {
+fn advance_cues(
+    c: &SceneContent<'_>,
+    sounds: &mut Vec<SceneSound>,
+    elapsed_ms: u32,
+    device_audio: bool,
+) {
     // Sink creation, browser suspension and loading can all lag the game
     // clock. Device feedback alone advances/exhausts these native buffers.
-    if device_audio { return; }
+    if device_audio {
+        return;
+    }
     sounds.retain_mut(|sound| {
-        if sound.paused { return true; }
+        if sound.paused {
+            return true;
+        }
         let Some(duration) = c.manifest["_audioDurations"]
             .get(&sound.resource_id)
             .and_then(Value::as_u64)
@@ -791,7 +872,11 @@ pub(super) fn advance_one_shots(c: &SceneContent<'_>, ui: &mut PresentationState
 }
 /// A submitted battle/minigame draw can outlive its domain activity. Consume its
 /// Play/Stop calls once; the sequence has already advanced sound positions.
-pub(super) fn accept_submitted_frame(c: &SceneContent<'_>, snapshot: &Value, ui: &mut PresentationState) {
+pub(super) fn accept_submitted_frame(
+    c: &SceneContent<'_>,
+    snapshot: &Value,
+    ui: &mut PresentationState,
+) {
     update_sounds(c, snapshot, ui, 0);
     ui.runtime.previous_snapshot = snapshot.clone();
 }
@@ -806,7 +891,11 @@ pub(super) fn queue_sound(ui: &mut PresentationState, id: &str, resource: &str, 
     });
 }
 
-fn profile_hover_play(ui: &mut PresentationState, released: Option<&str>, button: impl Fn(&str) -> bool) -> bool {
+fn profile_hover_play(
+    ui: &mut PresentationState,
+    released: Option<&str>,
+    button: impl Fn(&str) -> bool,
+) -> bool {
     // The loop tests every hover flag before locking the newly selected sex.
     // Press, release and the locked branch all leave the saved flags intact.
     let locked = match released {
@@ -848,23 +937,36 @@ fn ui_sounds(c: &SceneContent<'_>, ui: &mut PresentationState, elapsed_ms: u32) 
         // A pressed or released button draws its third cel without writing
         // either hover flag. The other buttons still update normally.
         if let Some(pressed) = ui.pressed.as_deref().filter(|id| menu_button(id)) {
-            ui.runtime.main_menu_hover_audio.take_if(|hover| hover.button != pressed);
+            ui.runtime
+                .main_menu_hover_audio
+                .take_if(|hover| hover.button != pressed);
         } else {
-            ui.runtime.main_menu_hover_audio = ui.hover.as_deref().filter(|id| menu_button(id)).map(|button| {
-                MainMenuHoverAudio {
+            ui.runtime.main_menu_hover_audio = ui
+                .hover
+                .as_deref()
+                .filter(|id| menu_button(id))
+                .map(|button| MainMenuHoverAudio {
                     button: button.into(),
-                    entered: ui.runtime.main_menu_hover_audio.as_ref().is_none_or(|hover| hover.button != button),
-                }
-            });
+                    entered: ui
+                        .runtime
+                        .main_menu_hover_audio
+                        .as_ref()
+                        .is_none_or(|hover| hover.button != button),
+                });
         }
-        ui.runtime.main_menu_hover_audio.as_ref().is_some_and(|hover| hover.entered)
+        ui.runtime
+            .main_menu_hover_audio
+            .as_ref()
+            .is_some_and(|hover| hover.entered)
     } else {
         false
     };
     let serial = ui.profile["_uiClickSerial"].as_u64().unwrap_or(0);
     let seen = ui.profile["_uiSoundClickSerial"].as_u64().unwrap_or(0);
     let clicked = s(&ui.profile, "/_uiClickControl").to_owned();
-    let source_screen = ui.profile.get("_uiClickScreen")
+    let source_screen = ui
+        .profile
+        .get("_uiClickScreen")
         .and_then(|value| serde_json::from_value::<Screen>(value.clone()).ok())
         .unwrap_or(ui.screen);
     let released = (serial != seen && source_screen == Screen::Profile && button(&clicked))
@@ -875,8 +977,10 @@ fn ui_sounds(c: &SceneContent<'_>, ui: &mut PresentationState, elapsed_ms: u32) 
         && (!b(&ui.profile, "/_nameDialog") || released == Some("profile-name"))
         && profile_hover_play(ui, released, button);
     let clicked = clicked.as_str();
-    let hover_play = (menu_play || profile_play) && !sounds.iter().any(|sound| sound.id == "ui-profile-hover");
-    let main_load = ui.profile["_uiClickMainLoad"].as_bool()
+    let hover_play =
+        (menu_play || profile_play) && !sounds.iter().any(|sound| sound.id == "ui-profile-hover");
+    let main_load = ui.profile["_uiClickMainLoad"]
+        .as_bool()
         .unwrap_or(ui.saves.parent_return == Screen::Menu);
     // 0x420db0 owns btnmove/btndown. The native menu/profile use both;
     // main-menu load uses btnmove only on selection, options only on Back.
@@ -885,10 +989,13 @@ fn ui_sounds(c: &SceneContent<'_>, ui: &mut PresentationState, elapsed_ms: u32) 
         || ["profile-confirm", "profile-cancel"].contains(&clicked)
         || menu_button(clicked)
         || source_screen == Screen::MainOptions && clicked == "main-options-back"
-        || source_screen == Screen::Saves && main_load && ["load-selected", "save-back"].contains(&clicked)
+        || source_screen == Screen::Saves
+            && main_load
+            && ["load-selected", "save-back"].contains(&clicked)
     {
         Some(("ui-profile-click", "clickSound"))
-    } else if source_screen == Screen::Saves && main_load
+    } else if source_screen == Screen::Saves
+        && main_load
         && (clicked.starts_with("save-slot-") || ["save-previous", "save-next"].contains(&clicked))
     {
         Some(("ui-profile-hover", "hoverSound"))
@@ -898,7 +1005,8 @@ fn ui_sounds(c: &SceneContent<'_>, ui: &mut PresentationState, elapsed_ms: u32) 
     let click_sound = click_sound.filter(|(id, _)| {
         // Multiple creator hits use the same DirectSound buffer at its current
         // cursor, so one Bevy track covers all the requests in this poll.
-        serial != seen && (source_screen != Screen::Profile || !sounds.iter().any(|sound| sound.id == *id))
+        serial != seen
+            && (source_screen != Screen::Profile || !sounds.iter().any(|sound| sound.id == *id))
     });
     let mut add = |id: &str, resource: &str| {
         if resource.is_empty() {
@@ -928,7 +1036,8 @@ fn ui_sounds(c: &SceneContent<'_>, ui: &mut PresentationState, elapsed_ms: u32) 
 // 00453CAB rewinds the shared bonus buffer only when phase two decreases the
 // increment. Entering phase one is silent; Escape clears it in phase three.
 fn bonus_count_pulse(current: &Value, previous: &Value) -> bool {
-    current.is_object() && previous.is_object()
+    current.is_object()
+        && previous.is_object()
         && n(current, "/incrementPhase") == 2
         && current["increment"] != previous["increment"]
 }
@@ -985,7 +1094,9 @@ fn update_sounds(
     if same_module && game == "gas" {
         for sound in &mut sounds {
             for (old_id, number) in [("gas-won", 6), ("gas-loss", 5)] {
-                if sound.id == old_id && sound.resource_id == format!("install/sound/gb/gbsb{number:02}.wav") {
+                if sound.id == old_id
+                    && sound.resource_id == format!("install/sound/gb/gbsb{number:02}.wav")
+                {
                     sound.id = format!("gas-cue-{number}");
                 }
             }
@@ -997,11 +1108,13 @@ fn update_sounds(
     let mut add = |id: &str, path: String| {
         // Hammer targets share four DirectSound objects. Repeated Play calls
         // resume the same unfinished sample; they do not add overlapping voices.
-        if id.starts_with("hammer-") {
-            if let Some(sound) = sounds.iter_mut().find(|sound| sound.id == id && sound.resource_id == path) {
-                sound.paused = false;
-                return;
-            }
+        if id.starts_with("hammer-")
+            && let Some(sound) = sounds
+                .iter_mut()
+                .find(|sound| sound.id == id && sound.resource_id == path)
+        {
+            sound.paused = false;
+            return;
         }
         sounds.retain(|sound| sound.id != id);
         sounds.push(SceneSound {
@@ -1104,10 +1217,25 @@ fn update_sounds(
     {
         let marker = &ui.profile["_nativeQuizKeySound"];
         let confirm = s(marker, "/kind") == "confirm";
-        let prefix = if s(marker, "/screen") == "school" { "school" } else { "competition" };
+        let prefix = if s(marker, "/screen") == "school" {
+            "school"
+        } else {
+            "competition"
+        };
         add(
-            &format!("{prefix}-answer-{}", if confirm { "confirm" } else { "select" }),
-            s(c.native_school(), if confirm { "/sounds/confirm" } else { "/sounds/select" }).to_owned(),
+            &format!(
+                "{prefix}-answer-{}",
+                if confirm { "confirm" } else { "select" }
+            ),
+            s(
+                c.native_school(),
+                if confirm {
+                    "/sounds/confirm"
+                } else {
+                    "/sounds/select"
+                },
+            )
+            .to_owned(),
         );
     }
     ui.profile["_nativeQuizKeySoundSeen"] = ui.profile["_nativeQuizKeySound"].clone();
@@ -1125,7 +1253,10 @@ fn update_sounds(
                     if st["soundEmissions"][kind] != old["soundEmissions"][kind]
                         && st["soundEmissions"][kind].as_u64().unwrap_or(0) != 0
                     {
-                        add(&format!("hammer-sound-{kind}"), format!("install/hammer/sound/gbsd{kind:02}.wav"));
+                        add(
+                            &format!("hammer-sound-{kind}"),
+                            format!("install/hammer/sound/gbsd{kind:02}.wav"),
+                        );
                     }
                 }
             }
@@ -1137,12 +1268,17 @@ fn update_sounds(
             add("bonus-counter", "install/public/bonus/bonus.wav".into());
         }
     }
-    if same_module && s(snapshot, "/pending/kind") == "battle" && game == "ordinary"
+    if same_module
+        && s(snapshot, "/pending/kind") == "battle"
+        && game == "ordinary"
         && bonus_count_pulse(&st["bonus"], &old["bonus"])
     {
         // Bonus uses SetCurrentPosition(0), unlike combat's retained-cursor
         // Play calls. Each actual counting pulse replaces this one buffer.
-        add("battle-bonus-count", "install/public/bonus/bonus.wav".into());
+        add(
+            "battle-bonus-count",
+            "install/public/bonus/bonus.wav".into(),
+        );
     }
     let (mut native_plays, mut native_stops) = super::battle::native_audio(c, snapshot, previous);
     if same_module && s(snapshot, "/pending/kind") == "minigame" && game == "fire" {
@@ -1150,26 +1286,35 @@ fn update_sounds(
         // 00450404/0045040C select two independent thunder objects; Play
         // stops and resumes an unfinished sample without SetCurrentPosition.
         for (key, number) in [("hand", 1), ("shakeActive", 4), ("lossAnimation", 8)] {
-            let played = if key == "hand" { st[key] != old[key] }
-                else { b(st, &format!("/{key}")) && !b(old, &format!("/{key}")) };
+            let played = if key == "hand" {
+                st[key] != old[key]
+            } else {
+                b(st, &format!("/{key}")) && !b(old, &format!("/{key}"))
+            };
             if played {
                 native_plays.push((key.into(), format!("install/fire/sound/gbse0{number}.wav")));
             }
         }
         let number = n(st, "/lightningSound");
         if b(st, "/lightningActive") && !b(old, "/lightningActive") && [5, 6].contains(&number) {
-            native_plays.push((format!("fire-lightning-{number}"), format!("install/fire/sound/gbse0{number}.wav")));
+            native_plays.push((
+                format!("fire-lightning-{number}"),
+                format!("install/fire/sound/gbse0{number}.wav"),
+            ));
         }
     }
-    if same_module && s(snapshot, "/pending/kind") == "minigame" && game == "fist"
-        && old_phase == "playing" && matches!(phase, "playing" | "resultPause")
+    if same_module
+        && s(snapshot, "/pending/kind") == "minigame"
+        && game == "fist"
+        && old_phase == "playing"
+        && matches!(phase, "playing" | "resultPause")
     {
         // 0040D79C..0040D8DF use fixed Play/Stop buffers without seeking.
         // The final gameplay iteration makes these calls before its Flip and
         // the remaining-seconds test at 0040DD43 enters the result pause.
-        let mut play = |id: &str, number: u8| native_plays.push((
-            id.into(), format!("install/fistgame/gbsf{number:02}.wav"),
-        ));
+        let mut play = |id: &str, number: u8| {
+            native_plays.push((id.into(), format!("install/fistgame/gbsf{number:02}.wav")))
+        };
         match (n(old, "/strikeFrame"), n(st, "/strikeFrame")) {
             (-1, 0) => play("fist-punch", 2),
             (5, 6) => {
@@ -1189,12 +1334,13 @@ fn update_sounds(
         }
     }
     if s(snapshot, "/pending/kind") == "minigame" && game == "firebee" {
-        let new_calls = !same_module || if st["soundSerial"].is_number() {
-            st["soundSerial"] != old["soundSerial"]
-        } else {
-            // Preserve the legacy snapshot contract until its next real Play.
-            st["clockMs"] != old["clockMs"]
-        };
+        let new_calls = !same_module
+            || if st["soundSerial"].is_number() {
+                st["soundSerial"] != old["soundSerial"]
+            } else {
+                // Preserve the legacy snapshot contract until its next real Play.
+                st["clockMs"] != old["clockMs"]
+            };
         if new_calls {
             for cue in a(st, "/sounds") {
                 if let Some(number @ 3..=7) = cue.as_u64() {
@@ -1209,15 +1355,28 @@ fn update_sounds(
             }
         }
     }
-    if game == "tracking" && phase == "roundResult"
-        && b(st, "/feedbackVisible") && !b(st, "/feedbackExit")
+    if game == "tracking"
+        && phase == "roundResult"
+        && b(st, "/feedbackVisible")
+        && !b(st, "/feedbackExit")
     {
         // 00428c12/00428d96 test whether the independent feedback buffer
         // ended before replaying it. Its tail survives the fly-away and the
         // next round; only destruction of the tracking module releases it.
-        let name = if st["selected"] == st["target"] { "correct" } else { "wrong" };
-        let resource = if name == "correct" { "gbsc02" } else { "gbsc03" };
-        native_plays.push((format!("tracking-feedback-{name}"), format!("install/sound/gb/{resource}.wav")));
+        let name = if st["selected"] == st["target"] {
+            "correct"
+        } else {
+            "wrong"
+        };
+        let resource = if name == "correct" {
+            "gbsc02"
+        } else {
+            "gbsc03"
+        };
+        native_plays.push((
+            format!("tracking-feedback-{name}"),
+            format!("install/sound/gb/{resource}.wav"),
+        ));
     }
     if s(snapshot, "/pending/kind") == "competition"
         && phase == "running"
@@ -1227,40 +1386,71 @@ fn update_sounds(
             let name = s(cue, "");
             // 00449DD9 plays the result buffer looped; audio() already owns
             // that track throughout resultPause/podium, so do not duplicate it.
-            if name == "result" { continue; }
-            let resource = s(&c.rules["competition"]["running"]["rendering"]["sounds"][name], "");
+            if name == "result" {
+                continue;
+            }
+            let resource = s(
+                &c.rules["competition"]["running"]["rendering"]["sounds"][name],
+                "",
+            );
             if !resource.is_empty() {
                 native_plays.push((format!("competition-running-{name}"), resource.into()));
             }
         }
     }
     for (id, resource) in native_plays {
-        if let Some(sound) = sounds.iter_mut().find(|sound| sound.id == id && sound.resource_id == resource) {
+        if let Some(sound) = sounds
+            .iter_mut()
+            .find(|sound| sound.id == id && sound.resource_id == resource)
+        {
             sound.paused = false;
         } else {
             sounds.retain(|sound| sound.id != id);
-            sounds.push(SceneSound { id, resource_id: resource, restart_serial: serial, position_ms: Some(0), ..Default::default() });
+            sounds.push(SceneSound {
+                id,
+                resource_id: resource,
+                restart_serial: serial,
+                position_ms: Some(0),
+                ..Default::default()
+            });
         }
     }
     for id in native_stops {
-        if let Some(sound) = sounds.iter_mut().find(|sound| sound.id == id) { sound.paused = true; }
+        if let Some(sound) = sounds.iter_mut().find(|sound| sound.id == id) {
+            sound.paused = true;
+        }
     }
-    if s(snapshot, "/pending/kind") == "minigame" && game == "gas"
-        && st["soundSerial"].is_number() && (!same_module || st["soundSerial"] != old["soundSerial"])
+    if s(snapshot, "/pending/kind") == "minigame"
+        && game == "gas"
+        && st["soundSerial"].is_number()
+        && (!same_module || st["soundSerial"] != old["soundSerial"])
     {
         // 004265A0 can Play then Stop the same object in one frame. Preserve
         // order, pre-draw conditions and fixed cursors, including zero-ms ticks.
         // Old snapshots acquire call output only after their next real tick.
         for call in a(st, "/soundCalls") {
-            let Some(call) = call.as_i64() else { continue; };
+            let Some(call) = call.as_i64() else {
+                continue;
+            };
             let number = call.unsigned_abs();
-            if ![2,4,5,6,9,10,11,13].contains(&number) { continue; }
+            if ![2, 4, 5, 6, 9, 10, 11, 13].contains(&number) {
+                continue;
+            }
             let id = format!("gas-cue-{number}");
             let resource = format!("install/sound/gb/gbsb{number:02}.wav");
-            if let Some(sound) = sounds.iter_mut().find(|sound| sound.id == id && sound.resource_id == resource) {
+            if let Some(sound) = sounds
+                .iter_mut()
+                .find(|sound| sound.id == id && sound.resource_id == resource)
+            {
                 sound.paused = call < 0;
             } else if call > 0 {
-                sounds.push(SceneSound { id, resource_id: resource, restart_serial: serial, position_ms: Some(0), ..Default::default() });
+                sounds.push(SceneSound {
+                    id,
+                    resource_id: resource,
+                    restart_serial: serial,
+                    position_ms: Some(0),
+                    ..Default::default()
+                });
             }
         }
     }
@@ -1303,8 +1493,8 @@ mod sound_tests {
         let bytes = std::fs::read(root.join(object["path"].as_str().unwrap())).unwrap();
         let wave = crate::audio::WaveInfo::parse(&bytes).unwrap();
         let duration = wave.duration();
-        let milliseconds =
-            duration.as_millis() as u64 + u64::from(duration.subsec_nanos() % 1_000_000 != 0);
+        let milliseconds = duration.as_millis() as u64
+            + u64::from(!duration.subsec_nanos().is_multiple_of(1_000_000));
         assert!(
             milliseconds > 32,
             "The real punch WAV must span multiple displayed frames"
@@ -1337,8 +1527,15 @@ mod sound_tests {
         let resource = "install/sound/wav/card01.wav";
         let (manifest, duration) = original_sound(resource);
         let rules = json!({"battle":{"rendering":{"sounds":{"card":resource}}}});
-        let c = SceneContent { manifest: &manifest, maps: &Value::Null, rules: &rules };
-        let mut ui = PresentationState { screen: Screen::Game, ..Default::default() };
+        let c = SceneContent {
+            manifest: &manifest,
+            maps: &Value::Null,
+            rules: &rules,
+        };
+        let mut ui = PresentationState {
+            screen: Screen::Game,
+            ..Default::default()
+        };
         let mut snapshot = json!({"pending":{"kind":"battle","game":"ordinary","state":{"clockMs":16,"phase":"playing","sounds":["card"]}}});
         sound_step(&c, &mut ui, &snapshot, 16);
         let first = ui.runtime.one_shots[0].clone();
@@ -1347,12 +1544,20 @@ mod sound_tests {
         snapshot["pending"]["state"]["clockMs"] = json!(32);
         snapshot["pending"]["state"]["sounds"] = json!([]);
         sound_step(&c, &mut ui, &snapshot, 16);
-        assert_eq!(ui.runtime.one_shots[0].position_ms, Some(16), "cleared per-tick events must not cut the PCM tail");
+        assert_eq!(
+            ui.runtime.one_shots[0].position_ms,
+            Some(16),
+            "cleared per-tick events must not cut the PCM tail"
+        );
         snapshot["pending"]["state"]["clockMs"] = json!(48);
         snapshot["pending"]["state"]["sounds"] = json!(["card"]);
         sound_step(&c, &mut ui, &snapshot, 16);
         assert_eq!(ui.runtime.one_shots[0].restart_serial, first.restart_serial);
-        assert_eq!(ui.runtime.one_shots[0].position_ms, Some(32), "native Play does not rewind a live buffer");
+        assert_eq!(
+            ui.runtime.one_shots[0].position_ms,
+            Some(32),
+            "native Play does not rewind a live buffer"
+        );
         snapshot["pending"]["state"]["clockMs"] = json!(49);
         snapshot["pending"]["state"]["sounds"] = json!([]);
         snapshot["pending"]["state"]["soundStops"] = json!(["card"]);
@@ -1362,7 +1567,10 @@ mod sound_tests {
         snapshot["pending"]["state"]["clockMs"] = json!(6049);
         snapshot["pending"]["state"]["soundStops"] = json!([]);
         sound_step(&c, &mut ui, &snapshot, 6000);
-        assert_eq!(ui.runtime.one_shots[0].position_ms, paused, "Stop preserves the play cursor");
+        assert_eq!(
+            ui.runtime.one_shots[0].position_ms, paused,
+            "Stop preserves the play cursor"
+        );
         snapshot["pending"]["state"]["clockMs"] = json!(6050);
         snapshot["pending"]["state"]["sounds"] = json!(["card"]);
         sound_step(&c, &mut ui, &snapshot, 1);
@@ -1377,18 +1585,40 @@ mod sound_tests {
         assert_eq!(ui.runtime.one_shots[0].position_ms, Some(0));
         assert_ne!(ui.runtime.one_shots[0].restart_serial, first.restart_serial);
         sound_step(&c, &mut ui, &json!({"pending":null}), 1);
-        assert!(ui.runtime.one_shots.is_empty(), "destroying the native module releases its buffers");
+        assert!(
+            ui.runtime.one_shots.is_empty(),
+            "destroying the native module releases its buffers"
+        );
     }
     #[test]
     fn native_final_and_running_calls_outlive_their_single_event_frame() {
         for (kind, game, resource, expected_id) in [
-            ("battle", "final", "install/sound/v1/boing.wav", "final-cue-install/sound/v1/boing.wav"),
-            ("competition", "", "install/sound/hv/hvs09.wav", "competition-running-launch"),
+            (
+                "battle",
+                "final",
+                "install/sound/v1/boing.wav",
+                "final-cue-install/sound/v1/boing.wav",
+            ),
+            (
+                "competition",
+                "",
+                "install/sound/hv/hvs09.wav",
+                "competition-running-launch",
+            ),
         ] {
             let (manifest, duration) = original_sound(resource);
-            let rules: Value = serde_json::from_str(include_str!("../../../../assets/catalog/rules.json")).unwrap();
-            let c = SceneContent { manifest: &manifest, maps: &Value::Null, rules: &rules };
-            let mut ui = PresentationState { screen: Screen::Game, ..Default::default() };
+            let rules: Value =
+                serde_json::from_str(include_str!("../../../../assets/catalog/rules.json"))
+                    .unwrap();
+            let c = SceneContent {
+                manifest: &manifest,
+                maps: &Value::Null,
+                rules: &rules,
+            };
+            let mut ui = PresentationState {
+                screen: Screen::Game,
+                ..Default::default()
+            };
             let mut snapshot = json!({"pending":{"kind":kind,"game":game,"state":{"clockMs":16,"phase":"running","sounds":[resource],"running":{"sounds":["launch"]}}}});
             sound_step(&c, &mut ui, &snapshot, 16);
             assert_eq!(ui.runtime.one_shots[0].id, expected_id);
@@ -1397,7 +1627,14 @@ mod sound_tests {
             snapshot["pending"]["state"]["running"]["sounds"] = json!([]);
             sound_step(&c, &mut ui, &snapshot, 16);
             assert_eq!(ui.runtime.one_shots[0].position_ms, Some(16));
-            assert_eq!(super::super::compose(&c, &snapshot, &ui).sounds.iter().filter(|s| s.id == expected_id).count(), 1);
+            assert_eq!(
+                super::super::compose(&c, &snapshot, &ui)
+                    .sounds
+                    .iter()
+                    .filter(|s| s.id == expected_id)
+                    .count(),
+                1
+            );
             sound_step(&c, &mut ui, &snapshot, (duration - 17) as u32);
             assert_eq!(ui.runtime.one_shots[0].position_ms, Some(duration - 1));
             sound_step(&c, &mut ui, &snapshot, 1);
@@ -1405,11 +1642,19 @@ mod sound_tests {
         }
     }
     #[test]
-    fn native_tracking_feedback_tail_survives_the_next_round_and_loop_buffers_keep_their_identity() {
+    fn native_tracking_feedback_tail_survives_the_next_round_and_loop_buffers_keep_their_identity()
+    {
         let resource = "install/sound/gb/gbsc02.wav";
         let (manifest, duration) = original_sound(resource);
-        let c = SceneContent { manifest: &manifest, maps: &Value::Null, rules: &Value::Null };
-        let mut ui = PresentationState { screen: Screen::Game, ..Default::default() };
+        let c = SceneContent {
+            manifest: &manifest,
+            maps: &Value::Null,
+            rules: &Value::Null,
+        };
+        let mut ui = PresentationState {
+            screen: Screen::Game,
+            ..Default::default()
+        };
         let mut snapshot = json!({"pending":{"kind":"minigame","game":"tracking","state":{"clockMs":16,"phase":"roundResult","round":1,"selected":0,"target":0,"feedbackVisible":true,"feedbackExit":false}}});
         sound_step(&c, &mut ui, &snapshot, 16);
         let first = ui.runtime.one_shots[0].clone();
@@ -1423,17 +1668,34 @@ mod sound_tests {
         sound_step(&c, &mut ui, &snapshot, 16);
         assert_eq!(ui.runtime.one_shots[0].position_ms, Some(32));
         assert_eq!(ui.runtime.one_shots[0].restart_serial, first.restart_serial);
-        for (phase, ambient, shuffle) in [("reveal", false, true), ("shuffleWait", true, true), ("shuffle", true, false), ("choose", false, true), ("summary", true, true)] {
+        for (phase, ambient, shuffle) in [
+            ("reveal", false, true),
+            ("shuffleWait", true, true),
+            ("shuffle", true, false),
+            ("choose", false, true),
+            ("summary", true, true),
+        ] {
             snapshot["pending"]["state"]["phase"] = json!(phase);
             let frame = super::super::compose(&c, &snapshot, &ui);
             for (id, paused) in [("tracking-ambient", ambient), ("tracking-shuffle", shuffle)] {
                 let sound = frame.sounds.iter().find(|sound| sound.id == id).unwrap();
                 assert_eq!(sound.paused, paused, "{phase} {id}");
-                assert_eq!(sound.restart_serial, 0, "round changes must not recreate native buffers");
+                assert_eq!(
+                    sound.restart_serial, 0,
+                    "round changes must not recreate native buffers"
+                );
                 assert!(sound.looped);
-                assert!(!sound.preserve_cursor, "loop policy is independent of native one-shots");
+                assert!(
+                    !sound.preserve_cursor,
+                    "loop policy is independent of native one-shots"
+                );
             }
-            assert!(frame.sounds.iter().any(|sound| sound.id == first.id && sound.preserve_cursor));
+            assert!(
+                frame
+                    .sounds
+                    .iter()
+                    .any(|sound| sound.id == first.id && sound.preserve_cursor)
+            );
         }
         sound_step(&c, &mut ui, &snapshot, (duration - 33) as u32);
         assert_eq!(ui.runtime.one_shots[0].position_ms, Some(duration - 1));
@@ -1447,26 +1709,48 @@ mod sound_tests {
         let saved: SceneSound = serde_json::from_value(json!({
             "id":"saved-native-buffer","resource_id":"install/sound/gb/gbsc02.wav",
             "looped":false,"paused":true,"position_ms":321,"restart_serial":7
-        })).unwrap();
+        }))
+        .unwrap();
         assert!(!saved.preserve_cursor);
-        let mut ui = PresentationState { screen: Screen::Game, ..Default::default() };
+        let mut ui = PresentationState {
+            screen: Screen::Game,
+            ..Default::default()
+        };
         ui.runtime.one_shots.push(saved);
         ui.runtime.sequence = Some(NativeSequence {
             snapshot: Value::Null,
             cues: std::collections::VecDeque::from([NativeCue {
-                kind: "mastered".into(), elapsed_ms: 456, serial: 8, ..Default::default()
+                kind: "mastered".into(),
+                elapsed_ms: 456,
+                serial: 8,
+                ..Default::default()
             }]),
         });
         let rules = json!({"stages":[{"id":0,"musicPath":"cd/data/music/park.wav"}]});
-        let c = SceneContent { manifest: &Value::Null, maps: &Value::Null, rules: &rules };
+        let c = SceneContent {
+            manifest: &Value::Null,
+            maps: &Value::Null,
+            rules: &rules,
+        };
         let frame = super::super::compose(&c, &Value::Null, &ui);
-        let saved = frame.sounds.iter().find(|sound| sound.id == "saved-native-buffer").unwrap();
+        let saved = frame
+            .sounds
+            .iter()
+            .find(|sound| sound.id == "saved-native-buffer")
+            .unwrap();
         assert!(saved.preserve_cursor);
         assert!(saved.paused);
         assert_eq!((saved.position_ms, saved.restart_serial), (Some(321), 7));
-        let payroll = frame.sounds.iter().find(|sound| sound.id == "payroll-levelup").unwrap();
+        let payroll = frame
+            .sounds
+            .iter()
+            .find(|sound| sound.id == "payroll-levelup")
+            .unwrap();
         assert!(payroll.preserve_cursor);
-        assert_eq!((payroll.position_ms, payroll.restart_serial), (Some(456), 8));
+        assert_eq!(
+            (payroll.position_ms, payroll.restart_serial),
+            (Some(456), 8)
+        );
         let mut map = SceneFrame::default();
         super::super::map::music(&mut map, &c, &json!({"life":{"stage":0}}));
         assert_eq!(map.sounds.len(), 1);
@@ -1478,15 +1762,25 @@ mod sound_tests {
     fn shell_cues_follow_original_menu_load_and_options_call_sites() {
         let profile: Value = serde_json::from_str(include_str!(
             "../../../../assets/catalog/native-profile.json"
-        )).unwrap();
+        ))
+        .unwrap();
         let manifest = json!({"_nativeProfile":profile});
-        let c = SceneContent { manifest: &manifest, maps: &Value::Null, rules: &Value::Null };
+        let c = SceneContent {
+            manifest: &manifest,
+            maps: &Value::Null,
+            rules: &Value::Null,
+        };
         for (screen, id, main_load, expected) in [
             (Screen::Menu, "menu-0", false, Some("btndown")),
             (Screen::Menu, "menu-3", false, Some("btndown")),
             (Screen::Profile, "profile-name", false, Some("btndown")),
             (Screen::Profile, "profile-confirm", false, Some("btndown")),
-            (Screen::MainOptions, "main-options-back", false, Some("btndown")),
+            (
+                Screen::MainOptions,
+                "main-options-back",
+                false,
+                Some("btndown"),
+            ),
             (Screen::MainOptions, "length-130", false, None),
             (Screen::MainOptions, "volume-20", false, None),
             (Screen::Saves, "save-slot-0", true, Some("btnmove")),
@@ -1511,11 +1805,22 @@ mod sound_tests {
             ui.profile["_uiClickControl"] = json!(id);
             ui.profile["_uiClickSerial"] = json!(1);
             let sounds = ui_sounds(&c, &mut ui, 0);
-            assert_eq!(sounds.len(), usize::from(expected.is_some()), "{screen:?} {id}");
+            assert_eq!(
+                sounds.len(),
+                usize::from(expected.is_some()),
+                "{screen:?} {id}"
+            );
             if let Some(name) = expected {
-                assert_eq!(sounds[0].resource_id, format!("install/wav/{name}.wav"), "{screen:?} {id}");
+                assert_eq!(
+                    sounds[0].resource_id,
+                    format!("install/wav/{name}.wav"),
+                    "{screen:?} {id}"
+                );
             }
-            assert!(ui_sounds(&c, &mut ui, 0).is_empty(), "each input serial is consumed once");
+            assert!(
+                ui_sounds(&c, &mut ui, 0).is_empty(),
+                "each input serial is consumed once"
+            );
         }
         for (screen, id, audible) in [
             (Screen::Menu, "menu-0", true),
@@ -1527,13 +1832,26 @@ mod sound_tests {
             (Screen::Options, "options-back", false),
             (Screen::Help, "help-exit", false),
         ] {
-            let mut ui = PresentationState { screen, hover: Some(id.into()), ..Default::default() };
+            let mut ui = PresentationState {
+                screen,
+                hover: Some(id.into()),
+                ..Default::default()
+            };
             let sounds = ui_sounds(&c, &mut ui, 0);
             assert_eq!(sounds.len(), usize::from(audible), "{screen:?} hover {id}");
-            if audible { assert_eq!(sounds[0].resource_id, "install/wav/btnmove.wav"); }
+            if audible {
+                assert_eq!(sounds[0].resource_id, "install/wav/btnmove.wav");
+            }
         }
-        let mut ui = PresentationState { screen: Screen::Profile, pressed: Some("profile-confirm".into()), ..Default::default() };
-        assert!(ui_sounds(&c, &mut ui, 0).is_empty(), "a press without a committed action is silent");
+        let mut ui = PresentationState {
+            screen: Screen::Profile,
+            pressed: Some("profile-confirm".into()),
+            ..Default::default()
+        };
+        assert!(
+            ui_sounds(&c, &mut ui, 0).is_empty(),
+            "a press without a committed action is silent"
+        );
     }
     #[test]
     fn original_profile_cues_keep_real_wav_lifetimes_and_confirm_survives_entering_game() {
@@ -1555,7 +1873,8 @@ mod sound_tests {
                 .unwrap();
             let bytes = std::fs::read(root.join(s(object, "/path"))).unwrap();
             let d = crate::audio::WaveInfo::parse(&bytes).unwrap().duration();
-            let duration = d.as_millis() as u64 + u64::from(d.subsec_nanos() % 1_000_000 != 0);
+            let duration =
+                d.as_millis() as u64 + u64::from(!d.subsec_nanos().is_multiple_of(1_000_000));
             assert!(duration > 16);
             durations.insert(resource.into(), json!(duration));
         }
@@ -1728,17 +2047,24 @@ pub(super) fn update_animations(
         // 00429240 and Sleep(1000) do not call the actor FLC updaters.
         // Keep their objects and wall-clock deadlines for the first return frame.
         for (id, clock) in &mut ui.runtime.animations {
-            if id.starts_with("tracking-") { clock.elapsed_ms = clock.elapsed_ms.saturating_add(u64::from(elapsed_ms)); }
+            if id.starts_with("tracking-") {
+                clock.elapsed_ms = clock.elapsed_ms.saturating_add(u64::from(elapsed_ms));
+            }
         }
         return;
     }
     let frame = super::compose(c, snapshot, ui);
     let item_shop = ui.screen == Screen::Game && s(snapshot, "/nativeView/kind") == "itemShop";
-    let shelf = item_shop && frame.controls.iter().any(|control|
-        control.native_held && control.id.starts_with("native-item-"));
+    let shelf = item_shop
+        && frame
+            .controls
+            .iter()
+            .any(|control| control.native_held && control.id.starts_with("native-item-"));
     let shelf_hover = if shelf {
-        frame.sprites.iter().find(|sprite|
-            sprite.id.starts_with("native-item-") && !sprite.playback_paused)
+        frame
+            .sprites
+            .iter()
+            .find(|sprite| sprite.id.starts_with("native-item-") && !sprite.playback_paused)
             .map(|sprite| sprite.x)
     } else {
         None
@@ -1753,16 +2079,21 @@ pub(super) fn update_animations(
         if super::native_tracking::update_owned_clock(c, snapshot, ui, &sprite) {
             continue;
         }
-        if sprite.id == REINCARNATION_CURSOR && !ui.runtime.animations.contains_key(REINCARNATION_CURSOR) {
+        if sprite.id == REINCARNATION_CURSOR
+            && !ui.runtime.animations.contains_key(REINCARNATION_CURSOR)
+        {
             // The first complete choice submission owns the cursor's time origin.
             continue;
         }
-        if n1_indicator == Some(sprite.id.as_str()) && !ui.runtime.animations.contains_key(&sprite.id) {
+        if n1_indicator == Some(sprite.id.as_str())
+            && !ui.runtime.animations.contains_key(&sprite.id)
+        {
             // The first complete N1 draw presents frame zero and establishes
             // its tick origin. Time from the preceding scene cannot advance it.
             continue;
         }
-        let bonus = sprite.id == "bonus-animation" || sprite.id.starts_with("battle-bonus-animation-");
+        let bonus =
+            sprite.id == "bonus-animation" || sprite.id.starts_with("battle-bonus-animation-");
         let shelf_item = shelf && sprite.id.starts_with("native-item-");
         let clock = ui.runtime.animations.entry(sprite.id).or_default();
         let new_resource = clock.resource != sprite.resource_id;
@@ -1781,7 +2112,8 @@ pub(super) fn update_animations(
             // 0043A530 resets the other slots before polling and again on a
             // new hit. Leaving for empty space draws the old slot once more.
             let slot = Some(sprite.x);
-            if slot != ui.runtime.item_shop_hover_x || shelf_hover.is_some() && shelf_hover != slot {
+            if slot != ui.runtime.item_shop_hover_x || shelf_hover.is_some() && shelf_hover != slot
+            {
                 clock.frame = 0;
             }
         }
@@ -1836,8 +2168,12 @@ pub(super) fn update_animations(
     if shelf || !item_shop {
         ui.runtime.item_shop_hover_x = shelf_hover;
     }
-    let quiz_selection_owned = ui.screen == Screen::Game && s(snapshot, "/pending/kind") == "competition"
-        && matches!(s(snapshot, "/pending/state/phase"), "quizQuestion" | "quizFeedback");
+    let quiz_selection_owned = ui.screen == Screen::Game
+        && s(snapshot, "/pending/kind") == "competition"
+        && matches!(
+            s(snapshot, "/pending/state/phase"),
+            "quizQuestion" | "quizFeedback"
+        );
     ui.runtime.animations.retain(|id, clock| {
         if alive.contains(id) {
             return true;

@@ -184,7 +184,11 @@ fn stat_shop_restores_previously_bought_slots_and_counts_repeat_purchases() {
     option["disabled"] = json!(true);
     let old_save = session.save();
     for legacy in [false, true] {
-        let result = if legacy { session.restore_legacy_save(&old_save) } else { session.restore(&old_save) };
+        let result = if legacy {
+            session.restore_legacy_save(&old_save)
+        } else {
+            session.restore(&old_save)
+        };
         assert!(result.ok, "{:?}", result.error);
         let view = result.snapshot.native_view.unwrap();
         let price = view["offers"][0]["price"].as_i64().unwrap();
@@ -353,166 +357,438 @@ fn school_and_allocation_views_expose_only_public_display_data_without_saving_a_
 
 #[test]
 fn original_length_presets_drive_adult_years_and_final_boundary() {
-    for (preset, per_year) in [(130,4),(150,5),(210,8),(250,10),(290,12)] {
-        let mut session=GameSession::from_content(content()).unwrap();
-        let response=session.send(GameCommand::NewGame{seq:0,profile:Profile{name:"测试".into(),sex:"male".into(),birth_month:1,birth_day:1,blood_type:"A".into()},seed:1,length_preset:Some(preset)});
-        assert!(response.ok,"{:?}",response.error);
-        assert_eq!(session.stage_turn_limit(6),Some(per_year*20));
-        let player=session.state.legacy_player.as_mut().unwrap();
-        player.set_i16(0x4b649e,6).unwrap();player.set_i16(0x4b64a2,0).unwrap();player.set_i16(0x4b64a6,1).unwrap();
-        let initial_age=player.i16(0x4b649a).unwrap();
-        for turn in 1..=per_year*20 {
-            let outcome=player.settle_turn_numbers().unwrap();
-            assert_eq!(outcome.aged,turn%per_year==0);
-            assert_eq!(player.i16(0x4b649a).unwrap(),initial_age+(turn/per_year)as i16);
+    for (preset, per_year) in [(130, 4), (150, 5), (210, 8), (250, 10), (290, 12)] {
+        let mut session = GameSession::from_content(content()).unwrap();
+        let response = session.send(GameCommand::NewGame {
+            seq: 0,
+            profile: Profile {
+                name: "测试".into(),
+                sex: "male".into(),
+                birth_month: 1,
+                birth_day: 1,
+                blood_type: "A".into(),
+            },
+            seed: 1,
+            length_preset: Some(preset),
+        });
+        assert!(response.ok, "{:?}", response.error);
+        assert_eq!(session.stage_turn_limit(6), Some(per_year * 20));
+        let player = session.state.legacy_player.as_mut().unwrap();
+        player.set_i16(0x4b649e, 6).unwrap();
+        player.set_i16(0x4b64a2, 0).unwrap();
+        player.set_i16(0x4b64a6, 1).unwrap();
+        let initial_age = player.i16(0x4b649a).unwrap();
+        for turn in 1..=per_year * 20 {
+            let outcome = player.settle_turn_numbers().unwrap();
+            assert_eq!(outcome.aged, turn % per_year == 0);
+            assert_eq!(
+                player.i16(0x4b649a).unwrap(),
+                initial_age + (turn / per_year) as i16
+            );
         }
-        player.set_i16(0x4b64a8,(per_year*20-1)as i16).unwrap();
-        session.state.turn_in_progress=true;
-        let mut events=vec![];session.finish_turn(&mut events);
-        assert!(matches!(session.state.host_activity,Some(HostActivity::FinalBattle{..})),"preset {preset}: {:?}",session.state.pending);
+        player
+            .set_i16(0x4b64a8, (per_year * 20 - 1) as i16)
+            .unwrap();
+        session.state.turn_in_progress = true;
+        let mut events = vec![];
+        session.finish_turn(&mut events);
+        assert!(
+            matches!(
+                session.state.host_activity,
+                Some(HostActivity::FinalBattle { .. })
+            ),
+            "preset {preset}: {:?}",
+            session.state.pending
+        );
     }
     assert!(crate::corrections::adult_turns_per_year(151).is_err());
 }
 
 #[test]
 fn application_rng_is_seeded_once_and_new_lives_continue_it() {
-    let mut left=started();let mut right=started();
-    let first=left.state.rng.clone();
+    let mut left = started();
+    let mut right = started();
+    let first = left.state.rng.clone();
     left.initialize_rng(999);
-    assert_eq!(left.state.rng,first);
-    let profile=left.state.player.clone().unwrap();
-    for (session,seed) in [(&mut left,999),(&mut right,1)] {
-        assert!(session.send(GameCommand::NewGame{seq:0,profile:profile.clone(),seed,length_preset:None}).ok);
+    assert_eq!(left.state.rng, first);
+    let profile = left.state.player.clone().unwrap();
+    for (session, seed) in [(&mut left, 999), (&mut right, 1)] {
+        assert!(
+            session
+                .send(GameCommand::NewGame {
+                    seq: 0,
+                    profile: profile.clone(),
+                    seed,
+                    length_preset: None
+                })
+                .ok
+        );
     }
-    assert_eq!(left.state.rng,right.state.rng);
-    assert!(left.state.rng.draws>first.draws);
-    assert_eq!(left.state.legacy_player.as_ref().unwrap().i16(0x4b64e6).unwrap(),5);
+    assert_eq!(left.state.rng, right.state.rng);
+    assert!(left.state.rng.draws > first.draws);
+    assert_eq!(
+        left.state
+            .legacy_player
+            .as_ref()
+            .unwrap()
+            .i16(0x4b64e6)
+            .unwrap(),
+        5
+    );
 }
 
 #[test]
 fn original_ten_cheats_have_one_selector_and_native_battle_scope() {
-    let mut session=started();
-    for (code,address,amount) in [("dollarok",0x4b648a,10_000),("myexp",0x4b6488,100),("ethicok",0x4b6490,100),("addint",0x4b6492,100),("mycharm",0x4b6494,100),("strengthhigh",0x4b648e,100)] {
-        let player=session.state.legacy_player.as_ref().unwrap();
-        let before=if address==0x4b648a{player.i32(address).unwrap()}else{i32::from(player.i16(address).unwrap())};
-        let response=session.send(GameCommand::Cheat{seq:0,code:code.into()});
-        assert!(response.ok,"{code}: {:?}",response.error);
-        let player=session.state.legacy_player.as_ref().unwrap();
-        let after=if address==0x4b648a{player.i32(address).unwrap()}else{i32::from(player.i16(address).unwrap())};
-        assert_eq!(after,before+amount);assert_eq!(session.cheat_mode,None);
+    let mut session = started();
+    for (code, address, amount) in [
+        ("dollarok", 0x4b648a, 10_000),
+        ("myexp", 0x4b6488, 100),
+        ("ethicok", 0x4b6490, 100),
+        ("addint", 0x4b6492, 100),
+        ("mycharm", 0x4b6494, 100),
+        ("strengthhigh", 0x4b648e, 100),
+    ] {
+        let player = session.state.legacy_player.as_ref().unwrap();
+        let before = if address == 0x4b648a {
+            player.i32(address).unwrap()
+        } else {
+            i32::from(player.i16(address).unwrap())
+        };
+        let response = session.send(GameCommand::Cheat {
+            seq: 0,
+            code: code.into(),
+        });
+        assert!(response.ok, "{code}: {:?}", response.error);
+        let player = session.state.legacy_player.as_ref().unwrap();
+        let after = if address == 0x4b648a {
+            player.i32(address).unwrap()
+        } else {
+            i32::from(player.i16(address).unwrap())
+        };
+        assert_eq!(after, before + amount);
+        assert_eq!(session.cheat_mode, None);
     }
-    session.state.legacy_player.as_mut().unwrap().set_i16(0x4b6486,1).unwrap();
-    assert!(session.send(GameCommand::Cheat{seq:0,code:"hpisok".into()}).ok);
-    assert_eq!(session.state.stats.hp,session.state.stats.max_hp);
-    assert!(session.send(GameCommand::Cheat{seq:0,code:"workstar".into()}).ok);
-    assert!(session.can_choose_die());assert!(session.validate_roll(Some(8)).is_ok());
-    session.state.legacy_player.as_mut().unwrap().set_i16(0x4b64ac,1).unwrap();
+    session
+        .state
+        .legacy_player
+        .as_mut()
+        .unwrap()
+        .set_i16(0x4b6486, 1)
+        .unwrap();
+    assert!(
+        session
+            .send(GameCommand::Cheat {
+                seq: 0,
+                code: "hpisok".into()
+            })
+            .ok
+    );
+    assert_eq!(session.state.stats.hp, session.state.stats.max_hp);
+    assert!(
+        session
+            .send(GameCommand::Cheat {
+                seq: 0,
+                code: "workstar".into()
+            })
+            .ok
+    );
     assert!(session.can_choose_die());
-    session.state.legacy_player.as_mut().unwrap().set_i16(0x4b64ac,0).unwrap();
-    assert!(session.send(GameCommand::Cheat{seq:0,code:"longlife".into()}).ok);
+    assert!(session.validate_roll(Some(8)).is_ok());
+    session
+        .state
+        .legacy_player
+        .as_mut()
+        .unwrap()
+        .set_i16(0x4b64ac, 1)
+        .unwrap();
+    assert!(session.can_choose_die());
+    session
+        .state
+        .legacy_player
+        .as_mut()
+        .unwrap()
+        .set_i16(0x4b64ac, 0)
+        .unwrap();
+    assert!(
+        session
+            .send(GameCommand::Cheat {
+                seq: 0,
+                code: "longlife".into()
+            })
+            .ok
+    );
     assert!(!session.can_choose_die());
     session.program=Some(LegacyProgram::from_json(r#"{"program":{"nodes":[{"words":[30000,15,30001,0,0,0]},{"words":[30001,12,0,0,0,0]}]}}"#).unwrap());
-    session.state.vm=Some(LegacyVm::new(30000));session.advance_vm(&mut vec![]);
-    let Some(HostActivity::Battle{mut game})=session.state.host_activity.take() else{panic!("battle expected")};
+    session.state.vm = Some(LegacyVm::new(30000));
+    session.advance_vm(&mut vec![]);
+    let Some(HostActivity::Battle { mut game }) = session.state.host_activity.take() else {
+        panic!("battle expected")
+    };
     assert!(game.input.invulnerable);
-    let hp=game.hp;game.bank_enemy_attack=500;game.bank_player_defense=0;game.damage_player();assert_eq!(game.hp,hp);
-    game.return_code=Some(0);session.finish_battle(game,&mut vec![]).unwrap();
-    assert_eq!(session.cheat_mode,None);
-    assert!(session.send(GameCommand::Cheat{seq:0,code:"ilovework".into()}).ok);
-    let careers:Vec<CareerRule>=serde_json::from_value(session.rules.as_ref().unwrap()["careers"].clone()).unwrap();
-    session.state.legacy_player.as_mut().unwrap().set_i16(0x4b64a2,0).unwrap();
-    session.state.career_levels[1]=5;
-    assert!(!session.career_eligible(&careers[0]));assert!(!session.career_eligible(&careers[1]));
-    assert!(careers.iter().filter(|career|(2..24).contains(&career.id)).all(|career|session.career_eligible(career)));
-    session.state.phase="event".into();
-    let before=session.state.stats.clone();assert!(!session.send(GameCommand::Cheat{seq:0,code:"dollarok".into()}).ok);
-    assert_eq!(before,session.state.stats);
+    let hp = game.hp;
+    game.bank_enemy_attack = 500;
+    game.bank_player_defense = 0;
+    game.damage_player();
+    assert_eq!(game.hp, hp);
+    game.return_code = Some(0);
+    session.finish_battle(game, &mut vec![]).unwrap();
+    assert_eq!(session.cheat_mode, None);
+    assert!(
+        session
+            .send(GameCommand::Cheat {
+                seq: 0,
+                code: "ilovework".into()
+            })
+            .ok
+    );
+    let careers: Vec<CareerRule> =
+        serde_json::from_value(session.rules.as_ref().unwrap()["careers"].clone()).unwrap();
+    session
+        .state
+        .legacy_player
+        .as_mut()
+        .unwrap()
+        .set_i16(0x4b64a2, 0)
+        .unwrap();
+    session.state.career_levels[1] = 5;
+    assert!(!session.career_eligible(&careers[0]));
+    assert!(!session.career_eligible(&careers[1]));
+    assert!(
+        careers
+            .iter()
+            .filter(|career| (2..24).contains(&career.id))
+            .all(|career| session.career_eligible(career))
+    );
+    session.state.phase = "event".into();
+    let before = session.state.stats.clone();
+    assert!(
+        !session
+            .send(GameCommand::Cheat {
+                seq: 0,
+                code: "dollarok".into()
+            })
+            .ok
+    );
+    assert_eq!(before, session.state.stats);
 }
 
 #[test]
 fn new_names_obey_gbk_bytes_without_rejecting_historical_names() {
-    for name in ["丁马克","四个汉字","12345678","Bevy序列","        "] {assert!(Profile::validate_new_name(name).is_ok(),"{name}");}
-    for name in ["五个汉字哦","123456789","😀","name
-"] {assert!(Profile::validate_new_name(name).is_err(),"{name}");}
-    let mut session=started();let mut profile=session.state.player.clone().unwrap();profile.name.clear();
-    let response=session.send(GameCommand::NewGame{seq:0,profile,seed:999,length_preset:None});
-    assert!(response.ok);assert_eq!(response.snapshot.player.unwrap().name,"丁马克");
-    let mut historical=session.state.player.clone().unwrap();historical.name="历史存档长名字".into();
-    assert!(historical.validate().is_ok());assert!(historical.validate_new().is_err());
-    let mut spaces=session.state.player.clone().unwrap();spaces.name="   ".into();
-    let response=session.send(GameCommand::NewGame{seq:0,profile:spaces,seed:999,length_preset:None});
-    assert!(response.ok);assert_eq!(response.snapshot.player.unwrap().name,"   ");
-    let old=session.save();assert!(session.restore_legacy_save(&old).ok);let native=session.export_native_save().unwrap();
-    assert_eq!(session.validate_native_save(&native).unwrap().name,"   ");
-
+    for name in ["丁马克", "四个汉字", "12345678", "Bevy序列", "        "] {
+        assert!(Profile::validate_new_name(name).is_ok(), "{name}");
+    }
+    for name in [
+        "五个汉字哦",
+        "123456789",
+        "😀",
+        "name
+",
+    ] {
+        assert!(Profile::validate_new_name(name).is_err(), "{name}");
+    }
+    let mut session = started();
+    let mut profile = session.state.player.clone().unwrap();
+    profile.name.clear();
+    let response = session.send(GameCommand::NewGame {
+        seq: 0,
+        profile,
+        seed: 999,
+        length_preset: None,
+    });
+    assert!(response.ok);
+    assert_eq!(response.snapshot.player.unwrap().name, "丁马克");
+    let mut historical = session.state.player.clone().unwrap();
+    historical.name = "历史存档长名字".into();
+    assert!(historical.validate().is_ok());
+    assert!(historical.validate_new().is_err());
+    let mut spaces = session.state.player.clone().unwrap();
+    spaces.name = "   ".into();
+    let response = session.send(GameCommand::NewGame {
+        seq: 0,
+        profile: spaces,
+        seed: 999,
+        length_preset: None,
+    });
+    assert!(response.ok);
+    assert_eq!(response.snapshot.player.unwrap().name, "   ");
+    let old = session.save();
+    assert!(session.restore_legacy_save(&old).ok);
+    let native = session.export_native_save().unwrap();
+    assert_eq!(session.validate_native_save(&native).unwrap().name, "   ");
 }
 
 #[test]
 fn mission_letter_is_read_only_and_level_events_have_transition_context() {
-    let mut session=started();
-    let words:Vec<i16>=serde_json::from_value(session.rules.as_ref().unwrap()["missions"][0]["words"].clone()).unwrap();
-    let setup=session.program.as_ref().unwrap().condition_setup(i32::from(words[6])).unwrap();
-    let player=session.state.legacy_player.as_ref().unwrap();
-    let condition=ActiveCondition::from_setup(&setup,&|address|if address==0x4b648a{player.i32(address).ok()}else{player.i16(address).ok().map(i32::from)}).unwrap();
-    session.state.active_condition=Some(condition);session.state.active_mission=Some(ActiveMission{index:0,words,multiplier:1});
-    let before=session.save();let rng=session.state.rng.clone();
-    let letter=session.mission_letter_view(false).unwrap();
-    assert!(!letter.text.is_empty());assert_eq!(session.mission_letter_view(true).unwrap().remaining_turns,letter.remaining_turns-1);
-    for _ in 0..5{assert_eq!(session.mission_letter_view(false).unwrap(),letter);}
-    assert_eq!(session.save(),before);assert_eq!(session.state.rng,rng);
-    session.state.active_condition=None;session.state.active_mission=None;
-    session.state.legacy_player.as_mut().unwrap().set_i16(0x4b6488,450).unwrap();
-    session.state.turn_in_progress=true;
-    let mut events=vec![];session.finish_turn(&mut events);
-    let event=events.iter().find(|event|event["type"]=="experienceLevelChanged").unwrap();
-    assert_eq!(event["beforeLevel"],1);assert_eq!(event["afterLevel"],3);
-    assert_eq!(event["context"]["life"]["lifeLevel"],3);assert_eq!(event["cause"],"turn");
-    let source=content();
-    let result=source["events"]["results"]["records"].as_array().unwrap().iter().find(|record|record["words"][5]!=61440).unwrap()["words"][0].as_i64().unwrap()as i16;
-    session.state.active_mission=Some(ActiveMission{index:0,words:vec![0,0,0,0,0,0,0,0,result,0,0],multiplier:1});
-    let mut events=vec![];session.resolve_mission(false,&mut events).unwrap();
-    let event=events.iter().find(|event|event["type"]=="experienceLevelChanged").unwrap();
-    assert_eq!(event["beforeLevel"],3);assert_eq!(event["afterLevel"],2);assert_eq!(event["cause"],"mission");
+    let mut session = started();
+    let words: Vec<i16> =
+        serde_json::from_value(session.rules.as_ref().unwrap()["missions"][0]["words"].clone())
+            .unwrap();
+    let setup = session
+        .program
+        .as_ref()
+        .unwrap()
+        .condition_setup(i32::from(words[6]))
+        .unwrap();
+    let player = session.state.legacy_player.as_ref().unwrap();
+    let condition = ActiveCondition::from_setup(&setup, &|address| {
+        if address == 0x4b648a {
+            player.i32(address).ok()
+        } else {
+            player.i16(address).ok().map(i32::from)
+        }
+    })
+    .unwrap();
+    session.state.active_condition = Some(condition);
+    session.state.active_mission = Some(ActiveMission {
+        index: 0,
+        words,
+        multiplier: 1,
+    });
+    let before = session.save();
+    let rng = session.state.rng.clone();
+    let letter = session.mission_letter_view(false).unwrap();
+    assert!(!letter.text.is_empty());
+    assert_eq!(
+        session.mission_letter_view(true).unwrap().remaining_turns,
+        letter.remaining_turns - 1
+    );
+    for _ in 0..5 {
+        assert_eq!(session.mission_letter_view(false).unwrap(), letter);
+    }
+    assert_eq!(session.save(), before);
+    assert_eq!(session.state.rng, rng);
+    session.state.active_condition = None;
+    session.state.active_mission = None;
+    session
+        .state
+        .legacy_player
+        .as_mut()
+        .unwrap()
+        .set_i16(0x4b6488, 450)
+        .unwrap();
+    session.state.turn_in_progress = true;
+    let mut events = vec![];
+    session.finish_turn(&mut events);
+    let event = events
+        .iter()
+        .find(|event| event["type"] == "experienceLevelChanged")
+        .unwrap();
+    assert_eq!(event["beforeLevel"], 1);
+    assert_eq!(event["afterLevel"], 3);
+    assert_eq!(event["context"]["life"]["lifeLevel"], 3);
+    assert_eq!(event["cause"], "turn");
+    let source = content();
+    let result = source["events"]["results"]["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|record| record["words"][5] != 61440)
+        .unwrap()["words"][0]
+        .as_i64()
+        .unwrap() as i16;
+    session.state.active_mission = Some(ActiveMission {
+        index: 0,
+        words: vec![0, 0, 0, 0, 0, 0, 0, 0, result, 0, 0],
+        multiplier: 1,
+    });
+    let mut events = vec![];
+    session.resolve_mission(false, &mut events).unwrap();
+    let event = events
+        .iter()
+        .find(|event| event["type"] == "experienceLevelChanged")
+        .unwrap();
+    assert_eq!(event["beforeLevel"], 3);
+    assert_eq!(event["afterLevel"], 2);
+    assert_eq!(event["cause"], "mission");
 }
 
 #[test]
 fn career_visual_waits_for_settlement_and_survives_intermediate_save() {
-    let mut s=started();s.state.turn_in_progress=true;
-    let before=s.presentation_context();let mut effects=vec![];
-    s.choose_career(3).unwrap();s.career_change_event(3,-1,before.clone(),&mut effects);
-    assert!(effects.is_empty());assert_eq!(s.state.deferred_map_effects.len(),1);
-    let first_before=s.state.deferred_map_effects[0]["beforeContext"].clone();
-    s.choose_career(4).unwrap();s.career_change_event(4,3,s.presentation_context(),&mut effects);
-    assert_eq!(s.state.deferred_map_effects.len(),1);assert_eq!(s.state.deferred_map_effects[0]["beforeContext"],first_before);
-    assert_eq!(s.state.deferred_map_effects[0]["beforeCareer"],-1);assert_eq!(s.state.deferred_map_effects[0]["afterCareer"],4);
-    s.state.legacy_player.as_mut().unwrap().set_i16(0x4b6488,450).unwrap();
-    s.sync_player();let serialized=s.save();let mut restored=started();assert!(restored.restore(&serialized).ok);
-    assert_eq!(restored.state.deferred_map_effects,s.state.deferred_map_effects);
+    let mut s = started();
+    s.state.turn_in_progress = true;
+    let before = s.presentation_context();
+    let mut effects = vec![];
+    s.choose_career(3).unwrap();
+    s.career_change_event(3, -1, before.clone(), &mut effects);
+    assert!(effects.is_empty());
+    assert_eq!(s.state.deferred_map_effects.len(), 1);
+    let first_before = s.state.deferred_map_effects[0]["beforeContext"].clone();
+    s.choose_career(4).unwrap();
+    s.career_change_event(4, 3, s.presentation_context(), &mut effects);
+    assert_eq!(s.state.deferred_map_effects.len(), 1);
+    assert_eq!(
+        s.state.deferred_map_effects[0]["beforeContext"],
+        first_before
+    );
+    assert_eq!(s.state.deferred_map_effects[0]["beforeCareer"], -1);
+    assert_eq!(s.state.deferred_map_effects[0]["afterCareer"], 4);
+    s.state
+        .legacy_player
+        .as_mut()
+        .unwrap()
+        .set_i16(0x4b6488, 450)
+        .unwrap();
+    s.sync_player();
+    let serialized = s.save();
+    let mut restored = started();
+    assert!(restored.restore(&serialized).ok);
+    assert_eq!(
+        restored.state.deferred_map_effects,
+        s.state.deferred_map_effects
+    );
     restored.finish_turn(&mut effects);
-    let kinds=effects.iter().map(|v|v["type"].as_str().unwrap()).collect::<Vec<_>>();
-    let exp=kinds.iter().position(|v|*v=="experienceLevelChanged").unwrap();let career=kinds.iter().position(|v|*v=="careerChanged").unwrap();
-    assert!(exp<career);assert!(restored.state.deferred_map_effects.is_empty());
+    let kinds = effects
+        .iter()
+        .map(|v| v["type"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    let exp = kinds
+        .iter()
+        .position(|v| *v == "experienceLevelChanged")
+        .unwrap();
+    let career = kinds.iter().position(|v| *v == "careerChanged").unwrap();
+    assert!(exp < career);
+    assert!(restored.state.deferred_map_effects.is_empty());
 }
 
 #[test]
 fn reincarnation_drops_previous_native_only_fields_and_deferred_visuals() {
-    let s=started();let mut bytes=s.export_native_save().unwrap();
-    bytes[0x1dd8]=2;bytes[0x1dd9]=1;bytes[0x1dcc..0x1dd0].copy_from_slice(&0i32.to_le_bytes());
-    bytes[0x1e54+8*4..0x1e56+8*4].copy_from_slice(&2i16.to_le_bytes());
-    bytes[0x1e56+8*4..0x1e58+8*4].copy_from_slice(&3i16.to_le_bytes());
-    let mut target=started();assert!(target.restore_native_save(&bytes).ok);assert!(target.state.native_save_backing.is_some());
-    target.state.deferred_map_effects=vec![json!({"type":"careerChanged"})];
+    let s = started();
+    let mut bytes = s.export_native_save().unwrap();
+    bytes[0x1dd8] = 2;
+    bytes[0x1dd9] = 1;
+    bytes[0x1dcc..0x1dd0].copy_from_slice(&0i32.to_le_bytes());
+    bytes[0x1e54 + 8 * 4..0x1e56 + 8 * 4].copy_from_slice(&2i16.to_le_bytes());
+    bytes[0x1e56 + 8 * 4..0x1e58 + 8 * 4].copy_from_slice(&3i16.to_le_bytes());
+    let mut target = started();
+    assert!(target.restore_native_save(&bytes).ok);
+    assert!(target.state.native_save_backing.is_some());
+    target.state.deferred_map_effects = vec![json!({"type":"careerChanged"})];
     target.reincarnate(&mut vec![]).unwrap();
-    assert!(target.state.native_save_backing.is_none());assert!(target.state.deferred_map_effects.is_empty());assert!(target.can_native_save());
-    let after=target.export_native_save().unwrap();assert_eq!(&after[0x1dcc..0x1dd0],&1i32.to_le_bytes());assert_eq!(&after[0x1dd8..0x1dda],&[0,0]);
-    for slot in [8,9]{let p=0x1e54+slot*4;assert_eq!(&after[p..p+4],&[255,255,0,0]);}
+    assert!(target.state.native_save_backing.is_none());
+    assert!(target.state.deferred_map_effects.is_empty());
+    assert!(target.can_native_save());
+    let after = target.export_native_save().unwrap();
+    assert_eq!(&after[0x1dcc..0x1dd0], &1i32.to_le_bytes());
+    assert_eq!(&after[0x1dd8..0x1dda], &[0, 0]);
+    for slot in [8, 9] {
+        let p = 0x1e54 + slot * 4;
+        assert_eq!(&after[p..p + 4], &[255, 255, 0, 0]);
+    }
 }
 #[test]
 fn travel_effects_keep_each_intermediate_map_context() {
-    let mut s=started();let initial=s.presentation_context();let mut events=vec![];
-    s.enter_travel(&mut events).unwrap();let travel=s.presentation_context();s.return_from_travel(&mut events).unwrap();
-    assert_eq!(events[0]["type"],"travelStarted");assert_eq!(events[1]["type"],"travelEnded");
-    assert_eq!(events[0]["beforeContext"],initial);assert_eq!(events[0]["afterContext"],travel);
-    assert_eq!(events[1]["beforeContext"],travel);assert_eq!(events[1]["afterContext"]["mapId"],initial["mapId"]);
-    assert_eq!(events[0]["afterContext"]["life"]["traveling"],true);assert_eq!(events[1]["afterContext"]["life"]["traveling"],false);
+    let mut s = started();
+    let initial = s.presentation_context();
+    let mut events = vec![];
+    s.enter_travel(&mut events).unwrap();
+    let travel = s.presentation_context();
+    s.return_from_travel(&mut events).unwrap();
+    assert_eq!(events[0]["type"], "travelStarted");
+    assert_eq!(events[1]["type"], "travelEnded");
+    assert_eq!(events[0]["beforeContext"], initial);
+    assert_eq!(events[0]["afterContext"], travel);
+    assert_eq!(events[1]["beforeContext"], travel);
+    assert_eq!(events[1]["afterContext"]["mapId"], initial["mapId"]);
+    assert_eq!(events[0]["afterContext"]["life"]["traveling"], true);
+    assert_eq!(events[1]["afterContext"]["life"]["traveling"], false);
 }

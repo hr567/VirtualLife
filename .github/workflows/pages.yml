@@ -1,4 +1,4 @@
-name: Verify Virtual Life and stage previews
+name: Verify Virtual Life and stage verified builds
 
 on:
   push:
@@ -10,6 +10,10 @@ on:
         type: boolean
         description: Upload the verified build to the Cloudflare preview Worker
         default: false
+      release:
+        type: boolean
+        description: Publish the verified build to production from main (exclusive with preview)
+        default: false
 
 permissions:
   contents: read
@@ -19,22 +23,53 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  quick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Require one explicit target on main for a deployment
+        if: github.event_name == 'workflow_dispatch' && ((inputs.preview && inputs.release) || ((inputs.preview || inputs.release) && github.ref != 'refs/heads/main'))
+        run: exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.node-version'
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 12.16.1
+          run_install: false
+      - name: Install exact frontend dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check source without LFS or generated fixtures
+        run: |
+          pnpm check:rustfmt
+          pnpm check
+          pnpm verify:dependencies
+          pnpm test:ci
+          pnpm test:platform
+          pnpm test:edge
+
   prepare:
+    outputs:
+      digest: ${{ steps.package.outputs.digest }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
       CARGO_TERM_COLOR: always
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           lfs: true
           persist-credentials: false
       - name: Verify Git LFS objects
         run: git lfs fsck
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: '.node-version'
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           version: 12.16.1
           run_install: false
@@ -42,7 +77,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Verify original resource bytes
         run: |
-          pnpm verify:dependencies
+          pnpm verify:manual
           pnpm verify:assets
       - name: Select pinned Rust toolchain
         run: rustup show active-toolchain
@@ -64,13 +99,12 @@ jobs:
       - name: Verify original formats and browser platform
         run: |
           pnpm test:formats
-          pnpm test:ci
           python3 tools/test_bitmap_font.py
           python3 tools/export-bitmap-font.py --check
           node tools/export-native-ui.mjs --check
           node tools/export-native-school.mjs --check
-          pnpm test:platform
-          pnpm test:edge
+      - name: Check Rust correctness and suspicious code
+        run: cargo clippy --locked --workspace --all-targets -- -D clippy::correctness -D clippy::suspicious
       - name: Generate shared game states for native and browser tests
         run: pnpm test:fixtures
       - name: Verify native gameplay and asset loading
@@ -81,8 +115,10 @@ jobs:
         run: pnpm build:test
       - name: Build production site without test input support
         run: |
-          pnpm build:cloud
+          if [[ "${{ inputs.release }}" == true ]]; then pnpm build:release; else pnpm build:cloud; fi
           pnpm audit:graphics
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:production
       - name: Package shared browser inputs and full test list
         run: |
           mkdir -p .cache/ci
@@ -90,7 +126,7 @@ jobs:
           # Browser tests verify the original public captures as well as their save envelopes.
           tar -I 'zstd -T2 -3' -cf .cache/ci/browser-inputs.tar.zst output/test-site output/bevy-scenarios output/life-probes .cache/ci/browser-tests.json
       - name: Share the freshly built browser inputs
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-inputs
           path: .cache/ci/browser-inputs.tar.zst
@@ -99,21 +135,34 @@ jobs:
           compression-level: 0
           retention-days: 1
       - name: Preserve the full test list for the deployment gate
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-test-list
           path: .cache/ci/browser-tests.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
-      - name: Stage the production client for a requested preview
-        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.preview
-        uses: actions/upload-artifact@v7.0.2
+      - name: Seal the exact Worker, object packs and verification inputs
+        id: package
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.preview || inputs.release)
+        run: |
+          printf '%s\n' "$GITHUB_SHA" > .cache/edge/commit
+          # verifyEdge uses the two manifests and the WASM in dist. All other object bytes are in the packs.
+          tar -I 'zstd -T2 -3' -cf .cache/ci/deploy.tar.zst .cache/edge .cloudflare/output dist/shell-files.json dist/assets/{manifest.json,styles/manifest.json,*.wasm}
+          echo "digest=$(sha256sum .cache/ci/deploy.tar.zst | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Preserve deployment inputs and pack inventory
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.preview || inputs.release)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: preview-client
-          path: dist
+          name: deploy-${{ github.sha }}
+          path: |
+            .cache/ci/deploy.tar.zst
+            .cache/edge/build.json
+            .cache/edge/commit
+          include-hidden-files: true
           if-no-files-found: error
-          retention-days: 1
+          compression-level: 0
+          retention-days: 7
 
   browser:
     needs: prepare
@@ -124,14 +173,14 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           lfs: false
           persist-credentials: false
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: '.node-version'
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           version: 12.16.1
           run_install: false
@@ -158,7 +207,7 @@ jobs:
         run: pnpm exec playwright test --forbid-only --fully-parallel --shard=${{ matrix.shard }}/4 --workers=1 --reporter=list,blob,json
       - name: Preserve shard reports
         if: always()
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-reports-${{ matrix.shard }}
           path: output/browser-reports
@@ -166,7 +215,7 @@ jobs:
           retention-days: 1
       - name: Preserve browser test evidence
         if: always()
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-evidence-${{ matrix.shard }}
           path: ${{ runner.temp }}/virtual-life-web-qa
@@ -175,7 +224,7 @@ jobs:
   # Keep the existing required check name as the all-tests deployment gate.
   build:
     if: always()
-    needs: [prepare, browser]
+    needs: [quick, prepare, browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -183,14 +232,14 @@ jobs:
         env:
           PREPARE_RESULT: ${{ needs.prepare.result }}
         run: test "$PREPARE_RESULT" = success
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           lfs: false
           persist-credentials: false
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: '.node-version'
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           version: 12.16.1
           run_install: false
@@ -221,13 +270,15 @@ jobs:
         if: always()
         env:
           PREPARE_RESULT: ${{ needs.prepare.result }}
+          QUICK_RESULT: ${{ needs.quick.result }}
           BROWSER_RESULT: ${{ needs.browser.result }}
         run: |
           test "$PREPARE_RESULT" = success
+          test "$QUICK_RESULT" = success
           test "$BROWSER_RESULT" = success
       - name: Preserve merged regression report
         if: always()
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-report
           path: |
@@ -236,34 +287,44 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  preview:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.preview
-    needs: build
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.preview || inputs.release)
+    needs: [prepare, build]
     runs-on: ubuntu-24.04
-    environment: cloudflare-preview
+    timeout-minutes: 30
+    environment: ${{ inputs.release && 'cloudflare-production' || 'cloudflare-preview' }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           lfs: false
           persist-credentials: false
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: '.node-version'
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           version: 12.16.1
           run_install: false
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Install exact frontend dependencies
+        run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: preview-client
-          path: dist
-      - name: Recheck bytes and build the preview-only Worker
+          name: deploy-${{ github.sha }}
+          path: .cache
+      - name: Verify archive and bind the package to the current main commit
+        env:
+          EXPECTED: ${{ needs.prepare.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node tools/pack-edge.mjs
-          pnpm exec vite build --config vite.edge.config.ts --mode preview
-      - name: Publish preview after all checks
+          test -n "$EXPECTED"
+          printf '%s  %s\n' "$EXPECTED" .cache/ci/deploy.tar.zst | sha256sum --check -
+          tar --zstd -xf .cache/ci/deploy.tar.zst
+          test "$(cat .cache/edge/commit)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          echo "VERIFIED_RELEASE_SHA=$GITHUB_SHA" >> "$GITHUB_ENV"
+      - name: Recheck bytes and upload without rebuilding
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node tools/upload-edge.mjs
+        run: |
+          if [[ "${{ inputs.release }}" == true ]]; then pnpm deploy:release; else node tools/upload-edge.mjs; fi

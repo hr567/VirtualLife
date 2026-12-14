@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # Cargo and npm upgrades require a matching dependency snapshot.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

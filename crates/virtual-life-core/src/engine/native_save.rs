@@ -377,7 +377,10 @@ impl GameSession {
         } else {
             put_int(&mut b, 0x419, -1);
         }
-        if let Some(threshold) = s.active_condition.as_ref().and_then(|condition| condition.stat_threshold)
+        if let Some(threshold) = s
+            .active_condition
+            .as_ref()
+            .and_then(|condition| condition.stat_threshold)
             .or(s.last_mission_stat_threshold)
         {
             put_int(&mut b, 0x41d, threshold);
@@ -881,7 +884,10 @@ mod tests {
         session.choose_career(0).unwrap();
 
         assert_eq!(session.state.career_history.len(), 99);
-        assert_eq!(session.state.life_history.as_ref().unwrap()[6], career_years);
+        assert_eq!(
+            session.state.life_history.as_ref().unwrap()[6],
+            career_years
+        );
         let changed = session.export_native_save().unwrap();
         assert_eq!(word(&changed, 0x1ac), 99);
         assert_eq!(&changed[0x1ae..0x400], &input[0x1ae..0x400]);
@@ -946,12 +952,19 @@ mod tests {
     fn native_travel_entry_trigger_is_consumed_by_the_first_roll() {
         let vectors: Value = serde_json::from_str(include_str!(
             "../../../../tests/fixtures/original-save.json"
-        )).unwrap();
-        let case = vectors["cases"].as_array().unwrap().iter()
-            .find(|case| case["name"] == "travel-play").unwrap();
+        ))
+        .unwrap();
+        let case = vectors["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|case| case["name"] == "travel-play")
+            .unwrap();
         let hex = case["bytesHex"].as_str().unwrap();
-        let mut trigger_bytes: Vec<u8> = (0..hex.len()).step_by(2)
-            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+        let mut trigger_bytes: Vec<u8> = (0..hex.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+            .collect();
         // Original 0x4159a0 leaves 0x4b64b0=1 after entering travel. The
         // save/load routines retain it; 0x4150a0 turns it into one entry step
         // and clears it before checking whether this roll reaches the end.
@@ -965,44 +978,124 @@ mod tests {
         for (session, bytes) in [(&mut trigger, &trigger_bytes), (&mut entry, &entry_bytes)] {
             let preview = session.validate_native_save(bytes).unwrap();
             assert!(session.restore_native_save(bytes).ok);
-            assert_eq!(session.export_native_save_with_camera(preview.camera).unwrap(), *bytes);
-            assert!(session.send(GameCommand::Cheat { seq: 0, code: "workstar".into() }).ok);
+            assert_eq!(
+                session
+                    .export_native_save_with_camera(preview.camera)
+                    .unwrap(),
+                *bytes
+            );
+            assert!(
+                session
+                    .send(GameCommand::Cheat {
+                        seq: 0,
+                        code: "workstar".into()
+                    })
+                    .ok
+            );
             let before = session.save();
             assert!(session.validate_roll(Some(1)).is_ok());
             assert!(session.validate_roll(Some(9)).is_err());
-            assert_eq!(session.save(), before, "validation must not consume either entry flag");
+            assert_eq!(
+                session.save(),
+                before,
+                "validation must not consume either entry flag"
+            );
         }
         for command in [
-            GameCommand::RollDice { seq: 0, value: Some(1) },
-            GameCommand::RelationshipAction { seq: 0, action: "close".into(), index: None, hover_index: None },
+            GameCommand::RollDice {
+                seq: 0,
+                value: Some(1),
+            },
+            GameCommand::RelationshipAction {
+                seq: 0,
+                action: "close".into(),
+                index: None,
+                hover_index: None,
+            },
         ] {
             let actual = trigger.send(command.clone());
             let expected = entry.send(command);
             assert!(actual.ok, "{:?}", actual.error);
-            assert_eq!(serde_json::to_value(&actual).unwrap(), serde_json::to_value(&expected).unwrap());
-            assert_eq!(trigger.state.rng, entry.state.rng, "both original entry flags skip the first movement draw");
-            assert!(!actual.events.iter().any(|event| event.kind == GameEffectKind::TravelEnded));
+            assert_eq!(
+                serde_json::to_value(&actual).unwrap(),
+                serde_json::to_value(&expected).unwrap()
+            );
+            assert_eq!(
+                trigger.state.rng, entry.state.rng,
+                "both original entry flags skip the first movement draw"
+            );
+            assert!(
+                !actual
+                    .events
+                    .iter()
+                    .any(|event| event.kind == GameEffectKind::TravelEnded)
+            );
         }
         assert_eq!(trigger.state.phase, "playing");
         assert_eq!(trigger.state.map_id.as_deref(), Some("play"));
-        assert!(trigger.state.legacy_player.as_ref().unwrap().life().traveling);
-        assert_eq!(trigger.state.legacy_player.as_ref().unwrap().i32(0x4b64b0).unwrap(), 0);
+        assert!(
+            trigger
+                .state
+                .legacy_player
+                .as_ref()
+                .unwrap()
+                .life()
+                .traveling
+        );
+        assert_eq!(
+            trigger
+                .state
+                .legacy_player
+                .as_ref()
+                .unwrap()
+                .i32(0x4b64b0)
+                .unwrap(),
+            0
+        );
         assert!(!trigger.state.entry_step_pending);
 
         // A later real endpoint must still set the same trigger and return.
         let map = trigger.current_map().unwrap();
-        let end = map.chips.iter().position(|tile| tile.next.is_empty()).unwrap();
-        let before_end = map.chips.iter().position(|tile| tile.next.iter()
-            .any(|next| map.tile_index(next) == Some(end))).unwrap();
+        let end = map
+            .chips
+            .iter()
+            .position(|tile| tile.next.is_empty())
+            .unwrap();
+        let before_end = map
+            .chips
+            .iter()
+            .position(|tile| {
+                tile.next
+                    .iter()
+                    .any(|next| map.tile_index(next) == Some(end))
+            })
+            .unwrap();
         for session in [&mut trigger, &mut entry] {
             session.state.tile_id = Some(before_end);
         }
-        let actual = trigger.send(GameCommand::RollDice { seq: 0, value: Some(1) });
-        let expected = entry.send(GameCommand::RollDice { seq: 0, value: Some(1) });
+        let actual = trigger.send(GameCommand::RollDice {
+            seq: 0,
+            value: Some(1),
+        });
+        let expected = entry.send(GameCommand::RollDice {
+            seq: 0,
+            value: Some(1),
+        });
         assert!(actual.ok, "{:?}", actual.error);
-        assert_eq!(serde_json::to_value(&actual).unwrap(), serde_json::to_value(&expected).unwrap());
-        assert_eq!(trigger.state.rng, entry.state.rng, "the entry rule must not repeat on the next roll");
-        assert!(actual.events.iter().any(|event| event.kind == GameEffectKind::TravelEnded));
+        assert_eq!(
+            serde_json::to_value(&actual).unwrap(),
+            serde_json::to_value(&expected).unwrap()
+        );
+        assert_eq!(
+            trigger.state.rng, entry.state.rng,
+            "the entry rule must not repeat on the next roll"
+        );
+        assert!(
+            actual
+                .events
+                .iter()
+                .any(|event| event.kind == GameEffectKind::TravelEnded)
+        );
         assert_eq!(actual.snapshot.map_id.as_deref(), Some("study"));
         assert!(!actual.snapshot.life.unwrap().traveling);
     }
@@ -1010,14 +1103,33 @@ mod tests {
     fn native_mission_saves_keep_the_last_attribute_threshold_and_clear_settled_metadata() {
         let mut session = started();
         let mission = |session: &GameSession, index: i16| {
-            let words: Vec<i16> = serde_json::from_value(session.rules.as_ref().unwrap()["missions"][index as usize]["words"].clone()).unwrap();
-            let setup = session.program.as_ref().unwrap().condition_setup(i32::from(words[6])).unwrap();
-            (ActiveMission { index, words, multiplier: 3 }, setup)
+            let words: Vec<i16> = serde_json::from_value(
+                session.rules.as_ref().unwrap()["missions"][index as usize]["words"].clone(),
+            )
+            .unwrap();
+            let setup = session
+                .program
+                .as_ref()
+                .unwrap()
+                .condition_setup(i32::from(words[6]))
+                .unwrap();
+            (
+                ActiveMission {
+                    index,
+                    words,
+                    multiplier: 3,
+                },
+                setup,
+            )
         };
 
         let (attribute, setup) = mission(&session, 11);
         session.state.active_mission = Some(attribute);
-        session.state.active_condition = Some(ActiveCondition { setup, deadline: 36, stat_threshold: Some(400) });
+        session.state.active_condition = Some(ActiveCondition {
+            setup,
+            deadline: 36,
+            stat_threshold: Some(400),
+        });
         session.resolve_mission(true, &mut Vec::new()).unwrap();
         assert_eq!(session.state.last_mission_stat_threshold, Some(400));
 
@@ -1027,10 +1139,22 @@ mod tests {
         player.set_i16(0x4b64cc, target.target as i16).unwrap();
         player.set_i16(0x4b64ce, target.kind as i16).unwrap();
         session.state.active_mission = Some(travel);
-        session.state.active_condition = Some(ActiveCondition { setup, deadline: 36, stat_threshold: None });
+        session.state.active_condition = Some(ActiveCondition {
+            setup,
+            deadline: 36,
+            stat_threshold: None,
+        });
         let active = session.export_native_save().unwrap();
-        assert_eq!([int(&active, 0x419), int(&active, 0x41d), int(&active, 0x421), int(&active, 0x425), int(&active, 0x429)],
-            [36, 400, 37, 3, 1]);
+        assert_eq!(
+            [
+                int(&active, 0x419),
+                int(&active, 0x41d),
+                int(&active, 0x421),
+                int(&active, 0x425),
+                int(&active, 0x429)
+            ],
+            [36, 400, 37, 3, 1]
+        );
 
         let mut restored = started();
         let response = restored.restore_native_save(&active);
@@ -1038,8 +1162,16 @@ mod tests {
         assert_eq!(restored.export_native_save().unwrap(), active);
         restored.resolve_mission(true, &mut Vec::new()).unwrap();
         let finished = restored.export_native_save().unwrap();
-        assert_eq!([int(&finished, 0x419), int(&finished, 0x41d), int(&finished, 0x421), int(&finished, 0x425), int(&finished, 0x429)],
-            [-1, 400, -1, 1, 0]);
+        assert_eq!(
+            [
+                int(&finished, 0x419),
+                int(&finished, 0x41d),
+                int(&finished, 0x421),
+                int(&finished, 0x425),
+                int(&finished, 0x429)
+            ],
+            [-1, 400, -1, 1, 0]
+        );
     }
 
     #[test]
@@ -1125,11 +1257,17 @@ mod tests {
     fn native_save_reexam_restores_the_saved_study_camera() {
         let vectors: Value = serde_json::from_str(include_str!(
             "../../../../tests/fixtures/original-save.json"
-        )).unwrap();
-        let lost = vectors["cases"].as_array().unwrap().iter()
-            .find(|case| case["name"] == "stage-5").unwrap();
+        ))
+        .unwrap();
+        let lost = vectors["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|case| case["name"] == "stage-5")
+            .unwrap();
         let hex = lost["bytesHex"].as_str().unwrap();
-        let mut bytes: Vec<u8> = (0..hex.len()).step_by(2)
+        let mut bytes: Vec<u8> = (0..hex.len())
+            .step_by(2)
             .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
             .collect();
         put_int(&mut bytes, 0x198, 0);
@@ -1139,7 +1277,10 @@ mod tests {
         assert!(session.restore_native_save(&bytes).ok);
         let mut events = Vec::new();
         session.complete_school_exam(2, &mut events).unwrap();
-        let changed = events.iter().find(|event| event["type"] == "stageChanged").unwrap();
+        let changed = events
+            .iter()
+            .find(|event| event["type"] == "stageChanged")
+            .unwrap();
         assert_eq!(changed["mapId"], "study");
         assert_eq!(changed["camera"], json!([0, 0]));
     }

@@ -4,15 +4,30 @@ use super::*;
 
 const FRAME: &str = "install/bmp/frame.bmp";
 const PORTRAITS: [(&str, &str, &str, u8, u8); 2] = [
-    ("/leftId", "leftPortraitResource", "leftPortraitPaletteResource", 202, 221),
-    ("/rightId", "rightPortraitResource", "rightPortraitPaletteResource", 142, 161),
+    (
+        "/leftId",
+        "leftPortraitResource",
+        "leftPortraitPaletteResource",
+        202,
+        221,
+    ),
+    (
+        "/rightId",
+        "rightPortraitResource",
+        "rightPortraitPaletteResource",
+        142,
+        161,
+    ),
 ];
 
 impl N1Surfaces {
     fn empty() -> Self {
         Self {
             installed: BitmapPalette {
-                base: FRAME.into(), sections: Vec::new(), overrides: Vec::new(), effect: None,
+                base: FRAME.into(),
+                sections: Vec::new(),
+                overrides: Vec::new(),
+                effect: None,
             },
             portraits: [None, None],
             background: None,
@@ -53,9 +68,12 @@ impl N1Surfaces {
         state
     }
 
-    pub(super) fn bind(&self, sprite: &mut SceneSprite, at_construction: Option<&BitmapPalette>,
-        effect: &Option<PaletteEffect>)
-    {
+    pub(super) fn bind(
+        &self,
+        sprite: &mut SceneSprite,
+        at_construction: Option<&BitmapPalette>,
+        effect: &Option<PaletteEffect>,
+    ) {
         sprite.bitmap_palette = at_construction.cloned();
         sprite.palette = Some(self.installed.base.clone());
         sprite.palette_sections.clone_from(&self.installed.sections);
@@ -66,8 +84,16 @@ impl N1Surfaces {
 pub(super) fn background_effect(mode: i32, frame: u32) -> Option<PaletteEffect> {
     matches!(mode, 4 | 7 | 8).then(|| PaletteEffect {
         grayscale: mode == 4,
-        subtract: if mode == 7 { ((frame.min(40) + 1) * 6) as u8 } else { 0 },
-        ceiling: if mode == 8 { (frame.min(40) * 6) as u8 } else { 255 },
+        subtract: if mode == 7 {
+            ((frame.min(40) + 1) * 6) as u8
+        } else {
+            0
+        },
+        ceiling: if mode == 8 {
+            (frame.min(40) * 6) as u8
+        } else {
+            255
+        },
     })
 }
 
@@ -83,12 +109,17 @@ impl N1PalettePlan {
     pub(super) fn new(c: &SceneContent<'_>, previous: &Value, ui: &PresentationState) -> Self {
         let scene = &previous["scene"];
         let surfaces = ui.runtime.n1_surfaces.clone().or_else(|| {
-            (super::native_event_dialogue(previous) || super::map::n1_choice_options(previous).is_some())
-                .then(|| N1Surfaces::restored(c, scene))
+            (super::native_event_dialogue(previous)
+                || super::map::n1_choice_options(previous).is_some())
+            .then(|| N1Surfaces::restored(c, scene))
         });
         Self {
             surfaces,
-            background_frame: ui.runtime.background.started.then_some(ui.runtime.background.frame),
+            background_frame: ui
+                .runtime
+                .background
+                .started
+                .then_some(ui.runtime.background.frame),
             background_mode: n(scene, "/backgroundMode"),
         }
     }
@@ -102,8 +133,11 @@ impl N1PalettePlan {
             }
             "eventSceneLeft" => self.surfaces = None,
             "pattern" => {
-                self.surfaces.get_or_insert_with(N1Surfaces::empty)
-                    .install(c.resolve(s(effect, "/scene/patternResource")), 2, 21);
+                self.surfaces.get_or_insert_with(N1Surfaces::empty).install(
+                    c.resolve(s(effect, "/scene/patternResource")),
+                    2,
+                    21,
+                );
             }
             "background" => {
                 let surfaces = self.surfaces.get_or_insert_with(N1Surfaces::empty);
@@ -113,15 +147,26 @@ impl N1PalettePlan {
                 self.background_frame = None;
             }
             "portraits" | "dialogue" => {
-                let scene = effect.get("scene").filter(|scene| scene.is_object()).unwrap_or(&next["scene"]);
-                let surfaces = self.surfaces.get_or_insert_with(|| N1Surfaces::restored(c, scene));
+                let scene = effect
+                    .get("scene")
+                    .filter(|scene| scene.is_object())
+                    .unwrap_or(&next["scene"]);
+                let surfaces = self
+                    .surfaces
+                    .get_or_insert_with(|| N1Surfaces::restored(c, scene));
                 for (i, (arg, field, _, low, high)) in PORTRAITS.into_iter().enumerate() {
                     if n(effect, arg) == 0 {
                         continue;
                     }
-                    surfaces.install(c.resolve(scene[field].as_str().unwrap_or_default()), low, high);
+                    surfaces.install(
+                        c.resolve(scene[field].as_str().unwrap_or_default()),
+                        low,
+                        high,
+                    );
                     let mut palette = surfaces.installed.clone();
-                    palette.effect = self.background_frame.and_then(|frame| background_effect(self.background_mode, frame));
+                    palette.effect = self
+                        .background_frame
+                        .and_then(|frame| background_effect(self.background_mode, frame));
                     surfaces.portraits[i] = Some(palette);
                 }
             }
@@ -132,6 +177,9 @@ impl N1PalettePlan {
     pub(super) fn record_cue(&mut self, cue: &mut NativeCue) {
         cue.n1_surfaces.clone_from(&self.surfaces);
         let frames = n(&cue.data, "/frames").max(1) as u32;
-        self.background_frame = Some(self.background_frame.map_or(frames - 1, |frame| frame.saturating_add(frames)));
+        self.background_frame = Some(
+            self.background_frame
+                .map_or(frames - 1, |frame| frame.saturating_add(frames)),
+        );
     }
 }

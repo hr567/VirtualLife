@@ -94,21 +94,39 @@ fn n1_choice_lookup_miss_keeps_the_row_text_and_uses_the_current_branch() {
             // Restore an older save with a visible choice and no saved buffers.
             runtime.state.n1_choice_text_slots = None;
             let save = runtime.serialize();
-            assert_eq!(serde_json::from_str::<Value>(&runtime.restore(&save)).unwrap()["ok"], true);
-            assert_eq!(runtime.state.n1_choice_text_slots, Some([Some(13228), Some(13229), None, None]));
+            assert_eq!(
+                serde_json::from_str::<Value>(&runtime.restore(&save)).unwrap()["ok"],
+                true
+            );
+            assert_eq!(
+                runtime.state.n1_choice_text_slots,
+                Some([Some(13228), Some(13229), None, None])
+            );
         }
         runtime.state.vm = Some(LegacyVm::new(4691));
         runtime.advance_vm(&mut vec![]);
-        let options = runtime.state.pending.as_ref().unwrap()["options"].as_array().unwrap();
+        let options = runtime.state.pending.as_ref().unwrap()["options"]
+            .as_array()
+            .unwrap();
         assert_eq!(options.len(), 2);
         assert_eq!(options[0]["text"], "找寻失主");
-        assert_eq!(options[1]["text"], if previous_choice { "２.选择灵媒" } else { "" });
+        assert_eq!(
+            options[1]["text"],
+            if previous_choice {
+                "２.选择灵媒"
+            } else {
+                ""
+            }
+        );
         assert_eq!(options[1]["nodeId"], 4704);
         assert_eq!(options[1]["dialogueId"], 13321);
 
         let saved = runtime.serialize();
         for (index, next) in [(0, 4693), (1, 4705)] {
-            assert_eq!(serde_json::from_str::<Value>(&runtime.restore(&saved)).unwrap()["ok"], true);
+            assert_eq!(
+                serde_json::from_str::<Value>(&runtime.restore(&saved)).unwrap()["ok"],
+                true
+            );
             let vm = runtime.state.vm.as_mut().unwrap();
             vm.resume(VmInput::Choose { index }).unwrap();
             assert_eq!(vm.program_counter, next);
@@ -191,8 +209,14 @@ fn n1_visual_effects_keep_modes_and_intermediate_scenes_in_order() {
 
     runtime.state.vm = Some(LegacyVm::new(18629));
     runtime.advance_vm(&mut vec![]);
-    assert_eq!(runtime.state.scene["patternResource"], "install/bmp/bug01.bmp");
-    assert_eq!(runtime.state.scene["backgroundResource"], "install/bmp/bg201.bmp");
+    assert_eq!(
+        runtime.state.scene["patternResource"],
+        "install/bmp/bug01.bmp"
+    );
+    assert_eq!(
+        runtime.state.scene["backgroundResource"],
+        "install/bmp/bg201.bmp"
+    );
     assert_eq!(runtime.state.pending.as_ref().unwrap()["dialogueId"], 848);
 }
 fn next(runtime: &mut Runtime, kind: &str, index: usize) -> Value {
@@ -661,7 +685,7 @@ fn daily_inventory_commands_preserve_equipment_preview_and_confirmed_mutations()
 fn saved_battle_and_inventory_indices_are_validated_before_restore() {
     let mut runtime = real_runtime();
     runtime.state.inventory.ordinary[0] = 1;
-    assert_eq!(runtime.open_inventory(None).ok, true);
+    assert!(runtime.open_inventory(None).ok);
     for shape in 0..3 {
         let mut malformed: Save = serde_json::from_str(&runtime.serialize()).unwrap();
         match shape {
@@ -1466,7 +1490,10 @@ fn spirit_encounter_pauses_landed_tile_and_saved_slots_finish_before_turn_settle
         runtime.state.host_activity,
         Some(HostActivity::SpiritEncounter { spirit: 2 })
     ));
-    assert_eq!(runtime.state.scene["backgroundResource"], "cd/data/spirit/sen-01.bmp");
+    assert_eq!(
+        runtime.state.scene["backgroundResource"],
+        "cd/data/spirit/sen-01.bmp"
+    );
     assert!(!events.iter().any(|event| event["type"] == "tileTriggered"));
     assert_eq!(runtime.state.spirits.active, Some(2));
     assert_eq!(runtime.state.spirits.expires_turn, 10);
@@ -2075,7 +2102,7 @@ fn gas_commands_restore_during_a_throw_and_resume_after_three_successes() {
         .unwrap();
     runtime.sync_player();
     let seed = (0..100)
-        .find(|seed| ReplayRng::new(*seed).next_rand() % 6 == 0)
+        .find(|seed| ReplayRng::new(*seed).next_rand().is_multiple_of(6))
         .unwrap();
     if std::env::var_os("VIRTUAL_LIFE_EXPORT_FIXTURES").is_some() {
         let mut fixture = real_runtime();
@@ -2467,23 +2494,55 @@ fn hammer_commands_preserve_a_saved_game_and_resume_the_native_event() {
 fn hammer_credits_morality_as_the_reward_opens_and_settles_once_after_restore() {
     let mut runtime = real_runtime();
     runtime.program=Some(LegacyProgram::from_json(r#"{"program":{"nodes":[{"words":[30000,23,30001,0,0,0]},{"words":[30001,12,0,0,0,0]}]}}"#).unwrap());
-    runtime.state.rng = ReplayRng::new((0..100).find(|seed| ReplayRng::new(*seed).next_rand() % 6 == 2).unwrap());
-    runtime.state.legacy_player.as_mut().unwrap().set_i16(0x4b6490, 350).unwrap();
+    runtime.state.rng = ReplayRng::new(
+        (0..100)
+            .find(|seed| ReplayRng::new(*seed).next_rand() % 6 == 2)
+            .unwrap(),
+    );
+    runtime
+        .state
+        .legacy_player
+        .as_mut()
+        .unwrap()
+        .set_i16(0x4b6490, 350)
+        .unwrap();
     runtime.sync_player();
     runtime.state.vm = Some(LegacyVm::new(30000));
     runtime.advance_vm(&mut Vec::new());
     runtime.resume_hammer(None, Some("start"), None, None);
-    let Some(HostActivity::Hammer { game }) = &mut runtime.state.host_activity else { panic!() };
+    let Some(HostActivity::Hammer { game }) = &mut runtime.state.host_activity else {
+        panic!()
+    };
     game.score = 150;
-    assert_eq!(runtime.resume_hammer(Some(45501), None, None, None).snapshot.stats.morality, Some(350));
-    assert_eq!(runtime.resume_hammer(Some(3000), None, None, None).snapshot.stats.morality, Some(350));
+    assert_eq!(
+        runtime
+            .resume_hammer(Some(45501), None, None, None)
+            .snapshot
+            .stats
+            .morality,
+        Some(350)
+    );
+    assert_eq!(
+        runtime
+            .resume_hammer(Some(3000), None, None, None)
+            .snapshot
+            .stats
+            .morality,
+        Some(350)
+    );
     let reward = runtime.resume_hammer(Some(1), None, None, None).snapshot;
     assert_eq!(reward.pending.as_ref().unwrap()["state"]["phase"], "reward");
     assert_eq!(reward.stats.morality, Some(385));
 
     // Save both an already-credited game and a reward screen from a previous Web version.
     let credited = runtime.serialize();
-    runtime.state.legacy_player.as_mut().unwrap().set_i16(0x4b6490, 350).unwrap();
+    runtime
+        .state
+        .legacy_player
+        .as_mut()
+        .unwrap()
+        .set_i16(0x4b6490, 350)
+        .unwrap();
     runtime.sync_player();
     let legacy = runtime.serialize();
     for save in [&credited, &legacy] {
@@ -2495,7 +2554,12 @@ fn hammer_credits_morality_as_the_reward_opens_and_settles_once_after_restore() 
             runtime.resume_hammer(None, Some("finishRewardAnimation"), None, None);
             let response = runtime.resume_hammer(Some(2000), None, None, None);
             let effects = serde_json::to_value(&response).unwrap();
-            if let Some(event) = effects["events"].as_array().unwrap().iter().find(|event| event["type"] == "minigameCompleted") {
+            if let Some(event) = effects["events"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|event| event["type"] == "minigameCompleted")
+            {
                 complete = Some(event["moralityDelta"].clone());
                 break;
             }
@@ -2515,9 +2579,21 @@ fn the_fiftieth_mission_rank_notice_precedes_the_no_more_missions_page() {
     let draws = runtime.state.rng.draws;
     runtime.begin_mission().unwrap();
     assert_eq!(runtime.snapshot().pending.unwrap()["dialogueId"], 25012);
-    assert_eq!(runtime.state.legacy_player.as_ref().unwrap().i32(0x4b64ec).unwrap(), 0);
+    assert_eq!(
+        runtime
+            .state
+            .legacy_player
+            .as_ref()
+            .unwrap()
+            .i32(0x4b64ec)
+            .unwrap(),
+        0
+    );
     let seq = runtime.state.last_seq + 1;
-    assert_eq!(dispatch(&mut runtime, json!({"seq":seq,"type":"advanceEvent"}))["snapshot"]["pending"]["dialogueId"], 25014);
+    assert_eq!(
+        dispatch(&mut runtime, json!({"seq":seq,"type":"advanceEvent"}))["snapshot"]["pending"]["dialogueId"],
+        25014
+    );
     runtime.begin_mission().unwrap();
     assert_eq!(runtime.snapshot().pending.unwrap()["dialogueId"], 25014);
     assert_eq!(runtime.state.rng.draws, draws);
@@ -2577,7 +2653,7 @@ fn original_fortune_cancel_has_no_stat_effect_and_counts_the_visit() {
     runtime.program=Some(LegacyProgram::from_json(r#"{"program":{"nodes":[{"words":[30000,25,30001,0,0,0]},{"words":[30001,12,0,0,0,0]}]}}"#).unwrap());
     runtime.state.rng = ReplayRng::new(
         (0..100)
-            .find(|seed| ReplayRng::new(*seed).next_rand() % 50 == 0)
+            .find(|seed| ReplayRng::new(*seed).next_rand().is_multiple_of(50))
             .unwrap(),
     );
     runtime.state.vm = Some(LegacyVm::new(30000));
@@ -2610,7 +2686,13 @@ fn tracking_commands_restore_mid_shuffle_and_resume_the_original_event() {
     assert_eq!(runtime.state.pending.as_ref().unwrap()["kind"], "minigame");
     let initial = runtime.state.stats.intelligence.unwrap();
     let seq = runtime.state.last_seq + 1;
-    assert_eq!(dispatch(&mut runtime, json!({"type":"minigameAction","seq":seq,"action":"start"}))["ok"], true);
+    assert_eq!(
+        dispatch(
+            &mut runtime,
+            json!({"type":"minigameAction","seq":seq,"action":"start"})
+        )["ok"],
+        true
+    );
     for round in 1..=3 {
         let mut ticks = 0;
         loop {
@@ -2684,10 +2766,16 @@ fn tracking_commands_restore_mid_shuffle_and_resume_the_original_event() {
         } else {
             assert_eq!(response["snapshot"]["pending"]["state"]["phase"], "summary");
             let seq = runtime.state.last_seq + 1;
-            let response = dispatch(&mut runtime, json!({"type":"minigameTick","seq":seq,"elapsedMs":2000}));
+            let response = dispatch(
+                &mut runtime,
+                json!({"type":"minigameTick","seq":seq,"elapsedMs":2000}),
+            );
             assert_eq!(response["snapshot"]["pending"]["state"]["phase"], "summary");
             let seq = runtime.state.last_seq + 1;
-            let response = dispatch(&mut runtime, json!({"type":"minigameTick","seq":seq,"elapsedMs":1}));
+            let response = dispatch(
+                &mut runtime,
+                json!({"type":"minigameTick","seq":seq,"elapsedMs":1}),
+            );
             assert_eq!(response["snapshot"]["pending"]["state"]["phase"], "reward");
         }
     }

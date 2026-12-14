@@ -1,4 +1,4 @@
-import { VerifiedAssets } from './platform.js';
+import { VerifiedAssets } from './assets.js';
 import { paintFrame } from './illustration.js';
 
 const baseURL = () => new URL('./',document.baseURI).href;
@@ -21,7 +21,7 @@ export function createGraphics(canvas, original, display) {
   let active, frame, requested='2d', mode='2d', warning='';
   let assets, manifest, abort, loading, generation=0, stage;
   const layouts=new Map(), images=new Map(), pending=new Set();
-  let out, scratch;
+  let out, scratch, layerBuffer;
   const scale=()=>canvas.width>1280 && canvas.height>960 ? 4 : 2;
   const indicate = style => {
     if(canvas.dataset.graphicsStyle!==style) canvas.dataset.graphicsStyle=style;
@@ -34,7 +34,7 @@ export function createGraphics(canvas, original, display) {
     assets?.dispose(); assets=manifest=loading=undefined;
     for(const bitmap of images.values()) bitmap.close();
     layouts.clear(); images.clear(); pending.clear();
-    frame=out=scratch=undefined; warning='';
+    frame=out=scratch=layerBuffer=undefined; warning='';
   }
   function fallback(error) {
     if (mode==='2d') return;
@@ -141,7 +141,13 @@ export function createGraphics(canvas, original, display) {
     },
     present(style, descriptors, pixels) {
       if (requested!==style) { reset(); requested=mode=style; }
-      frame=descriptors ? {...JSON.parse(descriptors), pixels:pixels.slice()} : undefined;
+      // wasm-bindgen slices expire on return. Keep one owned copy for resize
+      // and async redraws instead of allocating an entire layer buffer per frame.
+      if (descriptors) {
+        if (!layerBuffer || layerBuffer.length < pixels.length) layerBuffer = new Uint8Array(pixels.length);
+        layerBuffer.set(pixels);
+        frame = {...JSON.parse(descriptors), pixels: layerBuffer.subarray(0, pixels.length)};
+      } else frame = undefined;
       active=scale();
       if(frame) loading ??= start(generation);
       paint();

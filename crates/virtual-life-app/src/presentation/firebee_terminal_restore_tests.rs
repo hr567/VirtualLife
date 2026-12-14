@@ -2,12 +2,18 @@
 //! Boss cases use the old original vector's explicitly controlled initial
 //! fields and seed; synthetic malformed/legacy states are labelled below.
 use super::*;
+use crate::runtime::{GameHost, advance_game};
 use bevy::prelude::*;
 use std::{path::PathBuf, sync::OnceLock};
-use virtual_life_core::{FrameStep, GameSession, firebee::{FirebeeGame, FirebeePhase}, rng::ReplayRng};
-use crate::runtime::{GameHost, advance_game};
+use virtual_life_core::{
+    FrameStep, GameSession,
+    firebee::{FirebeeGame, FirebeePhase},
+    rng::ReplayRng,
+};
 
-fn root() -> PathBuf { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..") }
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
 fn read(path: &str) -> Value {
     serde_json::from_slice(&std::fs::read(root().join(path)).unwrap()).unwrap()
 }
@@ -19,25 +25,43 @@ fn catalogs() -> &'static Value {
 }
 fn content() -> SceneContent<'static> {
     let data = catalogs();
-    SceneContent { manifest: &data["manifest"], maps: &data["maps"], rules: &data["rules"] }
+    SceneContent {
+        manifest: &data["manifest"],
+        maps: &data["maps"],
+        rules: &data["rules"],
+    }
 }
 fn session() -> GameSession {
     let data = catalogs();
     let mut rules = data["maps"].clone();
-    for key in ["rules", "events", "questionnaires"] { rules[key] = data[key].clone(); }
+    for key in ["rules", "events", "questionnaires"] {
+        rules[key] = data[key].clone();
+    }
     GameSession::from_content(rules).unwrap()
 }
 fn public_session() -> GameSession {
-    let payload = std::fs::read_to_string(root().join(
-        "tests/fixtures/public-captures/minigame-firebee-playing.state.json"
-    )).unwrap();
+    let payload = std::fs::read_to_string(
+        root().join("tests/fixtures/public-captures/minigame-firebee-playing.state.json"),
+    )
+    .unwrap();
     let envelope: Value = serde_json::from_str(&payload).unwrap();
-    assert_eq!(envelope["checksum"], "0bea8f08b6d76143ae8ebe24d18f97252675a8e715a1bb075fdecbea5a5e28d0");
-    assert!(envelope["state"]["hostActivity"]["game"].get("drawnScore").is_none());
+    assert_eq!(
+        envelope["checksum"],
+        "0bea8f08b6d76143ae8ebe24d18f97252675a8e715a1bb075fdecbea5a5e28d0"
+    );
+    assert!(
+        envelope["state"]["hostActivity"]["game"]
+            .get("drawnScore")
+            .is_none()
+    );
     let mut game = session();
     let restored = game.restore(&payload);
     assert!(restored.ok, "{:?}", restored.error);
-    assert_eq!(game.save(), payload, "the genuine old save stays byte-identical before a gameplay tick");
+    assert_eq!(
+        game.save(),
+        payload,
+        "the genuine old save stays byte-identical before a gameplay tick"
+    );
     game
 }
 fn original_game(case_index: usize, money: i32) -> (FirebeeGame, ReplayRng) {
@@ -48,25 +72,41 @@ fn original_game(case_index: usize, money: i32) -> (FirebeeGame, ReplayRng) {
         assert!(state.get(key).is_some());
         state[key] = value.clone();
     }
-    (serde_json::from_value(state).unwrap(), ReplayRng::new(case["seed"].as_u64().unwrap()))
+    (
+        serde_json::from_value(state).unwrap(),
+        ReplayRng::new(case["seed"].as_u64().unwrap()),
+    )
 }
 fn boundary(completed: bool) -> (GameSession, PresentationState) {
     let mut game = public_session();
     let mut state = serde_json::from_str::<Value>(&game.save()).unwrap()["state"].clone();
-    let (mut controlled, rng) = original_game(if completed { 204 } else { 203 }, state["stats"]["money"].as_i64().unwrap() as i32);
+    let (mut controlled, rng) = original_game(
+        if completed { 204 } else { 203 },
+        state["stats"]["money"].as_i64().unwrap() as i32,
+    );
     assert!(controlled.start());
     state["hostActivity"]["game"] = json!(controlled);
     state["pending"]["state"] = json!(controlled);
     state["rng"] = json!(rng);
     game.save_test_state(state).unwrap();
     let previous = json!(game.snapshot());
-    let mut ui = PresentationState { screen: Screen::Game, pointer: (-1, -1), ..Default::default() };
+    let mut ui = PresentationState {
+        screen: Screen::Game,
+        pointer: (-1, -1),
+        ..Default::default()
+    };
     ui.runtime.device_audio = true;
     update_presentation(&content(), &previous, &mut ui, 0);
     let response = game.frame(FrameStep { elapsed_ms: 16 });
     assert!(response.ok, "{:?}", response.error);
     let effects: Vec<_> = response.events.iter().map(|event| json!(event)).collect();
-    accept_response(&content(), &previous, &json!(response.snapshot), &effects, &mut ui);
+    accept_response(
+        &content(),
+        &previous,
+        &json!(response.snapshot),
+        &effects,
+        &mut ui,
+    );
     assert_eq!(front(&ui).kind, "firebee-gameplay-frame");
     assert_eq!(front(&ui).data["completed"], completed);
     assert!(!front(&ui).started);
@@ -79,19 +119,48 @@ fn front(ui: &PresentationState) -> &NativeCue {
 fn draw(game: &GameSession, ui: &PresentationState) -> SceneFrame {
     let before = serde_json::to_string(ui).unwrap();
     let frame = compose(&content(), &json!(game.snapshot()), ui);
-    assert_eq!(serde_json::to_string(ui).unwrap(), before, "reading a saved submit cannot consume it");
+    assert_eq!(
+        serde_json::to_string(ui).unwrap(),
+        before,
+        "reading a saved submit cannot consume it"
+    );
     frame
 }
 fn terminal(frame: &SceneFrame) {
-    assert!(frame.sprites.iter().any(|sprite| sprite.id == "firebee-board"));
-    assert!(frame.sprites.iter().any(|sprite| sprite.resource_id == "install/firebee/xma01.flc"
-        && (sprite.x, sprite.y, sprite.frame) == (252, 120, 0)));
-    assert_eq!(frame.texts.iter().find(|text| text.id == "firebee-score").unwrap().text, "0");
+    assert!(
+        frame
+            .sprites
+            .iter()
+            .any(|sprite| sprite.id == "firebee-board")
+    );
+    assert!(
+        frame
+            .sprites
+            .iter()
+            .any(|sprite| sprite.resource_id == "install/firebee/xma01.flc"
+                && (sprite.x, sprite.y, sprite.frame) == (252, 120, 0))
+    );
+    assert_eq!(
+        frame
+            .texts
+            .iter()
+            .find(|text| text.id == "firebee-score")
+            .unwrap()
+            .text,
+        "0"
+    );
     assert!(frame.controls.is_empty() && frame.tick.is_none());
 }
 fn victory(frame: &SceneFrame) -> Option<&SceneSound> {
-    let found: Vec<_> = frame.sounds.iter().filter(|sound| sound.resource_id == "install/sound/gb/gbsg05.wav").collect();
-    assert!(found.len() <= 1, "a fixed native buffer cannot be duplicated");
+    let found: Vec<_> = frame
+        .sounds
+        .iter()
+        .filter(|sound| sound.resource_id == "install/sound/gb/gbsg05.wav")
+        .collect();
+    assert!(
+        found.len() <= 1,
+        "a fixed native buffer cannot be duplicated"
+    );
     found.into_iter().next()
 }
 fn restored_app(game: &GameSession, ui: &PresentationState) -> App {
@@ -111,7 +180,8 @@ fn restored_app(game: &GameSession, ui: &PresentationState) -> App {
     host.loading = false;
     host.test_clock = true;
     let mut app = App::new();
-    app.insert_resource(host).insert_resource(Time::<bevy::time::Real>::default())
+    app.insert_resource(host)
+        .insert_resource(Time::<bevy::time::Real>::default())
         .add_systems(Update, advance_game);
     app
 }
@@ -121,20 +191,29 @@ fn display(app: &mut App, expected_domain: &str) {
     let host = app.world().resource::<GameHost>();
     assert!(host.error.is_none(), "{:?}", host.error);
     assert!(host.ui.profile["_nativeError"].is_null());
-    assert_eq!(host.session.as_ref().unwrap().save(), expected_domain,
-        "restoring/consuming a display submit cannot repeat settlement, VM, clock or RNG");
+    assert_eq!(
+        host.session.as_ref().unwrap().save(),
+        expected_domain,
+        "restoring/consuming a display submit cannot repeat settlement, VM, clock or RNG"
+    );
 }
 
 #[test]
-fn firebee_saved_terminal_before_and_after_first_submit_resumes_once_without_domain_or_audio_replay() {
+fn firebee_saved_terminal_before_and_after_first_submit_resumes_once_without_domain_or_audio_replay()
+ {
     for completed in [false, true] {
         let (game, pending) = boundary(completed);
         let domain = game.save();
         terminal(&draw(&game, &pending));
-        assert!(victory(&draw(&game, &pending)).is_none(), "the unstarted cue has not consumed the last Play yet");
+        assert!(
+            victory(&draw(&game, &pending)).is_none(),
+            "the unstarted cue has not consumed the last Play yet"
+        );
         for started in [false, true] {
             let mut ui = pending.clone();
-            if started { update_presentation(&content(), &json!(game.snapshot()), &mut ui, 1); }
+            if started {
+                update_presentation(&content(), &json!(game.snapshot()), &mut ui, 1);
+            }
             assert_eq!(front(&ui).started, started);
             let previously_started = victory(&draw(&game, &ui)).cloned();
             assert_eq!(previously_started.is_some(), started);
@@ -143,7 +222,9 @@ fn firebee_saved_terminal_before_and_after_first_submit_resumes_once_without_dom
                 let host = app.world().resource::<GameHost>();
                 terminal(&draw(host.session.as_ref().unwrap(), &host.ui));
             }
-            if !started { display(&mut app, &domain); }
+            if !started {
+                display(&mut app, &domain);
+            }
             let fixed = {
                 let host = app.world().resource::<GameHost>();
                 assert!(front(&host.ui).started);
@@ -153,25 +234,57 @@ fn firebee_saved_terminal_before_and_after_first_submit_resumes_once_without_dom
                 assert!(sound.preserve_cursor && !sound.paused && !sound.looped);
                 assert_eq!(sound.position_ms, Some(0));
                 if let Some(old) = previously_started {
-                    assert_eq!((&sound.id, sound.restart_serial, sound.position_ms), (&old.id, old.restart_serial, old.position_ms));
+                    assert_eq!(
+                        (&sound.id, sound.restart_serial, sound.position_ms),
+                        (&old.id, old.restart_serial, old.position_ms)
+                    );
                 }
                 sound
             };
             display(&mut app, &domain);
             let host = app.world().resource::<GameHost>();
-            assert!(host.ui.runtime.sequence.as_ref().is_none_or(|queue|
-                queue.cues.iter().all(|cue| cue.kind != "firebee-gameplay-frame")));
+            assert!(host.ui.runtime.sequence.as_ref().is_none_or(|queue| {
+                queue
+                    .cues
+                    .iter()
+                    .all(|cue| cue.kind != "firebee-gameplay-frame")
+            }));
             let frame = draw(host.session.as_ref().unwrap(), &host.ui);
-            assert!(!frame.sprites.iter().any(|sprite| sprite.id == "firebee-board"));
+            assert!(
+                !frame
+                    .sprites
+                    .iter()
+                    .any(|sprite| sprite.id == "firebee-board")
+            );
             if completed {
                 assert_eq!(front(&host.ui).kind, "zoom-leave");
                 assert!(victory(&frame).is_none());
-                assert!(!frame.sounds.iter().any(|sound| sound.id.starts_with("firebee-")));
-                assert!(!host.ui.runtime.one_shots.iter().any(|sound| sound.id.starts_with("firebee-")));
+                assert!(
+                    !frame
+                        .sounds
+                        .iter()
+                        .any(|sound| sound.id.starts_with("firebee-"))
+                );
+                assert!(
+                    !host
+                        .ui
+                        .runtime
+                        .one_shots
+                        .iter()
+                        .any(|sound| sound.id.starts_with("firebee-"))
+                );
             } else {
-                assert!(frame.controls.iter().any(|control| control.id == "minigame-finish-reward"));
+                assert!(
+                    frame
+                        .controls
+                        .iter()
+                        .any(|control| control.id == "minigame-finish-reward")
+                );
                 let sound = victory(&frame).unwrap();
-                assert_eq!((&sound.id, sound.restart_serial, sound.position_ms), (&fixed.id, fixed.restart_serial, fixed.position_ms));
+                assert_eq!(
+                    (&sound.id, sound.restart_serial, sound.position_ms),
+                    (&fixed.id, fixed.restart_serial, fixed.position_ms)
+                );
             }
         }
     }
@@ -196,24 +309,60 @@ fn firebee_saved_terminal_rejects_invalid_projections_but_keeps_legal_boss_and_d
             (format!("{state}/death/frame"), json!(20)),
             (format!("{state}/drawnEnemies/0/row"), json!(16)),
             (format!("{state}/drawnEnemies/0/frame"), json!(24)),
-            (format!("{state}/drawnEnemies"), json!(vec![front(&ui).data["snapshot"]["pending"]["state"]["drawnEnemies"][0].clone();113])),
-            (format!("{state}/drawnEnemyShots"), json!(vec![[0,0];105])),
-            (format!("{state}/drawnPlayerShots"), json!(vec![[0,0];101])),
-            (format!("{state}/drawnExplosions"), json!(vec![front(&ui).data["snapshot"]["pending"]["state"]["drawnExplosions"][0].clone();101])),
+            (
+                format!("{state}/drawnEnemies"),
+                json!(vec![
+                        front(&ui).data["snapshot"]["pending"]["state"]["drawnEnemies"][0].clone();
+                        113
+                    ]),
+            ),
+            (format!("{state}/drawnEnemyShots"), json!(vec![[0, 0]; 105])),
+            (
+                format!("{state}/drawnPlayerShots"),
+                json!(vec![[0, 0]; 101]),
+            ),
+            (
+                format!("{state}/drawnExplosions"),
+                json!(vec![
+                        front(&ui).data["snapshot"]["pending"]["state"]["drawnExplosions"][0]
+                            .clone();
+                        101
+                    ]),
+            ),
             (format!("{state}/drawnExplosions/0/frame"), json!(10)),
             (format!("{state}/sounds"), json!([8])),
-            (format!("{state}/sounds"), json!(vec![5;513])),
+            (format!("{state}/sounds"), json!(vec![5; 513])),
             (format!("{state}/sounds"), json!([4])),
             (format!("{state}/drawnEnemies"), json!([])),
         ];
         for (pointer, value) in invalid {
             let mut broken = ui.clone();
-            *broken.runtime.sequence.as_mut().unwrap().cues.front_mut().unwrap().data.pointer_mut(&pointer).unwrap() = value;
-            assert!(!valid_sequence(&broken), "accepted invalid {pointer}, completed={completed}");
+            *broken
+                .runtime
+                .sequence
+                .as_mut()
+                .unwrap()
+                .cues
+                .front_mut()
+                .unwrap()
+                .data
+                .pointer_mut(&pointer)
+                .unwrap() = value;
+            assert!(
+                !valid_sequence(&broken),
+                "accepted invalid {pointer}, completed={completed}"
+            );
         }
         for field in ["frame", "audio", "motion"] {
             let mut broken = ui.clone();
-            let cue = broken.runtime.sequence.as_mut().unwrap().cues.front_mut().unwrap();
+            let cue = broken
+                .runtime
+                .sequence
+                .as_mut()
+                .unwrap()
+                .cues
+                .front_mut()
+                .unwrap();
             match field {
                 "frame" => cue.frame = 1,
                 "audio" => cue.audio = Some(NativeCueAudio::default()),
@@ -224,16 +373,35 @@ fn firebee_saved_terminal_rejects_invalid_projections_but_keeps_legal_boss_and_d
         // Synthetic validator witness, not a captured original vector: an
         // enemy hit and boss hit can occur in one loop before death reaches19.
         let mut overlap = ui.clone();
-        let data = &mut overlap.runtime.sequence.as_mut().unwrap().cues.front_mut().unwrap().data;
+        let data = &mut overlap
+            .runtime
+            .sequence
+            .as_mut()
+            .unwrap()
+            .cues
+            .front_mut()
+            .unwrap()
+            .data;
         let st = &mut data["snapshot"]["pending"]["state"];
         st["failed"] = json!(true);
         st["death"]["x"] = st["playerX"].clone();
         st["death"]["y"] = json!(350);
         st["death"]["frame"] = json!(0);
-        assert!(valid_sequence(&overlap), "a true boss-hit exit does not require death19");
+        assert!(
+            valid_sequence(&overlap),
+            "a true boss-hit exit does not require death19"
+        );
         for (key, value) in [("x", json!(-123)), ("y", json!(349))] {
             let mut broken = overlap.clone();
-            broken.runtime.sequence.as_mut().unwrap().cues.front_mut().unwrap().data["snapshot"]["pending"]["state"]["death"][key] = value;
+            broken
+                .runtime
+                .sequence
+                .as_mut()
+                .unwrap()
+                .cues
+                .front_mut()
+                .unwrap()
+                .data["snapshot"]["pending"]["state"]["death"][key] = value;
             assert!(!valid_sequence(&broken));
         }
         assert!(valid_sequence(&ui));
@@ -249,15 +417,34 @@ fn firebee_old_save_without_drawn_score_preserves_first_picture_then_records_the
     legacy["hostActivity"]["game"]["score"] = json!(23);
     legacy["pending"]["state"]["score"] = json!(23);
     let old = game.save_test_state(legacy.clone()).unwrap();
-    assert_eq!(serde_json::from_str::<Value>(&old).unwrap()["state"], legacy);
+    assert_eq!(
+        serde_json::from_str::<Value>(&old).unwrap()["state"],
+        legacy
+    );
     let mut restored = session();
     assert!(restored.restore(&old).ok);
     assert_eq!(restored.save(), old);
-    let mut ui = PresentationState { screen: Screen::Game, pointer: (-1, -1), ..Default::default() };
+    let mut ui = PresentationState {
+        screen: Screen::Game,
+        pointer: (-1, -1),
+        ..Default::default()
+    };
     update_presentation(&content(), &json!(restored.snapshot()), &mut ui, 0);
     let first = draw(&restored, &ui);
-    assert_eq!(first.texts.iter().find(|text| text.id == "firebee-score").unwrap().text, "23");
-    assert_eq!(restored.save(), old, "composing an old save cannot synthesize a new domain field");
+    assert_eq!(
+        first
+            .texts
+            .iter()
+            .find(|text| text.id == "firebee-score")
+            .unwrap()
+            .text,
+        "23"
+    );
+    assert_eq!(
+        restored.save(),
+        old,
+        "composing an old save cannot synthesize a new domain field"
+    );
     let response = restored.frame(FrameStep { elapsed_ms: 16 });
     assert!(response.ok);
     let after = serde_json::from_str::<Value>(&restored.save()).unwrap();
@@ -273,20 +460,37 @@ fn firebee_old_save_without_drawn_score_preserves_first_picture_then_records_the
 fn firebee_ready_and_help_timeout_submit_the_gameplay_that_really_ran_on_auto_start() {
     for help in [false, true] {
         let (mut paused, mut paused_rng) = original_game(203, 1000);
-        if help { assert!(paused.start()); assert!(paused.show_help()); }
+        if help {
+            assert!(paused.start());
+            assert!(paused.show_help());
+        }
         let (mut reference, mut reference_rng) = original_game(203, 1000);
         assert!(reference.start());
         let old_rng = paused_rng.clone();
         assert!(paused.tick_with_frame(19_999, &mut paused_rng).is_none());
-        assert_eq!(paused.phase, if help { FirebeePhase::Help } else { FirebeePhase::Ready });
+        assert_eq!(
+            paused.phase,
+            if help {
+                FirebeePhase::Help
+            } else {
+                FirebeePhase::Ready
+            }
+        );
         assert_eq!(paused_rng, old_rng);
         assert_eq!(paused.drawn_score, None);
-        let frame = paused.tick_with_frame(1, &mut paused_rng).expect("the timeout really ran the final gameplay loop");
-        let expected = reference.tick_with_frame(20_000, &mut reference_rng).unwrap();
+        let frame = paused
+            .tick_with_frame(1, &mut paused_rng)
+            .expect("the timeout really ran the final gameplay loop");
+        let expected = reference
+            .tick_with_frame(20_000, &mut reference_rng)
+            .unwrap();
         assert_eq!(frame, expected);
         assert_eq!(paused, reference);
         assert_eq!(paused_rng, reference_rng);
-        assert_eq!((paused.phase, frame.drawn_score, frame.score), (FirebeePhase::Reward, 0, 160));
+        assert_eq!(
+            (paused.phase, frame.drawn_score, frame.score),
+            (FirebeePhase::Reward, 0, 160)
+        );
         // Bonus processing is not a second gameplay submission.
         assert!(paused.tick_with_frame(16, &mut paused_rng).is_none());
     }

@@ -4,20 +4,23 @@ use serde_json::{Value, json};
 use virtual_life_app::{
     PlatformEvent, PlatformEvents, PlatformRequests,
     pixels::{ImageBank, PixelCanvas},
-    runtime::{Actions, CurrentScene, GameHost, advance_game, apply_actions, compose_pixels, receive_platform},
+    runtime::{
+        Actions, CurrentScene, GameHost, advance_game, apply_actions, compose_pixels,
+        receive_platform,
+    },
     scene::{Action, Screen, UiAction},
 };
 
-#[path = "headless/battle_phase_schedule_tests.rs"]
-mod battle_phase_schedule_tests;
-#[path = "headless/battle_finished_schedule_tests.rs"]
-mod battle_finished_schedule_tests;
 #[path = "headless/battle_audio_schedule_tests.rs"]
 mod battle_audio_schedule_tests;
-#[path = "headless/new_game_light_schedule_tests.rs"]
-mod new_game_light_schedule_tests;
+#[path = "headless/battle_finished_schedule_tests.rs"]
+mod battle_finished_schedule_tests;
+#[path = "headless/battle_phase_schedule_tests.rs"]
+mod battle_phase_schedule_tests;
 #[path = "headless/competition_award_schedule_tests.rs"]
 mod competition_award_schedule_tests;
+#[path = "headless/new_game_light_schedule_tests.rs"]
+mod new_game_light_schedule_tests;
 
 #[cfg(feature = "test-api")]
 #[test]
@@ -27,7 +30,9 @@ fn inspection_transports_exact_presentation_json_without_changing_u64_sentinels_
     {
         let mut host = app.world_mut().resource_mut::<GameHost>();
         host.ui.runtime.map.decorations.push(MapDecoration {
-            id: "map-decoration-Floater_0".into(), interval: u64::MAX, delay: u64::MAX,
+            id: "map-decoration-Floater_0".into(),
+            interval: u64::MAX,
+            delay: u64::MAX,
             ..Default::default()
         });
     }
@@ -37,10 +42,17 @@ fn inspection_transports_exact_presentation_json_without_changing_u64_sentinels_
     event(&mut app, "testInspect", json!({"id":77}));
     frame(&mut app, 0);
     let requests = &app.world().resource::<PlatformRequests>().0;
-    let payload = &requests.iter().find(|request| request.operation == "testInspection").unwrap().payload;
+    let payload = &requests
+        .iter()
+        .find(|request| request.operation == "testInspection")
+        .unwrap()
+        .payload;
     assert_eq!(payload["id"], 77);
     assert_eq!(payload["domain"].as_str().unwrap(), domain);
-    assert!(payload.get("presentation").is_none(), "the JS object transport must never see u64::MAX");
+    assert!(
+        payload.get("presentation").is_none(),
+        "the JS object transport must never see u64::MAX"
+    );
     let raw = payload["presentationJson"].as_str().unwrap();
     assert_eq!(raw, presentation);
     assert!(raw.contains("18446744073709551615"));
@@ -49,7 +61,10 @@ fn inspection_transports_exact_presentation_json_without_changing_u64_sentinels_
     assert_eq!(decoration.interval, u64::MAX);
     assert_eq!(decoration.delay, u64::MAX);
     assert_eq!(saved_state(&app), domain);
-    assert_eq!(serde_json::to_string(&app.world().resource::<GameHost>().ui).unwrap(), presentation);
+    assert_eq!(
+        serde_json::to_string(&app.world().resource::<GameHost>().ui).unwrap(),
+        presentation
+    );
 }
 
 fn catalog() -> Value {
@@ -76,7 +91,13 @@ fn app() -> App {
     app.init_resource::<virtual_life_app::runtime::TestAudioState>();
     app.add_systems(
         Update,
-        (receive_platform, apply_actions, advance_game, compose_pixels).chain(),
+        (
+            receive_platform,
+            apply_actions,
+            advance_game,
+            compose_pixels,
+        )
+            .chain(),
     );
     app.world_mut()
         .resource_mut::<PlatformEvents>()
@@ -103,7 +124,13 @@ fn app() -> App {
     let initial = saved_state(&app);
     for _ in 0..48 {
         let host = app.world().resource::<GameHost>();
-        let Some(cue) = host.ui.runtime.sequence.as_ref().and_then(|sequence| sequence.cues.front()) else {
+        let Some(cue) = host
+            .ui
+            .runtime
+            .sequence
+            .as_ref()
+            .and_then(|sequence| sequence.cues.front())
+        else {
             break;
         };
         if cue.kind != "light-enter" {
@@ -112,8 +139,14 @@ fn app() -> App {
         frame(&mut app, 16);
     }
     new_game_light_schedule_tests::finish_intro_guide(&mut app);
-    assert!(!virtual_life_app::presentation::sequence_active(&app.world().resource::<GameHost>().ui));
-    assert_eq!(saved_state(&app), initial, "startup presentation cannot advance the domain");
+    assert!(!virtual_life_app::presentation::sequence_active(
+        &app.world().resource::<GameHost>().ui
+    ));
+    assert_eq!(
+        saved_state(&app),
+        initial,
+        "startup presentation cannot advance the domain"
+    );
     app
 }
 fn frame(app: &mut App, elapsed_ms: u32) {
@@ -191,7 +224,15 @@ fn native_save_confirms_empty_slots_and_load_rebuilds_presentation_from_the_map(
     assert!(host.ui.runtime.animations.is_empty());
     assert!(host.ui.runtime.motion.is_none());
     assert_eq!(host.ui.runtime.map_music_generation, 8);
-    let entry = host.ui.runtime.sequence.as_ref().unwrap().cues.front().unwrap();
+    let entry = host
+        .ui
+        .runtime
+        .sequence
+        .as_ref()
+        .unwrap()
+        .cues
+        .front()
+        .unwrap();
     assert_eq!(entry.kind, "light-enter");
     assert_eq!(entry.frame, 0);
     assert_eq!(entry.map_music_stopped, Some(true));
@@ -208,11 +249,31 @@ fn native_save_confirms_empty_slots_and_load_rebuilds_presentation_from_the_map(
     assert_eq!(native_record(&app)["payload"], payload);
     let restored = saved_state(&app);
     for _ in 0..40 {
-        if app.world().resource::<GameHost>().ui.runtime.sequence.is_none() { break; }
+        if app
+            .world()
+            .resource::<GameHost>()
+            .ui
+            .runtime
+            .sequence
+            .is_none()
+        {
+            break;
+        }
         frame(&mut app, 100);
     }
-    assert!(app.world().resource::<GameHost>().ui.runtime.sequence.is_none());
-    assert_eq!(saved_state(&app), restored, "load entry must never settle another turn");
+    assert!(
+        app.world()
+            .resource::<GameHost>()
+            .ui
+            .runtime
+            .sequence
+            .is_none()
+    );
+    assert_eq!(
+        saved_state(&app),
+        restored,
+        "load entry must never settle another turn"
+    );
 }
 
 #[test]
@@ -238,9 +299,13 @@ fn legacy_load_uses_current_preferences_instead_of_saved_process_settings() {
             host.ui.profile["_fpsFrames"] = json!(4);
             host.ui.profile["_fpsTime"] = json!(200);
         }
-        event(&mut app, "loadLegacy", json!({
-            "payload":saved.to_string(),"slot":"slot-1","sourceToken":"source"
-        }));
+        event(
+            &mut app,
+            "loadLegacy",
+            json!({
+                "payload":saved.to_string(),"slot":"slot-1","sourceToken":"source"
+            }),
+        );
         frame(&mut app, 0);
         let host = app.world().resource::<GameHost>();
         assert_eq!(host.ui.screen, Screen::Game);
@@ -300,7 +365,8 @@ fn real_submillisecond_frames_update_once_but_explicit_zero_test_time_stays_froz
     // Startup has an arbitrary sub-millisecond remainder. Establish a known
     // endpoint while the existing manual clock is frozen, then test both sides
     // of the next millisecond boundary without depending on wall-clock timing.
-    app.world_mut().insert_resource(Time::<bevy::time::Real>::default());
+    app.world_mut()
+        .insert_resource(Time::<bevy::time::Real>::default());
     app.world_mut().resource_mut::<GameHost>().manual_frame = Some(0);
     app.world_mut().run_system_once(advance_game).unwrap();
     app.world_mut().resource_mut::<GameHost>().test_clock = false;
@@ -403,7 +469,10 @@ fn open_saves_with(app: &mut App, catalog: Value) {
     ui(app, UiAction::OpenSaves);
     let id = request(app, "listSaves").id;
     reply(app, id, "listSaves", catalog);
-    assert!(app.world().resource::<GameHost>().ui.saves.ready);
+    assert!(
+        app.world().resource::<GameHost>().ui.saves.list
+            == virtual_life_app::scene::SaveListState::Ready
+    );
 }
 fn open_saves_ready(app: &mut App) {
     open_saves_with(app, save_catalog());
@@ -865,17 +934,23 @@ fn leaving_a_walk_does_not_save_and_a_new_creator_starts_with_clean_original_def
     );
     {
         let mut host = app.world_mut().resource_mut::<GameHost>();
-        host.catalogs["manifest"]["_nativeProfile"] = serde_json::from_str(include_str!("../../../assets/catalog/native-profile.json")).unwrap();
+        host.catalogs["manifest"]["_nativeProfile"] =
+            serde_json::from_str(include_str!("../../../assets/catalog/native-profile.json"))
+                .unwrap();
         host.ui.profile["_uiClickSerial"] = json!(8);
         host.ui.profile["_uiSoundClickSerial"] = json!(7);
         host.ui.profile["_uiClickControl"] = json!("menu-0");
         host.ui.profile["_uiClickScreen"] = json!(Screen::Menu);
         host.ui.runtime.frame_number = 40;
         host.ui.runtime.one_shots = vec![SceneSound {
-            id: "ui-profile-hover".into(), resource_id: "install/wav/btnmove.wav".into(),
-            restart_serial: 39, position_ms: Some(1), ..Default::default()
+            id: "ui-profile-hover".into(),
+            resource_id: "install/wav/btnmove.wav".into(),
+            restart_serial: 39,
+            position_ms: Some(1),
+            ..Default::default()
         }];
-        host.catalogs["manifest"]["_audioDurations"] = json!({"install/wav/btnmove.wav":1000,"install/wav/btndown.wav":1000});
+        host.catalogs["manifest"]["_audioDurations"] =
+            json!({"install/wav/btnmove.wav":1000,"install/wav/btndown.wav":1000});
     }
     app.world_mut()
         .resource_mut::<Actions>()
@@ -893,8 +968,18 @@ fn leaving_a_walk_does_not_save_and_a_new_creator_starts_with_clean_original_def
     assert_eq!(host.ui.profile["_lengthPreset"], 290);
     assert_eq!(host.ui.profile["_showFps"], true);
     let sounds = &host.ui.runtime.one_shots;
-    assert_eq!(sounds.iter().find(|sound| sound.id == "ui-profile-hover").unwrap().position_ms, Some(17));
-    let click = sounds.iter().find(|sound| sound.id == "ui-profile-click").unwrap();
+    assert_eq!(
+        sounds
+            .iter()
+            .find(|sound| sound.id == "ui-profile-hover")
+            .unwrap()
+            .position_ms,
+        Some(17)
+    );
+    let click = sounds
+        .iter()
+        .find(|sound| sound.id == "ui-profile-click")
+        .unwrap();
     assert_eq!(click.resource_id, "install/wav/btndown.wav");
     assert_eq!(click.position_ms, Some(0));
     assert_eq!(click.restart_serial, 41);
@@ -915,8 +1000,7 @@ fn obsolete_save_completions_are_ignored_and_confirmed_save_reports_success() {
 }
 
 #[test]
-fn name_dialog_validates_gbk_and_initialization_defaults_a_blank_creator_name()
-{
+fn name_dialog_validates_gbk_and_initialization_defaults_a_blank_creator_name() {
     let mut app = app();
     let previous = saved_state(&app);
     ui(&mut app, UiAction::NewProfile);
@@ -938,13 +1022,13 @@ fn name_dialog_validates_gbk_and_initialization_defaults_a_blank_creator_name()
         "丁马克"
     );
     ui(&mut app, UiAction::EditName);
-    assert_eq!(app.world().resource::<GameHost>().ui.profile["_nameDraft"], "");
-    event(&mut app, "ime", json!({"text":"","action":"confirm"}));
-    frame(&mut app, 0);
     assert_eq!(
-        app.world().resource::<GameHost>().ui.profile["name"],
+        app.world().resource::<GameHost>().ui.profile["_nameDraft"],
         ""
     );
+    event(&mut app, "ime", json!({"text":"","action":"confirm"}));
+    frame(&mut app, 0);
+    assert_eq!(app.world().resource::<GameHost>().ui.profile["name"], "");
     assert_eq!(
         app.world().resource::<GameHost>().ui.profile["_nameDialog"],
         false
@@ -1277,13 +1361,16 @@ fn legacy_presentation_resumes_then_converts_at_the_first_stable_map_without_wri
     let mut envelope: Value = serde_json::from_str(&domain).unwrap();
     envelope["presentation"] = json!(presentation);
     assert!(
-        envelope["presentation"]["runtime"].get("battle_button_release_frame").is_none(),
+        envelope["presentation"]["runtime"]
+            .get("battle_button_release_frame")
+            .is_none(),
         "an active physical release is transient input, not saved presentation state"
     );
     // A previously written field must not revive the release, even if its
     // future deadline would otherwise outlive every ordinary resumed frame.
     envelope["presentation"]["runtime"]["battle_button_release_frame"] = json!(u64::MAX);
-    let decoded: PresentationState = serde_json::from_value(envelope["presentation"].clone()).unwrap();
+    let decoded: PresentationState =
+        serde_json::from_value(envelope["presentation"].clone()).unwrap();
     assert!(decoded.runtime.battle_button_release_frame.is_none());
     let payload = envelope.to_string();
     let source = json!({"format":"virtual-life-bevy-save","slot":"slot-1","payload":payload,"checksum":"unchanged-source-wrapper"});
@@ -1355,14 +1442,21 @@ fn legacy_presentation_resumes_then_converts_at_the_first_stable_map_without_wri
 
 #[test]
 fn legacy_hammer_players_merge_before_first_draw_and_same_frame_strikes_keep_the_shared_cursor() {
-    use virtual_life_app::{presentation, scene::{SceneContent, SceneSound}};
+    use virtual_life_app::{
+        presentation,
+        scene::{SceneContent, SceneSound},
+    };
     use virtual_life_core::{hammer::HammerGame, rng::ReplayRng};
     let mut app = app();
     // Captured through the public life route before soundEmissions existed.
     // Keep its authenticated domain bytes intact and use the real load entry.
     let old = include_str!("../../../tests/fixtures/browser-hammer-public.json");
     assert!(!old.contains("soundEmissions"));
-    event(&mut app, "loadLegacy", json!({"payload":old,"slot":"slot-1","sourceToken":"old-hammer"}));
+    event(
+        &mut app,
+        "loadLegacy",
+        json!({"payload":old,"slot":"slot-1","sourceToken":"old-hammer"}),
+    );
     frame(&mut app, 0);
     {
         let mut host = app.world_mut().resource_mut::<GameHost>();
@@ -1380,38 +1474,80 @@ fn legacy_hammer_players_merge_before_first_draw_and_same_frame_strikes_keep_the
     frame(&mut app, 1);
     {
         let host = app.world().resource::<GameHost>();
-        assert_eq!(host.snapshot["pending"]["state"]["soundEmissions"], json!([0,0,0,0,0,0,0]));
-        assert!(host.ui.runtime.one_shots.is_empty(), "new default counters must not replay old calls");
+        assert_eq!(
+            host.snapshot["pending"]["state"]["soundEmissions"],
+            json!([0, 0, 0, 0, 0, 0, 0])
+        );
+        assert!(
+            host.ui.runtime.one_shots.is_empty(),
+            "new default counters must not replay old calls"
+        );
     }
     let mut armour = None;
     for _ in 0..500 {
         frame(&mut app, 71);
         let host = app.world().resource::<GameHost>();
-        armour = host.snapshot["pending"]["state"]["targets"].as_array().unwrap()
-            .iter().position(|target| target["phase"] == 2 && target["kind"] == 1 && target["hits"] == 0);
-        if armour.is_some() { break; }
+        armour = host.snapshot["pending"]["state"]["targets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|target| target["phase"] == 2 && target["kind"] == 1 && target["hits"] == 0);
+        if armour.is_some() {
+            break;
+        }
         assert_eq!(host.snapshot["pending"]["state"]["phase"], "playing");
     }
     let index = armour.expect("the public fixture must reach an exposed armoured target");
     let before: Value = serde_json::from_str(&saved_state(&app)).unwrap();
-    let mut expected: HammerGame = serde_json::from_value(before["state"]["hostActivity"]["game"].clone()).unwrap();
-    let mut expected_rng: ReplayRng = serde_json::from_value(before["state"]["rng"].clone()).unwrap();
+    let mut expected: HammerGame =
+        serde_json::from_value(before["state"]["hostActivity"]["game"].clone()).unwrap();
+    let mut expected_rng: ReplayRng =
+        serde_json::from_value(before["state"]["rng"].clone()).unwrap();
     expected.strike_index(index).unwrap();
     expected.tick(1, &mut expected_rng).unwrap();
-    app.world_mut().resource_mut::<GameHost>().ui.runtime.frame_number = 41;
-    input(&mut app, json!({"type":"minigameAction","action":"strikeIndex","index":index}));
+    app.world_mut()
+        .resource_mut::<GameHost>()
+        .ui
+        .runtime
+        .frame_number = 41;
+    input(
+        &mut app,
+        json!({"type":"minigameAction","action":"strikeIndex","index":index}),
+    );
     frame(&mut app, 1);
     let original_serial = app.world().resource::<GameHost>().ui.runtime.frame_number;
     {
         let host = app.world().resource::<GameHost>();
         assert_eq!(host.snapshot["pending"]["state"], json!(expected));
-        assert_eq!(host.snapshot["pending"]["state"]["targets"][index]["hits"], 1);
-        assert!(!expected.sound_events.iter().any(|&(target, kind)| target == index && kind == 3),
-            "advance_game has already cleared the strike's per-tick event");
+        assert_eq!(
+            host.snapshot["pending"]["state"]["targets"][index]["hits"],
+            1
+        );
+        assert!(
+            !expected
+                .sound_events
+                .iter()
+                .any(|&(target, kind)| target == index && kind == 3),
+            "advance_game has already cleared the strike's per-tick event"
+        );
         let actual: Value = serde_json::from_str(&saved_state(&app)).unwrap();
-        assert_eq!(actual["state"]["rng"], json!(expected_rng), "the schedule must only consume the normal tick's RNG");
-        let cues = host.ui.runtime.one_shots.iter().filter(|sound| sound.id == "hammer-sound-3").collect::<Vec<_>>();
-        assert_eq!(cues.len(), 1, "apply_actions then advance_game must still emit the strike");
+        assert_eq!(
+            actual["state"]["rng"],
+            json!(expected_rng),
+            "the schedule must only consume the normal tick's RNG"
+        );
+        let cues = host
+            .ui
+            .runtime
+            .one_shots
+            .iter()
+            .filter(|sound| sound.id == "hammer-sound-3")
+            .collect::<Vec<_>>();
+        assert_eq!(
+            cues.len(),
+            1,
+            "apply_actions then advance_game must still emit the strike"
+        );
         assert_eq!(cues[0].restart_serial, original_serial);
     }
     frame(&mut app, 16);
@@ -1419,53 +1555,124 @@ fn legacy_hammer_players_merge_before_first_draw_and_same_frame_strikes_keep_the
     let mut legacy = app.world().resource::<GameHost>().ui.clone();
     // Reproduce earlier target-local IDs inside an actual public-route domain
     // save, including younger duplicate voices. The domain checksum is unchanged.
-    let cue = legacy.runtime.one_shots.iter_mut().find(|sound| sound.id == "hammer-sound-3").unwrap();
+    let cue = legacy
+        .runtime
+        .one_shots
+        .iter_mut()
+        .find(|sound| sound.id == "hammer-sound-3")
+        .unwrap();
     assert_eq!(cue.position_ms, Some(16));
     cue.id = "hammer-hit-0".into();
     let mut younger = cue.clone();
-    younger.id = "hammer-target-1".into(); younger.position_ms = Some(8); younger.restart_serial = original_serial + 1;
+    younger.id = "hammer-target-1".into();
+    younger.position_ms = Some(8);
+    younger.restart_serial = original_serial + 1;
     let mut mixed = cue.clone();
-    mixed.id = "hammer-sound-3".into(); mixed.position_ms = Some(4); mixed.restart_serial = original_serial + 2;
+    mixed.id = "hammer-sound-3".into();
+    mixed.position_ms = Some(4);
+    mixed.restart_serial = original_serial + 2;
     legacy.runtime.one_shots.extend([younger, mixed]);
     legacy.runtime.one_shots.push(SceneSound {
-        id: "unrelated-saved-cue".into(), resource_id: "install/sound/wav/card01.wav".into(),
-        position_ms: Some(5), restart_serial: 99, ..Default::default()
+        id: "unrelated-saved-cue".into(),
+        resource_id: "install/sound/wav/card01.wav".into(),
+        position_ms: Some(5),
+        restart_serial: 99,
+        ..Default::default()
     });
     envelope["presentation"] = json!(legacy);
-    event(&mut app, "loadLegacy", json!({"payload":envelope.to_string(),"slot":"slot-1","sourceToken":"legacy-hammer-players"}));
+    event(
+        &mut app,
+        "loadLegacy",
+        json!({"payload":envelope.to_string(),"slot":"slot-1","sourceToken":"legacy-hammer-players"}),
+    );
     frame(&mut app, 0);
     {
         let host = app.world().resource::<GameHost>();
         assert_eq!(host.ui.screen, Screen::Game, "{}", host.notice);
-        let content = SceneContent { manifest: &host.catalogs["manifest"], maps: &host.catalogs["maps"], rules: &host.catalogs["rules"] };
+        let content = SceneContent {
+            manifest: &host.catalogs["manifest"],
+            maps: &host.catalogs["maps"],
+            rules: &host.catalogs["rules"],
+        };
         let first = presentation::compose(&content, &host.snapshot, &host.ui);
-        let cues = first.sounds.iter().filter(|sound| sound.resource_id == "install/hammer/sound/gbsd03.wav").collect::<Vec<_>>();
-        assert_eq!(cues.len(), 1, "the first restored scene must already have one shared buffer, before any clock update");
+        let cues = first
+            .sounds
+            .iter()
+            .filter(|sound| sound.resource_id == "install/hammer/sound/gbsd03.wav")
+            .collect::<Vec<_>>();
+        assert_eq!(
+            cues.len(),
+            1,
+            "the first restored scene must already have one shared buffer, before any clock update"
+        );
         assert_eq!(cues[0].id, "hammer-sound-3");
-        assert_eq!((cues[0].position_ms, cues[0].restart_serial), (Some(16), original_serial));
-        let other = host.ui.runtime.one_shots.iter().find(|sound| sound.id == "unrelated-saved-cue").unwrap();
+        assert_eq!(
+            (cues[0].position_ms, cues[0].restart_serial),
+            (Some(16), original_serial)
+        );
+        let other = host
+            .ui
+            .runtime
+            .one_shots
+            .iter()
+            .find(|sound| sound.id == "unrelated-saved-cue")
+            .unwrap();
         assert_eq!((other.position_ms, other.restart_serial), (Some(5), 99));
     }
     app.world_mut().resource_mut::<GameHost>().loading = false;
     frame(&mut app, 16);
     {
         let host = app.world().resource::<GameHost>();
-        let cue = host.ui.runtime.one_shots.iter().find(|sound| sound.id == "hammer-sound-3").unwrap();
-        assert_eq!((cue.position_ms, cue.restart_serial), (Some(32), original_serial), "restoring cumulative counts must not replay a consumed call");
+        let cue = host
+            .ui
+            .runtime
+            .one_shots
+            .iter()
+            .find(|sound| sound.id == "hammer-sound-3")
+            .unwrap();
+        assert_eq!(
+            (cue.position_ms, cue.restart_serial),
+            (Some(32), original_serial),
+            "restoring cumulative counts must not replay a consumed call"
+        );
     }
-    input(&mut app, json!({"type":"minigameAction","action":"strikeIndex","index":index}));
+    input(
+        &mut app,
+        json!({"type":"minigameAction","action":"strikeIndex","index":index}),
+    );
     frame(&mut app, 1);
     {
         let host = app.world().resource::<GameHost>();
-        assert_eq!(host.snapshot["pending"]["state"]["targets"][index]["hits"], 2);
-        let cues = host.ui.runtime.one_shots.iter().filter(|sound| sound.resource_id == "install/hammer/sound/gbsd03.wav").collect::<Vec<_>>();
+        assert_eq!(
+            host.snapshot["pending"]["state"]["targets"][index]["hits"],
+            2
+        );
+        let cues = host
+            .ui
+            .runtime
+            .one_shots
+            .iter()
+            .filter(|sound| sound.resource_id == "install/hammer/sound/gbsd03.wav")
+            .collect::<Vec<_>>();
         assert_eq!(cues.len(), 1);
-        assert_eq!((cues[0].position_ms, cues[0].restart_serial), (Some(33), original_serial), "a new Play call resumes the migrated buffer without rewinding");
+        assert_eq!(
+            (cues[0].position_ms, cues[0].restart_serial),
+            (Some(33), original_serial),
+            "a new Play call resumes the migrated buffer without rewinding"
+        );
     }
     ui(&mut app, UiAction::MainMenu);
     frame(&mut app, 1);
-    assert!(!app.world().resource::<GameHost>().ui.runtime.one_shots.iter().any(|sound| sound.id.starts_with("hammer-")),
-        "leaving the native module must release the migrated buffers");
+    assert!(
+        !app.world()
+            .resource::<GameHost>()
+            .ui
+            .runtime
+            .one_shots
+            .iter()
+            .any(|sound| sound.id.starts_with("hammer-")),
+        "leaving the native module must release the migrated buffers"
+    );
 }
 
 #[test]
@@ -1475,10 +1682,14 @@ fn tracking_summary_enter_keeps_the_last_draw_through_the_real_action_and_tick_s
         let mut app = app();
         // An authenticated public-route capture at the first choice. Complete
         // all three feedback loops through public input and visible frame ticks.
-        event(&mut app, "loadLegacy", json!({
-            "payload":include_str!("../../../tests/fixtures/browser-tracking-public.json"),
-            "slot":"slot-1","sourceToken":"old-tracking-choice"
-        }));
+        event(
+            &mut app,
+            "loadLegacy",
+            json!({
+                "payload":include_str!("../../../tests/fixtures/browser-tracking-public.json"),
+                "slot":"slot-1","sourceToken":"old-tracking-choice"
+            }),
+        );
         frame(&mut app, 0);
         {
             let mut host = app.world_mut().resource_mut::<GameHost>();
@@ -1492,10 +1703,16 @@ fn tracking_summary_enter_keeps_the_last_draw_through_the_real_action_and_tick_s
                 "summary" => break,
                 "choose" => {
                     let target = state["target"].as_u64().unwrap();
-                    input(&mut app, json!({"type":"minigameAction","action":"choose","index":if correct {target} else {(target+1)%5}}));
+                    input(
+                        &mut app,
+                        json!({"type":"minigameAction","action":"choose","index":if correct {target} else {(target+1)%5}}),
+                    );
                 }
-                "memorize" => input(&mut app, json!({"type":"minigameAction","action":"startShuffle"})),
-                "reveal" | "shuffleWait" | "shuffle" | "settle" | "roundResult" => {},
+                "memorize" => input(
+                    &mut app,
+                    json!({"type":"minigameAction","action":"startShuffle"}),
+                ),
+                "reveal" | "shuffleWait" | "shuffle" | "settle" | "roundResult" => {}
                 phase => panic!("unexpected public tracking phase {phase}"),
             }
             frame(&mut app, 71);
@@ -1509,24 +1726,50 @@ fn tracking_summary_enter_keeps_the_last_draw_through_the_real_action_and_tick_s
         }
         // This is the production ordering: apply_actions handles Enter, then
         // advance_game ticks the domain and composes that same visible frame.
-        input(&mut app, json!({"type":"minigameAction","action":"finishSummary"}));
+        input(
+            &mut app,
+            json!({"type":"minigameAction","action":"finishSummary"}),
+        );
         frame(&mut app, 1);
         {
             let host = app.world().resource::<GameHost>();
             let state = &host.snapshot["pending"]["state"];
-            assert_eq!(state["phase"], "summary", "Enter must not skip the final displayed frame");
+            assert_eq!(
+                state["phase"], "summary",
+                "Enter must not skip the final displayed frame"
+            );
             assert_eq!(state["summaryExitRequested"], true);
             assert_eq!(state["summaryFinished"], true);
-            let content = SceneContent { manifest: &host.catalogs["manifest"], maps: &host.catalogs["maps"], rules: &host.catalogs["rules"] };
+            let content = SceneContent {
+                manifest: &host.catalogs["manifest"],
+                maps: &host.catalogs["maps"],
+                rules: &host.catalogs["rules"],
+            };
             let scene = presentation::compose(&content, &host.snapshot, &host.ui);
             if correct {
-                assert!(scene.sprites.iter().any(|sprite| sprite.resource_id == "install/gbs/wina.flc" && sprite.x == 192 && sprite.y == 137));
+                assert!(
+                    scene
+                        .sprites
+                        .iter()
+                        .any(|sprite| sprite.resource_id == "install/gbs/wina.flc"
+                            && sprite.x == 192
+                            && sprite.y == 137)
+                );
             } else {
-                assert!(scene.sprites.iter().any(|sprite| sprite.resource_id == "install/gbs/gas04.bmp" && sprite.y == 10));
+                assert!(
+                    scene
+                        .sprites
+                        .iter()
+                        .any(|sprite| sprite.resource_id == "install/gbs/gas04.bmp"
+                            && sprite.y == 10)
+                );
             }
             assert!(state["reward"].is_null());
             let after: Value = serde_json::from_str(&saved_state(&app)).unwrap();
-            assert_eq!(after["state"]["rng"], before["state"]["rng"], "the last summary draw must not begin bonus RNG early");
+            assert_eq!(
+                after["state"]["rng"], before["state"]["rng"],
+                "the last summary draw must not begin bonus RNG early"
+            );
         }
         frame(&mut app, 1);
         let host = app.world().resource::<GameHost>();
@@ -1535,7 +1778,10 @@ fn tracking_summary_enter_keeps_the_last_draw_through_the_real_action_and_tick_s
             assert_eq!(host.snapshot["pending"]["state"]["phase"], "reward");
             assert!(host.snapshot["pending"]["state"]["reward"].is_object());
         } else {
-            assert_ne!(host.snapshot["pending"]["game"], "tracking", "the zero-correct result exits after its last loss frame");
+            assert_ne!(
+                host.snapshot["pending"]["game"], "tracking",
+                "the zero-correct result exits after its last loss frame"
+            );
         }
     }
 }

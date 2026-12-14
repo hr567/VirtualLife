@@ -16,13 +16,20 @@ fn state(snapshot: &Value, ui: &PresentationState) -> Value {
     json!({"scope":scope,"phase":"preview","elapsed":0})
 }
 fn remaining(snapshot: &Value, ui: &PresentationState) -> i64 {
-    let allocated = ui.allocations.as_object()
+    let allocated = ui
+        .allocations
+        .as_object()
         .map(|allocation| allocation.values().filter_map(Value::as_i64).sum::<i64>())
         .unwrap_or(0);
     i64::from(n(snapshot, "/pending/points")) - allocated
 }
 
-pub(crate) fn adjust_allocation(snapshot: &Value, ui: &mut PresentationState, field: &str, delta: i32) {
+pub(crate) fn adjust_allocation(
+    snapshot: &Value,
+    ui: &mut PresentationState,
+    field: &str,
+    delta: i32,
+) {
     let value = ui.allocations[field].as_i64().unwrap_or(0);
     if delta < 0 && value > 0 || delta > 0 && remaining(snapshot, ui) > 0 {
         ui.allocations[field] = json!((value + i64::from(delta)).max(0));
@@ -72,16 +79,20 @@ pub(super) fn update(
     if ui.runtime.allocation_release.is_none() {
         ui.runtime.allocation_held = None;
     }
-    if s(&current, "/phase") == "allocate" && ui.runtime.allocation_release.is_none() {
-        if let Some(id) = ui.pressed.clone() {
-            for (field, delta) in FIELDS.into_iter().flat_map(|field| [(field, 1), (field, -1)]) {
-                if id == format!("allocation-{field}-{delta}") {
-                    adjust_allocation(snapshot, ui, field, delta);
-                    if ui.runtime.mouse_left_down {
-                        ui.runtime.allocation_held = Some(id);
-                    }
-                    break;
+    if s(&current, "/phase") == "allocate"
+        && ui.runtime.allocation_release.is_none()
+        && let Some(id) = ui.pressed.clone()
+    {
+        for (field, delta) in FIELDS
+            .into_iter()
+            .flat_map(|field| [(field, 1), (field, -1)])
+        {
+            if id == format!("allocation-{field}-{delta}") {
+                adjust_allocation(snapshot, ui, field, delta);
+                if ui.runtime.mouse_left_down {
+                    ui.runtime.allocation_held = Some(id);
                 }
+                break;
             }
         }
     }
@@ -122,7 +133,11 @@ fn ok(
             f,
             &format!("allocation-confirm-{phase}-{index}"),
             resource,
-            if index == hovered { n(meta, "/x") } else { -1000 },
+            if index == hovered {
+                n(meta, "/x")
+            } else {
+                -1000
+            },
             n(meta, "/y"),
             505,
         );
@@ -199,8 +214,7 @@ pub(super) fn compose(
             y + 27,
             resource,
         );
-        for (row, key) in FIELDS.into_iter().enumerate()
-        {
+        for (row, key) in FIELDS.into_iter().enumerate() {
             number(
                 f,
                 &format!("allocation-value-{key}"),
@@ -247,14 +261,7 @@ pub(super) fn compose(
                 control.z = 504;
             }
         }
-        ok(
-            f,
-            c,
-            &meta["ok"],
-            remaining <= 0,
-            ui,
-            "allocate",
-        );
+        ok(f, c, &meta["ok"], remaining <= 0, ui, "allocate");
     }
 }
 
@@ -344,11 +351,19 @@ mod tests {
         }
     }
     #[test]
-    fn allocation_confirmation_keeps_both_clocks_and_resources_and_recreates_them_for_the_next_panel() {
+    fn allocation_confirmation_keeps_both_clocks_and_resources_and_recreates_them_for_the_next_panel()
+     {
         let manifest = catalog();
-        let c = SceneContent { manifest: &manifest, maps: &Value::Null, rules: &Value::Null };
+        let c = SceneContent {
+            manifest: &manifest,
+            maps: &Value::Null,
+            rules: &Value::Null,
+        };
         let snapshot = snapshot();
-        let mut ui = PresentationState { screen: Screen::Game, ..Default::default() };
+        let mut ui = PresentationState {
+            screen: Screen::Game,
+            ..Default::default()
+        };
         update(&c, &snapshot, &mut ui, 0);
         for phase in ["preview", "allocate"] {
             ui.profile["_allocation"]["phase"] = json!(phase);
@@ -359,15 +374,28 @@ mod tests {
             // player starts its next deadline at this first visible call.
             super::super::clocks::update_animations(&c, &snapshot, &mut ui, 500);
             for index in 0..2 {
-                assert_eq!(ui.runtime.animations[&format!("allocation-confirm-{phase}-{index}")].frame, 0);
+                assert_eq!(
+                    ui.runtime.animations[&format!("allocation-confirm-{phase}-{index}")].frame,
+                    0
+                );
             }
             for (step, hovered) in [false, true, false, true].into_iter().enumerate() {
                 ui.hover = hovered.then(|| "allocation-confirm".into());
                 super::super::clocks::update_animations(&c, &snapshot, &mut ui, 115);
                 let mut frame = SceneFrame::default();
                 compose(&mut frame, &c, &snapshot, &ui);
-                for (index, resource) in ["install/ani/oka6.flc", "install/ani/okb6.flc"].into_iter().enumerate() {
-                    assert_eq!(frame.required_resources.iter().filter(|id| id.as_str() == resource).count(), 1);
+                for (index, resource) in ["install/ani/oka6.flc", "install/ani/okb6.flc"]
+                    .into_iter()
+                    .enumerate()
+                {
+                    assert_eq!(
+                        frame
+                            .required_resources
+                            .iter()
+                            .filter(|id| id.as_str() == resource)
+                            .count(),
+                        1
+                    );
                     let id = format!("allocation-confirm-{phase}-{index}");
                     let clock = &ui.runtime.animations[&id];
                     assert_eq!(clock.resource, resource);
@@ -378,7 +406,12 @@ mod tests {
                 }
             }
         }
-        assert!(!ui.runtime.animations.keys().any(|id| id.starts_with("allocation-confirm-preview-")));
+        assert!(
+            !ui.runtime
+                .animations
+                .keys()
+                .any(|id| id.starts_with("allocation-confirm-preview-"))
+        );
     }
     #[test]
     fn preview_pause_and_held_arrows_keep_native_frame_semantics() {

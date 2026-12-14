@@ -15,16 +15,27 @@ pub(crate) const NEW_GAME_GUIDE_END: u32 = 0x00410ac1;
 const NEW_GAME_GUIDE_PAGES: [&str; 2] = ["install/help/pm0a01.flc", "install/help/pm0a02.flc"];
 
 pub(crate) fn new_game_guide_active(ui: &PresentationState) -> bool {
-    ui.screen == Screen::Game && ui.runtime.sequence.as_ref()
-        .and_then(|sequence| sequence.cues.front()).is_some_and(|cue| cue.kind == NEW_GAME_GUIDE)
+    ui.screen == Screen::Game
+        && ui
+            .runtime
+            .sequence
+            .as_ref()
+            .and_then(|sequence| sequence.cues.front())
+            .is_some_and(|cue| cue.kind == NEW_GAME_GUIDE)
 }
 
 pub(crate) fn finish_new_game_guide_submission(frame: &SceneFrame, ui: &mut PresentationState) {
-    let kind = ui.runtime.sequence.as_ref().and_then(|sequence| sequence.cues.front())
+    let kind = ui
+        .runtime
+        .sequence
+        .as_ref()
+        .and_then(|sequence| sequence.cues.front())
         .map(|cue| cue.kind.as_str());
-    if matches!((kind, frame.submission),
-        (Some(NEW_GAME_MAP), Some(NEW_GAME_MAP_FRONT)) | (Some(NEW_GAME_GUIDE), Some(NEW_GAME_GUIDE_END)))
-    {
+    if matches!(
+        (kind, frame.submission),
+        (Some(NEW_GAME_MAP), Some(NEW_GAME_MAP_FRONT))
+            | (Some(NEW_GAME_GUIDE), Some(NEW_GAME_GUIDE_END))
+    ) {
         ui.runtime.new_game_guide_input = NewGameGuideInput::default();
         super::events::advance(ui);
     }
@@ -32,11 +43,20 @@ pub(crate) fn finish_new_game_guide_submission(frame: &SceneFrame, ui: &mut Pres
 
 pub(crate) fn mission_input_phase(ui: &PresentationState) -> Option<&str> {
     let kind = ui.runtime.sequence.as_ref()?.cues.front()?.kind.as_str();
-    (ui.screen == Screen::Game && matches!(kind, MISSION_MAP_RELEASE_CUE | "mission-open" | "mission-paper" | "mission-close")).then_some(kind)
+    (ui.screen == Screen::Game
+        && matches!(
+            kind,
+            MISSION_MAP_RELEASE_CUE | "mission-open" | "mission-paper" | "mission-close"
+        ))
+    .then_some(kind)
 }
 
 pub(crate) fn finish_mission_submission(frame: &SceneFrame, ui: &mut PresentationState) {
-    let cue = ui.runtime.sequence.as_ref().and_then(|sequence| sequence.cues.front());
+    let cue = ui
+        .runtime
+        .sequence
+        .as_ref()
+        .and_then(|sequence| sequence.cues.front());
     match (frame.submission, cue.map(|cue| cue.kind.as_str())) {
         (Some(MISSION_MAP_RELEASE), Some(MISSION_MAP_RELEASE_CUE)) => super::events::advance(ui),
         (Some(MISSION_PAPER_END), Some("mission-paper")) => {
@@ -131,7 +151,9 @@ pub(crate) fn defer_map_entry_light(frame: &mut SceneFrame) {
     // 0041A030 flips the bare map before constructing LIGHT01 and its sound.
     let light = &native_shell::data()["light"];
     let deferred = [s(light, "/enter/resource"), s(light, "/sound")];
-    frame.required_resources.retain(|id| !deferred.contains(&id.as_str()));
+    frame
+        .required_resources
+        .retain(|id| !deferred.contains(&id.as_str()));
 }
 pub(super) fn cues(previous: &Value, next: &Value, effect: &Value) -> Vec<NativeCue> {
     match s(effect, "/type") {
@@ -147,8 +169,12 @@ pub(super) fn cues(previous: &Value, next: &Value, effect: &Value) -> Vec<Native
             let snapshot = context(next, effect);
             let mut second = cue(NEW_GAME_GUIDE, snapshot.clone());
             second.frame = 1;
-            vec![cue("light-enter", snapshot.clone()), cue(NEW_GAME_MAP, snapshot.clone()),
-                cue(NEW_GAME_GUIDE, snapshot), second]
+            vec![
+                cue("light-enter", snapshot.clone()),
+                cue(NEW_GAME_MAP, snapshot.clone()),
+                cue(NEW_GAME_GUIDE, snapshot),
+                second,
+            ]
         }
         _ => vec![],
     }
@@ -158,11 +184,15 @@ pub(super) fn valid(cue: &NativeCue) -> bool {
         "mission-open" => super::events::valid_submission(cue, 19, 20),
         "mission-close" => super::events::valid_submission(cue, 11, 12),
         "mission-paper" => cue.data["letter"]["text"].is_string(),
-        MISSION_MAP_RELEASE_CUE => cue.frame == 0 && cue.data["snapshot"]["missionLetter"].is_object(),
+        MISSION_MAP_RELEASE_CUE => {
+            cue.frame == 0 && cue.data["snapshot"]["missionLetter"].is_object()
+        }
         "light-enter" => cue.frame < 34,
         NEW_GAME_MAP => cue.frame == 0 && cue.data["snapshot"]["mapId"].is_string(),
-        NEW_GAME_GUIDE => (cue.frame as usize) < NEW_GAME_GUIDE_PAGES.len()
-            && cue.data["snapshot"]["mapId"].is_string(),
+        NEW_GAME_GUIDE => {
+            (cue.frame as usize) < NEW_GAME_GUIDE_PAGES.len()
+                && cue.data["snapshot"]["mapId"].is_string()
+        }
         "light-leave" => cue.frame < 33,
         "zoom-enter" => cue.frame < 41,
         "zoom-leave" => cue.frame < 41,
@@ -172,8 +202,11 @@ pub(super) fn valid(cue: &NativeCue) -> bool {
 /// The first map picture precedes Play. Older saved cues retain that offset;
 /// after binding a device, its cursor advances only through sink feedback.
 pub(super) fn light_audio_position(cue: &NativeCue) -> u64 {
-    if cue.frame == 0 { return 0; }
-    cue.elapsed_ms.saturating_sub(cue.data["soundStartedMs"].as_u64().unwrap_or(0))
+    if cue.frame == 0 {
+        return 0;
+    }
+    cue.elapsed_ms
+        .saturating_sub(cue.data["soundStartedMs"].as_u64().unwrap_or(0))
 }
 pub(super) fn update(cue: &mut NativeCue, dt: u32) -> bool {
     super::events::prepare_submission(cue);
@@ -227,10 +260,17 @@ pub(super) fn compose(
         let key = std::mem::take(&mut f.key);
         *f = ui.runtime.event_map_frame.as_ref().unwrap().clone();
         f.key = key;
-    } else if matches!(cue.kind.as_str(), "zoom-enter" | "zoom-leave"
-        | "mission-open" | "mission-paper" | "mission-close" | MISSION_MAP_RELEASE_CUE
-        | NEW_GAME_MAP | NEW_GAME_GUIDE)
-    {
+    } else if matches!(
+        cue.kind.as_str(),
+        "zoom-enter"
+            | "zoom-leave"
+            | "mission-open"
+            | "mission-paper"
+            | "mission-close"
+            | MISSION_MAP_RELEASE_CUE
+            | NEW_GAME_MAP
+            | NEW_GAME_GUIDE
+    ) {
         // Saved cues without a captured front and letters use the live map viewport.
         map::compose(f, c, snapshot, ui);
     } else {
@@ -242,7 +282,9 @@ pub(super) fn compose(
         }
         map::compose(f, c, snapshot, &frozen);
     }
-    if cue.kind == MISSION_MAP_RELEASE_CUE || cue.kind == "mission-open" && b(&cue.data, "/releasedHud") {
+    if cue.kind == MISSION_MAP_RELEASE_CUE
+        || cue.kind == "mission-open" && b(&cue.data, "/releasedHud")
+    {
         // The opening draws with 00410030(0, 1), keeping the last mouse record.
         if let Some(button) = f.sprites.iter_mut().find(|sp| sp.id == "hud-mission") {
             button.frame = 2;
@@ -250,7 +292,12 @@ pub(super) fn compose(
     }
     let returning = cue.kind == "mission-close" && super::events::submission_frame(cue) == 11;
     // After the final standalone letter draw, the normal map loop uses these bounds.
-    let keeps_map_controls = returning && ui.runtime.sequence.as_ref().is_some_and(|q| q.cues.len() == 1);
+    let keeps_map_controls = returning
+        && ui
+            .runtime
+            .sequence
+            .as_ref()
+            .is_some_and(|q| q.cues.len() == 1);
     if cue.kind == MISSION_MAP_RELEASE_CUE {
         for control in &mut f.controls {
             control.enabled = false;
@@ -269,10 +316,24 @@ pub(super) fn compose(
             f.tick = None;
             // 00410940 constructs both FLCs before the first page. They share
             // the installed map palette and use transparent index 1.
-            f.required_resources.extend(NEW_GAME_GUIDE_PAGES.map(str::to_owned));
-            sprite(f, "new-game-guide-page", NEW_GAME_GUIDE_PAGES[cue.frame as usize], 129, 66, 300);
-            control(f, "new-game-guide-continue", "继续开局说明", Rect::new(0, 0, 640, 480),
-                Action::Ui(UiAction::AdvancePresentation), &["Enter", "Space", "Escape"]);
+            f.required_resources
+                .extend(NEW_GAME_GUIDE_PAGES.map(str::to_owned));
+            sprite(
+                f,
+                "new-game-guide-page",
+                NEW_GAME_GUIDE_PAGES[cue.frame as usize],
+                129,
+                66,
+                300,
+            );
+            control(
+                f,
+                "new-game-guide-continue",
+                "继续开局说明",
+                Rect::new(0, 0, 640, 480),
+                Action::Ui(UiAction::AdvancePresentation),
+                &["Enter", "Space", "Escape"],
+            );
             let input = &ui.runtime.new_game_guide_input;
             if input.key_confirm || input.mouse_release || input.requested {
                 // Apply the buffered confirmation after drawing this page.
@@ -318,9 +379,16 @@ pub(super) fn compose(
             f.texts.clear();
             f.fills.clear();
             f.tick = None;
-            native_terrain::palette(f, c, snapshot, if enter {
-                native_terrain::Phase::NativeLoad
-            } else { native_terrain::Phase::Ready });
+            native_terrain::palette(
+                f,
+                c,
+                snapshot,
+                if enter {
+                    native_terrain::Phase::NativeLoad
+                } else {
+                    native_terrain::Phase::Ready
+                },
+            );
             f.required_resources.push(s(light, "/resource").into());
             f.required_resources
                 .push(s(native_shell::data(), "/light/sound").into());
@@ -346,7 +414,9 @@ pub(super) fn compose(
             }
             if enter && cue.frame == 0 {
                 // The saved-map loader constructs the actor before 0041A025.
-                if native_read && let Some(actor) = f.sprites.iter().find(|sp| sp.id == "map-player") {
+                if native_read
+                    && let Some(actor) = f.sprites.iter().find(|sp| sp.id == "map-player")
+                {
                     f.required_resources.push(actor.resource_id.clone());
                 }
                 f.sprites.retain(|sp| sp.id != "map-player");
@@ -358,8 +428,9 @@ pub(super) fn compose(
                 let i = image(f, "map-light-column", light, 90).unwrap();
                 f.sprites[i].frame = frame;
             }
-            if cue.frame > 0 && !(ui.runtime.device_audio
-                && cue.audio.as_ref().is_some_and(|audio| audio.finished))
+            if cue.frame > 0
+                && !(ui.runtime.device_audio
+                    && cue.audio.as_ref().is_some_and(|audio| audio.finished))
             {
                 sound(
                     f,
@@ -370,8 +441,12 @@ pub(super) fn compose(
                 );
                 let sound = f.sounds.last_mut().unwrap();
                 sound.position_ms = Some(if ui.runtime.device_audio {
-                    cue.audio.as_ref().map_or_else(|| light_audio_position(cue), |audio| audio.position_ms)
-                } else { light_audio_position(cue) });
+                    cue.audio
+                        .as_ref()
+                        .map_or_else(|| light_audio_position(cue), |audio| audio.position_ms)
+                } else {
+                    light_audio_position(cue)
+                });
                 sound.preserve_cursor = true;
             }
         }
@@ -473,7 +548,8 @@ pub(super) fn compose(
         _ => return false,
     }
     f.requests.push(SceneRequest::CursorHidden(!matches!(
-        cue.kind.as_str(), "mission-paper" | MISSION_MAP_RELEASE_CUE | NEW_GAME_MAP
+        cue.kind.as_str(),
+        "mission-paper" | MISSION_MAP_RELEASE_CUE | NEW_GAME_MAP
     )));
     true
 }
@@ -548,13 +624,27 @@ mod tests {
             &json!({"type":"eventSceneEntered","context":{"mapId":"old","stats":{"money":9}}}),
         );
         assert_eq!(entry[0].data["snapshot"]["stats"]["money"], 9);
-        let departure = cues(&previous, &next, &json!({"type":"mapDeparture","context":{"mapId":"landed"}}));
+        let departure = cues(
+            &previous,
+            &next,
+            &json!({"type":"mapDeparture","context":{"mapId":"landed"}}),
+        );
         assert_eq!(departure.len(), 1);
         assert_eq!(departure[0].kind, "light-leave");
         assert_eq!(departure[0].data["snapshot"]["mapId"], "landed");
         assert!(entry.iter().chain(departure.iter()).all(valid));
-        for kind in ["stageChanged", "travelStarted", "travelEnded", "studyStarted", "studyEnded", "reincarnated"] {
-            assert!(cues(&previous, &next, &json!({"type":kind})).is_empty(), "{kind}");
+        for kind in [
+            "stageChanged",
+            "travelStarted",
+            "travelEnded",
+            "studyStarted",
+            "studyEnded",
+            "reincarnated",
+        ] {
+            assert!(
+                cues(&previous, &next, &json!({"type":kind})).is_empty(),
+                "{kind}"
+            );
         }
     }
 }

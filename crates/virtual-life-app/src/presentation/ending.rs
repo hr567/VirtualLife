@@ -3,10 +3,10 @@ use super::*;
 
 fn color(value: &str) -> [u8; 4] {
     let hex = value.trim_start_matches('#');
-    if hex.len() == 6 {
-        if let Ok(value) = u32::from_str_radix(hex, 16) {
-            return [(value >> 16) as u8, (value >> 8) as u8, value as u8, 255];
-        }
+    if hex.len() == 6
+        && let Ok(value) = u32::from_str_radix(hex, 16)
+    {
+        return [(value >> 16) as u8, (value >> 8) as u8, value as u8, 255];
     }
     [255, 255, 255, 255]
 }
@@ -20,10 +20,10 @@ fn clip(value: &Value) -> Rect {
 }
 fn timed_sound(f: &mut SceneFrame, id: &str, resource: &str, time_ms: u64, looped: bool) {
     sound(f, id, resource, looped, 0);
-    if let Some(last) = f.sounds.last_mut() {
-        if last.id == id {
-            last.position_ms = Some(time_ms);
-        }
+    if let Some(last) = f.sounds.last_mut()
+        && last.id == id
+    {
+        last.position_ms = Some(time_ms);
     }
 }
 fn key_release(f: &mut SceneFrame, id: &str, label: &str, keys: &[&str], down: &str, up: &str) {
@@ -227,28 +227,28 @@ pub(super) fn movie(f: &mut SceneFrame, st: &Value, rules: &Value) {
             n(video, "/height").max(0) as u32,
         ),
     });
-    if phase == "subtitles" {
-        if let Some(index) = movie["displayedSubtitle"].as_u64() {
-            let caption = &rules["subtitles"][usize::from(b(st, "/victory"))][index as usize];
-            let segment = &rules["segments"][n(caption, "/segment").max(0) as usize];
-            text(
-                f,
-                "ending-subtitle",
-                s(caption, "/text"),
-                clip(&rules["subtitleRect"]),
-                color(s(segment, "/color")),
-            );
-            let text = f.texts.last_mut().unwrap();
-            text.font = TextFont::Gdi {
-                size: n(rules, "/fontSize").max(1) as u32,
-                bold: true,
-            };
-            text.spacing = n(rules, "/characterSpacing");
-            text.line_height = n(rules, "/fontSize").max(1) as u32;
-            // 004525A6 passes DT_CENTER (1) to DrawTextA at 004525BD.
-            text.centered = true;
-            text.clip = Some(text.bounds);
-        }
+    if phase == "subtitles"
+        && let Some(index) = movie["displayedSubtitle"].as_u64()
+    {
+        let caption = &rules["subtitles"][usize::from(b(st, "/victory"))][index as usize];
+        let segment = &rules["segments"][n(caption, "/segment").max(0) as usize];
+        text(
+            f,
+            "ending-subtitle",
+            s(caption, "/text"),
+            clip(&rules["subtitleRect"]),
+            color(s(segment, "/color")),
+        );
+        let text = f.texts.last_mut().unwrap();
+        text.font = TextFont::Gdi {
+            size: n(rules, "/fontSize").max(1) as u32,
+            bold: true,
+        };
+        text.spacing = n(rules, "/characterSpacing");
+        text.line_height = n(rules, "/fontSize").max(1) as u32;
+        // 004525A6 passes DT_CENTER (1) to DrawTextA at 004525BD.
+        text.centered = true;
+        text.clip = Some(text.bounds);
     }
     timed_sound(
         f,
@@ -340,7 +340,11 @@ fn reincarnation(f: &mut SceneFrame, rules: &Value, ui: &PresentationState) {
         // 00458F99 uses DDBLTFAST_WAIT without a source color key.
         f.sprites[index].transparent = Transparency::Opaque;
     }
-    for (index, (id, meta)) in REINCARNATION_BUTTONS.into_iter().zip(a(rules, "/buttons")).enumerate() {
+    for (index, (id, meta)) in REINCARNATION_BUTTONS
+        .into_iter()
+        .zip(a(rules, "/buttons"))
+        .enumerate()
+    {
         let mut meta = meta.clone();
         meta["transparent"] = json!(1);
         button(

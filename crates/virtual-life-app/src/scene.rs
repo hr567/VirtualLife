@@ -121,7 +121,12 @@ pub enum NativePaletteOp {
     Restore,
 }
 
-pub(crate) const RELATIONSHIP_EXIT_BOUNDS: Rect = Rect { x: 519, y: 292, width: 62, height: 62 };
+pub(crate) const RELATIONSHIP_EXIT_BOUNDS: Rect = Rect {
+    x: 519,
+    y: 292,
+    width: 62,
+    height: 62,
+};
 pub(crate) const REINCARNATION_BUTTONS: [&str; 2] = ["ending-choice-0", "ending-choice-1"];
 pub(crate) const REINCARNATION_CURSOR: &str = "ending-cursor";
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -148,17 +153,16 @@ pub struct PaletteOverride {
     pub source_index: u8,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 pub enum TextFont {
+    #[default]
     Original,
     N1Bytes(Vec<u8>),
     Ascii,
-    Gdi { size: u32, bold: bool },
-}
-impl Default for TextFont {
-    fn default() -> Self {
-        Self::Original
-    }
+    Gdi {
+        size: u32,
+        bold: bool,
+    },
 }
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SceneText {
@@ -201,6 +205,8 @@ pub enum UiAction {
     ActivateSaveSlot(usize),
     Import(usize),
     Export(usize),
+    ExportCurrent,
+    RetrySaves,
     RestoreLegacy,
     RestoreLegacyAutosave,
     ConfirmSave,
@@ -214,23 +220,40 @@ pub enum UiAction {
     OpenMission,
     ConfirmName,
     CancelName,
-    RequestExit { application: bool },
+    RequestExit {
+        application: bool,
+    },
     ConfirmExit,
     CancelExit,
     MapOverview,
     Back,
-    SetField { field: String, value: Value },
+    SetField {
+        field: String,
+        value: Value,
+    },
     /// Resolve a relationship row after this poll's keyboard selection.
-    RelationshipAnswerClick { index: usize, double: bool },
-    AdjustAllocation { field: String, delta: i32 },
+    RelationshipAnswerClick {
+        index: usize,
+        double: bool,
+    },
+    AdjustAllocation {
+        field: String,
+        delta: i32,
+    },
     AutoAllocate,
     ConfirmAllocation,
     SetVolume(i32),
-    SetVolumeAt { level: i32, pixel: i32 },
+    SetVolumeAt {
+        level: i32,
+        pixel: i32,
+    },
     EditName,
     AdvancePresentation,
     /// Native chosen dice first present their release artwork, then submit.
-    ChooseDie { value: u8, release: Option<(i32, i32)> },
+    ChooseDie {
+        value: u8,
+        release: Option<(i32, i32)>,
+    },
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Action {
@@ -446,12 +469,19 @@ impl Default for PresentationState {
         }
     }
 }
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SaveListState {
+    #[default]
+    Loading,
+    Ready,
+    Unavailable,
+}
 #[derive(Clone, Debug)]
 pub struct SaveMenuState {
     pub parent_return: Screen,
     pub selected: usize,
     pub slots: Value,
-    pub ready: bool,
+    pub list: SaveListState,
     pub busy: bool,
     pub confirm: bool,
     pub can_save: bool,
@@ -471,7 +501,7 @@ impl Default for SaveMenuState {
             parent_return: Screen::Menu,
             selected: 0,
             slots: Value::Null,
-            ready: false,
+            list: SaveListState::Loading,
             busy: false,
             confirm: false,
             can_save: false,
@@ -607,7 +637,7 @@ pub struct PresentationRuntime {
     pub tracking_round: i32,
     pub tracking_transformed: bool,
     /// The actor surfaces submitted before this iteration's movement and flags.
-    #[serde(default,skip_serializing_if="Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tracking_actor_frame: Option<TrackingActorFrame>,
     pub competition_answer: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -825,8 +855,8 @@ pub struct TrackingActorFrame {
     pub revealed_target: usize,
     pub phase: String,
     pub draw_phase: String,
-    pub before: [virtual_life_core::minigames::TrackingObject;5],
-    pub after: [virtual_life_core::minigames::TrackingObject;5],
+    pub before: [virtual_life_core::minigames::TrackingObject; 5],
+    pub after: [virtual_life_core::minigames::TrackingObject; 5],
     pub transformed: bool,
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -856,7 +886,9 @@ impl MapAnimationState {
         // Same-layer floaters are loaded in numeric section order.
         decorations.sort_by_key(|item| {
             if item.foreground {
-                let number = item.id.rsplit_once('_')
+                let number = item
+                    .id
+                    .rsplit_once('_')
                     .and_then(|(_, number)| number.parse::<usize>().ok());
                 (false, number.unwrap_or(usize::MAX))
             } else {
@@ -866,13 +898,17 @@ impl MapAnimationState {
     }
 
     pub(crate) fn spirit_frame(&self, spirit: usize, direction: usize) -> u32 {
-        self.spirit_animations.as_ref().map_or(self.spirit_frame, |animations| {
-            animations[spirit][direction].frame
-        })
+        self.spirit_animations
+            .as_ref()
+            .map_or(self.spirit_frame, |animations| {
+                animations[spirit][direction].frame
+            })
     }
 }
 
-fn deserialize_map_decorations<'de, D: Deserializer<'de>>(decoder: D) -> Result<Vec<MapDecoration>, D::Error> {
+fn deserialize_map_decorations<'de, D: Deserializer<'de>>(
+    decoder: D,
+) -> Result<Vec<MapDecoration>, D::Error> {
     let mut decorations = Vec::deserialize(decoder)?;
     MapAnimationState::order_decorations(&mut decorations);
     Ok(decorations)
@@ -926,7 +962,8 @@ pub struct PaletteCycle {
 }
 impl PaletteCycle {
     pub(crate) fn due(&self, clock: u64) -> bool {
-        self.last_tick.is_none_or(|last| clock.saturating_sub(last) > self.interval)
+        self.last_tick
+            .is_none_or(|last| clock.saturating_sub(last) > self.interval)
     }
 }
 pub struct SceneContent<'a> {
@@ -961,12 +998,11 @@ impl SceneContent<'_> {
         if let Some(number) = path
             .strip_prefix("cd/data/spirit/sen_")
             .and_then(|s| s.strip_suffix(".bmp"))
+            && ["01", "02", "03", "04", "05"].contains(&number)
         {
-            if ["01", "02", "03", "04", "05"].contains(&number) {
-                let original = format!("cd/data/spirit/sen-{number}.bmp");
-                if self.manifest["resources"].get(&original).is_some() {
-                    return original;
-                }
+            let original = format!("cd/data/spirit/sen-{number}.bmp");
+            if self.manifest["resources"].get(&original).is_some() {
+                return original;
             }
         }
         for candidate in [

@@ -1,6 +1,8 @@
 import { defineConfig } from '@playwright/test';
 import os from 'node:os';
 import path from 'node:path';
+const port = process.env.PORT ?? '4173';
+const baseURL = `http://127.0.0.1:${port}/VirtualLife/`;
 
 export default defineConfig({
   testDir: './tests/bevy-web',
@@ -11,14 +13,16 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: 'http://127.0.0.1:4173/VirtualLife/',
+    baseURL,
+    launchOptions: process.env.PLAYWRIGHT_EXECUTABLE_PATH
+      ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : {},
     viewport: { width: 1100, height: 820 },
     channel: process.env.PLAYWRIGHT_CHANNEL,
     screenshot: 'only-on-failure',
   },
   webServer: process.env.PLAYWRIGHT_EXTERNAL_SERVER ? undefined : {
     command: 'node tools/serve-test-site.mjs',
-    url: 'http://127.0.0.1:4173/VirtualLife/',
+    url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
   },

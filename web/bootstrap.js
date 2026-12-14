@@ -1,7 +1,7 @@
 import { installAudioContextTracking, SaveStorage, downloadSave, SAVE_SLOTS } from './platform.js';
 
-const status = document.querySelector('#boot-status');
-const canvas = document.querySelector('#game-canvas');
+const status = /** @type {HTMLElement} */ (document.querySelector('#boot-status'));
+const canvas = /** @type {HTMLCanvasElement} */ (document.querySelector('#game-canvas'));
 installAudioContextTracking();
 let failed = false;
 function showFailure(error) {
@@ -30,8 +30,8 @@ function showFailure(error) {
   });
   status.append(message, hint, reload, slots, backup);
   canvas.inert = true;
-  document.querySelector('#mobile-controls').hidden = true;
-  document.querySelector('#loading-status').hidden = true;
+  /** @type {HTMLElement} */ (document.querySelector('#mobile-controls')).hidden = true;
+  /** @type {HTMLElement} */ (document.querySelector('#loading-status')).hidden = true;
   reload.focus();
   void SaveStorage.open().then(async storage => {
     const { slots: summaries } = await storage.list();

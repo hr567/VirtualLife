@@ -43,28 +43,27 @@ pnpm preview
 
 启动时播放原版片头，建角后播放带旁白和字幕的开场剧情。按 `Escape` 可跳过；触屏点按影片可执行同一操作。事件对白支持点击整个画面继续。人物进场、背景特效、生日、发薪、升降职和临终提醒按原顺序显示；完整演出结束、回到稳定地图后方可保存。
 
-存档使用原版八槽与 `save0.n2` 至 `save7.n2` 二进制格式，支持与 Windows 原版互相读取，没有投骰前自动存档。旧 Bevy 网页槽位和 JSON 文件先建立不可变备份，再恢复中途状态并在合法保存点转换；旧原件继续保留。清除网站数据会删除本地存档，重要进度应导出保存。格式、校验、迁移和原机器码互操作证据见 [存档说明](docs/storage.md)。
+存档使用原版八槽与 `save0.n2` 至 `save7.n2` 二进制格式，支持与 Windows 原版互相读取，没有投骰前自动存档。本地存储暂不可用时，可在稳定地图的存档界面选择「导出当前进度」。旧 Bevy 网页槽位和 JSON 文件先建立不可变备份，再恢复中途状态并在合法保存点转换；旧原件继续保留。清除网站数据会删除本地存档，重要进度应导出保存。格式、校验、迁移和原机器码互操作证据见 [存档说明](docs/storage.md)。
 
 客户端按当前场景和临近人生阶段预测下载素材，后台最多并发两个请求，并优先让出前台读取。隐藏页面、离线、省流量和 2G 网络会暂停启动预下载。资源校验后持久缓存；尚未缓存的内容仍需联网。新版本等待旧页面关闭后接管。
 
 ## 验证与发布
 
 ```sh
-pnpm test:formats
-pnpm test:platform
-cargo test --locked --workspace
+pnpm verify:quick
+pnpm verify:manual
+pnpm test:core
 cargo run --locked --release -p virtual-life-core --example validate_assets -- assets/game/objects
-pnpm test:fixtures
 pnpm build:test
 pnpm exec playwright install chromium
 pnpm test:web
-pnpm build
-pnpm verify:dist
+pnpm build:cloud
+pnpm test:production
 ```
 
-测试站点位于 `output/test-site/`，独立编译确定性输入和时间接口。生产站点位于 `dist/`，不启用测试输入接口。`pnpm test:graphics` 复核原版像素、显示缩放、风格切换、存档恢复和降级。
+`test:core` 会先生成路线探针和浏览器场景，首次检出也可直接使用。测试站点位于 `output/test-site/`，独立编译确定性输入和时间接口。生产站点位于 `dist/`，不启用测试输入接口。`pnpm test:graphics` 复核原版像素、显示缩放、风格切换、存档恢复和降级。
 
-CI 对推送与拉取请求运行验证。仅从 `main` 手动选择预览并通过全部检查时，才上传到独立预览 Worker。没有自动发布正式域名的步骤。生成的 WASM 绑定、`dist/`、测试报告和研究数据库不提交。验收层次与复核方法见 [验证说明](docs/validation.md)。
+CI 对 `main` 推送和拉取请求运行验证。部署需在 `main` 手动选择预览或正式环境，所有检查通过后复用同一份构建。详见[发布与回滚](docs/maintenance.md)和[贡献指南](CONTRIBUTING.md)。生成的 WASM 绑定、`dist/`、测试报告和研究数据库不提交。验收层次与复核方法见 [验证说明](docs/validation.md)。
 
 更多细节：[运行架构](docs/architecture.md) · [资源格式与提取](docs/resources.md) · [依赖冻结](docs/dependencies.md) · [音频时钟](docs/audio.md) · [保真边界](docs/fidelity.md)。
 

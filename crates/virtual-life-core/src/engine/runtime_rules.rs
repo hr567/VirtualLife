@@ -16,18 +16,38 @@ impl GameSession {
     }
 
     pub fn can_choose_die(&self) -> bool {
-        self.cheat_mode == Some(0) || (self.state.spirits.active == Some(0)
-            && self.state.legacy_player.as_ref().is_some_and(|player| !player.life().traveling))
+        self.cheat_mode == Some(0)
+            || (self.state.spirits.active == Some(0)
+                && self
+                    .state
+                    .legacy_player
+                    .as_ref()
+                    .is_some_and(|player| !player.life().traveling))
     }
 
     pub(super) fn apply_cheat(&mut self, code: &str) -> Result<Vec<Value>, String> {
-        if self.state.phase != "playing" || self.state.turn_in_progress
-            || self.state.host_activity.is_some() || self.state.vm.is_some() {
+        if self.state.phase != "playing"
+            || self.state.turn_in_progress
+            || self.state.host_activity.is_some()
+            || self.state.vm.is_some()
+        {
             return Err("秘技只能在地图等待操作时输入。".into());
         }
-        let id = ["workstar", "dollarok", "longlife", "hpisok", "myexp",
-            "ethicok", "addint", "mycharm", "strengthhigh", "ilovework"]
-            .iter().position(|candidate| *candidate == code).ok_or("未知的原版秘技。")?;
+        let id = [
+            "workstar",
+            "dollarok",
+            "longlife",
+            "hpisok",
+            "myexp",
+            "ethicok",
+            "addint",
+            "mycharm",
+            "strengthhigh",
+            "ilovework",
+        ]
+        .iter()
+        .position(|candidate| *candidate == code)
+        .ok_or("未知的原版秘技。")?;
         let player = self.state.legacy_player.as_mut().ok_or("尚未开始人生。")?;
         match id {
             1 => player.add_i32(0x4b648a, 10_000)?,
@@ -44,27 +64,49 @@ impl GameSession {
         self.cheat_mode = matches!(id, 0 | 2 | 9).then_some(id as u8);
         self.sync_player();
         self.state.revision += 1;
-        Ok(vec![json!({"type":"cheatActivated","code":code,"context":self.presentation_context()})])
+        Ok(vec![
+            json!({"type":"cheatActivated","code":code,"context":self.presentation_context()}),
+        ])
     }
 
     pub(super) fn career_eligible(&self, career: &CareerRule) -> bool {
-        let Some(player) = self.state.legacy_player.as_ref() else { return false; };
+        let Some(player) = self.state.legacy_player.as_ref() else {
+            return false;
+        };
         if self.cheat_mode == Some(9) {
             player.life().profession != career.id as i16
-                && self.state.career_levels.get(career.id).is_some_and(|rank| *rank != 5)
-        } else { career.eligible(player, &self.state.career_levels).unwrap_or(false) }
+                && self
+                    .state
+                    .career_levels
+                    .get(career.id)
+                    .is_some_and(|rank| *rank != 5)
+        } else {
+            career
+                .eligible(player, &self.state.career_levels)
+                .unwrap_or(false)
+        }
     }
 
     pub(super) fn career_visit_count(&self) -> u8 {
-        self.state.career_visits.or_else(|| {
-            self.state.native_save_backing.as_ref()?.get(0x1dd8).copied()
-        }).unwrap_or(0)
+        self.state
+            .career_visits
+            .or_else(|| {
+                self.state
+                    .native_save_backing
+                    .as_ref()?
+                    .get(0x1dd8)
+                    .copied()
+            })
+            .unwrap_or(0)
     }
 
     pub(super) fn has_visited_school_exam(&self) -> bool {
         self.state.school_exam_visited.unwrap_or_else(|| {
-            self.state.native_save_backing.as_ref()
-                .and_then(|bytes| bytes.get(0x1dd9)).is_some_and(|value| *value != 0)
+            self.state
+                .native_save_backing
+                .as_ref()
+                .and_then(|bytes| bytes.get(0x1dd9))
+                .is_some_and(|value| *value != 0)
         })
     }
 
@@ -72,10 +114,13 @@ impl GameSession {
     pub(super) fn native_minigame_first_visits(&self) -> [i32; 2] {
         self.state.minigame_first_visits.unwrap_or_else(|| {
             [0x1dcc, 0x1dd0].map(|offset| {
-                self.state.native_save_backing.as_ref()
+                self.state
+                    .native_save_backing
+                    .as_ref()
                     .and_then(|bytes| bytes.get(offset..offset + 4))
                     .and_then(|bytes| bytes.try_into().ok())
-                    .map(i32::from_le_bytes).unwrap_or(1)
+                    .map(i32::from_le_bytes)
+                    .unwrap_or(1)
             })
         })
     }
@@ -85,19 +130,39 @@ impl GameSession {
         // Old browser captures can resume inside this window without running
         // begin_career, so apply the original entry clamp before its exit rule.
         let visits = self.career_visit_count().min(2);
-        let employed = self.state.legacy_player.as_ref()
+        let employed = self
+            .state
+            .legacy_player
+            .as_ref()
             .is_some_and(|player| player.life().profession != -1);
-        self.state.career_visits = Some(if employed { visits.wrapping_add(1) } else { visits.max(1) });
-        if self.cheat_mode == Some(9) { self.cheat_mode = None; }
+        self.state.career_visits = Some(if employed {
+            visits.wrapping_add(1)
+        } else {
+            visits.max(1)
+        });
+        if self.cheat_mode == Some(9) {
+            self.cheat_mode = None;
+        }
     }
 
     pub(super) fn stage_turn_limit(&self, stage: i16) -> Option<i64> {
         if stage == 6 {
-            return self.state.legacy_player.as_ref()?.i16(0x4b64e6).ok()
-                .filter(|turns| *turns > 0).map(|turns| i64::from(turns) * 20);
+            return self
+                .state
+                .legacy_player
+                .as_ref()?
+                .i16(0x4b64e6)
+                .ok()
+                .filter(|turns| *turns > 0)
+                .map(|turns| i64::from(turns) * 20);
         }
-        self.rules.as_ref()?.get("stages")?.as_array()?.iter()
-            .find(|item| item["id"].as_i64() == Some(i64::from(stage)))?["stageTurns"].as_i64()
+        self.rules
+            .as_ref()?
+            .get("stages")?
+            .as_array()?
+            .iter()
+            .find(|item| item["id"].as_i64() == Some(i64::from(stage)))?["stageTurns"]
+            .as_i64()
     }
 
     pub fn presentation_context(&self) -> Value {
@@ -114,24 +179,40 @@ impl GameSession {
         let mission = self.state.active_mission.as_ref()?;
         let condition = self.state.active_condition.as_ref()?;
         let player = self.state.legacy_player.as_ref()?;
-        let text = super::mission_letters::MISSION_LETTERS.get(usize::try_from(mission.index).ok()?)?;
-        Some(MissionLetterView { index:mission.index, text:(*text).into(),
-            remaining_turns:condition.deadline - i32::from(player.i16(0x4b64aa).ok()?) - i32::from(accepting) })
+        let text =
+            super::mission_letters::MISSION_LETTERS.get(usize::try_from(mission.index).ok()?)?;
+        Some(MissionLetterView {
+            index: mission.index,
+            text: (*text).into(),
+            remaining_turns: condition.deadline
+                - i32::from(player.i16(0x4b64aa).ok()?)
+                - i32::from(accepting),
+        })
     }
 
-    pub(super) fn career_change_event(&mut self, career: i16, before_career: i16, before_context: Value, events: &mut Vec<Value>) {
-        let mut event=json!({"type":"careerChanged","career":career,"beforeCareer":before_career,"afterCareer":career,"beforeContext":before_context,"afterContext":self.presentation_context()});
+    pub(super) fn career_change_event(
+        &mut self,
+        career: i16,
+        before_career: i16,
+        before_context: Value,
+        events: &mut Vec<Value>,
+    ) {
+        let mut event = json!({"type":"careerChanged","career":career,"beforeCareer":before_career,"afterCareer":career,"beforeContext":before_context,"afterContext":self.presentation_context()});
         if self.state.turn_in_progress {
-            if let Some(previous)=self.state.deferred_map_effects.first() {
-                event["beforeCareer"]=previous["beforeCareer"].clone();
-                event["beforeContext"]=previous["beforeContext"].clone();
+            if let Some(previous) = self.state.deferred_map_effects.first() {
+                event["beforeCareer"] = previous["beforeCareer"].clone();
+                event["beforeContext"] = previous["beforeContext"].clone();
             }
-            self.state.deferred_map_effects=vec![event];
-        } else { events.push(event); }
+            self.state.deferred_map_effects = vec![event];
+        } else {
+            events.push(event);
+        }
     }
 
     pub(super) fn experience_level_event(&self, before: i16, cause: &str, events: &mut Vec<Value>) {
-        let Some(player) = self.state.legacy_player.as_ref() else { return; };
+        let Some(player) = self.state.legacy_player.as_ref() else {
+            return;
+        };
         let after = player.life().life_level;
         if before != after {
             events.push(json!({"type":"experienceLevelChanged","beforeLevel":before,

@@ -6,9 +6,12 @@ use std::{borrow::Cow, sync::OnceLock};
 
 fn data() -> &'static Value {
     static DATA: OnceLock<Value> = OnceLock::new();
-    DATA.get_or_init(|| serde_json::from_str(include_str!(
-        "../../../../assets/catalog/native-map-gdi.json"
-    )).unwrap())
+    DATA.get_or_init(|| {
+        serde_json::from_str(include_str!(
+            "../../../../assets/catalog/native-map-gdi.json"
+        ))
+        .unwrap()
+    })
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -19,18 +22,27 @@ pub(super) enum Phase {
 }
 
 fn character(snapshot: &Value) -> usize {
-    ((if s(snapshot, "/player/sex") == "female" { 31 } else { 0 })
-        + n(snapshot, "/life/stage") + n(snapshot, "/life/profession").max(0))
-        .clamp(0, 61) as usize
+    ((if s(snapshot, "/player/sex") == "female" {
+        31
+    } else {
+        0
+    }) + n(snapshot, "/life/stage")
+        + n(snapshot, "/life/profession").max(0))
+    .clamp(0, 61) as usize
 }
 
 pub(super) fn map<'a>(c: &SceneContent<'a>, snapshot: &Value) -> Option<&'a Value> {
-    a(c.maps, "/maps").iter().find(|map| map["id"] == snapshot["mapId"])
+    a(c.maps, "/maps")
+        .iter()
+        .find(|map| map["id"] == snapshot["mapId"])
         .filter(|map| data()["maps"][s(map, "/id")].is_object())
 }
 
 fn load_serial(snapshot: &Value) -> i64 {
-    snapshot.pointer("/mapDecorations/loadSerial").and_then(Value::as_i64).unwrap_or(-1)
+    snapshot
+        .pointer("/mapDecorations/loadSerial")
+        .and_then(Value::as_i64)
+        .unwrap_or(-1)
 }
 
 fn matches(cache: &MapTerrainState, snapshot: &Value) -> bool {
@@ -51,7 +63,8 @@ fn construction_map(snapshot: &Value, phase: Phase, animation: &MapAnimationStat
                 }
             }
         }
-        if let Some(row) = a(data(), "/ancientCycles").iter()
+        if let Some(row) = a(data(), "/ancientCycles")
+            .iter()
             .find(|row| row["sourceIndices"] == json!(indices))
         {
             return n(row, "/indexMap") as usize;
@@ -62,7 +75,9 @@ fn construction_map(snapshot: &Value, phase: Phase, animation: &MapAnimationStat
         Phase::Initial => &record["initial"],
         Phase::NativeLoad => &record["nativeLoad"][character(snapshot)],
         Phase::Ready => &record["ready"][character(snapshot)],
-    }.as_u64().unwrap_or(0) as usize
+    }
+    .as_u64()
+    .unwrap_or(0) as usize
 }
 
 fn cells(map: &Value, tiles: impl IntoIterator<Item = usize>) -> Vec<(i32, i32)> {
@@ -78,7 +93,12 @@ fn cells(map: &Value, tiles: impl IntoIterator<Item = usize>) -> Vec<(i32, i32)>
     result
 }
 
-fn fresh(map: &Value, snapshot: &Value, phase: Phase, animation: &MapAnimationState) -> MapTerrainState {
+fn fresh(
+    map: &Value,
+    snapshot: &Value,
+    phase: Phase,
+    animation: &MapAnimationState,
+) -> MapTerrainState {
     let mut cache = MapTerrainState {
         map_id: s(snapshot, "/mapId").into(),
         load_serial: load_serial(snapshot),
@@ -87,32 +107,55 @@ fn fresh(map: &Value, snapshot: &Value, phase: Phase, animation: &MapAnimationSt
     let initial = a(map, "/chips").iter().position(|chip| {
         chip["row"] == map["start"]["row"] && chip["column"] == map["start"]["column"]
     });
-    cache.request(&cells(map, initial), construction_map(snapshot, Phase::Initial, animation));
+    cache.request(
+        &cells(map, initial),
+        construction_map(snapshot, Phase::Initial, animation),
+    );
     let current = snapshot["tileId"].as_u64().map(|tile| tile as usize);
     // Native restore always requests the saved position after installing the
     // actor, before the portrait/HUD. Stage and travel reentry requests use
     // the ready palette; a repeated initial-position request is all hits.
     if phase == Phase::NativeLoad || current != initial {
-        cache.request(&cells(map, current), construction_map(snapshot, phase, animation));
+        cache.request(
+            &cells(map, current),
+            construction_map(snapshot, phase, animation),
+        );
     }
     cache
 }
 
-pub(super) fn ensure(c: &SceneContent<'_>, snapshot: &Value, ui: &mut PresentationState, phase: Phase) {
-    if let Some(map) = map(c, snapshot) {
-        if !matches(&ui.runtime.terrain, snapshot) {
-            ui.runtime.terrain = fresh(map, snapshot, phase, &ui.runtime.map);
-        }
+pub(super) fn ensure(
+    c: &SceneContent<'_>,
+    snapshot: &Value,
+    ui: &mut PresentationState,
+    phase: Phase,
+) {
+    if let Some(map) = map(c, snapshot)
+        && !matches(&ui.runtime.terrain, snapshot)
+    {
+        ui.runtime.terrain = fresh(map, snapshot, phase, &ui.runtime.map);
     }
 }
 
 pub(super) fn display_phase(ui: &PresentationState) -> Phase {
-    if ui.runtime.sequence.as_ref().and_then(|sequence| sequence.cues.front())
+    if ui
+        .runtime
+        .sequence
+        .as_ref()
+        .and_then(|sequence| sequence.cues.front())
         .is_some_and(|cue| cue.kind == "light-enter")
-    { Phase::NativeLoad } else { Phase::Ready }
+    {
+        Phase::NativeLoad
+    } else {
+        Phase::Ready
+    }
 }
 
-pub(super) fn surfaces<'a>(c: &SceneContent<'_>, snapshot: &Value, ui: &'a PresentationState) -> Option<Cow<'a, MapTerrainState>> {
+pub(super) fn surfaces<'a>(
+    c: &SceneContent<'_>,
+    snapshot: &Value,
+    ui: &'a PresentationState,
+) -> Option<Cow<'a, MapTerrainState>> {
     let map = map(c, snapshot)?;
     Some(if matches(&ui.runtime.terrain, snapshot) {
         Cow::Borrowed(&ui.runtime.terrain)
@@ -125,8 +168,10 @@ pub(super) fn surfaces<'a>(c: &SceneContent<'_>, snapshot: &Value, ui: &'a Prese
 }
 
 pub(super) fn index_map(index: usize) -> Vec<[u8; 2]> {
-    a(&data()["indexMaps"][index], "").iter()
-        .map(|pair| [n(pair, "/0") as u8, n(pair, "/1") as u8]).collect()
+    a(&data()["indexMaps"][index], "")
+        .iter()
+        .map(|pair| [n(pair, "/0") as u8, n(pair, "/1") as u8])
+        .collect()
 }
 
 pub(super) fn floater(sprite: &mut SceneSprite) {
@@ -134,33 +179,58 @@ pub(super) fn floater(sprite: &mut SceneSprite) {
     if let Some(index) = record["indexMap"].as_u64() {
         sprite.index_map = index_map(index as usize);
     }
-    sprite.rgb_index_map = a(record, "/rgbMap").iter()
-        .map(|pair| [n(pair, "/0") as u32, n(pair, "/1") as u32]).collect();
+    sprite.rgb_index_map = a(record, "/rgbMap")
+        .iter()
+        .map(|pair| [n(pair, "/0") as u32, n(pair, "/1") as u32])
+        .collect();
 }
 
 pub(super) fn palette(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, phase: Phase) {
-    let Some(map) = map(c, snapshot) else { return; };
+    let Some(map) = map(c, snapshot) else {
+        return;
+    };
     let actor = &data()["characters"][character(snapshot)];
     f.palette = Some("install/bmp/empty.bmp".into());
     f.palette_sections.clear();
-    f.palette_sections.push((s(&map["backgroundTiles"][0], "/resourceId").into(), 2, 161));
+    f.palette_sections
+        .push((s(&map["backgroundTiles"][0], "/resourceId").into(), 2, 161));
     if phase != Phase::Initial {
         // 00401207 always installs w1a, irrespective of current facing.
-        f.palette_sections.push((s(actor, "/actor").into(), 162, 201));
+        f.palette_sections
+            .push((s(actor, "/actor").into(), 162, 201));
     }
     if phase == Phase::Ready {
-        f.palette_sections.push((s(actor, "/face").into(), 202, 221));
+        f.palette_sections
+            .push((s(actor, "/face").into(), 202, 221));
     }
-    f.palette_sections.push(((if phase == Phase::Ready {
-        "install/bmp/pm06a010.bmp"
-    } else { "install/bmp/time01.bmp" }).into(), 222, 254));
+    f.palette_sections.push((
+        (if phase == Phase::Ready {
+            "install/bmp/pm06a010.bmp"
+        } else {
+            "install/bmp/time01.bmp"
+        })
+        .into(),
+        222,
+        254,
+    ));
 }
 
-pub(super) fn request_route(c: &SceneContent<'_>, snapshot: &Value, route: &Value, ui: &mut PresentationState) {
-    let Some(map) = map(c, snapshot) else { return; };
-    if !route["plannedTiles"].is_array() { return; }
+pub(super) fn request_route(
+    c: &SceneContent<'_>,
+    snapshot: &Value,
+    route: &Value,
+    ui: &mut PresentationState,
+) {
+    let Some(map) = map(c, snapshot) else {
+        return;
+    };
+    if !route["plannedTiles"].is_array() {
+        return;
+    }
     ensure(c, snapshot, ui, Phase::Ready);
-    let tiles = route["fromTileId"].as_u64().into_iter()
+    let tiles = route["fromTileId"]
+        .as_u64()
+        .into_iter()
         .chain(a(route, "/plannedTiles").iter().filter_map(Value::as_u64))
         .map(|tile| tile as usize);
     let index = construction_map(snapshot, Phase::Ready, &ui.runtime.map);
@@ -179,20 +249,45 @@ pub fn prepare(c: &SceneContent<'_>, snapshot: &Value, ui: &mut PresentationStat
     let visible = if ui.screen == Screen::Game && super::motion_active(ui) {
         super::motion(ui).map(|motion| (&motion.snapshot, Phase::Ready))
     } else if matches!(ui.screen, Screen::Game | Screen::Menu) {
-        match ui.runtime.sequence.as_ref().and_then(|sequence| sequence.cues.front()) {
+        match ui
+            .runtime
+            .sequence
+            .as_ref()
+            .and_then(|sequence| sequence.cues.front())
+        {
             Some(cue) => {
                 let fallback = &ui.runtime.sequence.as_ref().unwrap().snapshot;
-                let own = if cue.data["snapshot"].is_object() { &cue.data["snapshot"] } else { fallback };
+                let own = if cue.data["snapshot"].is_object() {
+                    &cue.data["snapshot"]
+                } else {
+                    fallback
+                };
                 match cue.kind.as_str() {
-                    "career-transformation" => Some((&cue.data[if cue.frame <= 35 { "before" } else { "after" }], Phase::Ready)),
+                    "career-transformation" => Some((
+                        &cue.data[if cue.frame <= 35 { "before" } else { "after" }],
+                        Phase::Ready,
+                    )),
                     "light-enter" => Some((own, Phase::NativeLoad)),
                     "zoom-leave" if ui.runtime.event_map_frame.is_some() => None,
-                    "light-leave" | "zoom-enter" | "zoom-leave" | "birthday" | "lifeNotice"
-                    | "payroll" | "mastered" | "payroll-return" | "low-hp-warning" | "mission-open" | "mission-paper"
-                    | "mission-close" | "level-change" | "spirit-appear" | "spirit-die-help" | "spirit-leave"
-                    | super::native_interstitial::NEW_GAME_MAP | super::native_interstitial::NEW_GAME_GUIDE
-                    | super::competition::ARRIVAL_MAP
-                        => Some((own, Phase::Ready)),
+                    "light-leave"
+                    | "zoom-enter"
+                    | "zoom-leave"
+                    | "birthday"
+                    | "lifeNotice"
+                    | "payroll"
+                    | "mastered"
+                    | "payroll-return"
+                    | "low-hp-warning"
+                    | "mission-open"
+                    | "mission-paper"
+                    | "mission-close"
+                    | "level-change"
+                    | "spirit-appear"
+                    | "spirit-die-help"
+                    | "spirit-leave"
+                    | super::native_interstitial::NEW_GAME_MAP
+                    | super::native_interstitial::NEW_GAME_GUIDE
+                    | super::competition::ARRIVAL_MAP => Some((own, Phase::Ready)),
                     _ => None,
                 }
             }
@@ -201,7 +296,9 @@ pub fn prepare(c: &SceneContent<'_>, snapshot: &Value, ui: &mut PresentationStat
         }
     } else if ui.screen == Screen::Help {
         Some((snapshot, Phase::Ready))
-    } else { None };
+    } else {
+        None
+    };
     // Only the map identity, character, current chip and decoration baseline
     // belong to surface initialization. Do not clone the full domain view on
     // every display frame just to release the immutable cue borrow.
@@ -219,21 +316,29 @@ impl MapTerrainState {
     pub(super) fn request(&mut self, cells: &[(i32, i32)], index_map: usize) -> [bool; 9] {
         let mut protected = [false; 9];
         for &(row, column) in cells {
-            if let Some(index) = self.slots.iter().position(|slot| {
-                slot.is_some_and(|slot| slot.row == row && slot.column == column)
-            }) {
+            if let Some(index) = self
+                .slots
+                .iter()
+                .position(|slot| slot.is_some_and(|slot| slot.row == row && slot.column == column))
+            {
                 protected[index] = true;
             }
         }
         for &(row, column) in cells {
-            if self.slots.iter().any(|slot| {
-                slot.is_some_and(|slot| slot.row == row && slot.column == column)
-            }) {
+            if self
+                .slots
+                .iter()
+                .any(|slot| slot.is_some_and(|slot| slot.row == row && slot.column == column))
+            {
                 continue;
             }
             if let Some(index) = protected.iter().position(|protected| !protected) {
                 protected[index] = true;
-                self.slots[index] = Some(MapTerrainSlot { row, column, index_map });
+                self.slots[index] = Some(MapTerrainSlot {
+                    row,
+                    column,
+                    index_map,
+                });
             }
         }
         protected
@@ -257,9 +362,10 @@ mod tests {
     fn all_86_native_cache_steps_preserve_construction_context_and_eviction_order() {
         let oracle: Value = serde_json::from_str(include_str!(
             "../../../../tests/fixtures/original-map-cache.json"
-        )).unwrap();
-        let groups = std::iter::once(&oracle["synthetic"])
-            .chain(a(&oracle, "/realMapCellSequences"));
+        ))
+        .unwrap();
+        let groups =
+            std::iter::once(&oracle["synthetic"]).chain(a(&oracle, "/realMapCellSequences"));
         let mut count = 0;
         for group in groups {
             let mut cache = MapTerrainState::default();
@@ -273,16 +379,26 @@ mod tests {
                     cache = MapTerrainState::default();
                     serials.clear();
                 } else {
-                    let cells = a(step, "/requested").iter()
-                        .map(|cell| (n(cell, "/row"), n(cell, "/column"))).collect::<Vec<_>>();
+                    let cells = a(step, "/requested")
+                        .iter()
+                        .map(|cell| (n(cell, "/row"), n(cell, "/column")))
+                        .collect::<Vec<_>>();
                     let old = cache.clone();
                     let protected = cache.request(&cells, index_map);
                     for (index, expected) in a(step, "/slots").iter().enumerate() {
-                        assert_eq!(protected[index], b(expected, "/protected"), "{} slot {index}", s(step, "/label"));
-                        if cache.slots[index] == old.slots[index] {
-                            if let Some(serial) = serials.get(&index) {
-                                assert_eq!(expected["serial"], *serial, "hit must keep the native surface");
-                            }
+                        assert_eq!(
+                            protected[index],
+                            b(expected, "/protected"),
+                            "{} slot {index}",
+                            s(step, "/label")
+                        );
+                        if cache.slots[index] == old.slots[index]
+                            && let Some(serial) = serials.get(&index)
+                        {
+                            assert_eq!(
+                                expected["serial"], *serial,
+                                "hit must keep the native surface"
+                            );
                         }
                         serials.insert(index, expected["serial"].clone());
                     }
@@ -291,8 +407,17 @@ mod tests {
                     match cache.slots[index] {
                         None => assert_eq!((n(expected, "/row"), n(expected, "/column")), (-1, -1)),
                         Some(slot) => {
-                            assert_eq!((slot.row, slot.column), (n(expected, "/row"), n(expected, "/column")), "{} slot {index}", s(step, "/label"));
-                            assert_eq!(slot.index_map, contexts[s(expected, "/constructionContext")], "a palette-only change must not recreate a hit");
+                            assert_eq!(
+                                (slot.row, slot.column),
+                                (n(expected, "/row"), n(expected, "/column")),
+                                "{} slot {index}",
+                                s(step, "/label")
+                            );
+                            assert_eq!(
+                                slot.index_map,
+                                contexts[s(expected, "/constructionContext")],
+                                "a palette-only change must not recreate a hit"
+                            );
                         }
                     }
                 }

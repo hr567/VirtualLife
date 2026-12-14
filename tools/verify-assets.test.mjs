@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { localPath, verifyAssets } from './verify-assets.mjs';
+import { checkShell, localPath, verifyAssets } from './verify-assets.mjs';
 
 async function fixture(t) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'virtual-life-artifact-'));
@@ -77,4 +77,15 @@ test('derived resource statistics count source archives and conversions by names
 
 test('artifact paths reject traversal, absolute paths, Windows drives and alternate streams', () => {
   for (const value of ['../escape', '/root', 'C:/file', 'a:stream', 'a\\b', 'a//b', './a']) assert.throws(() => localPath('/artifact', value), /Unsafe/);
+});
+
+test('startup budgets count all WASM modules and exclude on-demand files', () => {
+  const mib = 1024 * 1024;
+  const valid = [['index.html', mib], ['app.wasm', 34 * mib]];
+  assert.equal(checkShell(valid).shellBytes, 35 * mib);
+  assert.throws(() => checkShell([...valid, ['other.wasm', 2 * mib]]), /budget/);
+  assert.throws(() => checkShell([...valid, ['extra.js', 21 * mib]]), /budget/);
+  for (const name of ['manual/image.jpg', 'assets/styles/manifest.json', 'assets/game/objects/img']) {
+    assert.throws(() => checkShell([...valid, [name, 12]]), /Optional/);
+  }
 });

@@ -35,7 +35,11 @@ impl GameSession {
                 if self.state.phase == "event"
                     && matches!(
                         self.state.host_activity,
-                        Some(HostActivity::Fortune { .. } | HostActivity::Ending { .. } | HostActivity::StatShop { .. })
+                        Some(
+                            HostActivity::Fortune { .. }
+                                | HostActivity::Ending { .. }
+                                | HostActivity::StatShop { .. }
+                        )
                     )
                 {
                     self.refresh_host_activity();
@@ -83,47 +87,47 @@ impl GameSession {
         let mut save = self.parse_save(&serde_json::to_string(&save).unwrap())?;
         // Only after authentication and structural validation, bring active
         // simulations onto the explicitly repaired original rules.
-        if let Some(HostActivity::Fortune { game }) = &mut save.state.host_activity {
-            if game.record.format == 2 {
-                let record = self
-                    .questionnaires
-                    .as_ref()
-                    .and_then(|q| q["fortune"]["records"].as_array())
-                    .and_then(|records| {
-                        records
-                            .iter()
-                            .find(|r| r["id"].as_u64() == Some(game.record.id as u64))
-                    })
-                    .ok_or_else(|| invalid("旧测验编号不在原版资料中。".into()))?;
-                let record: FortuneRecord =
-                    serde_json::from_value(record.clone()).map_err(|e| invalid(e.to_string()))?;
-                let mut replay = FortuneGame::new(record).map_err(invalid)?;
-                for &answer in &game.answers {
-                    replay.answer(answer).map_err(invalid)?;
-                }
-                match game.phase {
-                    FortunePhase::Finished => replay.advance().map_err(invalid)?,
-                    FortunePhase::Cancelled => replay.cancel().map_err(invalid)?,
-                    _ => {}
-                }
-                if replay.phase != game.phase || replay.question_index != game.question_index {
-                    return Err(invalid("旧测验答题进度不完整。".into()));
-                }
-                *game = replay;
+        if let Some(HostActivity::Fortune { game }) = &mut save.state.host_activity
+            && game.record.format == 2
+        {
+            let record = self
+                .questionnaires
+                .as_ref()
+                .and_then(|q| q["fortune"]["records"].as_array())
+                .and_then(|records| {
+                    records
+                        .iter()
+                        .find(|r| r["id"].as_u64() == Some(game.record.id as u64))
+                })
+                .ok_or_else(|| invalid("旧测验编号不在原版资料中。".into()))?;
+            let record: FortuneRecord =
+                serde_json::from_value(record.clone()).map_err(|e| invalid(e.to_string()))?;
+            let mut replay = FortuneGame::new(record).map_err(invalid)?;
+            for &answer in &game.answers {
+                replay.answer(answer).map_err(invalid)?;
             }
+            match game.phase {
+                FortunePhase::Finished => replay.advance().map_err(invalid)?,
+                FortunePhase::Cancelled => replay.cancel().map_err(invalid)?,
+                _ => {}
+            }
+            if replay.phase != game.phase || replay.question_index != game.question_index {
+                return Err(invalid("旧测验答题进度不完整。".into()));
+            }
+            *game = replay;
         }
-        if let Some(HostActivity::Ending { flow }) = &mut save.state.host_activity {
-            if let Some(summary) = &mut flow.summary {
-                let last = summary
-                    .paragraphs
-                    .last()
-                    .ok_or_else(|| invalid("结局段落缺失。".into()))?;
-                summary.end_bottom = last
-                    .y
-                    .checked_add(last.height)
-                    .ok_or_else(|| invalid("结局段落位置溢出。".into()))?;
-                summary.allocated_paragraphs = summary.paragraphs.len();
-            }
+        if let Some(HostActivity::Ending { flow }) = &mut save.state.host_activity
+            && let Some(summary) = &mut flow.summary
+        {
+            let last = summary
+                .paragraphs
+                .last()
+                .ok_or_else(|| invalid("结局段落缺失。".into()))?;
+            summary.end_bottom = last
+                .y
+                .checked_add(last.height)
+                .ok_or_else(|| invalid("结局段落位置溢出。".into()))?;
+            summary.allocated_paragraphs = summary.paragraphs.len();
         }
         save.state.blockers.retain(|blocker| {
             ![
@@ -164,7 +168,12 @@ impl GameSession {
                 self.state = save.state;
                 self.recover_n1_choice_text();
                 self.credit_hammer_reward();
-                if self.state.phase == "event" && matches!(self.state.host_activity, Some(HostActivity::StatShop { .. })) {
+                if self.state.phase == "event"
+                    && matches!(
+                        self.state.host_activity,
+                        Some(HostActivity::StatShop { .. })
+                    )
+                {
                     // Recompute available slots for saves created by the old
                     // one-purchase-per-slot rule.
                     self.refresh_host_activity();
@@ -178,7 +187,8 @@ impl GameSession {
     fn recover_n1_choice_text(&mut self) {
         // An older Web save can still identify the visible rows of an open choice.
         if self.state.n1_choice_text_slots.is_none()
-            && let Some(VmPending::Choice { options, .. }) = self.state.vm.as_ref().and_then(|vm| vm.pending.as_ref())
+            && let Some(VmPending::Choice { options, .. }) =
+                self.state.vm.as_ref().and_then(|vm| vm.pending.as_ref())
         {
             let mut slots = [None; 4];
             for (slot, option) in slots.iter_mut().zip(options) {
@@ -236,17 +246,27 @@ impl GameSession {
         {
             return Err(("invalid_save", "存档中的延迟职业演出无效。".into()));
         }
-        if save.state.pending_mission_letter.as_ref().is_some_and(|letter| {
-            !save.state.turn_in_progress
-                || usize::try_from(letter.index).ok()
-                    .and_then(|index| super::mission_letters::MISSION_LETTERS.get(index))
-                    .is_none_or(|text| *text != letter.text)
-        }) {
+        if save
+            .state
+            .pending_mission_letter
+            .as_ref()
+            .is_some_and(|letter| {
+                !save.state.turn_in_progress
+                    || usize::try_from(letter.index)
+                        .ok()
+                        .and_then(|index| super::mission_letters::MISSION_LETTERS.get(index))
+                        .is_none_or(|text| *text != letter.text)
+            })
+        {
             return Err(("invalid_save", "存档中的待展示任务信件无效。".into()));
         }
-        if save.state.pending_level_loss.is_some_and(|[before, after]| {
-            !save.state.turn_in_progress || !(2..=50).contains(&before) || after != before - 1
-        }) {
+        if save
+            .state
+            .pending_level_loss
+            .is_some_and(|[before, after]| {
+                !save.state.turn_in_progress || !(2..=50).contains(&before) || after != before - 1
+            })
+        {
             return Err(("invalid_save", "存档中的延迟降级演出无效。".into()));
         }
         if save.state.inventory.ordinary.len() != 13
@@ -337,12 +357,16 @@ impl GameSession {
             }) => save.state.active_mission.as_ref(),
             _ => None,
         };
-        if let Some(background) = mission.and_then(|mission| mission.words.get(9)).copied().map(i32::from)
+        if let Some(background) = mission
+            .and_then(|mission| mission.words.get(9))
+            .copied()
+            .map(i32::from)
             && let Some(program) = &self.program
             && let Some(previous) = program.background_resource(background)
             && save.state.scene["backgroundResource"] == previous
         {
-            save.state.scene["backgroundResource"] = json!(program.mission_background_resource(background));
+            save.state.scene["backgroundResource"] =
+                json!(program.mission_background_resource(background));
             save.checksum = digest(&serde_json::to_vec(&save.state).unwrap());
         }
         Ok(save)
@@ -483,34 +507,67 @@ impl GameSession {
                     || game.combo_count > 5
                     || game.attack_kind > 4
                     || game.help_page > 9
-                    || game.pending_help && (game.help || !matches!(game.phase, BattlePhase::Playing | BattlePhase::Result))
+                    || game.pending_help
+                        && (game.help
+                            || !matches!(game.phase, BattlePhase::Playing | BattlePhase::Result))
                     || game.pending_help_next && !game.help
-                    || game.help_caller_clock.is_some() && (!game.help || !matches!(game.phase, BattlePhase::Playing | BattlePhase::Result))
-                    || game.drawn_help.iter().chain(game.help_backdrop.iter()).any(|draw| {
-                        draw.page >= 9 || game.tracks.get(&format!("help{}", draw.page)).is_none_or(|track| {
-                            draw.animation.resource != track.resource
-                                || draw.animation.frame_count != track.frame_count
-                                || !(0..track.frame_count).contains(&draw.animation.frame)
-                                || draw.animation.interval != track.interval
-                                || draw.animation.x != track.x || draw.animation.y != track.y
+                    || game.help_caller_clock.is_some()
+                        && (!game.help
+                            || !matches!(game.phase, BattlePhase::Playing | BattlePhase::Result))
+                    || game
+                        .drawn_help
+                        .iter()
+                        .chain(game.help_backdrop.iter())
+                        .any(|draw| {
+                            draw.page >= 9
+                                || game.tracks.get(&format!("help{}", draw.page)).is_none_or(
+                                    |track| {
+                                        draw.animation.resource != track.resource
+                                            || draw.animation.frame_count != track.frame_count
+                                            || !(0..track.frame_count)
+                                                .contains(&draw.animation.frame)
+                                            || draw.animation.interval != track.interval
+                                            || draw.animation.x != track.x
+                                            || draw.animation.y != track.y
+                                    },
+                                )
                         })
+                    || game.help_backdrop.as_ref().is_some_and(|draw| {
+                        game.help || draw.page != 8 || game.drawn_help.as_ref() != Some(draw)
                     })
-                    || game.help_backdrop.as_ref().is_some_and(|draw| game.help || draw.page != 8 || game.drawn_help.as_ref() != Some(draw))
                     || game
                         .pending_select
                         .is_some_and(|index| index >= game.card_count)
                     || game.hovered_card.is_some_and(|index| index >= 5)
-                    || game.drawn_bitmaps.as_ref().and_then(|draw| draw.hovered.as_ref())
-                        .is_some_and(|hover| hover.slot >= game.card_capacity || !(0..15).contains(&hover.card.kind))
-                    || game.drawn_hud.as_ref().and_then(|draw| draw.attack_button_frame)
+                    || game
+                        .drawn_bitmaps
+                        .as_ref()
+                        .and_then(|draw| draw.hovered.as_ref())
+                        .is_some_and(|hover| {
+                            hover.slot >= game.card_capacity || !(0..15).contains(&hover.card.kind)
+                        })
+                    || game
+                        .drawn_hud
+                        .as_ref()
+                        .and_then(|draw| draw.attack_button_frame)
                         .is_some_and(|frame| frame > 2)
                     || game.pending_start && (game.phase != BattlePhase::Intro || game.help)
-                    || game.drawn_scene.as_ref().is_some_and(|draw| match draw.phase {
-                        BattlePhase::Intro =>
-                            !matches!(game.phase, BattlePhase::Intro | BattlePhase::Playing | BattlePhase::Reward | BattlePhase::Finished),
-                        BattlePhase::Result => !matches!(game.phase, BattlePhase::Reward | BattlePhase::Finished),
-                        _ => true,
-                    })
+                    || game
+                        .drawn_scene
+                        .as_ref()
+                        .is_some_and(|draw| match draw.phase {
+                            BattlePhase::Intro => !matches!(
+                                game.phase,
+                                BattlePhase::Intro
+                                    | BattlePhase::Playing
+                                    | BattlePhase::Reward
+                                    | BattlePhase::Finished
+                            ),
+                            BattlePhase::Result => {
+                                !matches!(game.phase, BattlePhase::Reward | BattlePhase::Finished)
+                            }
+                            _ => true,
+                        })
                 {
                     return false;
                 }

@@ -5,10 +5,23 @@ const read = file => readFile(file, 'utf8');
 const snapshot = JSON.parse(await read('docs/dependencies-snapshot.json'));
 const manifest = JSON.parse(await read('package.json'));
 const frozen = new Map(snapshot.results.map(result => [`${result.ecosystem}:${result.name}`, result]));
-for (const [name, version] of Object.entries({ ...manifest.dependencies, ...manifest.devDependencies })) {
-  assert.equal(version, frozen.get(`npm:${name}`)?.version, `${name} differs from the official stable-release snapshot`);
+// pnpm lockfile v9 has two YAML documents, one for pnpm itself. Match the
+// package header and its own resolution together, never peer snapshot keys.
+const integrities = new Map();
+const lockfile = await read('pnpm-lock.yaml');
+for (const [, key, hash] of lockfile.matchAll(/^  '?([^'\s]+)'?:\r?\n    resolution: \{integrity: ([^,}]+)[,}]/gm)) {
+  assert.ok(!integrities.has(key), 'Duplicate resolution for ' + key);
+  integrities.set(key, hash);
 }
-assert.equal(manifest.packageManager, `pnpm@${frozen.get('npm:pnpm')?.version}`);
+const npm = { ...manifest.dependencies, ...manifest.devDependencies, pnpm: manifest.packageManager.slice('pnpm@'.length) };
+assert.equal(manifest.packageManager, 'pnpm@' + npm.pnpm);
+for (const [name, version] of Object.entries(npm)) {
+  const record = frozen.get('npm:' + name);
+  assert.equal(version, record?.version, name + ' differs from the dependency snapshot');
+  assert.ok(record.checkedAt || (record.lockVerifiedOn && record.addedInCommit), 'Missing provenance for ' + name);
+  assert.ok(record.integrity, 'Missing integrity for ' + name);
+  assert.equal(integrities.get(name + '@' + version), record.integrity, name + ' lockfile integrity differs from the snapshot');
+}
 const lock = await read('Cargo.lock');
 const packages = lock.split('[[package]]').map(block => ({
   name: block.match(/^name = "([^"]+)"/m)?.[1],
@@ -34,4 +47,4 @@ for (const file of ['Cargo.toml', 'crates/virtual-life-core/Cargo.toml', 'crates
     direct.add(name);
   }
 }
-console.log(`Verified ${direct.size} Rust dependencies, ${Object.keys(manifest.devDependencies).length} npm dependencies and pnpm against the ${snapshot.frozenOn} stable-release snapshot.`);
+console.log(`Verified ${direct.size} Rust dependencies, ${Object.keys(manifest.devDependencies).length} npm dependencies and pnpm against the baseline and its recorded supplements.`);

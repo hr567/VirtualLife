@@ -8,6 +8,11 @@
 //! hit-testing ignores disabled terminal cards. No combat result, actor frame,
 //! expected draw record or RNG result is assigned to reach the terminal tick.
 use super::*;
+use crate::{
+    PlatformEvents, PlatformRequests,
+    pixels::{GlyphAtlas, ImageBank, PixelCanvas},
+    runtime::{CurrentScene, GameHost, GamePlugin},
+};
 use bevy::prelude::*;
 use std::{path::PathBuf, sync::OnceLock};
 use virtual_life_core::{
@@ -15,18 +20,15 @@ use virtual_life_core::{
     final_battle::{FinalBattleGame, FinalBattleInput, FinalBattlePhase, FinalBattleRules},
     rng::ReplayRng,
 };
-use crate::{
-    PlatformEvents, PlatformRequests,
-    pixels::{GlyphAtlas, ImageBank, PixelCanvas},
-    runtime::{CurrentScene, GameHost, GamePlugin},
-};
 
 const LOSS: &str = "cd/data/endfight/bosswin.flc";
 const WIN: &str = "cd/data/endfight/xmb09.flc";
 const LOSS_SOUND: &str = "final-cue-install/sound/f0/f0sb02.wav";
 const WIN_SOUND: &str = "final-cue-install/sound/f0/f0sd04.wav";
 
-fn root() -> PathBuf { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..") }
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
 fn read(path: &str) -> Value {
     serde_json::from_slice(&std::fs::read(root().join(path)).unwrap()).unwrap()
 }
@@ -34,7 +36,10 @@ fn native() -> &'static Value {
     static DATA: OnceLock<Value> = OnceLock::new();
     DATA.get_or_init(|| {
         let value = read("tests/fixtures/original-final-battle.json");
-        assert_eq!(value["sourceSha256"], "e725c9c7dd9de766cd1bf66dba18260858e447980c65efbd292a9cd3687ef4c0");
+        assert_eq!(
+            value["sourceSha256"],
+            "e725c9c7dd9de766cd1bf66dba18260858e447980c65efbd292a9cd3687ef4c0"
+        );
         value
     })
 }
@@ -42,8 +47,19 @@ fn catalogs() -> &'static Value {
     static DATA: OnceLock<Value> = OnceLock::new();
     DATA.get_or_init(|| {
         let mut manifest = read("assets/manifest.json");
-        manifest["_objects"] = Value::Object(manifest["objects"].as_array().unwrap().iter()
-            .map(|object| (object["sha256"].as_str().unwrap().to_owned(), object.clone())).collect());
+        manifest["_objects"] = Value::Object(
+            manifest["objects"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|object| {
+                    (
+                        object["sha256"].as_str().unwrap().to_owned(),
+                        object.clone(),
+                    )
+                })
+                .collect(),
+        );
         manifest["_nativeProfile"] = read("assets/catalog/native-profile.json");
         json!({"manifest":manifest,"maps":read("assets/catalog/maps.json"),
             "rules":read("assets/catalog/rules.json"),"events":read("assets/catalog/events.json"),
@@ -52,22 +68,30 @@ fn catalogs() -> &'static Value {
 }
 fn content() -> SceneContent<'static> {
     let data = catalogs();
-    SceneContent { manifest: &data["manifest"], maps: &data["maps"], rules: &data["rules"] }
+    SceneContent {
+        manifest: &data["manifest"],
+        maps: &data["maps"],
+        rules: &data["rules"],
+    }
 }
 fn session() -> GameSession {
     let mut content = catalogs()["maps"].clone();
-    for key in ["rules", "events", "questionnaires"] { content[key] = catalogs()[key].clone(); }
+    for key in ["rules", "events", "questionnaires"] {
+        content[key] = catalogs()[key].clone();
+    }
     GameSession::from_content(content).unwrap()
 }
 fn source(resource: &str) -> Vec<u8> {
     let manifest = &catalogs()["manifest"];
-    let hash = manifest["resources"][resource]["sha256"].as_str()
+    let hash = manifest["resources"][resource]["sha256"]
+        .as_str()
         .unwrap_or_else(|| panic!("missing original resource {resource}"));
     std::fs::read(root().join(manifest["_objects"][hash]["path"].as_str().unwrap())).unwrap()
 }
 fn image_bank() -> ImageBank {
     let mut bank = ImageBank::default();
-    let mut glyphs: GlyphAtlas = serde_json::from_value(read("assets/catalog/glyphs.json")).unwrap();
+    let mut glyphs: GlyphAtlas =
+        serde_json::from_value(read("assets/catalog/glyphs.json")).unwrap();
     let pixels = source(crate::font::UI_FONT_RESOURCE);
     glyphs.set_pixels(pixels.clone()).unwrap();
     bank.glyphs = Some(glyphs);
@@ -75,14 +99,27 @@ fn image_bank() -> ImageBank {
     bank
 }
 fn saved(app: &App) -> String {
-    app.world().resource::<GameHost>().session.as_ref().unwrap().save()
+    app.world()
+        .resource::<GameHost>()
+        .session
+        .as_ref()
+        .unwrap()
+        .save()
 }
-fn state(app: &App) -> Value { serde_json::from_str::<Value>(&saved(app)).unwrap()["state"].clone() }
-fn scene(app: &App) -> SceneFrame { app.world().resource::<CurrentScene>().0.clone() }
+fn state(app: &App) -> Value {
+    serde_json::from_str::<Value>(&saved(app)).unwrap()["state"].clone()
+}
+fn scene(app: &App) -> SceneFrame {
+    app.world().resource::<CurrentScene>().0.clone()
+}
 fn check(app: &App) {
     let host = app.world().resource::<GameHost>();
     assert!(host.error.is_none(), "{:?}", host.error);
-    assert!(host.ui.profile["_nativeError"].is_null(), "{:?}", host.ui.profile["_nativeError"]);
+    assert!(
+        host.ui.profile["_nativeError"].is_null(),
+        "{:?}",
+        host.ui.profile["_nativeError"]
+    );
     assert!(app.world().resource::<ImageBank>().failures.is_empty());
 }
 fn ready(app: &mut App) {
@@ -90,11 +127,23 @@ fn ready(app: &mut App) {
     // passes use test-clock zero and cannot spend palette waits or domain time.
     for _ in 0..8 {
         check(app);
-        if !app.world().resource::<GameHost>().loading { return; }
-        let requests = app.world_mut().resource_mut::<PlatformRequests>().0.drain(..).collect::<Vec<_>>();
-        for request in requests.iter().filter(|request| request.operation == "asset") {
+        if !app.world().resource::<GameHost>().loading {
+            return;
+        }
+        let requests = app
+            .world_mut()
+            .resource_mut::<PlatformRequests>()
+            .0
+            .drain(..)
+            .collect::<Vec<_>>();
+        for request in requests
+            .iter()
+            .filter(|request| request.operation == "asset")
+        {
             let id = request.payload["resourceId"].as_str().unwrap();
-            app.world_mut().resource_mut::<ImageBank>().insert(id.into(), source(id));
+            app.world_mut()
+                .resource_mut::<ImageBank>()
+                .insert(id.into(), source(id));
         }
         app.update();
     }
@@ -106,7 +155,13 @@ fn tick(app: &mut App, elapsed_ms: u32) {
     ready(app);
     check(app);
 }
-fn compare_native(game: &FinalBattleGame, rng: &ReplayRng, record: &Value, sequence: usize, index: usize) {
+fn compare_native(
+    game: &FinalBattleGame,
+    rng: &ReplayRng,
+    record: &Value,
+    sequence: usize,
+    index: usize,
+) {
     let actual = serde_json::to_value(game).unwrap();
     for (field, expected) in record["after"].as_object().unwrap() {
         let actual = match field.as_str() {
@@ -114,15 +169,30 @@ fn compare_native(game: &FinalBattleGame, rng: &ReplayRng, record: &Value, seque
             "rngDraws" => json!(rng.draws),
             _ => actual[field].clone(),
         };
-        assert_eq!(actual, *expected, "original sequence {sequence}, frame {index}, {field}");
+        assert_eq!(
+            actual, *expected,
+            "original sequence {sequence}, frame {index}, {field}"
+        );
     }
 }
-fn replay(game: &mut FinalBattleGame, rules: &FinalBattleRules, rng: &mut ReplayRng,
-    record: &Value, sequence: usize, index: usize) {
+fn replay(
+    game: &mut FinalBattleGame,
+    rules: &FinalBattleRules,
+    rng: &mut ReplayRng,
+    record: &Value,
+    sequence: usize,
+    index: usize,
+) {
     if let Some(action) = record["action"].as_str() {
-        game.action(action, record["index"].as_u64().map(|value| value as usize), rules).unwrap();
+        game.action(
+            action,
+            record["index"].as_u64().map(|value| value as usize),
+            rules,
+        )
+        .unwrap();
     }
-    game.tick(record["elapsedMs"].as_u64().unwrap() as u32, rules, rng).unwrap();
+    game.tick(record["elapsedMs"].as_u64().unwrap() as u32, rules, rng)
+        .unwrap();
     compare_native(game, rng, record, sequence, index);
 }
 fn controlled_owner(game: &FinalBattleGame, rng: &ReplayRng) -> GameSession {
@@ -138,20 +208,34 @@ fn controlled_owner(game: &FinalBattleGame, rng: &ReplayRng) -> GameSession {
     controlled["pending"]["state"] = json!(game);
     controlled["rng"] = json!(rng);
     let mut untouched = controlled.clone();
-    for path in ["hostActivity", "pending", "rng"] { untouched[path] = original[path].clone(); }
-    assert_eq!(untouched, original, "the controlled graft changes only game, duplicate pending and RNG");
+    for path in ["hostActivity", "pending", "rng"] {
+        untouched[path] = original[path].clone();
+    }
+    assert_eq!(
+        untouched, original,
+        "the controlled graft changes only game, duplicate pending and RNG"
+    );
     let mut session = session();
     let encoded = session.save_test_state(controlled.clone()).unwrap();
-    assert_eq!(serde_json::from_str::<Value>(&encoded).unwrap()["state"], controlled);
+    assert_eq!(
+        serde_json::from_str::<Value>(&encoded).unwrap()["state"],
+        controlled
+    );
     assert!(session.restore_legacy_save(&encoded).ok);
-    assert_eq!(controlled["blockers"], json!([
-        "fortune_records_32_33_37_uninitialized_original_memory",
-        "final_bonus_cards_37_and_above_overwrite_original_heap_pointers",
-        "original_event_nonadvancing_opcode_zero",
-    ]));
+    assert_eq!(
+        controlled["blockers"],
+        json!([
+            "fortune_records_32_33_37_uninitialized_original_memory",
+            "final_bonus_cards_37_and_above_overwrite_original_heap_pointers",
+            "original_event_nonadvancing_opcode_zero",
+        ])
+    );
     controlled["blockers"] = json!([]);
-    assert_eq!(serde_json::from_str::<Value>(&session.save()).unwrap()["state"], controlled,
-        "only the three documented repaired legacy labels are normalized");
+    assert_eq!(
+        serde_json::from_str::<Value>(&session.save()).unwrap()["state"],
+        controlled,
+        "only the three documented repaired legacy labels are normalized"
+    );
     session
 }
 fn app(game: GameSession, hover_stress: bool) -> App {
@@ -164,7 +248,9 @@ fn app(game: GameSession, hover_stress: bool) -> App {
     host.notice.clear();
     host.ui.screen = Screen::Game;
     host.ui.pointer = (40, 410);
-    if hover_stress { host.ui.hover = Some("final-card-0".into()); }
+    if hover_stress {
+        host.ui.hover = Some("final-card-0".into());
+    }
     // A deterministic available device, without physical completion feedback.
     // This checks retained player ownership; browser tests cover actual PCM.
     host.ui.runtime.device_audio = true;
@@ -185,15 +271,29 @@ fn app(game: GameSession, hover_stress: bool) -> App {
     assert_eq!(saved(&app), before);
     app
 }
-struct Boundary { app: App, terminal: FinalBattleGame, rng: ReplayRng, expected_domain: String }
+struct Boundary {
+    app: App,
+    terminal: FinalBattleGame,
+    rng: ReplayRng,
+    expected_domain: String,
+}
 fn boundary(sequence: usize, hover_stress: bool) -> Boundary {
     let row = &native()["sequences"][sequence];
     let records = row["frames"].as_array().unwrap();
     assert_eq!(records.len(), if sequence == 2 { 273 } else { 1260 });
-    let rules: FinalBattleRules = serde_json::from_value(catalogs()["rules"]["finalBattle"].clone()).unwrap();
-    let mut game = FinalBattleGame::new(FinalBattleInput {
-        sex: 0, career: -1, life_level: 1, equipped_count: 0, valuation: [0; 14],
-    }, &rules).unwrap();
+    let rules: FinalBattleRules =
+        serde_json::from_value(catalogs()["rules"]["finalBattle"].clone()).unwrap();
+    let mut game = FinalBattleGame::new(
+        FinalBattleInput {
+            sex: 0,
+            career: -1,
+            life_level: 1,
+            equipped_count: 0,
+            valuation: [0; 14],
+        },
+        &rules,
+    )
+    .unwrap();
     // Exact existing original harness baseline. All later fields are obtained
     // by executing its actual action/tick prefix, never by loading an after row.
     game.phase = FinalBattlePhase::Playing;
@@ -201,7 +301,9 @@ fn boundary(sequence: usize, hover_stress: bool) -> Boundary {
     game.displayed_hp = 30000;
     game.power = 20;
     let mut initial = json!(game);
-    for (key, value) in row["initial"].as_object().unwrap() { initial[key] = value.clone(); }
+    for (key, value) in row["initial"].as_object().unwrap() {
+        initial[key] = value.clone();
+    }
     game = serde_json::from_value(initial).unwrap();
     let mut rng = ReplayRng::new(row["seed"].as_u64().unwrap());
     // Eight real display iterations establish an actual previous front and
@@ -212,7 +314,10 @@ fn boundary(sequence: usize, hover_stress: bool) -> Boundary {
     }
     let mut app = app(controlled_owner(&game, &rng), hover_stress);
     for (index, record) in records.iter().enumerate().skip(tail).take(8) {
-        assert!(record["action"].is_null(), "the native terminal-track tail has no input");
+        assert!(
+            record["action"].is_null(),
+            "the native terminal-track tail has no input"
+        );
         replay(&mut game, &rules, &mut rng, record, sequence, index);
         tick(&mut app, record["elapsedMs"].as_u64().unwrap() as u32);
         let state = state(&app);
@@ -222,29 +327,70 @@ fn boundary(sequence: usize, hover_stress: bool) -> Boundary {
     }
     assert!(!game.finished);
     let before_rng = rng.clone();
-    replay(&mut game, &rules, &mut rng, records.last().unwrap(), sequence, records.len() - 1);
+    replay(
+        &mut game,
+        &rules,
+        &mut rng,
+        records.last().unwrap(),
+        sequence,
+        records.len() - 1,
+    );
     assert!(game.finished);
     assert_eq!((rng.state, rng.draws), (before_rng.state, before_rng.draws));
-    assert_eq!((game.hp, game.enemy_hp), if sequence == 2 { (0, 29970) } else { (53670, 0) });
+    assert_eq!(
+        (game.hp, game.enemy_hp),
+        if sequence == 2 {
+            (0, 29970)
+        } else {
+            (53670, 0)
+        }
+    );
     let mut reference = session();
     assert!(reference.restore(&saved(&app)).ok);
     let response = reference.frame(FrameStep { elapsed_ms: 17 });
     assert!(response.ok, "{:?}", response.error);
-    assert_eq!(response.events.iter().filter(|event| event.kind == GameEffectKind::LifeCompleted).count(), 1);
+    assert_eq!(
+        response
+            .events
+            .iter()
+            .filter(|event| event.kind == GameEffectKind::LifeCompleted)
+            .count(),
+        1
+    );
     let expected_domain = reference.save();
     let settled: Value = serde_json::from_str(&expected_domain).unwrap();
     assert_eq!(settled["state"]["pending"]["kind"], "ending");
     assert_eq!(settled["state"]["hostActivity"]["kind"], "ending");
     assert_eq!(settled["state"]["rng"], json!(rng));
-    Boundary { app, terminal: game, rng, expected_domain }
+    Boundary {
+        app,
+        terminal: game,
+        rng,
+        expected_domain,
+    }
 }
 fn actor(frame: &SceneFrame, resource: &str, expected: u32) {
-    let actors: Vec<_> = frame.sprites.iter().filter(|sprite| sprite.resource_id == resource).collect();
-    assert_eq!(actors.len(), 1, "the original final-battle surface must contain {resource} frame {expected}");
-    assert_eq!((actors[0].frame, actors[0].x, actors[0].y), (expected, 0, 0));
+    let actors: Vec<_> = frame
+        .sprites
+        .iter()
+        .filter(|sprite| sprite.resource_id == resource)
+        .collect();
+    assert_eq!(
+        actors.len(),
+        1,
+        "the original final-battle surface must contain {resource} frame {expected}"
+    );
+    assert_eq!(
+        (actors[0].frame, actors[0].x, actors[0].y),
+        (expected, 0, 0)
+    );
 }
 fn sprite<'a>(frame: &'a SceneFrame, id: &str) -> &'a SceneSprite {
-    let matches: Vec<_> = frame.sprites.iter().filter(|sprite| sprite.id == id).collect();
+    let matches: Vec<_> = frame
+        .sprites
+        .iter()
+        .filter(|sprite| sprite.id == id)
+        .collect();
     assert_eq!(matches.len(), 1, "one retained {id}");
     matches[0]
 }
@@ -254,13 +400,24 @@ fn sound<'a>(frame: &'a SceneFrame, id: &str) -> &'a SceneSound {
     matches[0]
 }
 fn frozen_sprites(frame: &SceneFrame) -> Vec<SceneSprite> {
-    frame.sprites.iter().cloned().map(|mut sprite| { sprite.playback = None; sprite }).collect()
+    frame
+        .sprites
+        .iter()
+        .cloned()
+        .map(|mut sprite| {
+            sprite.playback = None;
+            sprite
+        })
+        .collect()
 }
 fn assert_front(app: &mut App, submitted: &SceneFrame) {
     let actual = scene(app);
     actor(&actual, LOSS, 23);
-    assert_eq!(frozen_sprites(&actual), frozen_sprites(submitted),
-        "red waits recolor the actually submitted front, not the newest hover/domain state");
+    assert_eq!(
+        frozen_sprites(&actual),
+        frozen_sprites(submitted),
+        "red waits recolor the actually submitted front, not the newest hover/domain state"
+    );
     assert_eq!(actual.texts, submitted.texts);
     assert_eq!(actual.fills, submitted.fills);
     // This is a captured-plane preservation oracle, deliberately excluding
@@ -275,21 +432,50 @@ fn assert_front(app: &mut App, submitted: &SceneFrame) {
     recolored.color_scale = actual.color_scale;
     let mut expected = PixelCanvas::default();
     expected.compose(&recolored, &mut app.world_mut().resource_mut::<ImageBank>());
-    assert_eq!(app.world().resource::<PixelCanvas>().rgba, expected.rgba,
-        "production compose_pixels preserves the entire captured front under the new palette");
+    assert_eq!(
+        app.world().resource::<PixelCanvas>().rgba,
+        expected.rgba,
+        "production compose_pixels preserves the entire captured front under the new palette"
+    );
 }
 fn barrier(app: &App, expected_domain: &str, rng: &ReplayRng) {
-    assert_eq!(saved(app), expected_domain, "presentation cannot re-settle or tick the already live ending");
+    assert_eq!(
+        saved(app),
+        expected_domain,
+        "presentation cannot re-settle or tick the already live ending"
+    );
     assert_eq!(state(app)["rng"], json!(rng));
     let frame = scene(app);
-    assert!(frame.controls.is_empty(), "ending/gameplay input cannot overtake the last native submission");
-    assert!(frame.tick.is_none(), "endingTick stays behind the final native cleanup");
-    assert!(app.world().resource::<GameHost>().ui.runtime.sequence.as_ref()
-        .is_some_and(|sequence| sequence.cues.front().is_some_and(|cue| cue.kind == "final-battle-ending")));
+    assert!(
+        frame.controls.is_empty(),
+        "ending/gameplay input cannot overtake the last native submission"
+    );
+    assert!(
+        frame.tick.is_none(),
+        "endingTick stays behind the final native cleanup"
+    );
+    assert!(
+        app.world()
+            .resource::<GameHost>()
+            .ui
+            .runtime
+            .sequence
+            .as_ref()
+            .is_some_and(|sequence| sequence
+                .cues
+                .front()
+                .is_some_and(|cue| cue.kind == "final-battle-ending"))
+    );
 }
 fn prepare_live_audio(app: &mut App, id: &str) -> SceneSound {
     let mut host = app.world_mut().resource_mut::<GameHost>();
-    let sound = host.ui.runtime.one_shots.iter_mut().find(|sound| sound.id == id).unwrap();
+    let sound = host
+        .ui
+        .runtime
+        .one_shots
+        .iter_mut()
+        .find(|sound| sound.id == id)
+        .unwrap();
     // Controlled device-feedback witness: an existing fixed player is paused
     // at a nonzero cursor. The next genuine terminal Play must resume it once.
     sound.position_ms = Some(137);
@@ -299,8 +485,10 @@ fn prepare_live_audio(app: &mut App, id: &str) -> SceneSound {
 fn retained_audio(app: &App, before: &SceneSound) {
     let frame = scene(app);
     let live = sound(&frame, &before.id);
-    assert_eq!((&live.resource_id, live.restart_serial, live.position_ms),
-        (&before.resource_id, before.restart_serial, Some(137)));
+    assert_eq!(
+        (&live.resource_id, live.restart_serial, live.position_ms),
+        (&before.resource_id, before.restart_serial, Some(137))
+    );
     assert!(live.preserve_cursor && !live.paused && !live.looped);
     assert!(sound(&frame, "final-music").looped);
 }
@@ -309,26 +497,67 @@ fn cleanup(app: &mut App, expected_domain: &str) {
     // One cleanup pass performs darken/clear/restore/destruction; it must not
     // turn the unused argument6 into 83 timed frames or a 600ms animation.
     tick(app, 1);
-    assert_eq!(saved(app), expected_domain, "the cleanup update itself still belongs to the barrier");
+    assert_eq!(
+        saved(app),
+        expected_domain,
+        "the cleanup update itself still belongs to the barrier"
+    );
     let frame = scene(app);
-    assert!(!frame.sprites.iter().any(|sprite| sprite.id.starts_with("final-")));
-    assert!(!frame.sounds.iter().any(|sound| sound.id.starts_with("final-")));
-    assert!(!app.world().resource::<GameHost>().ui.runtime.one_shots.iter()
-        .any(|sound| sound.id.starts_with("final-")));
+    assert!(
+        !frame
+            .sprites
+            .iter()
+            .any(|sprite| sprite.id.starts_with("final-"))
+    );
+    assert!(
+        !frame
+            .sounds
+            .iter()
+            .any(|sound| sound.id.starts_with("final-"))
+    );
+    assert!(
+        !app.world()
+            .resource::<GameHost>()
+            .ui
+            .runtime
+            .one_shots
+            .iter()
+            .any(|sound| sound.id.starts_with("final-"))
+    );
     assert!(!sequence_active(&app.world().resource::<GameHost>().ui));
     assert_eq!(frame.tick.as_ref().unwrap()["type"], "endingTick");
-    assert!(frame.controls.iter().any(|control| control.id.starts_with("ending-")));
+    assert!(
+        frame
+            .controls
+            .iter()
+            .any(|control| control.id.starts_with("ending-"))
+    );
     tick(app, 1);
-    assert_ne!(saved(app), expected_domain, "the next ordinary update may finally advance Ending");
+    assert_ne!(
+        saved(app),
+        expected_domain,
+        "the next ordinary update may finally advance Ending"
+    );
 }
 
 #[test]
 fn final_loss_keeps_the_submitted_front_for_all_83_waits_before_its_last_flip() {
-    let Boundary { mut app, terminal, rng, expected_domain } = boundary(2, true);
+    let Boundary {
+        mut app,
+        terminal,
+        rng,
+        expected_domain,
+    } = boundary(2, true);
     let front = scene(&app);
     actor(&front, LOSS, 23);
     assert_eq!(sprite(&front, "final-card-hover-0").frame, 1);
-    assert_eq!((sprite(&front, "shell-cursor").x, sprite(&front, "shell-cursor").y), (40, 410));
+    assert_eq!(
+        (
+            sprite(&front, "shell-cursor").x,
+            sprite(&front, "shell-cursor").y
+        ),
+        (40, 410)
+    );
     let audio = prepare_live_audio(&mut app, LOSS_SOUND);
     {
         let mut host = app.world_mut().resource_mut::<GameHost>();
@@ -338,14 +567,22 @@ fn final_loss_keeps_the_submitted_front_for_all_83_waits_before_its_last_flip() 
         host.ui.hover = Some("final-card-1".into());
     }
     tick(&mut app, 17);
-    assert_eq!(saved(&app), expected_domain, "business completion is immediate, including exact RNG and ending bytes");
+    assert_eq!(
+        saved(&app),
+        expected_domain,
+        "business completion is immediate, including exact RNG and ending bytes"
+    );
     // First expected BEFORE failure: current code has already replaced this
     // real bosswin23 front with the ending scene and discarded bosswin24.
     assert_front(&mut app, &front);
     barrier(&app, &expected_domain, &rng);
     retained_audio(&app, &audio);
     let clocks = app.world().resource::<GameHost>().ui.profile["_finalCardClocks"].clone();
-    assert_eq!(clocks["clock"], json!(terminal.clock_ms), "advance final card clocks once before starting the red waits");
+    assert_eq!(
+        clocks["clock"],
+        json!(terminal.clock_ms),
+        "advance final card clocks once before starting the red waits"
+    );
     assert_eq!(clocks["hover"][1]["frame"], 0);
     assert_eq!(clocks["hover"][1]["first"], false);
     {
@@ -356,23 +593,41 @@ fn final_loss_keeps_the_submitted_front_for_all_83_waits_before_its_last_flip() 
     // Step1 is immediate, then each of 83 steps owns a >=10ms wait. The
     // terminal combat's preceding17ms must not pay the first wait in advance.
     let mut elapsed = 0;
-    for dt in [1, 8, 1].into_iter().chain(std::iter::repeat_n(10, 81)).chain([9]) {
+    for dt in [1, 8, 1]
+        .into_iter()
+        .chain(std::iter::repeat_n(10, 81))
+        .chain([9])
+    {
         tick(&mut app, dt);
         elapsed += dt;
         assert_front(&mut app, &front);
         barrier(&app, &expected_domain, &rng);
         retained_audio(&app, &audio);
-        assert_eq!(app.world().resource::<GameHost>().ui.profile["_finalCardClocks"], clocks,
-            "palette writes must not re-run the already drawn cards");
+        assert_eq!(
+            app.world().resource::<GameHost>().ui.profile["_finalCardClocks"],
+            clocks,
+            "palette writes must not re-run the already drawn cards"
+        );
     }
     assert_eq!(elapsed, 829);
     tick(&mut app, 1);
     let last = scene(&app);
     actor(&last, LOSS, 24);
     assert_eq!(sprite(&last, "final-card-hover-1").frame, 0);
-    assert!(!last.sprites.iter().any(|sprite| sprite.id == "final-card-hover-0"));
-    assert_eq!((sprite(&last, "shell-cursor").x, sprite(&last, "shell-cursor").y), (105, 410),
-        "terminal cursor was latched before the wait, not sampled from live UI at Flip");
+    assert!(
+        !last
+            .sprites
+            .iter()
+            .any(|sprite| sprite.id == "final-card-hover-0")
+    );
+    assert_eq!(
+        (
+            sprite(&last, "shell-cursor").x,
+            sprite(&last, "shell-cursor").y
+        ),
+        (105, 410),
+        "terminal cursor was latched before the wait, not sampled from live UI at Flip"
+    );
     barrier(&app, &expected_domain, &rng);
     retained_audio(&app, &audio);
     cleanup(&mut app, &expected_domain);
@@ -380,7 +635,12 @@ fn final_loss_keeps_the_submitted_front_for_all_83_waits_before_its_last_flip() 
 
 #[test]
 fn final_victory_submits_frame_62_then_destroys_its_players_without_a_timed_darken() {
-    let Boundary { mut app, terminal, rng, expected_domain } = boundary(3, false);
+    let Boundary {
+        mut app,
+        terminal,
+        rng,
+        expected_domain,
+    } = boundary(3, false);
     let before = scene(&app);
     actor(&before, WIN, 61);
     assert_eq!(sprite(&before, "final-background").frame, 0);
@@ -408,7 +668,12 @@ fn final_victory_submits_frame_62_then_destroys_its_players_without_a_timed_dark
 
 #[test]
 fn final_terminal_play_is_consumed_once_while_the_red_wait_owns_the_same_player() {
-    let Boundary { mut app, rng, expected_domain, .. } = boundary(2, false);
+    let Boundary {
+        mut app,
+        rng,
+        expected_domain,
+        ..
+    } = boundary(2, false);
     let audio = prepare_live_audio(&mut app, LOSS_SOUND);
     tick(&mut app, 17);
     // First expected BEFORE failure: module-switch cleanup has already
@@ -420,14 +685,26 @@ fn final_terminal_play_is_consumed_once_while_the_red_wait_owns_the_same_player(
         // Probe event consumption independently of the helper's own serial:
         // a later device pause must survive a palette update. Replaying the
         // terminal Play would incorrectly clear this marker on the same ID.
-        host.ui.runtime.one_shots.iter_mut().find(|sound| sound.id == LOSS_SOUND).unwrap().paused = true;
+        host.ui
+            .runtime
+            .one_shots
+            .iter_mut()
+            .find(|sound| sound.id == LOSS_SOUND)
+            .unwrap()
+            .paused = true;
     }
     for dt in [1, 8, 1, 10] {
         tick(&mut app, dt);
         let frame = scene(&app);
         let live = sound(&frame, LOSS_SOUND);
-        assert!(live.paused, "a palette update must not consume terminal Play again");
-        assert_eq!((live.restart_serial, live.position_ms), (audio.restart_serial, Some(137)));
+        assert!(
+            live.paused,
+            "a palette update must not consume terminal Play again"
+        );
+        assert_eq!(
+            (live.restart_serial, live.position_ms),
+            (audio.restart_serial, Some(137))
+        );
         barrier(&app, &expected_domain, &rng);
     }
 }

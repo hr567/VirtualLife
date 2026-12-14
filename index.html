@@ -13,11 +13,19 @@
       #game-canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none;outline:none}
       #boot-status{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,28rem);place-content:safe center center;padding:clamp(.75rem,4vmin,2rem);overflow:auto;overflow-wrap:anywhere;white-space:pre-line;background:#000;z-index:2}
       #boot-status[hidden]{display:none}.sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+      #storage-status{position:fixed;z-index:1;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;margin:0;padding:6px 12px;border-radius:5px;color:#ffedc2;background:#382719f5;font:500 14px/1.4 system-ui,sans-serif;pointer-events:none}
       #game-canvas:focus-visible{outline:2px solid #e7d295;outline-offset:2px}
       #loading-status{position:absolute;z-index:1;bottom:clamp(8px,3%,24px);left:50%;transform:translateX(-50%);width:max-content;max-width:90%;margin:0;padding:.55rem .9rem;border:1px solid #71634d;border-radius:.45rem;background:#211b15;color:#fff4d5;font:500 .9rem/1.35 system-ui,sans-serif;pointer-events:none}
+      #mobile-panel{display:contents}
       #mobile-controls{display:none}
+      #volume-control:not([hidden]){position:fixed;z-index:3;bottom:8px;left:50%;transform:translateX(-50%);padding:10px;background:#211b15;color:#fff4d5;border-radius:8px;display:flex;align-items:center;gap:10px;white-space:nowrap}
+      #volume-control:not(:focus-within){clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+      #volume-slider{width:180px;min-height:32px;accent-color:#e7bc70}
       @media (max-width:600px) and (max-aspect-ratio:3/4){
-        #mobile-controls:not([hidden]){position:fixed;inset:calc(50% + 37.5vw + 12px) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:8px;overflow:auto;padding:4px;scrollbar-gutter:stable}
+        #mobile-panel{position:fixed;display:block;inset:calc(50% + 37.5vw + 12px) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow:auto;padding:4px;scrollbar-gutter:stable}
+        #mobile-panel #volume-control:not([hidden]){position:static;transform:none;clip-path:none;width:auto;height:auto;padding:2px 12px;margin-bottom:8px;font:600 1rem/1.35 system-ui,sans-serif;border:1px solid #71634d}
+        #volume-slider{flex:1;min-width:0;min-height:44px}
+        #mobile-controls:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
         #mobile-controls button{min-height:48px;padding:.55rem .65rem;border:1px solid #71634d;border-radius:.45rem;background:#211b15;color:#fff4d5;font:600 1rem/1.35 system-ui,sans-serif;touch-action:manipulation}
         #mobile-controls button:not([aria-disabled="true"]):active{background:#4c3c2a}
         #mobile-controls button[aria-disabled="true"]{opacity:.55}
@@ -30,9 +38,13 @@
       <canvas id="game-canvas" tabindex="0" width="640" height="480" aria-label="虚拟人生，正在载入"></canvas>
       <div id="boot-status" role="status">正在载入游戏引擎…</div>
       <div id="platform-status" class="sr-only" role="status" aria-live="polite"></div>
+      <p id="storage-status" role="status" hidden></p>
       <p id="loading-status" role="status" hidden>正在准备下一幕…</p>
     </main>
-    <nav id="mobile-controls" aria-label="游戏快捷操作" hidden></nav>
+    <div id="mobile-panel">
+      <label id="volume-control" hidden>总音量<input id="volume-slider" type="range" min="0" max="100" step="1"></label>
+      <nav id="mobile-controls" aria-label="游戏快捷操作" hidden></nav>
+    </div>
     <script type="module" src="/web/bootstrap.js"></script>
   </body>
 </html>

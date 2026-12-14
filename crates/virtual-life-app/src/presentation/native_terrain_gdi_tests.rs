@@ -677,7 +677,10 @@ fn fps_digits_write_shared_index_one_on_all_eight_maps() {
             }
         }
     }
-    assert_eq!(glyph_pixels, 66, "original ASCII 4 and 2 have 66 set pixels");
+    assert_eq!(
+        glyph_pixels, 66,
+        "original ASCII 4 and 2 have 66 set pixels"
+    );
 
     let c = content();
     let mut checked = BTreeSet::new();
@@ -703,10 +706,10 @@ fn fps_digits_write_shared_index_one_on_all_eight_maps() {
         bank.insert("install/font/ascfont.16".into(), font.clone());
         load(&scene, &mut bank);
         for text in &scene.texts {
-            if let Some(resource) = &text.palette {
-                if !bank.has(resource) {
-                    bank.insert(resource.clone(), source(resource));
-                }
+            if let Some(resource) = &text.palette
+                && !bank.has(resource)
+            {
+                bank.insert(resource.clone(), source(resource));
             }
         }
         let mut canvas = PixelCanvas::default();
@@ -717,19 +720,28 @@ fn fps_digits_write_shared_index_one_on_all_eight_maps() {
         }
         assert!(bank.failures.is_empty(), "{map_id}: {:?}", bank.failures);
     }
-    assert_eq!(checked, BTreeSet::from([
-        "acient", "business", "desert", "lost", "park", "play", "social", "study"
-    ]));
+    assert_eq!(
+        checked,
+        BTreeSet::from([
+            "acient", "business", "desert", "lost", "park", "play", "social", "study"
+        ])
+    );
     assert_eq!(differing_source_palettes, 5);
     assert_eq!(checked.len() * glyph_pixels, 528);
-    assert!(mismatches.is_empty(), "FPS pixels must use shared color 1: {mismatches:?}");
+    assert!(
+        mismatches.is_empty(),
+        "FPS pixels must use shared color 1: {mismatches:?}"
+    );
 }
 
 fn overlay_fixture() -> &'static Value {
     static OVERLAYS: OnceLock<Value> = OnceLock::new();
-    OVERLAYS.get_or_init(|| serde_json::from_str(include_str!(
-        "../../../../tests/fixtures/original-map-overlay-gdi.json"
-    )).unwrap())
+    OVERLAYS.get_or_init(|| {
+        serde_json::from_str(include_str!(
+            "../../../../tests/fixtures/original-map-overlay-gdi.json"
+        ))
+        .unwrap()
+    })
 }
 
 fn spirit_description(character: usize, spirit: usize) -> SceneFrame {
@@ -745,25 +757,41 @@ fn spirit_description(character: usize, spirit: usize) -> SceneFrame {
     let mut ui = PresentationState::default();
     ui.screen = Screen::Game;
     let mut scene = SceneFrame::default();
-    assert!(super::super::native_map_events::spirit_panel(&mut scene, &content(), &view, &ui));
-    scene.sprites.retain(|sprite| sprite.id == "spirit-description");
+    assert!(super::super::native_map_events::spirit_panel(
+        &mut scene,
+        &content(),
+        &view,
+        &ui
+    ));
+    scene
+        .sprites
+        .retain(|sprite| sprite.id == "spirit-description");
     scene.texts.clear();
     scene.fills.clear();
     assert_eq!(scene.sprites.len(), 1);
-    assert!(scene.sprites[0].palette.is_none(), "the original panel uses the shared display palette");
+    assert!(
+        scene.sprites[0].palette.is_none(),
+        "the original panel uses the shared display palette"
+    );
     scene
 }
 
 fn overlay_mapping(image: &Value, context: &Value) -> Vec<u8> {
     let key = format!("{}:{}", n(image, "/group"), n(context, "/palette"));
-    let mapping: Vec<_> = a(&overlay_fixture()["observations"][key], "").iter()
-        .map(|value| value.as_u64().unwrap() as u8).collect();
+    let mapping: Vec<_> = a(&overlay_fixture()["observations"][key], "")
+        .iter()
+        .map(|value| value.as_u64().unwrap() as u8)
+        .collect();
     assert_eq!(mapping.len(), 256);
     mapping
 }
 
 fn expected_spirit_description(
-    width: usize, pixels: &[u8], mapping: &[u8], colors: &[u8], backdrop: [u8; 4],
+    width: usize,
+    pixels: &[u8],
+    mapping: &[u8],
+    colors: &[u8],
+    backdrop: [u8; 4],
 ) -> Vec<u8> {
     let mut expected = backdrop.repeat(640 * 480);
     for (position, source) in pixels.iter().enumerate() {
@@ -788,7 +816,10 @@ fn spirit_description_pixels_match_gdi_for_all_twelve_affected_characters() {
     let evidence = overlay_fixture();
     assert_eq!(evidence["sourceSha256"], fixture()["sourceSha256"]);
     let affected = [10, 15, 16, 21, 33, 34, 39, 42, 43, 56, 57, 59];
-    assert_eq!(evidence["requiredVisibleRemap"]["affectedCharacters"], json!(affected));
+    assert_eq!(
+        evidence["requiredVisibleRemap"]["affectedCharacters"],
+        json!(affected)
+    );
     let backdrop = [13, 57, 91, 255];
     let identity: Vec<_> = (0..=255_u8).collect();
     let mut checked = 0;
@@ -800,31 +831,48 @@ fn spirit_description_pixels_match_gdi_for_all_twelve_affected_characters() {
         (3, "cd/data/spirit/sen-04.bmp"),
         (4, "cd/data/spirit/sen-05.bmp"),
     ] {
-        let image = a(evidence, "/images").iter().find(|image| s(image, "/resource") == resource).unwrap();
-        assert_eq!(image["sha256"], catalogs().0["resources"][resource]["sha256"]);
+        let image = a(evidence, "/images")
+            .iter()
+            .find(|image| s(image, "/resource") == resource)
+            .unwrap();
+        assert_eq!(
+            image["sha256"],
+            catalogs().0["resources"][resource]["sha256"]
+        );
         let (width, height, pixels) = bitmap(resource);
         let pixels = pixels.unwrap();
         assert_eq!((width, height), (374, 348));
         assert_eq!(pixels.iter().filter(|&&source| source == 221).count(), 651);
         for character in affected {
-            let context = a(evidence, "/contexts").iter().find(|context| {
-                s(context, "/mapId") == "study" && s(context, "/kind") == "ready"
-                    && n(context, "/character") as usize == character
-            }).unwrap();
+            let context = a(evidence, "/contexts")
+                .iter()
+                .find(|context| {
+                    s(context, "/mapId") == "study"
+                        && s(context, "/kind") == "ready"
+                        && n(context, "/character") as usize == character
+                })
+                .unwrap();
             let mapping = overlay_mapping(image, context);
             assert_eq!(mapping[221], 0);
             assert_eq!(mapping[1], 1);
             let palette = colors(context);
             assert_ne!(&palette[221 * 4..222 * 4], &palette[..4]);
-            let expected = expected_spirit_description(width, &pixels, &mapping, &palette, backdrop);
+            let expected =
+                expected_spirit_description(width, &pixels, &mapping, &palette, backdrop);
             let raw = expected_spirit_description(width, &pixels, &identity, &palette, backdrop);
             let old_count = differences(&raw, &expected);
-            assert_eq!(old_count, 651, "{resource}/{character}: independent raw-index baseline");
+            assert_eq!(
+                old_count, 651,
+                "{resource}/{character}: independent raw-index baseline"
+            );
             unconverted_differences += old_count;
 
             let mut scene = spirit_description(character, spirit);
             assert_eq!(scene.sprites[0].resource_id, resource);
-            assert!(matches!(scene.sprites[0].transparent, Transparency::Index(1)));
+            assert!(matches!(
+                scene.sprites[0].transparent,
+                Transparency::Index(1)
+            ));
             background(&mut scene, backdrop);
             let mut bank = ImageBank::default();
             load(&scene, &mut bank);
@@ -834,13 +882,23 @@ fn spirit_description_pixels_match_gdi_for_all_twelve_affected_characters() {
             if count != 0 {
                 mismatches.push((resource, character, count));
             }
-            assert!(bank.failures.is_empty(), "{resource}/{character}: {:?}", bank.failures);
+            assert!(
+                bank.failures.is_empty(),
+                "{resource}/{character}: {:?}",
+                bank.failures
+            );
             checked += 1;
             image_pixels += pixels.len();
         }
     }
-    assert_eq!((checked, image_pixels, unconverted_differences), (36, 4_685_472, 23_436));
-    assert!(mismatches.is_empty(), "spirit description must preserve original black pixels: {mismatches:?}");
+    assert_eq!(
+        (checked, image_pixels, unconverted_differences),
+        (36, 4_685_472, 23_436)
+    );
+    assert!(
+        mismatches.is_empty(),
+        "spirit description must preserve original black pixels: {mismatches:?}"
+    );
 }
 
 #[test]
@@ -850,11 +908,19 @@ fn spirit_description_mapping_preserves_every_observed_palette_and_cycle_lifetim
     assert_eq!(a(evidence, "/contexts").len(), 1798);
     assert_eq!(a(evidence, "/fullImageCrossChecks").len(), 369);
     for target in a(evidence, "/targetPalettes") {
-        assert_eq!(target["sha256"], fixture()["palettes"][n(target, "/sourceFixtureIndex") as usize]["sha256"]);
+        assert_eq!(
+            target["sha256"],
+            fixture()["palettes"][n(target, "/sourceFixtureIndex") as usize]["sha256"]
+        );
     }
     let mut cycle_palettes = std::collections::BTreeMap::<usize, BTreeSet<usize>>::new();
-    for context in a(evidence, "/contexts").iter().filter(|context| s(context, "/mapId") == "acient") {
-        cycle_palettes.entry(n(context, "/character") as usize).or_default()
+    for context in a(evidence, "/contexts")
+        .iter()
+        .filter(|context| s(context, "/mapId") == "acient")
+    {
+        cycle_palettes
+            .entry(n(context, "/character") as usize)
+            .or_default()
             .insert(n(context, "/palette") as usize);
     }
     assert_eq!(cycle_palettes.len(), 62);
@@ -868,14 +934,21 @@ fn spirit_description_mapping_preserves_every_observed_palette_and_cycle_lifetim
         (3, "cd/data/spirit/sen-04.bmp"),
         (4, "cd/data/spirit/sen-05.bmp"),
     ] {
-        let image = a(evidence, "/images").iter().find(|image| s(image, "/resource") == resource).unwrap();
+        let image = a(evidence, "/images")
+            .iter()
+            .find(|image| s(image, "/resource") == resource)
+            .unwrap();
         let (_, _, pixels) = bitmap(resource);
         let mut actual_counts = [0_usize; 256];
         for source in pixels.unwrap() {
             actual_counts[source as usize] += 1;
         }
-        let expected_counts: Vec<_> = actual_counts.iter().enumerate().filter(|(_, count)| **count > 0)
-            .map(|(source, count)| json!([source, count])).collect();
+        let expected_counts: Vec<_> = actual_counts
+            .iter()
+            .enumerate()
+            .filter(|(_, count)| **count > 0)
+            .map(|(source, count)| json!([source, count]))
+            .collect();
         assert_eq!(image["sourceIndexCounts"], json!(expected_counts));
         assert_eq!(expected_counts.len(), 30);
         assert_eq!(actual_counts[221], 651);
@@ -897,11 +970,23 @@ fn spirit_description_mapping_preserves_every_observed_palette_and_cycle_lifetim
             for display in display_ids {
                 display_pairs += 1;
                 let palette = colors(&json!({"palette":display}));
-                for (source, count) in actual_counts.iter().enumerate().filter(|(_, count)| **count > 0) {
+                for (source, count) in actual_counts
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, count)| **count > 0)
+                {
                     let original = mapping[source] as usize;
                     let converted = actual[source] as usize;
-                    assert_eq!(original == 1, source == 1, "original transparency key is stable");
-                    assert_eq!(converted == 1, original == 1, "product transparency key is stable");
+                    assert_eq!(
+                        original == 1,
+                        source == 1,
+                        "original transparency key is stable"
+                    );
+                    assert_eq!(
+                        converted == 1,
+                        original == 1,
+                        "product transparency key is stable"
+                    );
                     if original == 1 {
                         continue;
                     }
@@ -918,15 +1003,34 @@ fn spirit_description_mapping_preserves_every_observed_palette_and_cycle_lifetim
     }
     assert_eq!((constructions, display_pairs), (5_394, 13_578));
     assert_eq!(unconverted_differences, 1_710_828);
-    assert_eq!(residual_pixels, 0, "retained overlay surfaces must match GDI under every later cycle palette");
+    assert_eq!(
+        residual_pixels, 0,
+        "retained overlay surfaces must match GDI under every later cycle palette"
+    );
 }
 
 #[test]
 fn spirit_slot_board_keys_apply_after_gdi_conversion() {
     let backdrop = [13, 57, 91, 255];
     for (spirit, resource, visible, keyed) in [
-        (2, "cd/data/spirit/l2.bmp", [(421, 175, [247, 255, 239, 255]), (303, 185, [57, 16, 0, 255])], (191, 141)),
-        (3, "cd/data/spirit/l4.bmp", [(210, 316, [255, 255, 206, 255]), (216, 186, [239, 156, 57, 255])], (191, 141)),
+        (
+            2,
+            "cd/data/spirit/l2.bmp",
+            [
+                (421, 175, [247, 255, 239, 255]),
+                (303, 185, [57, 16, 0, 255]),
+            ],
+            (191, 141),
+        ),
+        (
+            3,
+            "cd/data/spirit/l4.bmp",
+            [
+                (210, 316, [255, 255, 206, 255]),
+                (216, 186, [239, 156, 57, 255]),
+            ],
+            (191, 141),
+        ),
     ] {
         let mut view = snapshot("study", 34);
         view["pending"] = json!({"kind":"minigame","game":"spiritSlots","state":{
@@ -937,12 +1041,19 @@ fn spirit_slot_board_keys_apply_after_gdi_conversion() {
         ui.screen = Screen::Game;
         super::super::prepare_spirit_slot_palette(&content(), &view, &mut ui);
         let mut frame = super::super::compose(&content(), &view, &ui);
-        frame.sprites.retain(|sprite| matches!(sprite.id.as_str(), "spirit-panel" | "spirit-attribute")
-            || sprite.id.starts_with("spirit-digit-"));
+        frame.sprites.retain(|sprite| {
+            matches!(sprite.id.as_str(), "spirit-panel" | "spirit-attribute")
+                || sprite.id.starts_with("spirit-digit-")
+        });
         frame.texts.clear();
         frame.fills.clear();
         assert_eq!(frame.sprites[0].resource_id, resource);
-        assert!(frame.sprites.iter().all(|sprite| sprite.bitmap_palette.is_some()));
+        assert!(
+            frame
+                .sprites
+                .iter()
+                .all(|sprite| sprite.bitmap_palette.is_some())
+        );
         background(&mut frame, backdrop);
         let mut bank = ImageBank::default();
         load(&frame, &mut bank);
@@ -952,7 +1063,11 @@ fn spirit_slot_board_keys_apply_after_gdi_conversion() {
         // cases the upper-left source maps to the numeric destination key 1.
         for (x, y, expected) in visible.into_iter().chain([(keyed.0, keyed.1, backdrop)]) {
             let offset = (y * 640 + x) * 4;
-            assert_eq!(&canvas.rgba[offset..offset + 4], expected, "{resource} at ({x}, {y})");
+            assert_eq!(
+                &canvas.rgba[offset..offset + 4],
+                expected,
+                "{resource} at ({x}, {y})"
+            );
         }
     }
 }
@@ -960,17 +1075,32 @@ fn spirit_slot_board_keys_apply_after_gdi_conversion() {
 #[test]
 fn spirit_slots_keep_construction_palette_while_ancient_redraws_and_holds() {
     let mut view = snapshot("acient", 34);
-    view["pending"] = json!({"kind":"minigame","game":"spiritSlots","state":{"spirit":2,"phase":"spinning"}});
+    view["pending"] =
+        json!({"kind":"minigame","game":"spiritSlots","state":{"spirit":2,"phase":"spinning"}});
     let mut ui = PresentationState::default();
     ui.screen = Screen::Game;
     super::super::prepare_map_surfaces(&content(), &view, &mut ui);
     let cycle_indices = |ui: &PresentationState| {
-        let cycle = ui.runtime.map.cycles.iter().find(|cycle| cycle.first == 155).unwrap();
+        let cycle = ui
+            .runtime
+            .map
+            .cycles
+            .iter()
+            .find(|cycle| cycle.first == 155)
+            .unwrap();
         cycle.mapping[155..=157].to_vec()
     };
     super::super::update_presentation(&content(), &view, &mut ui, 1);
     let construction = ui.runtime.spirit_slot_palette.clone().unwrap();
-    assert_eq!(construction.overrides.iter().find(|over| over.index == 155).unwrap().source_index, 155);
+    assert_eq!(
+        construction
+            .overrides
+            .iter()
+            .find(|over| over.index == 155)
+            .unwrap()
+            .source_index,
+        155
+    );
     assert_eq!(cycle_indices(&ui), [157, 155, 156]);
     let saved = serde_json::to_vec(&ui).unwrap();
     ui = serde_json::from_slice(&saved).unwrap();

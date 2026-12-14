@@ -31,7 +31,9 @@ impl GameSession {
         let program = content
             .events
             .as_ref()
-            .map(|value| LegacyProgram::from_json(&value.to_string()).map(LegacyProgram::with_corrections))
+            .map(|value| {
+                LegacyProgram::from_json(&value.to_string()).map(LegacyProgram::with_corrections)
+            })
             .transpose()?;
         Ok(Self {
             rng_initialized: false,
@@ -122,13 +124,13 @@ impl GameSession {
     pub fn snapshot(&self) -> GameSnapshot {
         let status_open = matches!(self.state.host_activity, Some(HostActivity::Status { .. }));
         GameSnapshot {
-            schema_version: self.state.schema_version.clone(),
-            revision: self.state.revision.clone(),
-            last_seq: self.state.last_seq.clone(),
+            schema_version: self.state.schema_version,
+            revision: self.state.revision,
+            last_seq: self.state.last_seq,
             phase: self.state.phase.clone(),
             map_id: self.state.map_id.clone(),
-            tile_id: self.state.tile_id.clone(),
-            turn: self.state.turn.clone(),
+            tile_id: self.state.tile_id,
+            turn: self.state.turn,
             player: self.state.player.clone(),
             stats: self.state.stats.clone(),
             blockers: self.state.blockers.clone(),
@@ -140,30 +142,30 @@ impl GameSession {
             cheat_mode: self.cheat_mode,
             scene: self.event_scene_snapshot(),
             active_condition: self.state.active_condition.clone(),
-            shop_visits: self.state.shop_visits.clone(),
+            shop_visits: self.state.shop_visits,
             career_levels: self.state.career_levels.clone(),
             career_history: self.state.career_history.clone(),
             active_mission: self.state.active_mission.clone(),
             inventory: self.state.inventory.clone(),
-            queued_die: self.state.queued_die.clone(),
+            queued_die: self.state.queued_die,
             travel_origin: self.state.travel_origin.clone(),
             study_origin: self.state.study_origin.clone(),
-            spouse_index: self.state.spouse_index.clone(),
+            spouse_index: self.state.spouse_index,
             promotion_years: self.state.promotion_years.clone(),
             relationship_candidates: self.state.relationship_candidates.clone(),
-            relationship_new_targets: self.state.relationship_new_targets.clone(),
-            dating_target: self.state.dating_target.clone(),
-            relationship_years: self.state.relationship_years.clone(),
-            gift_level: self.state.gift_level.clone(),
-            fortune_visits: self.state.fortune_visits.clone(),
+            relationship_new_targets: self.state.relationship_new_targets,
+            dating_target: self.state.dating_target,
+            relationship_years: self.state.relationship_years,
+            gift_level: self.state.gift_level,
+            fortune_visits: self.state.fortune_visits,
             known_equipment: self.state.known_equipment.clone(),
             carried_equipment: self.state.carried_equipment.clone(),
-            first_equipment_visit: self.state.first_equipment_visit.clone(),
+            first_equipment_visit: self.state.first_equipment_visit,
             housing: self.state.housing.clone(),
             spirits: self.state.spirits.clone(),
-            last_roll_steps: self.state.last_roll_steps.clone(),
-            gas_target_state: self.state.gas_target_state.clone(),
-            map_facing: self.state.map_facing.clone(),
+            last_roll_steps: self.state.last_roll_steps,
+            gas_target_state: self.state.gas_target_state,
+            map_facing: self.state.map_facing,
             life_history: self.state.life_history.clone(),
             map_decorations: self.state.map_decorations.clone(),
             battle_persistent: self.state.battle_persistent.clone(),
@@ -288,15 +290,25 @@ impl GameSession {
                 self.state.revision += 1;
                 self.response(None, vec![json!({"type":"pathTraced","tiles":path})])
             }
-            GameCommand::NewGame { mut profile, seed, length_preset, .. } => {
-                if profile.name.is_empty() { profile.name = "丁马克".into(); }
+            GameCommand::NewGame {
+                mut profile,
+                seed,
+                length_preset,
+                ..
+            } => {
+                if profile.name.is_empty() {
+                    profile.name = "丁马克".into();
+                }
                 if let Err(e) = profile.validate_new() {
                     return self.response(Some(("invalid_profile", e)), vec![]);
                 }
-                let turns_per_year = match crate::corrections::adult_turns_per_year(length_preset.unwrap_or(150)) {
-                    Ok(value) => value,
-                    Err(error) => return self.response(Some(("invalid_length", error)), vec![]),
-                };
+                let turns_per_year =
+                    match crate::corrections::adult_turns_per_year(length_preset.unwrap_or(150)) {
+                        Ok(value) => value,
+                        Err(error) => {
+                            return self.response(Some(("invalid_length", error)), vec![]);
+                        }
+                    };
                 if self.program.is_none() {
                     return self.response(
                         Some(("missing_events", "缺少原版事件程序，无法开始游戏。".into())),
@@ -382,7 +394,7 @@ impl GameSession {
                 self.state.housing = HousingState::default();
                 self.state.battle_persistent = None;
                 self.state.native_save_backing = None;
-        self.state.deferred_map_effects.clear();
+                self.state.deferred_map_effects.clear();
                 self.state.pending_mission_letter = None;
                 self.state.pending_level_loss = None;
                 self.state.life_history = Some(Self::initial_life_history());
@@ -406,8 +418,13 @@ impl GameSession {
             },
             GameCommand::AdvanceEvent { .. } => self.resume_event(VmInput::Continue),
             GameCommand::ChooseOption { index, .. } => self.resume_event(VmInput::Choose { index }),
-            GameCommand::MinigameTick { elapsed_ms, fire_buttons, .. } => {
-                if self.state.phase == "event" && let Some(buttons) = fire_buttons
+            GameCommand::MinigameTick {
+                elapsed_ms,
+                fire_buttons,
+                ..
+            } => {
+                if self.state.phase == "event"
+                    && let Some(buttons) = fire_buttons
                     && let Some(HostActivity::Fire { game }) = self.state.host_activity.as_mut()
                 {
                     game.poll_mouse(buttons);
@@ -439,9 +456,12 @@ impl GameSession {
                 hover_index,
                 ..
             } => self.resume_relationship(Some(elapsed_ms), None, None, hover_index),
-            GameCommand::RelationshipAction { action, index, hover_index, .. } => {
-                self.resume_relationship(None, Some(action.as_str()), index, hover_index)
-            }
+            GameCommand::RelationshipAction {
+                action,
+                index,
+                hover_index,
+                ..
+            } => self.resume_relationship(None, Some(action.as_str()), index, hover_index),
             GameCommand::CompetitionTick { elapsed_ms, .. } => {
                 self.resume_competition(Some(elapsed_ms), None, None)
             }
@@ -454,9 +474,11 @@ impl GameSession {
             GameCommand::EndingAction { action, index, .. } => {
                 self.resume_ending(None, Some(action.as_str()), index)
             }
-            GameCommand::BattleTick { elapsed_ms, pointer, .. } => {
-                self.resume_battle(Some(elapsed_ms), None, None, pointer)
-            }
+            GameCommand::BattleTick {
+                elapsed_ms,
+                pointer,
+                ..
+            } => self.resume_battle(Some(elapsed_ms), None, None, pointer),
             GameCommand::BattleAction { action, index, .. } => {
                 self.resume_battle(None, Some(action.as_str()), index, None)
             }
@@ -625,9 +647,13 @@ impl GameSession {
         // 0x4150a0 consumes the travel-entry trigger on the next roll, making
         // its first step deterministic. Original .n2 files can retain this
         // trigger while the separate 0x4b64e8 entry flag is still zero.
-        let travel_entry = self.state.legacy_player.as_ref()
+        let travel_entry = self
+            .state
+            .legacy_player
+            .as_ref()
             .is_some_and(|player| player.i32(0x4b64b0).ok() == Some(1));
-        let entry_step = self.state.entry_step_pending || self.state.native_load_entry_pending || travel_entry;
+        let entry_step =
+            self.state.entry_step_pending || self.state.native_load_entry_pending || travel_entry;
         let movement = plan_movement(map, start, rolled, entry_step, &mut rng)?;
         Ok((rng, rolled, movement, entry_step))
     }
@@ -663,10 +689,10 @@ impl GameSession {
         self.state.pending = None;
         self.state.scene = json!({});
         self.state.queued_die = Some(rolled);
-        if let Some(player) = self.state.legacy_player.as_mut() {
-            if player.i32(0x4b64b0)? == 1 {
-                player.set_i32(0x4b64b0, 0)?;
-            }
+        if let Some(player) = self.state.legacy_player.as_mut()
+            && player.i32(0x4b64b0)? == 1
+        {
+            player.set_i32(0x4b64b0, 0)?;
         }
         if movement.reached_end {
             let player = self.state.legacy_player.as_mut().unwrap();
@@ -719,7 +745,11 @@ impl GameSession {
                 | HostActivity::Fire { .. }
                 | HostActivity::Firebee { .. }
                 | HostActivity::SpiritLottery { .. },
-            ) => GameCommand::MinigameTick { seq, elapsed_ms, fire_buttons: None },
+            ) => GameCommand::MinigameTick {
+                seq,
+                elapsed_ms,
+                fire_buttons: None,
+            },
             Some(HostActivity::Relationship { .. }) => GameCommand::RelationshipTick {
                 seq,
                 elapsed_ms,
@@ -730,7 +760,11 @@ impl GameSession {
             }
             Some(HostActivity::Ending { .. }) => GameCommand::EndingTick { seq, elapsed_ms },
             Some(HostActivity::Battle { .. } | HostActivity::FinalBattle { .. }) => {
-                GameCommand::BattleTick { seq, elapsed_ms, pointer: None }
+                GameCommand::BattleTick {
+                    seq,
+                    elapsed_ms,
+                    pointer: None,
+                }
             }
             Some(HostActivity::Status { .. }) => GameCommand::StatusTick { seq, elapsed_ms },
             Some(HostActivity::Inventory { .. }) => GameCommand::InventoryTick { seq, elapsed_ms },

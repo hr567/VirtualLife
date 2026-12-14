@@ -1,4 +1,5 @@
 * text=auto
+*.rs text eol=lf
 assets/manifest.json text eol=lf
 tests/fixtures/*.json text eol=lf
 tests/fixtures/public-captures/*.state.json text eol=lf

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { readdirSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
 export interface Control { id: string; label: string; bounds: { x: number; y: number; width: number; height: number }; enabled: boolean }
@@ -140,10 +140,13 @@ export async function create(page: Page, { manualClock = true }: { manualClock?:
 }
 export function scenario(name: string): string {
   const directory = 'output/bevy-scenarios';
-  if (!existsSync(directory)) throw new Error('Run pnpm test:fixtures first');
-  const file = readdirSync(directory).find(file => file === `${name}.json` || file === `browser-${name}.json` || file === `${name}.vlsave.json`);
-  if (!file) throw new Error(`Missing fresh Bevy test scenario: ${name}`);
-  return path.resolve(directory, file);
+  const index = path.join(directory, 'manifest.json');
+  if (!existsSync(index)) throw new Error('Run pnpm test:fixtures first');
+  // Local builds may retain older captures. Only use files exported in this run.
+  const { scenarios } = JSON.parse(readFileSync(index, 'utf8')) as { scenarios: { file: string }[] };
+  const match = scenarios.find(({file}) => file === `${name}.json` || file === `browser-${name}.json` || file === `${name}.vlsave.json`);
+  if (!match || path.basename(match.file) !== match.file) throw new Error(`Missing fresh Bevy test scenario: ${name}`);
+  return path.resolve(directory, match.file);
 }
 export async function inspectState(page:Page):Promise<{state:Record<string,any>;presentation:any;presentationJson:string}> {
   return page.evaluate(async()=>{

@@ -36,7 +36,11 @@ fn read(resource: &str) -> Vec<u8> {
 #[test]
 fn every_overview_layout_draws_scaled_opaque_terrain_in_each_tiles_own_colours() {
     let (manifest, maps, rules) = catalogs();
-    let content = SceneContent { manifest, maps, rules };
+    let content = SceneContent {
+        manifest,
+        maps,
+        rules,
+    };
     let mut bank = ImageBank::default();
     let layouts = a(rules, "/mapOverview/maps");
     assert!(!layouts.is_empty());
@@ -47,9 +51,17 @@ fn every_overview_layout_draws_scaled_opaque_terrain_in_each_tiles_own_colours()
             "life": {"stage":meta["index"], "traveling":meta["special"]}
         });
         let mut frame = SceneFrame::default();
-        map::overview(&mut frame, &content, &snapshot, &PresentationState::default());
+        map::overview(
+            &mut frame,
+            &content,
+            &snapshot,
+            &PresentationState::default(),
+        );
         frame.sprites.retain(|sprite| {
-            sprite.id.strip_prefix("overview-").is_some_and(|id| id.parse::<usize>().is_ok())
+            sprite
+                .id
+                .strip_prefix("overview-")
+                .is_some_and(|id| id.parse::<usize>().is_ok())
         });
         frame.fills.clear();
         let tiles = a(meta, "/tiles");

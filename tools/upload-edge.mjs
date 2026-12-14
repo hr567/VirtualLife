@@ -1,16 +1,63 @@
-// Upload immutable R2 objects before switching traffic to a verified Worker.
-// The CI preview path must never be able to consume a release build.
+// The Worker is switched only after all its content-addressed packs are present.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { verifyEdge } from './verify-edge.mjs';
-function cf(...args) {
-  const result=spawnSync(process.execPath,['node_modules/cf/bin/cf',...args],{stdio:'inherit'});
-  if(result.error) throw result.error;
-  if(result.status!==0) process.exit(result.status??1);
+
+function cf(args, capture = false) {
+  const result = spawnSync(process.execPath, ['node_modules/cf/bin/cf', ...args], {
+    stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
+    encoding: 'utf8',
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error('cf ' + args[0] + ' failed');
+  return result.stdout;
 }
-const mode=process.argv.includes('--release')?'release':'preview';
-const {packs,bucket}=await verifyEdge(mode);
-for(const {name} of packs){
-  cf('r2','objects','put',name,'--bucket-name',bucket,'--file','.cache/edge/packs/'+name,
-    '--content-type','application/octet-stream');
+
+export function checkRelease(env) {
+  if (env.GITHUB_ACTIONS !== 'true' || env.GITHUB_EVENT_NAME !== 'workflow_dispatch'
+      || env.GITHUB_REF !== 'refs/heads/main' || !/^[0-9a-f]{40}$/.test(env.GITHUB_SHA)
+      || env.GITHUB_SHA !== env.VERIFIED_RELEASE_SHA) {
+    throw new Error('Use the manual release workflow on main with the verified artifact.');
+  }
 }
-cf('deploy','--prebuilt','--mode',mode);
+
+export function listedPacks(page) {
+  const rows = page?.result ?? page;
+  return new Map((Array.isArray(rows) ? rows : rows?.objects ?? []).map(row => [row.key ?? row.name, row]));
+}
+
+function inventory(bucket) {
+  // The first page is only an optimization. Missing or ambiguous keys are uploaded.
+  try {
+    return listedPacks(JSON.parse(cf(['r2', 'objects', 'list', '--bucket-name', bucket, '--per-page', '1000'], true)));
+  } catch {
+    console.warn('No usable R2 inventory. Uploading all verified packs.');
+    return new Map();
+  }
+}
+
+export function reusablePack(row, data) {
+  // Use single-part ETags only for deduplication. verifyEdge checks SHA-256 first.
+  if (Number(row?.size) !== data.length) return false;
+  const etag = String(row.etag).replace(/^"|"$/g, '').toLowerCase();
+  return /^[a-f0-9]{32}$/.test(etag) && etag === createHash('md5').update(data).digest('hex');
+}
+
+if (import.meta.main) {
+  const mode = process.argv.includes('--release') ? 'release' : 'preview';
+  if (mode === 'release') checkRelease(process.env);
+  const { packs, bucket } = await verifyEdge(mode);
+  const existing = inventory(bucket);
+  let uploaded = 0;
+  for (const { name } of packs) {
+    const file = '.cache/edge/packs/' + name;
+    if (existing.has(name) && reusablePack(existing.get(name), await readFile(file))) continue;
+    cf(['r2', 'objects', 'put', name, '--bucket-name', bucket, '--file', file,
+      '--content-type', 'application/octet-stream']);
+    uploaded++;
+  }
+  console.log('Uploaded', uploaded, 'of', packs.length, 'verified packs.');
+  cf(['deploy', '--prebuilt', '--mode', mode]);
+}

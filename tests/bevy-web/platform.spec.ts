@@ -308,7 +308,7 @@ test('service-worker install and activate preserve default waiting semantics (me
       open: async (name: string) => { names.add(name); return cache; },
       keys: async () => [...names], delete: async (name: string) => names.delete(name),
     },
-    fetch: async () => ({ ok: true, json: async () => ['index.html', 'assets/catalog/rules.json'] }),
+    fetch: async () => ({ ok: true, json: async () => ['index.html', 'assets/catalog/rules.json', 'manual/images/missing.jpg', 'assets/styles/manifest.json'] }),
   });
   let completion: Promise<unknown> = Promise.resolve();
   const event = { waitUntil: (work: Promise<unknown>) => { completion = work; } };

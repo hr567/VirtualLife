@@ -1,6 +1,6 @@
 # 依赖冻结与更新
 
-本次依赖基线冻结于 **2026-10-29**。项目直接依赖采用精确版本，Cargo 的解析结果提交在 `Cargo.lock`，npm 的解析结果提交在 `pnpm-lock.yaml`。开发、CI 与发布均从这些锁文件构建；普通构建不会自动升级依赖。
+初始依赖基线冻结于 **2026-10-29**，后续补录单独记录来源。项目直接依赖采用精确版本，Cargo 的解析结果提交在 `Cargo.lock`，npm 的解析结果提交在 `pnpm-lock.yaml`。开发、CI 与发布均从这些锁文件构建；普通构建不会自动升级依赖。
 
 ## 工具链与直接依赖
 
@@ -41,9 +41,9 @@
 | cf | 1.1.0 |
 | @cloudflare/vite-plugin | 2.0.3 |
 
-2026-12-13 增加了画质包与预览构建依赖。`sharp` 在构建时切分插画，`three` 同时用于导出模型和按需加载 WebGL 2。Cloudflare 工具只用于独立预览构建。Bevy 的依赖特性保持原样。
+提交 `51225e3`（2026-12-14）增加了四个画质与云构建依赖。`sharp` 在构建时切分插画，`three` 同时用于导出模型和按需加载 WebGL 2。Cloudflare 工具用于预览与正式构建。Bevy 的依赖特性保持原样。
 
-npm 版本与官方 registry 的 `latest` 标签核对；Node 类型声明包的版本独立于 Node.js 可执行文件的版本。
+初始 npm 记录核对了官方 registry 的 `latest` 标签。四项增补沿用仓库记录，以 `addedInCommit` 和 `lockVerifiedOn` 标记提交与锁文件核对日期，没有补写历史查询时间。`pnpm verify:dependencies` 离线比较清单、锁文件和快照的版本及完整性摘要，涵盖 pnpm 本身。Node 类型声明包的版本独立于 Node.js 可执行文件的版本。
 
 ## 传递依赖与上游约束
 
@@ -65,7 +65,7 @@ npm 版本与官方 registry 的 `latest` 标签核对；Node 类型声明包的
 
 依赖查询脚本 `tools/dependency-snapshot.mjs` 从官方 npm registry、crates.io API 与 sparse index 读取当前稳定版本；npm 官方源暂时不可用时会记录实际使用的镜像地址。查询结果写入 `output/dependencies-snapshot.json`，属于本地验证产物。该脚本负责报告，不会修改 manifest 或锁文件。
 
-提交的[冻结快照](dependencies-snapshot.json)合并了脚本实际成功取得的 14 条记录，以及随后单独查询的 `web-sys` 官方响应摘要；每条保留各自实际 `checkedAt`、来源 URL 和 checksum/integrity，另外保留原查询超时记录，不把快照组装时间当成全部依赖的查询时间。
+提交的[冻结快照](dependencies-snapshot.json)初版合并了脚本实际成功取得的 14 条记录，以及随后单独查询的 `web-sys` 官方响应摘要；每条保留各自实际 `checkedAt`、来源 URL 和 checksum/integrity，另外保留原查询超时记录，不把快照组装时间当成全部依赖的查询时间。
 
 `web-sys` 的 API 与 sparse index 在批量查询中曾超时。2026-10-29T10:32:15.746Z 再次通过[官方 crates.io API](https://crates.io/api/v1/crates/web-sys) 的 `crate.max_stable_version` 核实为 0.3.106；[对应版本 API](https://crates.io/api/v1/crates/web-sys/0.3.106) 确认 `yanked=false`，SHA256 为 `88261b9deccee56594c11a3460c462c41f58d148598fe70ad77070126a68aba4`。本次成功请求采用 `User-Agent: virtual-life-dependency-audit/1.0` 和 20 秒超时，完整实际响应保存在 `output/web-sys-official-latest.json`、`output/web-sys-official-version.json`；提交快照记录从这些响应提取的字段。`rand`、`getrandom`、`thiserror` 的补充查询结果来自 `output/dependencies-transitive-check.json`，成功项也并入冻结快照。这些查询是冻结日证据，后续日期需要重新执行。
 
@@ -77,7 +77,7 @@ cargo tree --locked --target all -i rand@0.10.3
 cargo tree --locked --target all -i getrandom@0.4.3
 cargo tree --locked --target wasm32-unknown-unknown
 pnpm install --frozen-lockfile
-cargo test --locked --workspace
+pnpm test:core
 pnpm build
 ```
 

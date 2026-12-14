@@ -288,14 +288,14 @@ impl Default for Inventory {
 }
 impl Inventory {
     pub(super) fn read(&self, address: u32) -> Option<i32> {
-        if (0x4b9ef8..0x4b9f12).contains(&address) && address % 2 == 0 {
+        if (0x4b9ef8..0x4b9f12).contains(&address) && address.is_multiple_of(2) {
             return self
                 .ordinary
                 .get((address - 0x4b9ef8) as usize / 2)
                 .copied()
                 .map(i32::from);
         }
-        if (0x4b9f14..0x4b9f4a).contains(&address) && address % 2 == 0 {
+        if (0x4b9f14..0x4b9f4a).contains(&address) && address.is_multiple_of(2) {
             return self
                 .special
                 .get((address - 0x4b9f14) as usize / 2)
@@ -305,11 +305,11 @@ impl Inventory {
         None
     }
     pub(super) fn write(&mut self, address: u32, value: i16) -> bool {
-        if (0x4b9ef8..0x4b9f12).contains(&address) && address % 2 == 0 {
+        if (0x4b9ef8..0x4b9f12).contains(&address) && address.is_multiple_of(2) {
             self.ordinary[(address - 0x4b9ef8) as usize / 2] = value;
             return true;
         }
-        if (0x4b9f14..0x4b9f4a).contains(&address) && address % 2 == 0 {
+        if (0x4b9f14..0x4b9f4a).contains(&address) && address.is_multiple_of(2) {
             self.special[(address - 0x4b9f14) as usize / 2] = value;
             return true;
         }

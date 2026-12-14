@@ -32,7 +32,9 @@ fn flc(
     i
 }
 fn gas_animation(f: &mut SceneFrame, id: &str, v: &Value, z: i32, clip: Option<Rect>) {
-    let frame = v["decodedFrame"].as_i64().unwrap_or_else(|| i64::from(n(v,"/frame")));
+    let frame = v["decodedFrame"]
+        .as_i64()
+        .unwrap_or_else(|| i64::from(n(v, "/frame")));
     let i = sprite(f, id, s(v, "/resource"), n(v, "/x"), n(v, "/y"), z);
     // Show the prepared first frame while the animation's own clock is waiting.
     f.sprites[i].frame = frame.max(0) as u32;
@@ -102,7 +104,11 @@ pub(super) fn compose(
             super::map::compose(f, c, snapshot, ui);
             f.controls.clear();
             let first = f.sprites.len();
-            let palette = ui.runtime.spirit_slot_palette.clone().or_else(|| slot_palette(f));
+            let palette = ui
+                .runtime
+                .spirit_slot_palette
+                .clone()
+                .or_else(|| slot_palette(f));
             slots(f, c, state);
             for sprite in &mut f.sprites[first..] {
                 sprite.bitmap_palette.clone_from(&palette);
@@ -115,7 +121,11 @@ pub(super) fn compose(
     {
         // The fire loop drains keyboard records at 0044FBDA before the
         // bonus polls again. The held right mouse button survives both polls.
-        let keys: &[&str] = if name == "fire" { &["MouseRight"] } else { &["Escape:up", "MouseRight"] };
+        let keys: &[&str] = if name == "fire" {
+            &["MouseRight"]
+        } else {
+            &["Escape:up", "MouseRight"]
+        };
         action(
             f,
             "minigame-finish-reward",
@@ -198,10 +208,10 @@ fn bonus_at(f: &mut SceneFrame, kind: &str, state: &Value, _clock: u64) {
             .chars()
             .map(|ch| ch.to_digit(10).unwrap_or(0))
             .collect::<Vec<_>>();
-        if let Some(unit) = state[units].as_u64() {
-            if let Some(last) = digits.last_mut() {
-                *last = unit as u32;
-            }
+        if let Some(unit) = state[units].as_u64()
+            && let Some(last) = digits.last_mut()
+        {
+            *last = unit as u32;
         }
         let width = n(state, "/digitCount").max(0) as usize;
         for index in 0..width {
@@ -225,17 +235,30 @@ fn bonus_at(f: &mut SceneFrame, kind: &str, state: &Value, _clock: u64) {
 
 fn tracking(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value, ui: &PresentationState) {
     let phase = s(st, "/phase");
-    let sampled=super::native_tracking::current(st,ui);
+    let sampled = super::native_tracking::current(st, ui);
     let draw_phase = if phase == "roundResult" && b(st, "/choiceDrawPending") {
         "choose"
     } else {
         sampled.map_or(phase, |draw| draw.draw_phase.as_str())
     };
     let feedback = phase == "roundResult" && draw_phase == "roundResult";
-    tracking_sound(f, st, if phase == "help" { s(st, "/helpResume") } else { draw_phase });
+    tracking_sound(
+        f,
+        st,
+        if phase == "help" {
+            s(st, "/helpResume")
+        } else {
+            draw_phase
+        },
+    );
     // 00427550 constructs this game's complete group before displaying help.
     if let Some(resources) = c.manifest["resources"].as_object() {
-        f.required_resources.extend(resources.keys().filter(|resource| resource.starts_with("install/gbs/")).cloned());
+        f.required_resources.extend(
+            resources
+                .keys()
+                .filter(|resource| resource.starts_with("install/gbs/"))
+                .cloned(),
+        );
     }
     f.requests.push(SceneRequest::CursorHidden(true));
     bmp(f, "tracking-background", "gbs", "bg02", 0, 0, 0, None);
@@ -247,8 +270,13 @@ fn tracking(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value, ui: &Presentat
     bmp(f, "tracking-goal", "gbs", "yi", 0, 172, 3, None);
     for round in 0..3 {
         // The original commits a round's marker only after its feedback finishes.
-        let unfinished = phase == "roundResult" || phase == "help" && s(st, "/helpResume") == "roundResult";
-        let result = if unfinished && round + 1 == n(st, "/round") as usize { &Value::Null } else { &st["outcomes"][round] };
+        let unfinished =
+            phase == "roundResult" || phase == "help" && s(st, "/helpResume") == "roundResult";
+        let result = if unfinished && round + 1 == n(st, "/round") as usize {
+            &Value::Null
+        } else {
+            &st["outcomes"][round]
+        };
         bmp(
             f,
             &format!("tracking-outcome-{round}"),
@@ -279,19 +307,47 @@ fn tracking(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value, ui: &Presentat
     }
     if phase == "ready" || phase == "help" {
         bmp(f, "tracking-help", "gbs", "bg02_1", 131, 51, 2, None);
-        start(f, if phase == "ready" { "开始五物追踪" } else { "继续五物追踪" }, &["Enter", "Escape"], false);
+        start(
+            f,
+            if phase == "ready" {
+                "开始五物追踪"
+            } else {
+                "继续五物追踪"
+            },
+            &["Enter", "Escape"],
+            false,
+        );
         tracking_cursor(f, st, ui, false);
         return;
     }
     if draw_phase == "summary" || phase == "summaryShake" {
         if n(st, "/correct") > 0 {
-            flc(f, "tracking-win", "gbs", "wina", 192, 137, 30, n(st, "/animations/7/frame") as u32);
+            flc(
+                f,
+                "tracking-win",
+                "gbs",
+                "wina",
+                192,
+                137,
+                30,
+                n(st, "/animations/7/frame") as u32,
+            );
         } else {
-            let y = st["drawnSummaryY"].as_i64().map_or_else(|| n(st, "/summaryY"), |y| y as i32);
+            let y = st["drawnSummaryY"]
+                .as_i64()
+                .map_or_else(|| n(st, "/summaryY"), |y| y as i32);
             bmp(f, "tracking-loss", "gbs", "gas04", 149, y, 30, None);
         }
         if phase != "summaryShake" {
-            action(f, "tracking-summary", "完成五物追踪", Rect::new(0, 0, 0, 0), "finishSummary", None, &["Enter"]);
+            action(
+                f,
+                "tracking-summary",
+                "完成五物追踪",
+                Rect::new(0, 0, 0, 0),
+                "finishSummary",
+                None,
+                &["Enter"],
+            );
         }
         return;
     }
@@ -299,11 +355,25 @@ fn tracking(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value, ui: &Presentat
         bmp(f, "tracking-prompt", "gbs", "gbs02", 252, 266, 100, None);
     }
     if feedback && (!b(st, "/feedbackExit") || b(st, "/feedbackVisible")) {
-        flc(f, "tracking-feedback", "gbs", "gbs05", 101, 51, 6, n(st, "/feedbackFrame") as u32);
+        flc(
+            f,
+            "tracking-feedback",
+            "gbs",
+            "gbs05",
+            101,
+            51,
+            6,
+            n(st, "/feedbackFrame") as u32,
+        );
     }
-    let sampled_objects=sampled.map(|draw|json!(draw.before));
-    let objects = if let Some(value)=sampled_objects.as_ref(){a(value,"")}
-        else if phase == "shuffleWait" && st["shuffleWaitObjects"].is_array() { a(st, "/shuffleWaitObjects") } else { a(st, "/objects") };
+    let sampled_objects = sampled.map(|draw| json!(draw.before));
+    let objects = if let Some(value) = sampled_objects.as_ref() {
+        a(value, "")
+    } else if phase == "shuffleWait" && st["shuffleWaitObjects"].is_array() {
+        a(st, "/shuffleWaitObjects")
+    } else {
+        a(st, "/objects")
+    };
     for (i, obj) in objects.iter().enumerate() {
         let sprites = [
             "gbu01", "gbu02", "gbu09", "gbu03", "gbu10", "gbu07", "gbu08", "gbu04", "gbu05",
@@ -317,10 +387,13 @@ fn tracking(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value, ui: &Presentat
         let mut x = n(obj, "/x");
         let mut native_frame = None;
         let mut once = n(obj, "/sprite") >= 5;
-        if super::native_tracking::idle_finished_before_draw(st,ui,i){name="gbu01";once=false;}
+        if super::native_tracking::idle_finished_before_draw(st, ui, i) {
+            name = "gbu01";
+            once = false;
+        }
         if draw_phase == "reveal"
             && n(st, "/revealedTarget") == i as i32
-            && !sampled.map_or(ui.runtime.tracking_transformed,|draw|draw.transformed)
+            && !sampled.map_or(ui.runtime.tracking_transformed, |draw| draw.transformed)
         {
             name = if n(obj, "/x") < 561 { "gbu12" } else { "gbn02" };
             y -= 20;
@@ -333,16 +406,34 @@ fn tracking(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value, ui: &Presentat
                 let correct = n(st, "/target") == i as i32;
                 let track = if b(st, "/feedbackExit") {
                     if correct {
-                        x = n(st, "/exitDrawPosition/0"); y = n(st, "/exitDrawPosition/1");
-                        if n(st, "/exitDirection") == 2 { name = "gbn05"; 5 } else { name = "gbn06"; 6 }
-                    } else { name = "gbn04"; 3 }
+                        x = n(st, "/exitDrawPosition/0");
+                        y = n(st, "/exitDrawPosition/1");
+                        if n(st, "/exitDirection") == 2 {
+                            name = "gbn05";
+                            5
+                        } else {
+                            name = "gbn06";
+                            6
+                        }
+                    } else {
+                        name = "gbn04";
+                        3
+                    }
                 } else {
-                    if correct { name = "gbn01"; 1 } else { name = "gbn07"; 2 }
+                    if correct {
+                        name = "gbn01";
+                        1
+                    } else {
+                        name = "gbn07";
+                        2
+                    }
                 };
                 native_frame = Some(n(st, &format!("/animations/{track}/frame")) as u32);
             } else if n(st, "/target") == i as i32 {
                 z = 7;
-                if !b(st, "/feedbackExit") { continue; }
+                if !b(st, "/feedbackExit") {
+                    continue;
+                }
                 name = "change_n";
                 native_frame = Some(n(st, "/animations/4/frame") as u32);
             }
@@ -375,8 +466,12 @@ fn tracking(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value, ui: &Presentat
         });
         if n(st, "/idleAnimation/0") == i as i32 && !st["idleAnimation"].is_null() {
             f.requests.push(SceneRequest::AfterAnimation {
-                resource_id: format!("install/{}",virtual_life_core::minigames::TrackingGame::SPRITES[n(st,"/idleAnimation/1").clamp(0,9) as usize]),
-                elapsed_ms: if super::native_tracking::idle_finished(st,ui,i) {
+                resource_id: format!(
+                    "install/{}",
+                    virtual_life_core::minigames::TrackingGame::SPRITES
+                        [n(st, "/idleAnimation/1").clamp(0, 9) as usize]
+                ),
+                elapsed_ms: if super::native_tracking::idle_finished(st, ui, i) {
                     u64::MAX
                 } else {
                     0
@@ -385,7 +480,7 @@ fn tracking(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value, ui: &Presentat
             });
         }
         if phase == "choose" && st["idleAnimation"].is_null() {
-            let hit_object=a(st,"/objects").get(i).unwrap_or(obj);
+            let hit_object = a(st, "/objects").get(i).unwrap_or(obj);
             action(
                 f,
                 &format!("tracking-choose-{i}"),
@@ -401,7 +496,15 @@ fn tracking(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value, ui: &Presentat
         }
     }
     if phase == "choose" && !st["idleAnimation"].is_null() {
-        action(f, "tracking-cancel-idle", "取消闲置动作", Rect::new(0, 0, 640, 480), "cancelChoiceIdle", None, &[]);
+        action(
+            f,
+            "tracking-cancel-idle",
+            "取消闲置动作",
+            Rect::new(0, 0, 640, 480),
+            "cancelChoiceIdle",
+            None,
+            &[],
+        );
         let control = f.controls.last_mut().unwrap();
         control.on_press = Some(control.action.clone());
         control.native_held = true;
@@ -414,7 +517,13 @@ fn tracking(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value, ui: &Presentat
             z: 100,
             ..Default::default()
         });
-        text(f, "tracking-memorize-instruction", "记住目标，点击或按 Enter 开始", Rect::new(200, 20, 242, 19), [250, 245, 216, 255]);
+        text(
+            f,
+            "tracking-memorize-instruction",
+            "记住目标，点击或按 Enter 开始",
+            Rect::new(200, 20, 242, 19),
+            [250, 245, 216, 255],
+        );
         action(
             f,
             "tracking-next",
@@ -428,17 +537,45 @@ fn tracking(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value, ui: &Presentat
         control.on_press = Some(control.action.clone());
         control.native_held = true;
     }
-    if ["reveal", "memorize", "shuffle", "settle", "choose", "roundResult"].contains(&phase) {
-        action(f, "tracking-help", "五物追踪说明", Rect::new(0, 0, 0, 0), "help", None, &["F1"]);
+    if [
+        "reveal",
+        "memorize",
+        "shuffle",
+        "settle",
+        "choose",
+        "roundResult",
+    ]
+    .contains(&phase)
+    {
+        action(
+            f,
+            "tracking-help",
+            "五物追踪说明",
+            Rect::new(0, 0, 0, 0),
+            "help",
+            None,
+            &["F1"],
+        );
     }
     tracking_cursor(f, st, ui, draw_phase == "choose");
 }
 fn tracking_cursor(f: &mut SceneFrame, st: &Value, ui: &PresentationState, choose: bool) {
-    let hover = choose && a(st, "/objects").iter().any(|object| {
-        let x = n(object, "/x"); let y = n(object, "/y");
-        ui.pointer.0 > x && ui.pointer.0 < x + 70 && ui.pointer.1 > y && ui.pointer.1 < y + 80
-    });
-    let index = bmp(f, "tracking-cursor", "gbs", "gbs03", ui.pointer.0, ui.pointer.1, 1000, Some(Rect::new(if hover { 29 } else { 0 }, 0, 28, 35)));
+    let hover = choose
+        && a(st, "/objects").iter().any(|object| {
+            let x = n(object, "/x");
+            let y = n(object, "/y");
+            ui.pointer.0 > x && ui.pointer.0 < x + 70 && ui.pointer.1 > y && ui.pointer.1 < y + 80
+        });
+    let index = bmp(
+        f,
+        "tracking-cursor",
+        "gbs",
+        "gbs03",
+        ui.pointer.0,
+        ui.pointer.1,
+        1000,
+        Some(Rect::new(if hover { 29 } else { 0 }, 0, 28, 35)),
+    );
     f.sprites[index].transparent = Transparency::Index(1);
 }
 fn tracking_sound(f: &mut SceneFrame, _st: &Value, phase: &str) {
@@ -446,8 +583,16 @@ fn tracking_sound(f: &mut SceneFrame, _st: &Value, phase: &str) {
     // buffers. Stop pauses at the current cursor; the next round resumes it.
     // Keep both entities while the module lives, including its silent Sleep.
     for (id, resource, playing) in [
-        ("tracking-ambient", "gbsc04", ["reveal", "memorize", "choose"].contains(&phase)),
-        ("tracking-shuffle", "gbsc01", ["shuffle", "settle"].contains(&phase)),
+        (
+            "tracking-ambient",
+            "gbsc04",
+            ["reveal", "memorize", "choose"].contains(&phase),
+        ),
+        (
+            "tracking-shuffle",
+            "gbsc01",
+            ["shuffle", "settle"].contains(&phase),
+        ),
     ] {
         sound(f, id, format!("install/sound/gb/{resource}.wav"), true, 0);
         f.sounds.last_mut().unwrap().paused = !playing;
@@ -459,10 +604,14 @@ fn hammer(f: &mut SceneFrame, st: &Value, ui: &PresentationState) {
     bmp(f, "hammer-board", "hammer", "bk", 102, 59, 1, None);
     if matches!(phase, "ready" | "playing") {
         // A newly exposed target or hit must not interrupt live input while its art loads.
-        f.required_resources.extend([
-            "bow", "fig", "goal", "ham", "mouse01", "mouse02", "mouse03",
-            "score01", "score02", "score03", "time",
-        ].into_iter().map(|name| format!("install/hammer/{name}.bmp")));
+        f.required_resources.extend(
+            [
+                "bow", "fig", "goal", "ham", "mouse01", "mouse02", "mouse03", "score01", "score02",
+                "score03", "time",
+            ]
+            .into_iter()
+            .map(|name| format!("install/hammer/{name}.bmp")),
+        );
     }
     if phase == "ready" {
         bmp(f, "hammer-help", "hammer", "help", 133, 66, 100, None);
@@ -519,8 +668,16 @@ fn hammer(f: &mut SceneFrame, st: &Value, ui: &PresentationState) {
                 n(target, "/x") + 35,
                 n(target, "/y") - 20,
                 30 + i as i32,
-                Some(Rect::new(0, target["scoreSourceRow"].as_u64().filter(|row| *row<2)
-                    .map_or_else(|| n(target, "/scoreFrame") % 2, |row| row as i32) * 25, 43, 25)),
+                Some(Rect::new(
+                    0,
+                    target["scoreSourceRow"]
+                        .as_u64()
+                        .filter(|row| *row < 2)
+                        .map_or_else(|| n(target, "/scoreFrame") % 2, |row| row as i32)
+                        * 25,
+                    43,
+                    25,
+                )),
             );
         }
         if phase == "playing" {
@@ -548,7 +705,12 @@ fn hammer(f: &mut SceneFrame, st: &Value, ui: &PresentationState) {
         Some(Rect::new(
             0,
             if (phase == "playing" && ui.runtime.hammer_strike_held)
-                || (phase != "playing" && ui.pressed.is_some()) { 68 } else { 0 },
+                || (phase != "playing" && ui.pressed.is_some())
+            {
+                68
+            } else {
+                0
+            },
             68,
             68,
         )),
@@ -581,15 +743,33 @@ fn hammer(f: &mut SceneFrame, st: &Value, ui: &PresentationState) {
         if st["winAnimation"].is_object() && !b(st, "/winAnimation/decoded") {
             // 00458890 -> 00458EF0 clears this 224x46 surface to index zero.
             // The first winning iteration draws it before calling the updater.
-            f.fills.push(SceneFill { id:"hammer-win-initial".into(), bounds:Rect::new(213,179,224,46),
-                color:[0,0,0,255], z:50, palette:Some("install/hammer/bk.bmp".into()), palette_index:Some(0) });
+            f.fills.push(SceneFill {
+                id: "hammer-win-initial".into(),
+                bounds: Rect::new(213, 179, 224, 46),
+                color: [0, 0, 0, 255],
+                z: 50,
+                palette: Some("install/hammer/bk.bmp".into()),
+                palette_index: Some(0),
+            });
             f.required_resources.push("install/hammer/win.flc".into());
         } else {
-            let i = flc(f, "hammer-win", "hammer", "win", 213, 179, 50, n(st,"/winAnimation/frame") as u32);
+            let i = flc(
+                f,
+                "hammer-win",
+                "hammer",
+                "win",
+                213,
+                179,
+                50,
+                n(st, "/winAnimation/frame") as u32,
+            );
             // Old captures keep their recorded presentation clock until exit.
             if !st["winAnimation"].is_object() {
                 f.sprites[i].playback = Some(Playback {
-                    interval_ms: 100, once: false, max_advances: 1, immediate: false,
+                    interval_ms: 100,
+                    once: false,
+                    max_advances: 1,
+                    immediate: false,
                 });
             }
         }
@@ -628,8 +808,10 @@ fn fist(f: &mut SceneFrame, st: &Value) {
             if n(st, "/targetFrame") < 0 {
                 // 0040D924 can skip SetFrame after a collision. The selected
                 // native FLC still contains its last decoded image, not zero.
-                st["targetFrames"].get((n(st, "/targetState") / 2) as usize)
-                    .and_then(Value::as_u64).unwrap_or(0) as u32
+                st["targetFrames"]
+                    .get((n(st, "/targetState") / 2) as usize)
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0) as u32
             } else {
                 n(st, "/targetFrame") as u32
             },
@@ -657,7 +839,8 @@ fn fist(f: &mut SceneFrame, st: &Value) {
                 n(st, "/playerX"),
                 219,
                 6,
-                st["strikeSurfaceFrame"].as_u64()
+                st["strikeSurfaceFrame"]
+                    .as_u64()
                     .unwrap_or_else(|| n(st, "/strikeFrame").max(0) as u64) as u32,
             );
         } else {
@@ -770,7 +953,9 @@ fn fist(f: &mut SceneFrame, st: &Value) {
             None,
             &["F1"],
         );
-        for control in &mut f.controls[first..] { control.touch_only = true; }
+        for control in &mut f.controls[first..] {
+            control.touch_only = true;
+        }
     }
     if phase == "reward" {
         bonus_at(f, "targ", &st["reward"], n(st, "/clockMs") as u64);
@@ -799,8 +984,11 @@ fn gas(f: &mut SceneFrame, st: &Value) {
     let an = &st["animations"];
     if phase == "ready" || phase == "help" {
         if phase == "ready" {
-            f.required_resources.extend([&an[0], &st["targets"][0]].into_iter()
-                .filter_map(|animation| animation["resource"].as_str().map(str::to_owned)));
+            f.required_resources.extend(
+                [&an[0], &st["targets"][0]]
+                    .into_iter()
+                    .filter_map(|animation| animation["resource"].as_str().map(str::to_owned)),
+            );
             f.required_resources.push("install/gas/gas02.bmp".into());
         }
         bmp(f, "gas-help", "gas", "bg01_1", 131, 51, 50, None);
@@ -815,8 +1003,10 @@ fn gas(f: &mut SceneFrame, st: &Value) {
             false,
         );
     } else {
-        let drawn_player = st["drawnPlayer"].as_u64().map(|value| value as i32)
-            .unwrap_or_else(|| n(st,"/playerState"));
+        let drawn_player = st["drawnPlayer"]
+            .as_u64()
+            .map(|value| value as i32)
+            .unwrap_or_else(|| n(st, "/playerState"));
         let player = match phase {
             "playing" => Some(match drawn_player {
                 0 => 0,
@@ -831,7 +1021,11 @@ fn gas(f: &mut SceneFrame, st: &Value) {
             _ => None,
         };
         if let Some(player) = player {
-            let player_layer = if matches!(phase, "lost" | "lostFall") { 6 } else { 2 };
+            let player_layer = if matches!(phase, "lost" | "lostFall") {
+                6
+            } else {
+                2
+            };
             gas_animation(f, "gas-player", &an[player], player_layer, None);
         }
         if phase == "playing" && drawn_player == 2 {
@@ -914,33 +1108,53 @@ fn gas(f: &mut SceneFrame, st: &Value) {
     }
 }
 pub(super) fn valid_reward_frame(cue: &NativeCue) -> bool {
-    use virtual_life_core::{fire::FireGame, firebee::FirebeeGame, fist::FistGame,
-        gas::GasGame, hammer::HammerGame, minigames::TrackingGame};
+    use virtual_life_core::{
+        fire::FireGame, firebee::FirebeeGame, fist::FistGame, gas::GasGame, hammer::HammerGame,
+        minigames::TrackingGame,
+    };
     let pending = &cue.data["snapshot"]["pending"];
     let state = &pending["state"];
-    if cue.frame != 0 || cue.motion.is_some() || cue.audio.is_some()
-        || s(pending, "/kind") != "minigame" || s(state, "/phase") != "finished"
-        || !b(state, "/reward/finished") || n(state, "/reward/valuePhase") != 3
+    if cue.frame != 0
+        || cue.motion.is_some()
+        || cue.audio.is_some()
+        || s(pending, "/kind") != "minigame"
+        || s(state, "/phase") != "finished"
+        || !b(state, "/reward/finished")
+        || n(state, "/reward/valuePhase") != 3
         || !(1..=10).contains(&n(state, "/reward/digitCount"))
-    { return false; }
+    {
+        return false;
+    }
     // Validate the typed completed state before allowing a restored cue to
     // select resources. Only the already-completed draw is retained; it never
     // returns to the domain or consumes RNG.
     match s(pending, "/game") {
-        "fire" => serde_json::from_value::<FireGame>(state.clone()).is_ok_and(|game| game.reward_started && game.finished),
+        "fire" => serde_json::from_value::<FireGame>(state.clone())
+            .is_ok_and(|game| game.reward_started && game.finished),
         "firebee" => serde_json::from_value::<FirebeeGame>(state.clone()).is_ok(),
         "fist" => serde_json::from_value::<FistGame>(state.clone()).is_ok(),
         "gas" => serde_json::from_value::<GasGame>(state.clone()).is_ok(),
-        "hammer" => serde_json::from_value::<HammerGame>(state.clone()).is_ok()
-            && cue.data["pressed"].is_boolean()
-            && cue.data["pointer"].as_array().is_some_and(|point| point.len() == 2
-                && point.iter().all(|value| value.as_i64().is_some_and(|n| i32::try_from(n).is_ok()))),
+        "hammer" => {
+            serde_json::from_value::<HammerGame>(state.clone()).is_ok()
+                && cue.data["pressed"].is_boolean()
+                && cue.data["pointer"].as_array().is_some_and(|point| {
+                    point.len() == 2
+                        && point
+                            .iter()
+                            .all(|value| value.as_i64().is_some_and(|n| i32::try_from(n).is_ok()))
+                })
+        }
         "tracking" => serde_json::from_value::<TrackingGame>(state.clone()).is_ok(),
         _ => false,
     }
 }
 
-pub(super) fn compose_reward_frame(f: &mut SceneFrame, c: &SceneContent<'_>, cue: &NativeCue, ui: &PresentationState) {
+pub(super) fn compose_reward_frame(
+    f: &mut SceneFrame,
+    c: &SceneContent<'_>,
+    cue: &NativeCue,
+    ui: &PresentationState,
+) {
     let mut snapshot = cue.data["snapshot"].clone();
     // 00453C65 returns without drawing its description/animation/digits, but
     // every caller still submits the surface drawn in this last iteration.
@@ -964,36 +1178,63 @@ pub(super) fn compose_reward_frame(f: &mut SceneFrame, c: &SceneContent<'_>, cue
 pub(super) fn valid_hammer_loss_frame(cue: &NativeCue) -> bool {
     use virtual_life_core::hammer::{HammerGame, HammerPhase};
     let pending = &cue.data["snapshot"]["pending"];
-    cue.frame == 0 && cue.motion.is_none() && cue.audio.is_none()
-        && s(pending, "/kind") == "minigame" && s(pending, "/game") == "hammer"
+    cue.frame == 0
+        && cue.motion.is_none()
+        && cue.audio.is_none()
+        && s(pending, "/kind") == "minigame"
+        && s(pending, "/game") == "hammer"
         && serde_json::from_value::<HammerGame>(pending["state"].clone()).is_ok_and(|game| {
-            game.phase == HammerPhase::Finished && game.loss_frame == 33
-                && game.score < HammerGame::PASS_SCORE && game.reward.is_none()
+            game.phase == HammerPhase::Finished
+                && game.loss_frame == 33
+                && game.score < HammerGame::PASS_SCORE
+                && game.reward.is_none()
         })
         && cue.data["pressed"].is_boolean()
-        && cue.data["pointer"].as_array().is_some_and(|point| point.len() == 2
-            && point.iter().all(|value| value.as_i64().is_some_and(|n| i32::try_from(n).is_ok())))
+        && cue.data["pointer"].as_array().is_some_and(|point| {
+            point.len() == 2
+                && point
+                    .iter()
+                    .all(|value| value.as_i64().is_some_and(|n| i32::try_from(n).is_ok()))
+        })
 }
 
 pub(super) fn valid_fire_loss_frame(cue: &NativeCue) -> bool {
     use virtual_life_core::fire::{FireGame, FirePhase};
     let pending = &cue.data["snapshot"]["pending"];
-    cue.frame == 0 && cue.motion.is_none() && cue.audio.is_none()
-        && s(pending, "/kind") == "minigame" && s(pending, "/game") == "fire"
+    cue.frame == 0
+        && cue.motion.is_none()
+        && cue.audio.is_none()
+        && s(pending, "/kind") == "minigame"
+        && s(pending, "/game") == "fire"
         && serde_json::from_value::<FireGame>(pending["state"].clone()).is_ok_and(|game| {
-            game.phase == FirePhase::Finished && game.finished && game.failed
-                && game.loss_banner && game.loss_frame == 33 && !game.loss_animation
-                && !game.reward_started && game.reward.is_none()
+            game.phase == FirePhase::Finished
+                && game.finished
+                && game.failed
+                && game.loss_banner
+                && game.loss_frame == 33
+                && !game.loss_animation
+                && !game.reward_started
+                && game.reward.is_none()
         })
 }
 
-pub(super) fn compose_fire_loss_frame(f: &mut SceneFrame, c: &SceneContent<'_>, cue: &NativeCue, ui: &PresentationState) {
+pub(super) fn compose_fire_loss_frame(
+    f: &mut SceneFrame,
+    c: &SceneContent<'_>,
+    cue: &NativeCue,
+    ui: &PresentationState,
+) {
     compose(f, c, &cue.data["snapshot"], ui);
     f.controls.clear();
     f.tick = None;
 }
 
-pub(super) fn compose_hammer_loss_frame(f: &mut SceneFrame, c: &SceneContent<'_>, cue: &NativeCue, ui: &PresentationState) {
+pub(super) fn compose_hammer_loss_frame(
+    f: &mut SceneFrame,
+    c: &SceneContent<'_>,
+    cue: &NativeCue,
+    ui: &PresentationState,
+) {
     let mut snapshot = cue.data["snapshot"].clone();
     snapshot["pending"]["state"]["phase"] = json!("lost");
     let mut sampled_ui = ui.clone();
@@ -1008,23 +1249,38 @@ pub(super) fn valid_firebee_frame(cue: &NativeCue) -> bool {
     use virtual_life_core::firebee::FirebeeGameplayFrame;
     let snapshot = &cue.data["snapshot"];
     let state = &snapshot["pending"]["state"];
-    let Some(completed) = cue.data["completed"].as_bool() else { return false; };
-    let Ok(frame) = serde_json::from_value::<FirebeeGameplayFrame>(state.clone())
-        else { return false; };
-    cue.frame == 0 && cue.motion.is_none() && cue.audio.is_none()
+    let Some(completed) = cue.data["completed"].as_bool() else {
+        return false;
+    };
+    let Ok(frame) = serde_json::from_value::<FirebeeGameplayFrame>(state.clone()) else {
+        return false;
+    };
+    cue.frame == 0
+        && cue.motion.is_none()
+        && cue.audio.is_none()
         && s(snapshot, "/pending/kind") == "minigame"
-        && s(snapshot, "/pending/game") == "firebee" && s(state, "/phase") == "playing"
-        && completed == (frame.score == 0) && frame.player_state <= 2
+        && s(snapshot, "/pending/game") == "firebee"
+        && s(state, "/phase") == "playing"
+        && completed == (frame.score == 0)
+        && frame.player_state <= 2
         && frame.death.frame < 20
         && (!frame.failed || frame.death.x == frame.player_x && frame.death.y == 350)
         && (frame.failed && frame.death.frame == 19
             || frame.sounds.contains(&5) && frame.drawn_enemies.iter().any(|enemy| enemy.row == 15))
         && frame.drawn_enemies.len() <= 112
-        && frame.drawn_enemies.iter().all(|enemy| enemy.row <= 15 && enemy.frame < 24)
-        && frame.drawn_enemy_shots.len() <= 104 && frame.drawn_player_shots.len() <= 100
+        && frame
+            .drawn_enemies
+            .iter()
+            .all(|enemy| enemy.row <= 15 && enemy.frame < 24)
+        && frame.drawn_enemy_shots.len() <= 104
+        && frame.drawn_player_shots.len() <= 100
         && frame.drawn_explosions.len() <= 100
-        && frame.drawn_explosions.iter().all(|explosion| explosion.frame < 10)
-        && frame.sounds.len() <= 512 && frame.sounds.iter().all(|sound| (3..=7).contains(sound))
+        && frame
+            .drawn_explosions
+            .iter()
+            .all(|explosion| explosion.frame < 10)
+        && frame.sounds.len() <= 512
+        && frame.sounds.iter().all(|sound| (3..=7).contains(sound))
 }
 
 fn firebee(f: &mut SceneFrame, st: &Value) {
@@ -1111,7 +1367,9 @@ fn firebee(f: &mut SceneFrame, st: &Value) {
             n(st, "/death/frame").max(0) as u32,
         );
     }
-    let drawn_score = st["drawnScore"].as_i64().map(|value| value as i32)
+    let drawn_score = st["drawnScore"]
+        .as_i64()
+        .map(|value| value as i32)
         .unwrap_or_else(|| n(st, "/score"));
     score(f, "firebee-score", drawn_score, 480, 432);
     if phase == "ready" || phase == "help" {
@@ -1165,7 +1423,9 @@ fn firebee(f: &mut SceneFrame, st: &Value) {
             None,
             &["F1"],
         );
-        for control in &mut f.controls[first..] { control.touch_only = true; }
+        for control in &mut f.controls[first..] {
+            control.touch_only = true;
+        }
     }
 }
 fn fire(f: &mut SceneFrame, st: &Value) {
@@ -1335,7 +1595,12 @@ fn fire(f: &mut SceneFrame, st: &Value) {
         0,
         BACKGROUND_SPLIT + shake,
         9,
-        Some(Rect::new(0, BACKGROUND_SPLIT, 640, (480 - BACKGROUND_SPLIT) as u32)),
+        Some(Rect::new(
+            0,
+            BACKGROUND_SPLIT,
+            640,
+            (480 - BACKGROUND_SPLIT) as u32,
+        )),
     );
     if b(st, "/winBanner") && !b(st, "/rewardStarted") {
         flc(
@@ -1424,7 +1689,11 @@ fn slot_palette(frame: &SceneFrame) -> Option<BitmapPalette> {
     })
 }
 
-pub(crate) fn prepare_spirit_slot_palette(c: &SceneContent<'_>, snapshot: &Value, ui: &mut PresentationState) {
+pub(crate) fn prepare_spirit_slot_palette(
+    c: &SceneContent<'_>,
+    snapshot: &Value,
+    ui: &mut PresentationState,
+) {
     if s(snapshot, "/pending/game") != "spiritSlots" {
         ui.runtime.spirit_slot_palette = None;
     } else if ui.screen == Screen::Game
@@ -1435,8 +1704,15 @@ pub(crate) fn prepare_spirit_slot_palette(c: &SceneContent<'_>, snapshot: &Value
         // 0041F7E4 constructs the board before 0041F9E5 redraws the map.
         // Later palette cycles recolor those same indexed surfaces.
         let mut frame = SceneFrame::default();
-        super::native_terrain::palette(&mut frame, c, snapshot, super::native_terrain::Phase::Ready);
-        frame.palette_overrides.extend(super::map::cycle_overrides(map, &ui.runtime.map.cycles));
+        super::native_terrain::palette(
+            &mut frame,
+            c,
+            snapshot,
+            super::native_terrain::Phase::Ready,
+        );
+        frame
+            .palette_overrides
+            .extend(super::map::cycle_overrides(map, &ui.runtime.map.cycles));
         ui.runtime.spirit_slot_palette = slot_palette(&frame);
     }
 }
@@ -1501,39 +1777,99 @@ fn slots(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value) {
 #[cfg(test)]
 mod original_input_tests {
     use super::*;
-    use virtual_life_core::{fire::{FireGame, FireInput}, rng::ReplayRng};
+    use virtual_life_core::{
+        fire::{FireGame, FireInput},
+        rng::ReplayRng,
+    };
 
     fn frame(name: &str, state: Value) -> SceneFrame {
-        let content = SceneContent { manifest: &Value::Null, maps: &Value::Null, rules: &Value::Null };
+        let content = SceneContent {
+            manifest: &Value::Null,
+            maps: &Value::Null,
+            rules: &Value::Null,
+        };
         let mut frame = SceneFrame::default();
-        compose(&mut frame, &content, &json!({"pending":{"kind":"minigame","game":name,"state":state}}), &PresentationState::default());
+        compose(
+            &mut frame,
+            &content,
+            &json!({"pending":{"kind":"minigame","game":name,"state":state}}),
+            &PresentationState::default(),
+        );
         frame
     }
 
     #[test]
     fn minigame_help_controls_match_original_scan_codes_and_edges() {
-        let evidence: Value = serde_json::from_str(include_str!("../../../../tests/fixtures/original-minigame-input.json")).unwrap();
+        let evidence: Value = serde_json::from_str(include_str!(
+            "../../../../tests/fixtures/original-minigame-input.json"
+        ))
+        .unwrap();
         for (name, state) in [
             ("fire", serde_json::to_value(FireGame::new(1000)).unwrap()),
-            ("hammer", serde_json::to_value(virtual_life_core::hammer::HammerGame::new()).unwrap()),
-            ("fist", serde_json::to_value(virtual_life_core::fist::FistGame::new(1000)).unwrap()),
-            ("gas", serde_json::to_value(virtual_life_core::gas::GasGame::new(1000)).unwrap()),
-            ("firebee", serde_json::to_value(virtual_life_core::firebee::FirebeeGame::new(1000)).unwrap()),
-            ("tracking", serde_json::to_value(virtual_life_core::minigames::TrackingGame::new(&mut ReplayRng::new(42))).unwrap()),
+            (
+                "hammer",
+                serde_json::to_value(virtual_life_core::hammer::HammerGame::new()).unwrap(),
+            ),
+            (
+                "fist",
+                serde_json::to_value(virtual_life_core::fist::FistGame::new(1000)).unwrap(),
+            ),
+            (
+                "gas",
+                serde_json::to_value(virtual_life_core::gas::GasGame::new(1000)).unwrap(),
+            ),
+            (
+                "firebee",
+                serde_json::to_value(virtual_life_core::firebee::FirebeeGame::new(1000)).unwrap(),
+            ),
+            (
+                "tracking",
+                serde_json::to_value(virtual_life_core::minigames::TrackingGame::new(
+                    &mut ReplayRng::new(42),
+                ))
+                .unwrap(),
+            ),
         ] {
             let frame = frame(name, state);
-            let control = frame.controls.iter().find(|control| control.id == "minigame-start").unwrap();
+            let control = frame
+                .controls
+                .iter()
+                .find(|control| control.id == "minigame-start")
+                .unwrap();
             let help = &evidence["help"][name];
-            let mut expected: Vec<String> = help["keyEvents"].as_array().unwrap().iter().map(|event| {
-                let key = match event["scanCode"].as_u64().unwrap() { 1 => "Escape", 28 => "Enter", 57 => "Space", code => panic!("Unexpected original scan code {code}") };
-                format!("{key}{}", if event["edge"] == "up" { ":up" } else { "" })
-            }).collect();
-            if help["rightMouse"] == true { expected.push("MouseRight".into()); }
-            if help["leftMouseHeld"] == true { expected.push("MouseLeft".into()); }
-            let mut actual = control.keys.clone(); actual.sort(); expected.sort();
-            assert_eq!(actual, expected, "{name} must retain its own original help bindings");
+            let mut expected: Vec<String> = help["keyEvents"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|event| {
+                    let key = match event["scanCode"].as_u64().unwrap() {
+                        1 => "Escape",
+                        28 => "Enter",
+                        57 => "Space",
+                        code => panic!("Unexpected original scan code {code}"),
+                    };
+                    format!("{key}{}", if event["edge"] == "up" { ":up" } else { "" })
+                })
+                .collect();
+            if help["rightMouse"] == true {
+                expected.push("MouseRight".into());
+            }
+            if help["leftMouseHeld"] == true {
+                expected.push("MouseLeft".into());
+            }
+            let mut actual = control.keys.clone();
+            actual.sort();
+            expected.sort();
+            assert_eq!(
+                actual, expected,
+                "{name} must retain its own original help bindings"
+            );
             assert_eq!(control.bounds, Rect::new(0, 0, 640, 480));
-            assert_eq!(control.on_press.is_some(), help["rightMouse"] == true, "fire/hammer poll held mouse buttons; the other help dialogs wait for left release");
+            assert_eq!(
+                control.on_press.is_some(),
+                help["rightMouse"] == true,
+                "fire/hammer poll held mouse buttons; the other help dialogs wait for left release"
+            );
         }
     }
 
@@ -1543,27 +1879,43 @@ mod original_input_tests {
         let mut rng = ReplayRng::new(42);
         game.start().unwrap();
         for _ in 0..2000 {
-            if game.reward_started { break; }
+            if game.reward_started {
+                break;
+            }
             if game.win_stage == 0 {
-                game.input(if game.hand { FireInput::Right } else { FireInput::Left }).unwrap();
+                game.input(if game.hand {
+                    FireInput::Right
+                } else {
+                    FireInput::Left
+                })
+                .unwrap();
             }
             game.tick(17, &mut rng).unwrap();
         }
         assert!(game.reward_started);
         for _ in 0..3 {
-            if game.reward.as_ref().unwrap().value_phase == 2 { break; }
+            if game.reward.as_ref().unwrap().value_phase == 2 {
+                break;
+            }
             game.tick(1601, &mut rng).unwrap();
         }
         assert_eq!(game.reward.as_ref().unwrap().value_phase, 2);
         assert!(game.reward.as_ref().unwrap().remaining_delta > 0);
         let scene = frame("fire", serde_json::to_value(&game).unwrap());
-        let control = scene.controls.iter().find(|control| control.id == "minigame-finish-reward").expect("fire keeps phase=playing while its original bonus counter is visible");
-        let Action::Game(command) = &control.action else { panic!("Reward must dispatch to the core") };
+        let control = scene
+            .controls
+            .iter()
+            .find(|control| control.id == "minigame-finish-reward")
+            .expect("fire keeps phase=playing while its original bonus counter is visible");
+        let Action::Game(command) = &control.action else {
+            panic!("Reward must dispatch to the core")
+        };
         assert_eq!(command["action"], "finishRewardAnimation");
         assert_eq!(control.keys, ["MouseRight"]);
         assert_eq!(control.bounds, Rect::new(0, 0, 0, 0));
         assert!(control.native_held);
-        game.finish_reward_animation().unwrap(); game.tick(17, &mut rng).unwrap();
+        game.finish_reward_animation().unwrap();
+        game.tick(17, &mut rng).unwrap();
         assert_eq!(game.reward.as_ref().unwrap().value_phase, 3);
         assert_eq!(game.reward.as_ref().unwrap().value, 1100);
         game.tick(1501, &mut rng).unwrap();
@@ -1572,10 +1924,27 @@ mod original_input_tests {
 
     #[test]
     fn gas_f1_and_throw_follow_original_key_release() {
-        let mut game = virtual_life_core::gas::GasGame::new(1000); game.start().unwrap();
+        let mut game = virtual_life_core::gas::GasGame::new(1000);
+        game.start().unwrap();
         let scene = frame("gas", serde_json::to_value(game).unwrap());
-        assert_eq!(scene.controls.iter().find(|control| control.id == "gas-help").unwrap().keys, ["F1:up"]);
-        assert_eq!(scene.controls.iter().find(|control| control.id == "gas-throw").unwrap().keys, ["Space:up", "Enter:up"]);
+        assert_eq!(
+            scene
+                .controls
+                .iter()
+                .find(|control| control.id == "gas-help")
+                .unwrap()
+                .keys,
+            ["F1:up"]
+        );
+        assert_eq!(
+            scene
+                .controls
+                .iter()
+                .find(|control| control.id == "gas-throw")
+                .unwrap()
+                .keys,
+            ["Space:up", "Enter:up"]
+        );
     }
 
     #[test]
@@ -1587,8 +1956,11 @@ mod original_input_tests {
             (true, 3, None),
             (false, 0, Some(([63, 254], [2.5, 1.2, 0.5]))),
         ] {
-            let scene = frame("fire", json!({"phase":"playing", "winStage":1, "fireFlash":true,
-                "lightningActive":active, "lightningFrame":frame_number}));
+            let scene = frame(
+                "fire",
+                json!({"phase":"playing", "winStage":1, "fireFlash":true,
+                "lightningActive":active, "lightningFrame":frame_number}),
+            );
             assert_eq!(scene.color_scale, expected);
         }
     }
@@ -1598,30 +1970,71 @@ mod original_input_tests {
         let mut rng = ReplayRng::new(42);
         let mut game = virtual_life_core::minigames::TrackingGame::new(&mut rng);
         game.start(&mut rng).unwrap();
-        for _ in 0..320 { game.tick(17, &mut rng).unwrap(); }
+        for _ in 0..320 {
+            game.tick(17, &mut rng).unwrap();
+        }
         let scene = frame("tracking", serde_json::to_value(game).unwrap());
-        let control = scene.controls.iter().find(|control| control.id == "tracking-next").unwrap();
+        let control = scene
+            .controls
+            .iter()
+            .find(|control| control.id == "tracking-next")
+            .unwrap();
         assert_eq!(control.bounds, Rect::new(0, 0, 640, 480));
         assert_eq!(control.keys, ["Enter"]);
         assert!(control.on_press.is_some());
         assert!(control.native_held);
-        assert!(scene.texts.iter().any(|text| text.id == "tracking-memorize-instruction"));
-        assert!(scene.sprites.iter().all(|sprite| sprite.id != "tracking-prompt"));
+        assert!(
+            scene
+                .texts
+                .iter()
+                .any(|text| text.id == "tracking-memorize-instruction")
+        );
+        assert!(
+            scene
+                .sprites
+                .iter()
+                .all(|sprite| sprite.id != "tracking-prompt")
+        );
     }
 
     #[test]
     fn native_minigame_music_starts_and_ends_at_the_original_call_sites() {
         let mut gas = virtual_life_core::gas::GasGame::new(1000);
         let ready = frame("gas", serde_json::to_value(&gas).unwrap());
-        assert!(ready.sounds.iter().any(|sound| sound.resource_id.ends_with("gbsa03.wav")));
-        assert!(!ready.sounds.iter().any(|sound| sound.resource_id.ends_with("gbsb07.wav")));
-        gas.start().unwrap(); gas.show_help().unwrap();
+        assert!(
+            ready
+                .sounds
+                .iter()
+                .any(|sound| sound.resource_id.ends_with("gbsa03.wav"))
+        );
+        assert!(
+            !ready
+                .sounds
+                .iter()
+                .any(|sound| sound.resource_id.ends_with("gbsb07.wav"))
+        );
+        gas.start().unwrap();
+        gas.show_help().unwrap();
         let help = frame("gas", serde_json::to_value(gas).unwrap());
-        assert!(help.sounds.iter().any(|sound| sound.resource_id.ends_with("gbsb07.wav")));
-        assert!(!help.sounds.iter().any(|sound| sound.resource_id.ends_with("gbsa03.wav")));
+        assert!(
+            help.sounds
+                .iter()
+                .any(|sound| sound.resource_id.ends_with("gbsb07.wav"))
+        );
+        assert!(
+            !help
+                .sounds
+                .iter()
+                .any(|sound| sound.resource_id.ends_with("gbsa03.wav"))
+        );
         let reward = frame("firebee", json!({"phase":"reward"}));
         for resource in ["gbsg01.wav", "gbsg09.wav"] {
-            assert!(reward.sounds.iter().any(|sound| sound.resource_id.ends_with(resource)));
+            assert!(
+                reward
+                    .sounds
+                    .iter()
+                    .any(|sound| sound.resource_id.ends_with(resource))
+            );
         }
     }
 
@@ -1631,49 +2044,127 @@ mod original_input_tests {
         let mut rng = ReplayRng::new(42);
         let mut game = TrackingGame::new(&mut rng);
         let ready = frame("tracking", serde_json::to_value(&game).unwrap());
-        assert!(ready.sprites.iter().any(|sprite| sprite.resource_id == "install/gbs/bg02_1.bmp" && sprite.x == 131 && sprite.y == 51));
-        assert!(!ready.sprites.iter().any(|sprite| sprite.id.starts_with("tracking-object-")));
+        assert!(
+            ready
+                .sprites
+                .iter()
+                .any(|sprite| sprite.resource_id == "install/gbs/bg02_1.bmp"
+                    && sprite.x == 131
+                    && sprite.y == 51)
+        );
+        assert!(
+            !ready
+                .sprites
+                .iter()
+                .any(|sprite| sprite.id.starts_with("tracking-object-"))
+        );
         game.start(&mut rng).unwrap();
-        for _ in 0..320 { game.tick(17, &mut rng).unwrap(); }
+        for _ in 0..320 {
+            game.tick(17, &mut rng).unwrap();
+        }
         game.start_shuffle(&mut rng).unwrap();
-        for _ in 0..500 { if game.phase == TrackingPhase::Choose { break; } game.tick(17, &mut rng).unwrap(); }
+        for _ in 0..500 {
+            if game.phase == TrackingPhase::Choose {
+                break;
+            }
+            game.tick(17, &mut rng).unwrap();
+        }
         game.choose(game.target).unwrap();
         let choice = frame("tracking", serde_json::to_value(&game).unwrap());
-        assert!(!choice.sprites.iter().any(|sprite| sprite.id == "tracking-feedback"));
+        assert!(
+            !choice
+                .sprites
+                .iter()
+                .any(|sprite| sprite.id == "tracking-feedback")
+        );
         game.tick(17, &mut rng).unwrap();
         let feedback = frame("tracking", serde_json::to_value(&game).unwrap());
-        assert!(feedback.sprites.iter().any(|sprite| sprite.resource_id == "install/gbs/gbs05.flc"));
+        assert!(
+            feedback
+                .sprites
+                .iter()
+                .any(|sprite| sprite.resource_id == "install/gbs/gbs05.flc")
+        );
         assert!(!feedback.controls.iter().any(|control| matches!(&control.action, Action::Game(command) if command["action"] == "nextRound")));
-        assert!(feedback.controls.iter().any(|control| control.keys == ["F1"]));
+        assert!(
+            feedback
+                .controls
+                .iter()
+                .any(|control| control.keys == ["F1"])
+        );
         game.round = 3;
         game.next_round(&mut rng).unwrap();
         let summary = frame("tracking", serde_json::to_value(&game).unwrap());
-        assert!(summary.sprites.iter().any(|sprite| sprite.resource_id == "install/gbs/wina.flc" && sprite.x == 192 && sprite.y == 137));
+        assert!(
+            summary
+                .sprites
+                .iter()
+                .any(|sprite| sprite.resource_id == "install/gbs/wina.flc"
+                    && sprite.x == 192
+                    && sprite.y == 137)
+        );
         assert_eq!(summary.controls.len(), 1);
         assert_eq!(summary.controls[0].keys, ["Enter"]);
-        assert_eq!(summary.controls[0].bounds, Rect::new(0,0,0,0));
+        assert_eq!(summary.controls[0].bounds, Rect::new(0, 0, 0, 0));
     }
 
     #[test]
     fn tracking_feedback_clocks_match_the_untouched_original_flc_headers() {
-        let manifest: Value = serde_json::from_slice(&std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/manifest.json")).unwrap()).unwrap();
+        let manifest: Value = serde_json::from_slice(
+            &std::fs::read(
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/manifest.json"),
+            )
+            .unwrap(),
+        )
+        .unwrap();
         let game = virtual_life_core::minigames::TrackingGame::new(&mut ReplayRng::new(42));
-        for (name, animation) in ["gbs05", "gbn01", "gbn07", "gbn04", "change_n", "gbn05", "gbn06", "wina"].into_iter().zip(&game.animations) {
+        for (name, animation) in [
+            "gbs05", "gbn01", "gbn07", "gbn04", "change_n", "gbn05", "gbn06", "wina",
+        ]
+        .into_iter()
+        .zip(&game.animations)
+        {
             let resource = format!("install/gbs/{name}.flc");
             let sha = &manifest["resources"][resource]["sha256"];
-            let object = manifest["objects"].as_array().unwrap().iter().find(|object| &object["sha256"] == sha).unwrap();
-            assert_eq!(object["media"]["frames"].as_u64(), Some(u64::from(animation.frames)));
-            assert_eq!(object["media"]["speedRaw"].as_u64(), Some(u64::from(animation.interval)));
+            let object = manifest["objects"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|object| &object["sha256"] == sha)
+                .unwrap();
+            assert_eq!(
+                object["media"]["frames"].as_u64(),
+                Some(u64::from(animation.frames))
+            );
+            assert_eq!(
+                object["media"]["speedRaw"].as_u64(),
+                Some(u64::from(animation.interval))
+            );
         }
-        let content = SceneContent { manifest: &manifest, maps: &Value::Null, rules: &Value::Null };
+        let content = SceneContent {
+            manifest: &manifest,
+            maps: &Value::Null,
+            rules: &Value::Null,
+        };
         let snapshot = json!({"pending":{"kind":"minigame","game":"tracking","state":{"phase":"shuffle","objects":[{"sprite":3},{"sprite":4}]}}});
-        let mut ui = PresentationState { screen: Screen::Game, ..Default::default() };
+        let mut ui = PresentationState {
+            screen: Screen::Game,
+            ..Default::default()
+        };
         let scene = super::super::compose(&content, &snapshot, &ui);
         for (index, name) in ["gbu03", "gbu10"].into_iter().enumerate() {
-            let sprite = scene.sprites.iter().find(|sprite| sprite.id == format!("tracking-object-{index}")).unwrap();
+            let sprite = scene
+                .sprites
+                .iter()
+                .find(|sprite| sprite.id == format!("tracking-object-{index}"))
+                .unwrap();
             assert_eq!(sprite.resource_id, format!("install/gbs/{name}.flc"));
             assert_eq!(content.media(&sprite.resource_id)["frameDelayMs"], 14);
-            assert_eq!(sprite.playback.as_ref().unwrap().interval_ms, 14, "preserve the original 14ms FLC header without a 16ms clamp");
+            assert_eq!(
+                sprite.playback.as_ref().unwrap().interval_ms,
+                14,
+                "preserve the original 14ms FLC header without a 16ms clamp"
+            );
         }
         super::super::clocks::update_animations(&content, &snapshot, &mut ui, 0);
         super::super::clocks::update_animations(&content, &snapshot, &mut ui, 14);
@@ -1692,39 +2183,83 @@ mod original_input_tests {
         use virtual_life_core::minigames::{TrackingGame, TrackingPhase};
         let mut rng = ReplayRng::new(42);
         let mut game = TrackingGame::with_intelligence(&mut rng, 1000);
-        game.phase = TrackingPhase::Summary; game.correct = 3;
+        game.phase = TrackingPhase::Summary;
+        game.correct = 3;
         game.tick(1999, &mut rng).unwrap();
         game.tick(1, &mut rng).unwrap();
         assert_eq!(game.phase, TrackingPhase::Summary);
         assert!(game.summary_finished);
         let boundary = frame("tracking", serde_json::to_value(&game).unwrap());
-        let win = boundary.sprites.iter().find(|sprite| sprite.resource_id == "install/gbs/wina.flc").expect("00429513 still draws WINA before the final flip");
+        let win = boundary
+            .sprites
+            .iter()
+            .find(|sprite| sprite.resource_id == "install/gbs/wina.flc")
+            .expect("00429513 still draws WINA before the final flip");
         assert_eq!(win.frame, game.animations[7].frame);
-        assert!(!boundary.sprites.iter().any(|sprite| sprite.id == "bonus-description"));
+        assert!(
+            !boundary
+                .sprites
+                .iter()
+                .any(|sprite| sprite.id == "bonus-description")
+        );
         game.tick(1, &mut rng).unwrap();
         assert_eq!(game.phase, TrackingPhase::Reward);
         let next = frame("tracking", serde_json::to_value(&game).unwrap());
-        assert!(!next.sprites.iter().any(|sprite| sprite.resource_id == "install/gbs/wina.flc"));
-        assert!(next.controls.iter().any(|control| control.id == "minigame-finish-reward"));
+        assert!(
+            !next
+                .sprites
+                .iter()
+                .any(|sprite| sprite.resource_id == "install/gbs/wina.flc")
+        );
+        assert!(
+            next.controls
+                .iter()
+                .any(|control| control.id == "minigame-finish-reward")
+        );
         for correct in [0, 3] {
             game = TrackingGame::with_intelligence(&mut rng, 1000);
-            game.phase = TrackingPhase::Summary; game.correct = correct;
+            game.phase = TrackingPhase::Summary;
+            game.correct = correct;
             game.finish_summary().unwrap();
             game.tick(1, &mut rng).unwrap();
             let enter_frame = frame("tracking", serde_json::to_value(&game).unwrap());
             assert_eq!(game.phase, TrackingPhase::Summary);
             assert!(game.summary_finished);
-            assert!(enter_frame.sprites.iter().any(|sprite| sprite.id == if correct == 0 { "tracking-loss" } else { "tracking-win" }));
-            assert!(!enter_frame.controls.iter().any(|control| control.id == "minigame-finish-reward"));
+            assert!(enter_frame.sprites.iter().any(|sprite| sprite.id
+                == if correct == 0 {
+                    "tracking-loss"
+                } else {
+                    "tracking-win"
+                }));
+            assert!(
+                !enter_frame
+                    .controls
+                    .iter()
+                    .any(|control| control.id == "minigame-finish-reward")
+            );
             game.tick(1, &mut rng).unwrap();
-            assert_eq!(game.phase, if correct == 0 { TrackingPhase::Finished } else { TrackingPhase::Reward });
+            assert_eq!(
+                game.phase,
+                if correct == 0 {
+                    TrackingPhase::Finished
+                } else {
+                    TrackingPhase::Reward
+                }
+            );
         }
-        game.phase = TrackingPhase::SummaryShake; game.correct = 0; game.summary_y = 200;
+        game.phase = TrackingPhase::SummaryShake;
+        game.correct = 0;
+        game.summary_y = 200;
         for shake in [0, 8, 15] {
             game.shake_frame = shake;
             let result = frame("tracking", serde_json::to_value(&game).unwrap());
             assert_eq!(result.offset, (0, 0));
-            assert!(result.sprites.iter().any(|sprite| sprite.id == "tracking-loss"));
+            assert!(
+                result
+                    .sprites
+                    .iter()
+                    .any(|sprite| sprite.id == "tracking-loss")
+            );
             assert!(result.controls.is_empty());
         }
     }
@@ -1732,9 +2267,16 @@ mod original_input_tests {
     #[test]
     fn tracking_help_and_original_sleep_preserve_clocks_and_resume_one_frame() {
         let manifest = json!({"resources":{"install/gbs/gbu01.flc":{"sha256":"idle"}},"objects":[{"sha256":"idle","media":{"frames":6,"speedRaw":100}}]});
-        let content = SceneContent { manifest: &manifest, maps: &Value::Null, rules: &Value::Null };
+        let content = SceneContent {
+            manifest: &manifest,
+            maps: &Value::Null,
+            rules: &Value::Null,
+        };
         let mut snapshot = json!({"pending":{"kind":"minigame","game":"tracking","state":{"phase":"memorize","round":1,"objects":[{"x":140,"y":220,"sprite":0}]}}});
-        let mut ui = PresentationState { screen: Screen::Game, ..Default::default() };
+        let mut ui = PresentationState {
+            screen: Screen::Game,
+            ..Default::default()
+        };
         super::super::clocks::update_animations(&content, &snapshot, &mut ui, 10);
         super::super::clocks::update_animations(&content, &snapshot, &mut ui, 101);
         assert_eq!(ui.runtime.animations["tracking-object-0"].frame, 1);
@@ -1743,7 +2285,10 @@ mod original_input_tests {
         assert_eq!(ui.runtime.animations["tracking-object-0"].frame, 1);
         snapshot["pending"]["state"]["phase"] = json!("memorize");
         super::super::clocks::update_animations(&content, &snapshot, &mut ui, 1);
-        assert_eq!(ui.runtime.animations["tracking-object-0"].frame, 2, "original updater advances at most once after a long help dialog");
+        assert_eq!(
+            ui.runtime.animations["tracking-object-0"].frame, 2,
+            "original updater advances at most once after a long help dialog"
+        );
         snapshot["pending"]["state"]["phase"] = json!("shuffleWait");
         super::super::clocks::update_animations(&content, &snapshot, &mut ui, 1000);
         assert_eq!(ui.runtime.animations["tracking-object-0"].frame, 2);
@@ -1751,7 +2296,11 @@ mod original_input_tests {
         for (pointer, source_x) in [((140, 220), 0), ((141, 221), 29), ((210, 300), 0)] {
             ui.pointer = pointer;
             let scene = super::super::compose(&content, &snapshot, &ui);
-            let cursor = scene.sprites.iter().find(|sprite| sprite.id == "tracking-cursor").unwrap();
+            let cursor = scene
+                .sprites
+                .iter()
+                .find(|sprite| sprite.id == "tracking-cursor")
+                .unwrap();
             assert_eq!(cursor.source, Some(Rect::new(source_x, 0, 28, 35)));
             assert_eq!(cursor.transparent, Transparency::Index(1));
         }
@@ -1760,18 +2309,34 @@ mod original_input_tests {
     #[test]
     fn hammer_repeated_shared_sound_calls_keep_one_unfinished_player() {
         let manifest = json!({"_audioDurations":{"install/hammer/sound/gbsd03.wav":1000,"install/hammer/sound/gbsd02.wav":1000}});
-        let content = SceneContent { manifest: &manifest, maps: &Value::Null, rules: &Value::Null };
-        let mut hammer = virtual_life_core::hammer::HammerGame::new(); hammer.start().unwrap();
-        hammer.targets[0].phase = 2; hammer.targets[0].kind = 1;
+        let content = SceneContent {
+            manifest: &manifest,
+            maps: &Value::Null,
+            rules: &Value::Null,
+        };
+        let mut hammer = virtual_life_core::hammer::HammerGame::new();
+        hammer.start().unwrap();
+        hammer.targets[0].phase = 2;
+        hammer.targets[0].kind = 1;
         hammer.targets[1].phase = 2;
         let snapshot = |game: &virtual_life_core::hammer::HammerGame| json!({"pending":{"kind":"minigame","game":"hammer","state":game}});
-        let mut ui = PresentationState { screen: Screen::Game, ..Default::default() };
+        let mut ui = PresentationState {
+            screen: Screen::Game,
+            ..Default::default()
+        };
         ui.runtime.previous_snapshot = snapshot(&hammer);
         hammer.strike_index(0).unwrap();
         hammer.tick(1, &mut ReplayRng::new(42)).unwrap();
-        assert!(hammer.sound_events.is_empty(), "normal app scheduling ticks after applying the strike");
+        assert!(
+            hammer.sound_events.is_empty(),
+            "normal app scheduling ticks after applying the strike"
+        );
         super::super::clocks::update_presentation(&content, &snapshot(&hammer), &mut ui, 0);
-        assert_eq!(ui.runtime.one_shots.len(), 1, "the two target misses share one native sound object");
+        assert_eq!(
+            ui.runtime.one_shots.len(),
+            1,
+            "the two target misses share one native sound object"
+        );
         ui.runtime.one_shots[0].position_ms = Some(120);
         ui.runtime.one_shots[0].paused = true;
         hammer.strike_index(0).unwrap();
@@ -1781,6 +2346,10 @@ mod original_input_tests {
         assert!(!ui.runtime.one_shots[0].paused);
         hammer.strike_index(0).unwrap();
         super::super::clocks::update_presentation(&content, &snapshot(&hammer), &mut ui, 0);
-        assert_eq!(ui.runtime.one_shots.len(), 2, "the armour score and other target's miss use different sound objects");
+        assert_eq!(
+            ui.runtime.one_shots.len(),
+            2,
+            "the armour score and other target's miss use different sound objects"
+        );
     }
 }

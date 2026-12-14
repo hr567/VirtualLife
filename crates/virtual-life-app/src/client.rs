@@ -44,7 +44,10 @@ pub fn configure(app: &mut App) {
         .init_resource::<PlayingAudio>()
         .init_resource::<AudioWaves>()
         .add_systems(Update, receive_audio_feedback.before(receive_platform))
-        .add_systems(Update, bind_audio_clock.after(apply_actions).before(advance_game))
+        .add_systems(
+            Update,
+            bind_audio_clock.after(apply_actions).before(advance_game),
+        )
         .add_systems(PostUpdate, synchronize_audio);
     #[cfg(feature = "test-api")]
     app.add_systems(PostUpdate, inspect_audio.after(synchronize_audio));
@@ -64,27 +67,52 @@ fn receive_audio_feedback(
 ) {
     host.ui.runtime.device_audio = !host.test_clock && host.audio_device_available != Some(false);
     host.ui.runtime.audio_disabled = !host.test_clock && host.audio_device_available == Some(false);
-    if !host.ui.runtime.device_audio { return; }
+    if !host.ui.runtime.device_audio {
+        return;
+    }
     let epoch = host.audio_epoch;
     host.ui.runtime.one_shots.retain_mut(|sound| {
         let Some(track) = playing.0.get(&sound.id).filter(|track| {
-            track.epoch == epoch && track.resource == sound.resource_id
+            track.epoch == epoch
+                && track.resource == sound.resource_id
                 && track.serial == sound.restart_serial
-        }) else { return true; };
-        let Ok(sink) = sinks.get(track.entity) else { return true; };
-        if sink.empty() { return false; }
-        sound.position_ms = Some(track.origin.saturating_add(sink.position())
-            .min(track.duration).as_millis().min(u128::from(u64::MAX)) as u64);
+        }) else {
+            return true;
+        };
+        let Ok(sink) = sinks.get(track.entity) else {
+            return true;
+        };
+        if sink.empty() {
+            return false;
+        }
+        sound.position_ms = Some(
+            track
+                .origin
+                .saturating_add(sink.position())
+                .min(track.duration)
+                .as_millis()
+                .min(u128::from(u64::MAX)) as u64,
+        );
         true
     });
-    if let Some(cue) = host.ui.runtime.sequence.as_mut().and_then(|sequence| sequence.cues.front_mut()) {
+    if let Some(cue) = host
+        .ui
+        .runtime
+        .sequence
+        .as_mut()
+        .and_then(|sequence| sequence.cues.front_mut())
+    {
         if let Some((id, resource)) = crate::presentation::native_cue_audio_identity(cue) {
             if let Some(track) = playing.0.get(id).filter(|track| {
                 track.epoch == epoch && track.resource == resource && track.serial == cue.serial
             }) {
                 if let (Some(audio), Ok(sink)) = (cue.audio.as_mut(), sinks.get(track.entity)) {
-                    audio.position_ms = track.origin.saturating_add(sink.position())
-                        .min(track.duration).as_millis().min(u128::from(u64::MAX)) as u64;
+                    audio.position_ms = track
+                        .origin
+                        .saturating_add(sink.position())
+                        .min(track.duration)
+                        .as_millis()
+                        .min(u128::from(u64::MAX)) as u64;
                     audio.finished |= sink.empty();
                 }
             }
@@ -93,16 +121,27 @@ fn receive_audio_feedback(
     if let Some(state) = host.ui.runtime.spirit_audio.as_mut() {
         let identities = crate::presentation::spirit_audio_identities(state);
         let serial = state.serial;
-        for ((id, resource), audio) in identities.into_iter()
+        for ((id, resource), audio) in identities
+            .into_iter()
             .zip([Some(&mut state.appearance), state.description.as_mut()])
         {
-            let Some(audio) = audio else { continue; };
+            let Some(audio) = audio else {
+                continue;
+            };
             let Some(track) = playing.0.get(id).filter(|track| {
                 track.epoch == epoch && track.resource == resource && track.serial == serial
-            }) else { continue; };
-            let Ok(sink) = sinks.get(track.entity) else { continue; };
-            audio.position_ms = track.origin.saturating_add(sink.position())
-                .min(track.duration).as_millis().min(u128::from(u64::MAX)) as u64;
+            }) else {
+                continue;
+            };
+            let Ok(sink) = sinks.get(track.entity) else {
+                continue;
+            };
+            audio.position_ms = track
+                .origin
+                .saturating_add(sink.position())
+                .min(track.duration)
+                .as_millis()
+                .min(u128::from(u64::MAX)) as u64;
             audio.finished |= sink.empty();
         }
     }
@@ -110,15 +149,30 @@ fn receive_audio_feedback(
         // One payday owns three buffers; an explicit mastery Play can replace
         // only the levelup playback episode while retaining the same group.
         for ((id, resource), audio) in crate::presentation::payroll_audio_identities()
-            .into_iter().zip([state.levelup.as_mut(), state.demotion.as_mut(), state.money.as_mut()])
+            .into_iter()
+            .zip([
+                state.levelup.as_mut(),
+                state.demotion.as_mut(),
+                state.money.as_mut(),
+            ])
         {
-            let Some(audio) = audio else { continue; };
+            let Some(audio) = audio else {
+                continue;
+            };
             let Some(track) = playing.0.get(id).filter(|track| {
                 track.epoch == epoch && track.resource == resource && track.serial == audio.serial
-            }) else { continue; };
-            let Ok(sink) = sinks.get(track.entity) else { continue; };
-            audio.position_ms = track.origin.saturating_add(sink.position())
-                .min(track.duration).as_millis().min(u128::from(u64::MAX)) as u64;
+            }) else {
+                continue;
+            };
+            let Ok(sink) = sinks.get(track.entity) else {
+                continue;
+            };
+            audio.position_ms = track
+                .origin
+                .saturating_add(sink.position())
+                .min(track.duration)
+                .as_millis()
+                .min(u128::from(u64::MAX)) as u64;
             audio.finished |= sink.empty();
         }
     }
@@ -139,7 +193,10 @@ fn synchronize_audio(
     // SceneSound.paused). Drop queued sources too, including pending players,
     // so clearing a temporary stop marker cannot recreate a released buffer.
     if host.ui.runtime.device_audio {
-        host.ui.runtime.one_shots.retain(|sound| !scene.0.stopped_sounds.contains(&sound.resource_id));
+        host.ui
+            .runtime
+            .one_shots
+            .retain(|sound| !scene.0.stopped_sounds.contains(&sound.resource_id));
     }
     // Mark and retain in linear time without allocating a wanted map, ended
     // vector or cloned IDs each frame. Last occurrence still wins for an ID.
@@ -149,7 +206,8 @@ fn synchronize_audio(
     for sound in &scene.0.sounds {
         if let Some(track) = playing.0.get_mut(&sound.id) {
             track.wanted = host.audio_epoch == track.epoch
-                && sound.resource_id == track.resource && sound.restart_serial == track.serial;
+                && sound.resource_id == track.resource
+                && sound.restart_serial == track.serial;
         }
     }
     playing.0.retain(|_id, track| {
@@ -165,7 +223,14 @@ fn synchronize_audio(
                     "scene-removed"
                 };
                 let sink = sinks.get(track.entity).ok().and_then(|(_, sink)| sink);
-                record_audio_stop(&mut audio_observations, _id, track, sink, reason, host.ui.time_ms);
+                record_audio_stop(
+                    &mut audio_observations,
+                    _id,
+                    track,
+                    sink,
+                    reason,
+                    host.ui.time_ms,
+                );
             }
             commands.entity(track.entity).despawn();
         }
@@ -183,16 +248,21 @@ fn synchronize_audio(
         || host.ui.screen == Screen::Exited
         || host.test_clock && host.frame_ms == 0;
     for sound in &scene.0.sounds {
-        let keep_battle_audio_playing = host.loading && !host.test_clock
+        let keep_battle_audio_playing = host.loading
+            && !host.test_clock
             && matches!(sound.id.as_str(), "battle-music" | "battle-door")
-            && playing.0.get(&sound.id).is_some_and(|track| track.applied.is_some_and(|state| !state.paused));
-        let paused = sound.paused || if sound.id.starts_with("ui-") || sound.id == "map-music" {
-            ui_paused
-        } else if keep_battle_audio_playing {
-            host.paused_except_loading()
-        } else {
-            game_paused
-        };
+            && playing
+                .0
+                .get(&sound.id)
+                .is_some_and(|track| track.applied.is_some_and(|state| !state.paused));
+        let paused = sound.paused
+            || if sound.id.starts_with("ui-") || sound.id == "map-music" {
+                ui_paused
+            } else if keep_battle_audio_playing {
+                host.paused_except_loading()
+            } else {
+                game_paused
+            };
         if scene.0.stopped_sounds.contains(&sound.resource_id) {
             continue;
         }
@@ -249,7 +319,14 @@ fn synchronize_audio(
                 #[cfg(feature = "test-api")]
                 {
                     let sink = sinks.get(track.entity).ok().and_then(|(_, sink)| sink);
-                    record_audio_stop(&mut audio_observations, &sound.id, &track, sink, "resynchronized", host.ui.time_ms);
+                    record_audio_stop(
+                        &mut audio_observations,
+                        &sound.id,
+                        &track,
+                        sink,
+                        "resynchronized",
+                        host.ui.time_ms,
+                    );
                 }
                 commands.entity(track.entity).despawn();
             }
@@ -264,36 +341,61 @@ fn synchronize_audio(
                 // here; pending asset/sink creation above remains unaffected.
                 if host.ui.runtime.device_audio {
                     host.ui.runtime.one_shots.retain(|queued| {
-                        queued.id != sound.id || queued.resource_id != sound.resource_id
+                        queued.id != sound.id
+                            || queued.resource_id != sound.resource_id
                             || queued.restart_serial != sound.restart_serial
                     });
-                    if let Some(cue) = host.ui.runtime.sequence.as_mut().and_then(|sequence| sequence.cues.front_mut()) {
+                    if let Some(cue) = host
+                        .ui
+                        .runtime
+                        .sequence
+                        .as_mut()
+                        .and_then(|sequence| sequence.cues.front_mut())
+                    {
                         if cue.serial == sound.restart_serial
                             && crate::presentation::native_cue_audio_identity(cue)
                                 == Some((sound.id.as_str(), sound.resource_id.as_str()))
                         {
-                            if let Some(audio) = cue.audio.as_mut() { audio.finished = true; }
+                            if let Some(audio) = cue.audio.as_mut() {
+                                audio.finished = true;
+                            }
                         }
                     }
-                    if let Some(state) = host.ui.runtime.spirit_audio.as_mut()
+                    if let Some(state) = host
+                        .ui
+                        .runtime
+                        .spirit_audio
+                        .as_mut()
                         .filter(|state| state.serial == sound.restart_serial)
                     {
                         let identities = crate::presentation::spirit_audio_identities(state);
-                        for ((id, resource), audio) in identities.into_iter()
+                        for ((id, resource), audio) in identities
+                            .into_iter()
                             .zip([Some(&mut state.appearance), state.description.as_mut()])
                         {
                             if id == sound.id && resource == sound.resource_id {
-                                if let Some(audio) = audio { audio.finished = true; }
+                                if let Some(audio) = audio {
+                                    audio.finished = true;
+                                }
                             }
                         }
                     }
                     if let Some(state) = host.ui.runtime.payroll_audio.as_mut() {
-                        for ((id, resource), audio) in crate::presentation::payroll_audio_identities()
-                            .into_iter().zip([state.levelup.as_mut(), state.demotion.as_mut(), state.money.as_mut()])
+                        for ((id, resource), audio) in
+                            crate::presentation::payroll_audio_identities()
+                                .into_iter()
+                                .zip([
+                                    state.levelup.as_mut(),
+                                    state.demotion.as_mut(),
+                                    state.money.as_mut(),
+                                ])
                         {
-                            let Some(audio) = audio else { continue; };
+                            let Some(audio) = audio else {
+                                continue;
+                            };
                             if audio.serial == sound.restart_serial
-                                && id == sound.id && resource == sound.resource_id
+                                && id == sound.id
+                                && resource == sound.resource_id
                             {
                                 audio.finished = true;
                             }
@@ -380,19 +482,23 @@ fn inspect_audio(
     sinks: Query<(&PlaybackSettings, Option<&AudioSink>)>,
     mut observed: ResMut<TestAudioState>,
 ) {
-    let mut tracks = playing.0.iter().map(|(id, track)| {
-        let sink = sinks.get(track.entity).ok().and_then(|(_, sink)| sink);
-        let sound = scene.0.sounds.iter().rev().find(|sound| sound.id == *id);
-        serde_json::json!({
-            "id":id,"entity":format!("{:?}",track.entity),"resource":track.resource,
-            "serial":track.serial,"originMs":track.origin.as_millis() as u64,
-            "paused":sink.map(|sink| sink.is_paused()),
-            "positionMs":sink.map(|sink| sink.position().as_millis() as u64),
-            "durationMs":track.duration.as_millis() as u64,
-            "expectedPositionMs":sound.and_then(|sound| sound.position_ms),
-            "preserveCursor":sound.map(|sound| sound.preserve_cursor),
+    let mut tracks = playing
+        .0
+        .iter()
+        .map(|(id, track)| {
+            let sink = sinks.get(track.entity).ok().and_then(|(_, sink)| sink);
+            let sound = scene.0.sounds.iter().rev().find(|sound| sound.id == *id);
+            serde_json::json!({
+                "id":id,"entity":format!("{:?}",track.entity),"resource":track.resource,
+                "serial":track.serial,"originMs":track.origin.as_millis() as u64,
+                "paused":sink.map(|sink| sink.is_paused()),
+                "positionMs":sink.map(|sink| sink.position().as_millis() as u64),
+                "durationMs":track.duration.as_millis() as u64,
+                "expectedPositionMs":sound.and_then(|sound| sound.position_ms),
+                "preserveCursor":sound.map(|sound| sound.preserve_cursor),
+            })
         })
-    }).collect::<Vec<_>>();
-    tracks.sort_by(|a,b|a["id"].as_str().cmp(&b["id"].as_str()));
+        .collect::<Vec<_>>();
+    tracks.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
     observed.tracks = serde_json::Value::Array(tracks);
 }

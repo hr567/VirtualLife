@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { bmp, png, blit, keyedBmp, differingPixels, type Pixels } from './images';
 import { open, freeze, control, ready } from './helpers';
 
-test.use({ launchOptions: { args: ['--disable-gpu', '--disable-webgpu', '--disable-webgl', '--disable-software-rasterizer', '--disable-accelerated-2d-canvas'] } });
+test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH, args:  ['--disable-gpu', '--disable-webgpu', '--disable-webgl', '--disable-software-rasterizer', '--disable-accelerated-2d-canvas'] } });
 declare global { interface Window { __canvasStartupAudit?: { boots: number; gpuReads: number } } }
 const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8'));
 function art(id: string): Pixels {

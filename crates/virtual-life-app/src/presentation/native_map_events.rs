@@ -139,7 +139,9 @@ fn spirit_audio_owner(snapshot: &Value, ui: &PresentationState) -> Option<Spirit
         return None;
     }
     if let Some(cue) = ui.runtime.sequence.as_ref().and_then(|q| q.cues.front()) {
-        if !valid(cue) { return None; }
+        if !valid(cue) {
+            return None;
+        }
         return match cue.kind.as_str() {
             "spirit-appear" => Some(SpiritAudioOwner {
                 index: n(&cue.data, "/index") as usize,
@@ -171,45 +173,79 @@ fn initial_spirit_audio(owner: &SpiritAudioOwner) -> SpiritEncounterAudio {
     SpiritEncounterAudio {
         attachment_index: owner.index,
         serial: owner.serial,
-        appearance: NativeCueAudio { position_ms: owner.legacy_appearance_ms, finished: false },
+        appearance: NativeCueAudio {
+            position_ms: owner.legacy_appearance_ms,
+            finished: false,
+        },
         description: owner.description.then(NativeCueAudio::default),
     }
 }
 /// Also called before the first draw after restore. Old description/help saves
 /// contain no PCM cursor; retain their zero-position fallback without guessing.
 pub(crate) fn prepare_spirit_audio(snapshot: &Value, ui: &mut PresentationState) -> bool {
-    if ui.screen != Screen::Game { return false; }
+    if ui.screen != Screen::Game {
+        return false;
+    }
     let Some(owner) = spirit_audio_owner(snapshot, ui) else {
         ui.runtime.spirit_audio = None;
         return false;
     };
     let current = &mut ui.runtime.spirit_audio;
-    if !current.as_ref().is_some_and(|state| state.attachment_index == owner.index && state.serial == owner.serial) {
+    if !current
+        .as_ref()
+        .is_some_and(|state| state.attachment_index == owner.index && state.serial == owner.serial)
+    {
         *current = Some(initial_spirit_audio(&owner));
         return true;
     }
     if owner.description {
-        current.as_mut().unwrap().description.get_or_insert_with(NativeCueAudio::default);
+        current
+            .as_mut()
+            .unwrap()
+            .description
+            .get_or_insert_with(NativeCueAudio::default);
     }
     false
 }
-pub(super) fn advance_spirit_audio(c: &SceneContent<'_>, snapshot: &Value, ui: &mut PresentationState, dt: u32) {
-    let description_started = ui.runtime.spirit_audio.as_ref().is_some_and(|state| state.description.is_some());
+pub(super) fn advance_spirit_audio(
+    c: &SceneContent<'_>,
+    snapshot: &Value,
+    ui: &mut PresentationState,
+    dt: u32,
+) {
+    let description_started = ui
+        .runtime
+        .spirit_audio
+        .as_ref()
+        .is_some_and(|state| state.description.is_some());
     let initialized = prepare_spirit_audio(snapshot, ui);
-    if initialized || ui.runtime.device_audio
+    if initialized
+        || ui.runtime.device_audio
         || !spirit_audio_owner(snapshot, ui).is_some_and(|owner| owner.clock_started)
-    { return; }
+    {
+        return;
+    }
     if let Some(state) = &mut ui.runtime.spirit_audio {
         let row = &data()["attach"][state.attachment_index];
-        for (index, audio) in [(0, Some(&mut state.appearance)), (1, state.description.as_mut())] {
+        for (index, audio) in [
+            (0, Some(&mut state.appearance)),
+            (1, state.description.as_mut()),
+        ] {
             // A restored handoff can expose the description before its first
             // draw. The previous appearance interval never advances a new voice.
-            if index == 1 && !description_started { continue; }
-            let Some(audio) = audio else { continue; };
-            if audio.finished { continue; }
+            if index == 1 && !description_started {
+                continue;
+            }
+            let Some(audio) = audio else {
+                continue;
+            };
+            if audio.finished {
+                continue;
+            }
             audio.position_ms = audio.position_ms.saturating_add(u64::from(dt));
             let resource = s(&row["sounds"][index], "/resource");
-            let duration = c.manifest["_audioDurations"][resource].as_u64()
+            let duration = c.manifest["_audioDurations"][resource]
+                .as_u64()
                 .or_else(|| row["sounds"][index]["durationMs"].as_u64());
             if let Some(duration) = duration {
                 audio.finished = audio.position_ms >= duration;
@@ -222,33 +258,55 @@ pub(super) fn valid_spirit_audio(ui: &PresentationState) -> bool {
     ui.runtime.spirit_audio.as_ref().is_none_or(|state| {
         state.attachment_index < a(data(), "/attach").len()
             && state.appearance.position_ms <= 604_800_000
-            && state.description.as_ref().is_none_or(|audio| audio.position_ms <= 604_800_000)
+            && state
+                .description
+                .as_ref()
+                .is_none_or(|audio| audio.position_ms <= 604_800_000)
     })
 }
 /// The fixed catalog, rather than a saved resource string, owns both identities.
 #[cfg(any(feature = "web-client", test))]
-pub(crate) fn spirit_audio_identities(state: &SpiritEncounterAudio) -> [(&'static str, &'static str); 2] {
+pub(crate) fn spirit_audio_identities(
+    state: &SpiritEncounterAudio,
+) -> [(&'static str, &'static str); 2] {
     let row = &data()["attach"][state.attachment_index];
-    [("spirit-appearance", s(row, "/sounds/0/resource")),
-     ("spirit-description", s(row, "/sounds/1/resource"))]
+    [
+        ("spirit-appearance", s(row, "/sounds/0/resource")),
+        ("spirit-description", s(row, "/sounds/1/resource")),
+    ]
 }
 fn spirit_sounds(f: &mut SceneFrame, ui: &PresentationState, owner: SpiritAudioOwner) {
     let legacy;
-    let state = if let Some(state) = ui.runtime.spirit_audio.as_ref()
+    let state = if let Some(state) = ui
+        .runtime
+        .spirit_audio
+        .as_ref()
         .filter(|state| state.attachment_index == owner.index && state.serial == owner.serial)
-    { state } else {
+    {
+        state
+    } else {
         legacy = initial_spirit_audio(&owner);
         &legacy
     };
     let row = &data()["attach"][owner.index];
     let starting_description = NativeCueAudio::default();
-    let description = owner.description.then(|| state.description.as_ref().unwrap_or(&starting_description));
+    let description = owner
+        .description
+        .then(|| state.description.as_ref().unwrap_or(&starting_description));
     for (index, id, audio) in [
         (0, "spirit-appearance", Some(&state.appearance)),
         (1, "spirit-description", description),
     ] {
-        let Some(audio) = audio.filter(|audio| !audio.finished) else { continue; };
-        positioned_sound(f, id, s(&row["sounds"][index], "/resource"), audio.position_ms, state.serial);
+        let Some(audio) = audio.filter(|audio| !audio.finished) else {
+            continue;
+        };
+        positioned_sound(
+            f,
+            id,
+            s(&row["sounds"][index], "/resource"),
+            audio.position_ms,
+            state.serial,
+        );
         f.sounds.last_mut().unwrap().preserve_cursor = true;
     }
 }
@@ -289,7 +347,10 @@ pub(super) fn update(_c: &SceneContent<'_>, cue: &mut NativeCue, dt: u32) -> boo
     update_with_audio(_c, cue, dt, None)
 }
 pub(super) fn update_with_audio(
-    _c: &SceneContent<'_>, cue: &mut NativeCue, dt: u32, voice_finished: Option<bool>,
+    _c: &SceneContent<'_>,
+    cue: &mut NativeCue,
+    dt: u32,
+    voice_finished: Option<bool>,
 ) -> bool {
     if !valid(cue) {
         return false;
@@ -338,8 +399,11 @@ pub(super) fn update_with_audio(
         }
         "spirit-leave" => {
             if cue.frame == 0 {
-                if voice_finished == Some(true) { 0 }
-                else { n(&cue.data, "/voiceMs").max(1) as u64 }
+                if voice_finished == Some(true) {
+                    0
+                } else {
+                    n(&cue.data, "/voiceMs").max(1) as u64
+                }
             } else {
                 10
             }
@@ -380,10 +444,8 @@ fn map_frame(
     map::compose(f, c, snapshot, &frozen);
     f.controls.clear();
     f.tick = None;
-    if hide_attached {
-        if let Some(id) = snapshot["spirits"]["active"].as_u64() {
-            f.sprites.retain(|sp| sp.id != format!("spirit-{id}"));
-        }
+    if hide_attached && let Some(id) = snapshot["spirits"]["active"].as_u64() {
+        f.sprites.retain(|sp| sp.id != format!("spirit-{id}"));
     }
 }
 fn positioned_sound(f: &mut SceneFrame, id: &str, path: &str, elapsed: u64, serial: u64) {
@@ -405,11 +467,7 @@ fn level_panel(f: &mut SceneFrame, ui: &PresentationState, cue: &NativeCue) {
     let panel = &r["resources"][0];
     let frame = super::events::submission_frame(cue);
     let opening = frame < 9;
-    let top = if opening {
-        (8 - frame) as i32 * 28
-    } else {
-        0
-    };
+    let top = if opening { (8 - frame) as i32 * 28 } else { 0 };
     let height = if opening { frame * 56 } else { 450 };
     if height > 0 {
         let i = sprite(f, "level-panel", s(panel, "/resource"), 155, 15 + top, 200);
@@ -455,8 +513,12 @@ fn level_panel(f: &mut SceneFrame, ui: &PresentationState, cue: &NativeCue) {
             "level-change",
             s(r, "/sounds/0/resource"),
             if ui.runtime.device_audio {
-                cue.audio.as_ref().map_or(cue.elapsed_ms, |audio| audio.position_ms)
-            } else { cue.elapsed_ms },
+                cue.audio
+                    .as_ref()
+                    .map_or(cue.elapsed_ms, |audio| audio.position_ms)
+            } else {
+                cue.elapsed_ms
+            },
             cue.serial,
         );
         f.sounds.last_mut().unwrap().preserve_cursor = true;
@@ -511,13 +573,17 @@ pub(super) fn compose(
                     151,
                 );
             }
-            spirit_sounds(f, ui, SpiritAudioOwner {
-                index: n(&cue.data, "/index") as usize,
-                serial: snapshot["revision"].as_u64().unwrap_or(0),
-                description: false,
-                legacy_appearance_ms: cue.elapsed_ms,
-                clock_started: cue.started,
-            });
+            spirit_sounds(
+                f,
+                ui,
+                SpiritAudioOwner {
+                    index: n(&cue.data, "/index") as usize,
+                    serial: snapshot["revision"].as_u64().unwrap_or(0),
+                    description: false,
+                    legacy_appearance_ms: cue.elapsed_ms,
+                    clock_started: cue.started,
+                },
+            );
         }
         "spirit-die-help" => {
             let frame = super::events::submission_frame(cue);
@@ -530,24 +596,34 @@ pub(super) fn compose(
                     150,
                 );
             }
-            spirit_sounds(f, ui, SpiritAudioOwner {
-                index: n(&cue.data, "/index") as usize,
-                serial: cue.data["audioSerial"].as_u64().unwrap_or(0),
-                description: true,
-                legacy_appearance_ms: 0,
-                clock_started: cue.started,
-            });
+            spirit_sounds(
+                f,
+                ui,
+                SpiritAudioOwner {
+                    index: n(&cue.data, "/index") as usize,
+                    serial: cue.data["audioSerial"].as_u64().unwrap_or(0),
+                    description: true,
+                    legacy_appearance_ms: 0,
+                    clock_started: cue.started,
+                },
+            );
         }
         "spirit-leave" => {
             if cue.frame == 0 {
-                if !(ui.runtime.device_audio && cue.audio.as_ref().is_some_and(|audio| audio.finished)) {
+                if !(ui.runtime.device_audio
+                    && cue.audio.as_ref().is_some_and(|audio| audio.finished))
+                {
                     positioned_sound(
                         f,
                         "spirit-departure",
                         s(r, "/sounds/0/resource"),
                         if ui.runtime.device_audio {
-                            cue.audio.as_ref().map_or(cue.elapsed_ms, |audio| audio.position_ms)
-                        } else { cue.elapsed_ms },
+                            cue.audio
+                                .as_ref()
+                                .map_or(cue.elapsed_ms, |audio| audio.position_ms)
+                        } else {
+                            cue.elapsed_ms
+                        },
                         cue.serial,
                     );
                     f.sounds.last_mut().unwrap().preserve_cursor = true;
@@ -603,9 +679,10 @@ pub(super) fn spirit_panel(
     // unchanged would borrow the current portrait's final color. Other
     // aliases stay visually equivalent until this blocking panel is freed.
     // All ready/cycling contexts are pinned in original-map-overlay-gdi.json.
-    if matches!(f.sprites[i].resource_id.as_str(),
-        "cd/data/spirit/sen-03.bmp" | "cd/data/spirit/sen-04.bmp" | "cd/data/spirit/sen-05.bmp")
-    {
+    if matches!(
+        f.sprites[i].resource_id.as_str(),
+        "cd/data/spirit/sen-03.bmp" | "cd/data/spirit/sen-04.bmp" | "cd/data/spirit/sen-05.bmp"
+    ) {
         f.sprites[i].index_map.push([221, 0]);
     }
     let i = sprite(
@@ -624,13 +701,17 @@ pub(super) fn spirit_panel(
     });
     // Both original objects survive the appearance/description boundary. Their
     // independent completed flags also survive a restore during this panel.
-    spirit_sounds(f, ui, SpiritAudioOwner {
-        index,
-        serial: snapshot["revision"].as_u64().unwrap_or(0),
-        description: true,
-        legacy_appearance_ms: 0,
-        clock_started: true,
-    });
+    spirit_sounds(
+        f,
+        ui,
+        SpiritAudioOwner {
+            index,
+            serial: snapshot["revision"].as_u64().unwrap_or(0),
+            description: true,
+            legacy_appearance_ms: 0,
+            clock_started: true,
+        },
+    );
     control(
         f,
         "spirit-continue",
@@ -728,7 +809,11 @@ mod tests {
                         .find(|sp| sp.id == "spirit-departing")
                         .unwrap();
                     let expected = &original["layers"][0];
-                    assert!(f.sprites.iter().any(|hud| hud.id == "pm06a010" && hud.z < sp.z));
+                    assert!(
+                        f.sprites
+                            .iter()
+                            .any(|hud| hud.id == "pm06a010" && hud.z < sp.z)
+                    );
                     assert_eq!(
                         (sp.x, sp.y, sp.resource_id.as_str()),
                         (
@@ -812,7 +897,11 @@ mod tests {
                 (&b.resource_id, b.restart_serial)
             );
             assert_eq!(a.position_ms, Some(1360));
-            assert_eq!(b.position_ms, Some(0), "legacy description has no saved decoder cursor");
+            assert_eq!(
+                b.position_ms,
+                Some(0),
+                "legacy description has no saved decoder cursor"
+            );
             assert!(a.preserve_cursor && b.preserve_cursor);
             let mut next = snapshot.clone();
             next["revision"] = json!(43);

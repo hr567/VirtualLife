@@ -1,7 +1,11 @@
 //! Native high-school examination, recovered from 0043e030/0043f100/0043ed90.
 use super::*;
 
-const RESULT_LAYERS: [&str; 3] = ["school-result-background", "school-result-door", "school-result-band"];
+const RESULT_LAYERS: [&str; 3] = [
+    "school-result-background",
+    "school-result-door",
+    "school-result-band",
+];
 
 pub(super) fn owns_result(snapshot: &Value, ui: &PresentationState) -> bool {
     s(snapshot, "/nativeView/kind") != "schoolExam" && ui.profile["_nativeSchool"]["active"] == true
@@ -230,10 +234,12 @@ fn compose_result(f: &mut SceneFrame, meta: &Value, st: &Value, phase: &str) {
     let band = if passed(st) { 2 } else { 3 };
     let result = &meta[if passed(st) { "win" } else { "lost" }];
     if phase == "result" {
-        f.palette_sections.push((s(result, "/resource").into(), 1, 255));
+        f.palette_sections
+            .push((s(result, "/resource").into(), 1, 255));
         animation(f, "school-result-final", result, true, 0);
     } else {
-        f.palette_sections.push((s(&animations[0], "/resource").into(), 1, 255));
+        f.palette_sections
+            .push((s(&animations[0], "/resource").into(), 1, 255));
         animation(f, RESULT_LAYERS[0], &animations[0], false, 0);
         animation(f, RESULT_LAYERS[1], &animations[1], true, 1);
         if phase == "resultBand" {
@@ -255,7 +261,9 @@ pub(super) fn compose(
     f.hold_on_exit = true;
     let meta = c.native_school();
     let phase = s(&st, "/phase");
-    let visited = snapshot.pointer("/nativeView/visited").and_then(Value::as_bool)
+    let visited = snapshot
+        .pointer("/nativeView/visited")
+        .and_then(Value::as_bool)
         .unwrap_or_else(|| b(&st, "/view/visited"));
     f.key = format!("school:{phase}:{}", n(&st, "/view/answered"));
     f.palette = Some(s(meta, "/background/resource").into());
@@ -294,7 +302,11 @@ pub(super) fn compose(
                 s(
                     meta,
                     if phase == "invite" {
-                        if visited { "/messages/repeat" } else { "/messages/invite" }
+                        if visited {
+                            "/messages/repeat"
+                        } else {
+                            "/messages/invite"
+                        }
                     } else {
                         "/messages/intro"
                     },
@@ -467,7 +479,12 @@ pub(super) fn compose(
     } else {
         f.fills.push(SceneFill {
             id: "school-selected-answer".into(),
-            bounds: Rect::new(326, selected_y, selected_width.saturating_sub(26) as u32, 16),
+            bounds: Rect::new(
+                326,
+                selected_y,
+                selected_width.saturating_sub(26) as u32,
+                16,
+            ),
             palette: Some(s(meta, "/background/resource").into()),
             palette_index: Some(2),
             z: 4,
@@ -505,8 +522,11 @@ pub(super) fn compose(
         }
         // 0043eef4 / 0043ef39 / 0043ef7b play on key down. Selection and
         // submission above wait for key up; letters and mouse clicks are silent.
-        for (id, key, kind) in [("up", "ArrowUp", "select"), ("down", "ArrowDown", "select"),
-            ("confirm", "Enter", "confirm")] {
+        for (id, key, kind) in [
+            ("up", "ArrowUp", "select"),
+            ("down", "ArrowDown", "select"),
+            ("confirm", "Enter", "confirm"),
+        ] {
             control(
                 f,
                 &format!("school-key-sound-{id}"),
@@ -573,21 +593,40 @@ mod tests {
     fn school_invitation_remembers_completed_visits_without_changing_intro() {
         let (manifest, q) = catalogs();
         let none = Value::Null;
-        let c = SceneContent { manifest, maps: &none, rules: &none };
+        let c = SceneContent {
+            manifest,
+            maps: &none,
+            rules: &none,
+        };
         for visited in [false, true] {
             let mut snapshot = snapshot(&q["highTest"]["records"][0]);
             snapshot["nativeView"]["visited"] = json!(visited);
-            for (phase, message) in [("intro", "intro"), ("invite", if visited { "repeat" } else { "invite" })] {
+            for (phase, message) in [
+                ("intro", "intro"),
+                ("invite", if visited { "repeat" } else { "invite" }),
+            ] {
                 let mut ui = game(&snapshot, phase);
                 for old_capture in [false, true] {
                     if old_capture {
-                        ui.profile["_nativeSchool"]["view"].as_object_mut().unwrap().remove("visited");
+                        ui.profile["_nativeSchool"]["view"]
+                            .as_object_mut()
+                            .unwrap()
+                            .remove("visited");
                     }
                     let before = serde_json::to_string(&ui).unwrap();
                     let mut frame = SceneFrame::default();
                     assert!(compose(&mut frame, &c, &snapshot, &ui));
-                    let text = frame.texts.iter().find(|text| text.id == "school-introduction").unwrap();
-                    assert_eq!(text.text, manifest["_nativeSchool"]["messages"][message].as_str().unwrap());
+                    let text = frame
+                        .texts
+                        .iter()
+                        .find(|text| text.id == "school-introduction")
+                        .unwrap();
+                    assert_eq!(
+                        text.text,
+                        manifest["_nativeSchool"]["messages"][message]
+                            .as_str()
+                            .unwrap()
+                    );
                     assert_eq!(serde_json::to_string(&ui).unwrap(), before);
                 }
             }
@@ -667,7 +706,11 @@ mod tests {
     fn school_intro_ends_on_mouse_or_enter_press_and_preserves_its_timeout() {
         let (manifest, q) = catalogs();
         let none = Value::Null;
-        let c = SceneContent { manifest, maps: &none, rules: &none };
+        let c = SceneContent {
+            manifest,
+            maps: &none,
+            rules: &none,
+        };
         let mut snapshot = snapshot(&q["highTest"]["records"][0]);
         snapshot["nativeView"]["started"] = json!(false);
         let mut ui = game(&snapshot, "entrance");
@@ -675,17 +718,34 @@ mod tests {
             let mut frame = SceneFrame::default();
             assert!(compose(&mut frame, &c, &snapshot, &ui));
             assert!(frame.texts.is_empty());
-            let actor = frame.sprites.iter().find(|sprite| sprite.id == "school-presenter").unwrap();
+            let actor = frame
+                .sprites
+                .iter()
+                .find(|sprite| sprite.id == "school-presenter")
+                .unwrap();
             assert_eq!((actor.x, actor.y), (x, y));
             update(&c, &snapshot, &mut ui, 1);
         }
         assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "intro");
         let mut frame = SceneFrame::default();
         assert!(compose(&mut frame, &c, &snapshot, &ui));
-        assert!(frame.texts.iter().any(|text| text.id == "school-introduction"));
-        let actor = frame.sprites.iter().find(|sprite| sprite.id == "school-presenter").unwrap();
+        assert!(
+            frame
+                .texts
+                .iter()
+                .any(|text| text.id == "school-introduction")
+        );
+        let actor = frame
+            .sprites
+            .iter()
+            .find(|sprite| sprite.id == "school-presenter")
+            .unwrap();
         assert_eq!((actor.x, actor.y), (64, 35));
-        let ctl = frame.controls.iter().find(|control| control.id == "school-intro-next").unwrap();
+        let ctl = frame
+            .controls
+            .iter()
+            .find(|control| control.id == "school-intro-next")
+            .unwrap();
         assert_eq!(ctl.bounds, Rect::new(0, 0, 640, 480));
         assert_eq!(ctl.keys, ["Enter"]);
         assert_eq!(ctl.on_press, Some(ctl.action.clone()));
@@ -693,7 +753,8 @@ mod tests {
         assert!(ctl.on_release.is_none());
         update(&c, &snapshot, &mut ui, 9999);
         assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "intro");
-        let mut restored: PresentationState = serde_json::from_value(serde_json::to_value(ui).unwrap()).unwrap();
+        let mut restored: PresentationState =
+            serde_json::from_value(serde_json::to_value(ui).unwrap()).unwrap();
         update(&c, &snapshot, &mut restored, 1);
         assert_eq!(s(&restored.profile, "/_nativeSchool/phase"), "invite");
     }
@@ -701,12 +762,20 @@ mod tests {
     fn school_answers_select_on_release_and_submit_on_repeat_or_double_click() {
         let (manifest, q) = catalogs();
         let none = Value::Null;
-        let c = SceneContent { manifest, maps: &none, rules: &none };
+        let c = SceneContent {
+            manifest,
+            maps: &none,
+            rules: &none,
+        };
         let snapshot = snapshot(&q["highTest"]["records"][0]);
         let mut ui = game(&snapshot, "question");
         let mut f = SceneFrame::default();
         assert!(compose(&mut f, &c, &snapshot, &ui));
-        let answer = f.controls.iter().find(|control| control.id == "school-answer-1").unwrap();
+        let answer = f
+            .controls
+            .iter()
+            .find(|control| control.id == "school-answer-1")
+            .unwrap();
         assert!(answer.on_hover.is_none() && answer.on_leave.is_none());
         assert_eq!(answer.double_click_bounds, Some(answer.bounds));
         assert_eq!(answer.on_double_click, Some(choose(1)));
@@ -716,24 +785,50 @@ mod tests {
         }
         assert_eq!(n(&ui.profile, "/_nativeSchool/selection"), 1);
         // Preserve the click selection across an old presentation save/restore.
-        let restored: PresentationState = serde_json::from_value(serde_json::to_value(ui).unwrap()).unwrap();
+        let restored: PresentationState =
+            serde_json::from_value(serde_json::to_value(ui).unwrap()).unwrap();
         let mut next = SceneFrame::default();
         assert!(compose(&mut next, &c, &snapshot, &restored));
-        let selected = next.controls.iter().find(|control| control.id == "school-answer-1").unwrap();
+        let selected = next
+            .controls
+            .iter()
+            .find(|control| control.id == "school-answer-1")
+            .unwrap();
         assert_eq!(selected.action, choose(1));
-        for (id, key) in [("school-key-1", "KeyB:up"), ("school-up", "ArrowUp:up"),
-            ("school-down", "ArrowDown:up"), ("school-submit", "Enter:up")] {
-            assert_eq!(next.controls.iter().find(|control| control.id == id).unwrap().keys, [key]);
+        for (id, key) in [
+            ("school-key-1", "KeyB:up"),
+            ("school-up", "ArrowUp:up"),
+            ("school-down", "ArrowDown:up"),
+            ("school-submit", "Enter:up"),
+        ] {
+            assert_eq!(
+                next.controls
+                    .iter()
+                    .find(|control| control.id == id)
+                    .unwrap()
+                    .keys,
+                [key]
+            );
         }
-        for (id, key, kind) in [("up", "ArrowUp", "select"), ("down", "ArrowDown", "select"),
-            ("confirm", "Enter", "confirm")] {
-            let sound = next.controls.iter().find(|control| control.id == format!("school-key-sound-{id}")).unwrap();
+        for (id, key, kind) in [
+            ("up", "ArrowUp", "select"),
+            ("down", "ArrowDown", "select"),
+            ("confirm", "Enter", "confirm"),
+        ] {
+            let sound = next
+                .controls
+                .iter()
+                .find(|control| control.id == format!("school-key-sound-{id}"))
+                .unwrap();
             assert_eq!(sound.keys, [key]);
             assert_eq!(sound.bounds, Rect::new(0, 0, 0, 0));
-            assert_eq!(sound.action, Action::Ui(UiAction::SetField {
-                field: "_nativeQuizKeySound".into(),
-                value: json!({"frame":restored.runtime.frame_number,"kind":kind,"screen":"school"}),
-            }));
+            assert_eq!(
+                sound.action,
+                Action::Ui(UiAction::SetField {
+                    field: "_nativeQuizKeySound".into(),
+                    value: json!({"frame":restored.runtime.frame_number,"kind":kind,"screen":"school"}),
+                })
+            );
         }
     }
     #[test]
@@ -769,7 +864,13 @@ mod tests {
         );
         assert!(f.sprites.iter().all(|v| v.id != "school-selector"));
         assert!(f.fills.iter().all(|v| v.id != "school-selected-answer"));
-        assert_eq!(f.texts.iter().filter(|text| text.id.starts_with("school-answer-text-")).count(), 4);
+        assert_eq!(
+            f.texts
+                .iter()
+                .filter(|text| text.id.starts_with("school-answer-text-"))
+                .count(),
+            4
+        );
         let saved = serde_json::to_value(&ui).unwrap();
         let mut ui: PresentationState = serde_json::from_value(saved).unwrap();
         clock(&mut ui, "school-feedback", 7);
@@ -777,16 +878,36 @@ mod tests {
         assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "resultOpening");
         let mut opening = SceneFrame::default();
         assert!(compose(&mut opening, &c, &after, &ui));
-        assert!(opening.sprites.iter().any(|sprite| sprite.id == "school-result-door"));
+        assert!(
+            opening
+                .sprites
+                .iter()
+                .any(|sprite| sprite.id == "school-result-door")
+        );
         assert!(opening.controls.is_empty());
-        assert!(opening.requests.iter().any(|request| matches!(request, SceneRequest::CursorHidden(true))));
-        assert!(ui.runtime.one_shots.iter().any(|sound| sound.id.starts_with("school-result")));
+        assert!(
+            opening
+                .requests
+                .iter()
+                .any(|request| matches!(request, SceneRequest::CursorHidden(true)))
+        );
+        assert!(
+            ui.runtime
+                .one_shots
+                .iter()
+                .any(|sound| sound.id.starts_with("school-result"))
+        );
         clock(&mut ui, "school-result-door", 14);
         super::super::update_presentation(&c, &after, &mut ui, 16);
         assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "resultBand");
         let mut banner = SceneFrame::default();
         assert!(compose(&mut banner, &c, &after, &ui));
-        assert!(banner.sprites.iter().any(|sprite| sprite.id == "school-result-band"));
+        assert!(
+            banner
+                .sprites
+                .iter()
+                .any(|sprite| sprite.id == "school-result-band")
+        );
         clock(&mut ui, "school-result-band", 4);
         super::super::update_presentation(&c, &after, &mut ui, 1);
         assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "result");
@@ -795,8 +916,13 @@ mod tests {
             restored.profile["_nativeSchool"]["phase"] = json!(phase);
             let mut frame = SceneFrame::default();
             assert!(compose(&mut frame, &c, &after, &restored));
-            assert!(frame.sprites.iter().any(|sprite| sprite.id == "school-result-final"
-                && sprite.resource_id == "install/public/lost.flc"));
+            assert!(
+                frame
+                    .sprites
+                    .iter()
+                    .any(|sprite| sprite.id == "school-result-final"
+                        && sprite.resource_id == "install/public/lost.flc")
+            );
             assert_eq!(frame.offset, (0, 0));
         }
         let last = n(&manifest["_nativeSchool"]["lost"], "/frameCount") as u32 - 1;

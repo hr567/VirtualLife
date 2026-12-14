@@ -81,13 +81,31 @@ fn inventory_action_button(
     empty: bool,
     ui: &PresentationState,
 ) {
-    let Some(sprite) = button_art(f, id, meta, 6, ui) else { return };
-    let bounds = Rect::new(sprite.x, sprite.y, sprite.width.unwrap_or(82), sprite.height.unwrap_or(26));
+    let Some(sprite) = button_art(f, id, meta, 6, ui) else {
+        return;
+    };
+    let bounds = Rect::new(
+        sprite.x,
+        sprite.y,
+        sprite.width.unwrap_or(82),
+        sprite.height.unwrap_or(26),
+    );
     if empty {
         let inside = contains(bounds, ui.pointer, HitMode::MouseHover, true);
-        sprite.frame = if inside && ui.runtime.mouse_left_down { 2 } else { u32::from(inside) };
+        sprite.frame = if inside && ui.runtime.mouse_left_down {
+            2
+        } else {
+            u32::from(inside)
+        };
     }
-    control(f, id, label, bounds, game("inventoryAction", action, None), &[]);
+    control(
+        f,
+        id,
+        label,
+        bounds,
+        game("inventoryAction", action, None),
+        &[],
+    );
     f.controls.last_mut().unwrap().enabled = !empty;
 }
 
@@ -168,8 +186,16 @@ fn panel_back_retains_both_resources_without_replacing_core_animation_tracks() {
                 sprite.playback.is_none(),
                 "Core remains the owner of both clocks"
             );
-            assert!(frame.controls.iter().find(|v| v.id == "panel-back").unwrap().keys.is_empty(),
-                "Native panel Back only checks the pointer; confirmation keyboard shortcuts are separate");
+            assert!(
+                frame
+                    .controls
+                    .iter()
+                    .find(|v| v.id == "panel-back")
+                    .unwrap()
+                    .keys
+                    .is_empty(),
+                "Native panel Back only checks the pointer; confirmation keyboard shortcuts are separate"
+            );
         }
     }
 }
@@ -215,12 +241,12 @@ fn inventory(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Pr
         image(f, "inventory-hp-frame", &r["hpFrame"], 2);
         let hp = n(snapshot, "/stats/hp") as i64;
         let width = (hp * 260 / i64::from(n(snapshot, "/stats/maxHp").max(1))).clamp(0, 260);
-        if width > 0 {
-            if let Some(i) = image(f, "inventory-hp-fill", &r["hpFill"], 3) {
-                f.sprites[i].source = Some(Rect::new(0, 0, width as u32, 12));
-                f.sprites[i].width = Some(width as u32);
-                f.sprites[i].height = Some(12);
-            }
+        if width > 0
+            && let Some(i) = image(f, "inventory-hp-fill", &r["hpFill"], 3)
+        {
+            f.sprites[i].source = Some(Rect::new(0, 0, width as u32, 12));
+            f.sprites[i].width = Some(width as u32);
+            f.sprites[i].height = Some(12);
         }
     }
     let selected_index = st["selectedIndex"].as_u64().map(|n| n as usize);
@@ -421,11 +447,19 @@ fn inventory(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Pr
     f.tick = Some(json!({"type":"inventoryTick"}));
 }
 
-pub(crate) fn refresh_inventory_animations(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value) {
+pub(crate) fn refresh_inventory_animations(
+    f: &mut SceneFrame,
+    c: &SceneContent<'_>,
+    snapshot: &Value,
+) {
     let state = &snapshot["pending"]["state"];
-    let selected = state["selectedIndex"].as_u64()
+    let selected = state["selectedIndex"]
+        .as_u64()
         .and_then(|index| a(state, "/entries").get(index as usize));
-    let hover_back = c.resolve(s(&c.rules["inventory"]["rendering"]["back"][1], "/resource"));
+    let hover_back = c.resolve(s(
+        &c.rules["inventory"]["rendering"]["back"][1],
+        "/resource",
+    ));
     for sprite in &mut f.sprites {
         match sprite.id.as_str() {
             "inventory-preview" => {
@@ -823,15 +857,28 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
             f,
             "parameters-scroll-track",
             "参数列表滚动条",
-            Rect::new(left, top, (right - left).max(0) as u32, (bottom - top).max(0) as u32),
+            Rect::new(
+                left,
+                top,
+                (right - left).max(0) as u32,
+                (bottom - top).max(0) as u32,
+            ),
             Action::Game(json!({"type":"statusAction","action":"scroll","index":offset})),
             &[],
         );
         f.controls.last_mut().unwrap().native_scroll = Some(crate::scene::NativeScroll {
-            item_count: if page == "skills" { 26 } else { history.len() as u32 },
+            item_count: if page == "skills" {
+                26
+            } else {
+                history.len() as u32
+            },
             visible_items: if page == "skills" { 4 } else { 10 },
             top_button_height: 0,
-            pixel_step: Some(if page == "skills" { 9 } else { 171 / (history.len().saturating_sub(10) as u32).max(1) }),
+            pixel_step: Some(if page == "skills" {
+                9
+            } else {
+                171 / (history.len().saturating_sub(10) as u32).max(1)
+            }),
         });
     }
     if !property {
@@ -902,12 +949,26 @@ fn relationship_offer_bounds(index: usize) -> Rect {
 }
 
 pub(crate) fn relationship_offer_at(pointer: (i32, i32)) -> Option<usize> {
-    (0..4).find(|&index| contains(relationship_offer_bounds(index), pointer, HitMode::MouseHover, true))
+    (0..4).find(|&index| {
+        contains(
+            relationship_offer_bounds(index),
+            pointer,
+            HitMode::MouseHover,
+            true,
+        )
+    })
 }
 
 #[cfg(feature = "web-client")]
 pub(crate) fn relationship_offer_release_at(pointer: (i32, i32)) -> Option<usize> {
-    (0..4).find(|&index| contains(relationship_offer_bounds(index), pointer, HitMode::MouseRelease, true))
+    (0..4).find(|&index| {
+        contains(
+            relationship_offer_bounds(index),
+            pointer,
+            HitMode::MouseRelease,
+            true,
+        )
+    })
 }
 
 fn relationship_answer_rows<'a>(
@@ -915,15 +976,20 @@ fn relationship_answer_rows<'a>(
     question: &'a Value,
     mut y: i32,
 ) -> impl Iterator<Item = (&'a str, String, Rect)> + 'a {
-    a(question, "/answers").iter().enumerate().map(move |(index, answer)| {
-        let label = answer.as_str().unwrap_or("");
-        let prefix = c.rules["relationships"]["answerPrefixes"][index].as_str().unwrap_or("");
-        let value = format!("{prefix}{label}");
-        let height = wrap_bytes(&value, 51).len().max(1) as u32 * 16;
-        let bounds = Rect::new(112, y, 410, height);
-        y += height as i32;
-        (label, value, bounds)
-    })
+    a(question, "/answers")
+        .iter()
+        .enumerate()
+        .map(move |(index, answer)| {
+            let label = answer.as_str().unwrap_or("");
+            let prefix = c.rules["relationships"]["answerPrefixes"][index]
+                .as_str()
+                .unwrap_or("");
+            let value = format!("{prefix}{label}");
+            let height = wrap_bytes(&value, 51).len().max(1) as u32 * 16;
+            let bounds = Rect::new(112, y, 410, height);
+            y += height as i32;
+            (label, value, bounds)
+        })
 }
 
 fn relationship_answer_cursor(f: &mut SceneFrame, c: &SceneContent<'_>, y: i32) {
@@ -1058,7 +1124,7 @@ fn relationship(
         .take(4)
         .filter(|v| v.as_i64().unwrap_or(-1) >= 0)
         .count();
-    let mut hover = None;
+    let hover = super::activity_clock::relationship_hover(house, ui);
     if phase == "main" && stage >= 3 {
         for (index, action_name, label, available) in [
             (4, "meet", "结识新朋友", count < 4),
@@ -1156,14 +1222,20 @@ fn relationship(
                 &format!("relationship-answer-{i}"),
                 label,
                 bounds,
-                Action::Ui(UiAction::RelationshipAnswerClick { index: i, double: false }),
+                Action::Ui(UiAction::RelationshipAnswerClick {
+                    index: i,
+                    double: false,
+                }),
                 &[],
             );
             // 4389d0 selects on the first click and submits an already selected
             // row on the next click; DIK_A/B/C submit their own rows directly.
             let choice = f.controls.last_mut().unwrap();
             choice.double_click_bounds = Some(choice.bounds);
-            choice.on_double_click = Some(Action::Ui(UiAction::RelationshipAnswerClick { index: i, double: true }));
+            choice.on_double_click = Some(Action::Ui(UiAction::RelationshipAnswerClick {
+                index: i,
+                double: true,
+            }));
             control(
                 f,
                 &format!("relationship-answer-key-{i}"),
@@ -1216,9 +1288,6 @@ fn relationship(
                 &[],
             );
             f.controls.last_mut().unwrap().native_held = phase != "meet";
-            if phase == "meet" && house["selectedPerson"].is_null() && ui.hover.as_deref() == Some(&id) {
-                hover = Some(i);
-            }
         }
         if phase == "dateConfirm" || phase == "marriageConfirm" {
             for (name, x, action_name, label) in [
@@ -1269,9 +1338,6 @@ fn relationship(
             bold: true,
         };
     }
-    if phase == "notice" && house["noticeKind"] == 1 {
-        hover = relationship_offer_at(ui.pointer);
-    }
     let mut tick = json!({"type":"relationshipTick"});
     if let Some(index) = hover {
         tick["hoverIndex"] = json!(index)
@@ -1279,9 +1345,15 @@ fn relationship(
     f.tick = Some(tick);
     // The FLCs keep their source indices on the room's shared surface.
     f.palette = Some("install/pm0l/pm0lb01.bmp".into());
-    f.palette_sections.push(("install/public/button/yes_a.flc".into(), 163, 200));
-    f.palette_sections.push(("install/pm0l/pm0lb06a.flc".into(), 201, 254));
-    for bitmap in f.sprites.iter_mut().filter(|sprite| sprite.playback.is_none()) {
+    f.palette_sections
+        .push(("install/public/button/yes_a.flc".into(), 163, 200));
+    f.palette_sections
+        .push(("install/pm0l/pm0lb06a.flc".into(), 201, 254));
+    for bitmap in f
+        .sprites
+        .iter_mut()
+        .filter(|sprite| sprite.playback.is_none())
+    {
         bitmap.palette = Some(bitmap.resource_id.clone());
     }
     sound(
@@ -1309,7 +1381,12 @@ mod relationship_input_tests {
         frame
     }
     fn domain(app: &App) -> String {
-        app.world().resource::<GameHost>().session.as_ref().unwrap().save()
+        app.world()
+            .resource::<GameHost>()
+            .session
+            .as_ref()
+            .unwrap()
+            .save()
     }
 
     #[test]
@@ -1326,13 +1403,21 @@ mod relationship_input_tests {
         let initial = app.world().resource::<GameHost>().snapshot.clone();
         // Use an incorrect row in both questions so this real public session
         // reaches the rejection notice regardless of the native gift level.
-        let selected_index = (initial["pending"]["state"]["answerPositions"][0].as_u64().unwrap() as usize + 1) % 3;
+        let selected_index = (initial["pending"]["state"]["answerPositions"][0]
+            .as_u64()
+            .unwrap() as usize
+            + 1)
+            % 3;
         // The first click must select a currently unselected row. Navigation
         // is local UI input and also passes through the production scheduler.
         let initial_selection = (selected_index + 1) % 3;
-        dispatch(&mut app, [Action::Ui(UiAction::SetField {
-            field: "_relationshipAnswer".into(), value: json!(initial_selection),
-        })]);
+        dispatch(
+            &mut app,
+            [Action::Ui(UiAction::SetField {
+                field: "_relationshipAnswer".into(),
+                value: json!(initial_selection),
+            })],
+        );
         let first = frame(&c, &app);
         let choice = first
             .controls
@@ -1344,13 +1429,34 @@ mod relationship_input_tests {
             "Moving over an answer must not select or submit it"
         );
         assert_eq!(choice.double_click_bounds, Some(choice.bounds));
-        assert_eq!(choice.on_double_click, Some(Action::Ui(UiAction::RelationshipAnswerClick { index: selected_index, double: true })));
-        assert_eq!(choice.action, Action::Ui(UiAction::RelationshipAnswerClick { index: selected_index, double: false }));
+        assert_eq!(
+            choice.on_double_click,
+            Some(Action::Ui(UiAction::RelationshipAnswerClick {
+                index: selected_index,
+                double: true
+            }))
+        );
+        assert_eq!(
+            choice.action,
+            Action::Ui(UiAction::RelationshipAnswerClick {
+                index: selected_index,
+                double: false
+            })
+        );
         dispatch(&mut app, [choice.action.clone()]);
-        assert_eq!(domain(&app), before, "First click must only select, preserving the domain and RNG");
-        assert_eq!(app.world().resource::<GameHost>().ui.profile["_relationshipAnswer"], selected_index);
-        let restored_ui: PresentationState =
-            serde_json::from_value(serde_json::to_value(&app.world().resource::<GameHost>().ui).unwrap()).unwrap();
+        assert_eq!(
+            domain(&app),
+            before,
+            "First click must only select, preserving the domain and RNG"
+        );
+        assert_eq!(
+            app.world().resource::<GameHost>().ui.profile["_relationshipAnswer"],
+            selected_index
+        );
+        let restored_ui: PresentationState = serde_json::from_value(
+            serde_json::to_value(&app.world().resource::<GameHost>().ui).unwrap(),
+        )
+        .unwrap();
         app.world_mut().resource_mut::<GameHost>().ui = restored_ui;
         let selected = frame(&c, &app);
         let choice = selected
@@ -1359,7 +1465,10 @@ mod relationship_input_tests {
             .find(|control| control.id == format!("relationship-answer-{selected_index}"))
             .unwrap();
         dispatch(&mut app, [choice.action.clone()]);
-        assert_eq!(app.world().resource::<GameHost>().snapshot["pending"]["state"]["questionIndex"], 1);
+        assert_eq!(
+            app.world().resource::<GameHost>().snapshot["pending"]["state"]["questionIndex"],
+            1
+        );
         let second = frame(&c, &app);
         for (index, key) in ["KeyA", "KeyB", "KeyC"].iter().enumerate() {
             let control = second
@@ -1374,11 +1483,19 @@ mod relationship_input_tests {
             assert_eq!(value["action"], "answer");
             assert_eq!(value["index"], index);
         }
-        let second_wrong = (initial["pending"]["state"]["answerPositions"][1].as_u64().unwrap() as usize + 1) % 3;
+        let second_wrong = (initial["pending"]["state"]["answerPositions"][1]
+            .as_u64()
+            .unwrap() as usize
+            + 1)
+            % 3;
         let key = second
             .controls
             .iter()
-            .find(|control| control.keys.contains(&["KeyA", "KeyB", "KeyC"][second_wrong].into()))
+            .find(|control| {
+                control
+                    .keys
+                    .contains(&["KeyA", "KeyB", "KeyC"][second_wrong].into())
+            })
             .unwrap();
         dispatch(&mut app, [key.action.clone()]);
         let after = &app.world().resource::<GameHost>().snapshot;
@@ -1386,9 +1503,10 @@ mod relationship_input_tests {
             after["pending"]["state"]["questionIndex"], 0,
             "The second real answer settles and resets the questionnaire"
         );
+        assert_eq!(after["pending"]["state"]["phase"], "notice");
         assert_eq!(
-            after["pending"]["state"]["phase"], "notice"
+            after["lastSeq"].as_u64().unwrap(),
+            initial["lastSeq"].as_u64().unwrap() + 2
         );
-        assert_eq!(after["lastSeq"].as_u64().unwrap(), initial["lastSeq"].as_u64().unwrap() + 2);
     }
 }

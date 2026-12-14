@@ -6,7 +6,7 @@ export function refreshCanvas2d() {
 }
 function canvasPresenter() {
   if (!presenter) {
-    const canvas = document.querySelector('#game-canvas');
+    const canvas = /** @type {HTMLCanvasElement} */ (document.querySelector('#game-canvas'));
     const context = canvas?.getContext('2d', { alpha: false });
     if (!context) throw new Error('无法创建 Canvas 2D 显示设备。');
     const source = document.createElement('canvas');

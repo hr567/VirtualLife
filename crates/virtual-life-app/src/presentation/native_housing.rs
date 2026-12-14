@@ -126,14 +126,24 @@ pub(crate) fn poll_housing_selection(
 
 fn bind_preview_tracks(c: &SceneContent<'_>, snap: &Value, ui: &mut PresentationState) {
     let scope = scope(snap);
-    if ui.runtime.housing_preview_tracks.as_ref().is_some_and(|old| old.scope == scope) {
+    if ui
+        .runtime
+        .housing_preview_tracks
+        .as_ref()
+        .is_some_and(|old| old.scope == scope)
+    {
         return;
     }
     let mut frames = [None; 4];
     if ui.runtime.housing_preview_tracks.is_none()
-        && let Some(legacy) = ui.runtime.animations.get(PREVIEW_ID).filter(|clock| !clock.initial)
-        && let Some(style) = a(c.native_housing(), "/houses").iter().position(|house|
-            c.resolve(s(house, "/resource")) == legacy.resource)
+        && let Some(legacy) = ui
+            .runtime
+            .animations
+            .get(PREVIEW_ID)
+            .filter(|clock| !clock.initial)
+        && let Some(style) = a(c.native_housing(), "/houses")
+            .iter()
+            .position(|house| c.resolve(s(house, "/resource")) == legacy.resource)
         && let Some(frame) = frames.get_mut(style)
     {
         *frame = Some(HousingPreviewClock {
@@ -154,12 +164,19 @@ pub(crate) fn poll_housing_preview(
         return;
     }
     let meta = c.native_housing();
-    let Some(sprite) = frame.sprites.iter_mut().find(|sprite| sprite.id == PREVIEW_ID && sprite.playback.is_none()) else {
+    let Some(sprite) = frame
+        .sprites
+        .iter_mut()
+        .find(|sprite| sprite.id == PREVIEW_ID && sprite.playback.is_none())
+    else {
         return;
     };
-    let Some(style) = a(meta, "/houses").iter().position(|house|
-        c.resolve(s(house, "/resource")) == sprite.resource_id)
-    else { return };
+    let Some(style) = a(meta, "/houses")
+        .iter()
+        .position(|house| c.resolve(s(house, "/resource")) == sprite.resource_id)
+    else {
+        return;
+    };
     bind_preview_tracks(c, snap, ui);
     let frame_count = n(&meta["houses"][style], "/frameCount").max(1) as u32;
     let interval = n(&meta["houses"][style], "/interval").max(1) as u64;
@@ -173,7 +190,12 @@ pub(crate) fn poll_housing_preview(
             clock.last_tick = now;
         }
         Some(_) => {}
-        None => *clock = Some(HousingPreviewClock { frame: 0, last_tick: now }),
+        None => {
+            *clock = Some(HousingPreviewClock {
+                frame: 0,
+                last_tick: now,
+            })
+        }
     }
     sprite.frame = clock.unwrap().frame % frame_count;
 }
@@ -509,7 +531,10 @@ pub(super) fn compose(
     }
     if stage == 0 {
         if let Some(index) = image(f, PREVIEW_ID, preview, 10) {
-            f.sprites[index].frame = ui.runtime.housing_preview_tracks.as_ref()
+            f.sprites[index].frame = ui
+                .runtime
+                .housing_preview_tracks
+                .as_ref()
                 .filter(|track| track.scope == state["scope"].as_str().unwrap_or_default())
                 .and_then(|track| track.frames[selection])
                 .map_or(0, |clock| clock.frame);
@@ -517,14 +542,11 @@ pub(super) fn compose(
     } else {
         moving(f, PREVIEW_ID, preview, 10, false);
     }
-    if stage > 0 && s(view, "/result").is_empty() {
-        if let Some(sp) = f
-            .sprites
-            .iter_mut()
-            .find(|v| v.id == PREVIEW_ID)
-        {
-            sp.frame_count = sp.frame_count.map(|v| v.saturating_sub(1).max(1));
-        }
+    if stage > 0
+        && s(view, "/result").is_empty()
+        && let Some(sp) = f.sprites.iter_mut().find(|v| v.id == PREVIEW_ID)
+    {
+        sp.frame_count = sp.frame_count.map(|v| v.saturating_sub(1).max(1));
     }
     hud(f, meta, &snap["stats"]);
     let exit = if stage == 0 { 4 } else { 7 };

@@ -6,6 +6,22 @@ import { pathToFileURL } from 'node:url';
 
 const LFS_HEADER = 'version https://git-lfs.github.com/spec/v1';
 const LIMIT = 1_000_000_000;
+const MIB = 1024 * 1024;
+const SHELL_LIMIT = 55 * MIB;
+const WASM_LIMIT = 35 * MIB;
+
+export function checkShell(sizes) {
+  let shellBytes = 0, wasmBytes = 0;
+  for (const [name, bytes] of sizes) {
+    if (/^(manual|assets\/(styles|game))\//.test(name)) throw new Error('Optional resource in shell: ' + name);
+    if (name.endsWith('.wasm')) wasmBytes += bytes;
+    shellBytes += bytes;
+  }
+  if (wasmBytes > WASM_LIMIT || shellBytes > SHELL_LIMIT) {
+    throw new Error('Startup budget exceeded: shell=' + shellBytes + '/' + SHELL_LIMIT + ', wasm=' + wasmBytes + '/' + WASM_LIMIT);
+  }
+  return { shellBytes, wasmBytes, shellLimit: SHELL_LIMIT, wasmLimit: WASM_LIMIT };
+}
 
 export function localPath(root, relative) {
   if (typeof relative !== 'string' || !relative || relative.includes('\\') ||
@@ -140,6 +156,7 @@ export async function verifyAssets(root, { published = false, cloud = false } = 
   let totalBytes = storedBytes;
   let fileCount = byHash.size;
   let styles;
+  let startup;
   if (published) {
     const files = await walk(root);
     totalBytes = 0;
@@ -150,13 +167,14 @@ export async function verifyAssets(root, { published = false, cloud = false } = 
     }
     const shell = JSON.parse(await readFile(localPath(root, 'shell-files.json'), 'utf8'));
     if (!Array.isArray(shell) || !shell.includes('index.html') || !shell.some(file => file.endsWith('.wasm'))) throw new Error('Application shell is missing index.html or WebAssembly');
-    for (const relative of shell) await fileInfo(localPath(root, relative));
+    if (new Set(shell).size !== shell.length) throw new Error('Duplicate application shell entries');
+    startup = checkShell(await Promise.all(shell.map(async name => [name, (await fileInfo(localPath(root, name))).size])));
     if (cloud || files.includes('assets/styles/manifest.json')) styles=await verifyStyles(root);
     const serviceWorker = await readFile(localPath(root, 'sw.js'), 'utf8');
     if (serviceWorker.includes('__BUILD_ID__')) throw new Error('Service Worker build version was not injected');
   }
   if (!cloud && totalBytes >= LIMIT) throw new Error(`Pages artifact exceeds budget: ${totalBytes} >= ${LIMIT}`);
-  return { root, resources: Object.keys(manifest.resources).length, objects: byHash.size, storedBytes, fileCount, totalBytes, budgetBytes: cloud?null:LIMIT, published,styles };
+  return { root, resources: Object.keys(manifest.resources).length, objects: byHash.size, storedBytes, fileCount, totalBytes, budgetBytes: cloud?null:LIMIT, published, styles, startup };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

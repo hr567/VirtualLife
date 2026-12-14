@@ -1,12 +1,14 @@
 //! Original scene composition. All positions are logical original pixels.
 use crate::scene::*;
 use serde_json::{Value, json};
+mod activity_clock;
 mod battle;
+pub(crate) use activity_clock::activity_tick;
 mod clocks;
 mod competition;
 mod ending;
-mod final_ending;
 mod events;
+mod final_ending;
 mod map;
 mod minigames;
 mod n1_palette;
@@ -21,94 +23,104 @@ mod native_payroll;
 mod native_school;
 mod native_shell;
 mod native_terrain;
-mod native_transformation;
 mod native_tracking;
+mod native_transformation;
 mod panels;
 mod preload;
 mod shell;
-#[cfg(feature = "web-client")]
-pub(crate) use native_housing::{housing_selection_active, poll_housing_selection};
-pub(crate) use native_housing::poll_housing_preview;
-pub(crate) use competition::{BEAUTY_PODIUM_END_SUBMISSION, CLEAR_RANK_ENTRY_SUBMISSION, CLEAR_RETURN_SUBMISSION, MONEY_END_SUBMISSION, OPENING_END_SUBMISSION, QUIZ_EXIT_SUBMISSION, QUIZ_SUBMISSION, RANK_END_SUBMISSION, RETURN_MAP_SUBMISSION, RUNNING_PODIUM_END_SUBMISSION,
-    choose_answer, finish_terminal_frame, mark_competition_frame_submitted, poll_arrival_map, prepare_arrival_pointer,
-    submit_answer};
+pub(crate) use competition::{
+    BEAUTY_PODIUM_END_SUBMISSION, CLEAR_RANK_ENTRY_SUBMISSION, CLEAR_RETURN_SUBMISSION,
+    MONEY_END_SUBMISSION, OPENING_END_SUBMISSION, QUIZ_EXIT_SUBMISSION, QUIZ_SUBMISSION,
+    RANK_END_SUBMISSION, RETURN_MAP_SUBMISSION, RUNNING_PODIUM_END_SUBMISSION, choose_answer,
+    finish_terminal_frame, mark_competition_frame_submitted, poll_arrival_map,
+    prepare_arrival_pointer, submit_answer,
+};
 #[cfg(feature = "web-client")]
 pub(crate) use competition::{polls_return_mouse, selected_answer};
-#[cfg(test)]
-mod tests;
-#[cfg(test)]
-mod native_event_audio_tests;
-#[cfg(test)]
-mod light_audio_tests;
+pub(crate) use native_housing::poll_housing_preview;
+#[cfg(feature = "web-client")]
+pub(crate) use native_housing::{housing_selection_active, poll_housing_selection};
 #[cfg(test)]
 mod career_audio_tests;
 #[cfg(test)]
-mod payroll_audio_tests;
-#[cfg(test)]
-mod payroll_visual_tests;
-#[cfg(test)]
-mod payroll_capture_tests;
-#[cfg(test)]
-mod spirit_level_audio_tests;
-#[cfg(test)]
-mod interstitial_boundaries_tests;
-#[cfg(test)]
 mod competition_award_tests;
-#[cfg(test)]
-mod firebee_terminal_tests;
-#[cfg(test)]
-mod firebee_terminal_restore_tests;
 #[cfg(test)]
 mod final_terminal_tests;
 #[cfg(test)]
-mod minigame_reward_terminal_tests;
+mod firebee_terminal_restore_tests;
+#[cfg(test)]
+mod firebee_terminal_tests;
+#[cfg(test)]
+mod fist_retained_draws_tests;
 #[cfg(test)]
 mod hammer_lifecycle_tests;
 #[cfg(test)]
+mod interstitial_boundaries_tests;
+#[cfg(test)]
+mod light_audio_tests;
+#[cfg(test)]
+mod minigame_reward_terminal_tests;
+#[cfg(test)]
+mod native_event_audio_tests;
+#[cfg(test)]
 mod native_result_animation_tests;
 #[cfg(test)]
-mod fist_retained_draws_tests;
+mod payroll_audio_tests;
+#[cfg(test)]
+mod payroll_capture_tests;
+#[cfg(test)]
+mod payroll_visual_tests;
+#[cfg(test)]
+mod spirit_level_audio_tests;
+#[cfg(test)]
+mod tests;
 pub use clocks::accept_response;
-pub(crate) use shell::profile_button_action;
 pub(crate) use clocks::update_options_back;
-pub(crate) use panels::{refresh_inventory_animations, relationship_offer_at};
-#[cfg(feature = "web-client")]
-pub(crate) use panels::relationship_offer_release_at;
-pub(crate) use events::valid_sequence;
-pub(crate) use events::{PAYROLL_LANDED_MAP, PAYROLL_PASSED_MAP, finish_payroll_return, reward_confirmation_active};
-pub(crate) use final_ending::capture as capture_final_front;
 #[cfg(any(feature = "web-client", test))]
 pub(crate) use events::audio_identity as native_cue_audio_identity;
+pub(crate) use events::valid_sequence;
+pub(crate) use events::{
+    PAYROLL_LANDED_MAP, PAYROLL_PASSED_MAP, finish_payroll_return, reward_confirmation_active,
+};
+pub use events::{advance as advance_sequence, blocking as sequence_active, start_movie};
+pub(crate) use final_ending::capture as capture_final_front;
 #[cfg(feature = "web-client")]
 pub(crate) use map::sample_motion_hud;
-#[cfg(any(feature = "web-client", test))]
-pub(crate) use native_map_events::spirit_audio_identities;
-#[cfg(feature = "web-client")]
-pub(crate) use native_payroll::payroll_audio_identities;
-pub(crate) use minigames::prepare_spirit_slot_palette;
-pub(crate) use native_map_events::prepare_spirit_audio;
-pub use events::{advance as advance_sequence, blocking as sequence_active, start_movie};
-pub use native_interstitial::{start_mission_letter, start_native_load};
-pub(crate) use native_interstitial::{MISSION_MAP_RETURN, MISSION_PAPER_END, defer_map_entry_light,
-    finish_mission_submission, mission_input_phase, finish_new_game_guide_submission,
-    new_game_guide_active, NEW_GAME_GUIDE_END, NEW_GAME_MAP_FRONT};
-pub(crate) use native_panels::{
-    accept_item_shop_result, accept_stat_shop_rejection, begin_stat_shop_growth, completed_stat_shop_growth,
-    finish_native_panel_submission, retain_stat_shop_description, take_native_panel_exit,
-};
-#[cfg(feature = "web-client")]
-pub(crate) use native_panels::{equipment_keyboard_exit, purchase_description_release, request_stat_shop_exit};
 pub(crate) use map::travel_departure_camera;
-pub(crate) use native_allocation::{
-    adjust_allocation, confirm_allocation,
-};
 #[cfg(feature = "web-client")]
 pub(crate) use map::{event_choice_selection, event_choice_value, n1_choice_options};
+pub(crate) use minigames::prepare_spirit_slot_palette;
+pub(crate) use native_allocation::{adjust_allocation, confirm_allocation};
+pub(crate) use native_interstitial::{
+    MISSION_MAP_RETURN, MISSION_PAPER_END, NEW_GAME_GUIDE_END, NEW_GAME_MAP_FRONT,
+    defer_map_entry_light, finish_mission_submission, finish_new_game_guide_submission,
+    mission_input_phase, new_game_guide_active,
+};
+pub use native_interstitial::{start_mission_letter, start_native_load};
+pub(crate) use native_map_events::prepare_spirit_audio;
+#[cfg(any(feature = "web-client", test))]
+pub(crate) use native_map_events::spirit_audio_identities;
+pub(crate) use native_panels::{
+    accept_item_shop_result, accept_stat_shop_rejection, begin_stat_shop_growth,
+    completed_stat_shop_growth, finish_native_panel_submission, retain_stat_shop_description,
+    take_native_panel_exit,
+};
+#[cfg(feature = "web-client")]
+pub(crate) use native_panels::{
+    equipment_keyboard_exit, purchase_description_release, request_stat_shop_exit,
+};
+#[cfg(feature = "web-client")]
+pub(crate) use native_payroll::payroll_audio_identities;
 pub(crate) use native_terrain::prepare as prepare_map_surfaces;
+#[cfg(feature = "web-client")]
+pub(crate) use panels::relationship_offer_release_at;
+pub(crate) use panels::{refresh_inventory_animations, relationship_offer_at};
+pub(crate) use shell::profile_button_action;
 pub(crate) fn motion(ui: &PresentationState) -> Option<&MotionSequence> {
-    ui.runtime.motion.as_ref().or_else(|| {
-        ui.runtime.sequence.as_ref()?.cues.front()?.motion.as_ref()
-    })
+    ui.runtime
+        .motion
+        .as_ref()
+        .or_else(|| ui.runtime.sequence.as_ref()?.cues.front()?.motion.as_ref())
 }
 pub(crate) fn motion_active(ui: &PresentationState) -> bool {
     motion(ui).is_some()
@@ -142,7 +154,6 @@ pub(crate) fn finish_overview_submission(ui: &mut PresentationState) {
     }
 }
 
-
 pub fn update_presentation(
     c: &SceneContent<'_>,
     snapshot: &Value,
@@ -154,7 +165,10 @@ pub fn update_presentation(
     native_map_events::advance_spirit_audio(c, snapshot, ui, elapsed_ms);
     ui.runtime.frame_number += 1;
     ui.profile["_fpsTime"] = json!(
-        ui.profile["_fpsTime"].as_u64().unwrap_or(0).saturating_add(u64::from(elapsed_ms))
+        ui.profile["_fpsTime"]
+            .as_u64()
+            .unwrap_or(0)
+            .saturating_add(u64::from(elapsed_ms))
     );
     if events::blocking(ui)
         && (motion_active(ui) || !native_result(snapshot, ui))
@@ -185,10 +199,12 @@ pub fn compose(content: &SceneContent<'_>, snapshot: &Value, ui: &PresentationSt
     if let Some(mut frame) = final_ending::compose(ui) {
         // These are already resolved front/back surfaces, including the old
         // cursor and hover. Live pointer/animation composition cannot alter them.
-        frame.sounds.extend(ui.runtime.one_shots.iter().cloned().map(|mut sound| {
-            sound.preserve_cursor = true;
-            sound
-        }));
+        frame
+            .sounds
+            .extend(ui.runtime.one_shots.iter().cloned().map(|mut sound| {
+                sound.preserve_cursor = true;
+                sound
+            }));
         return frame;
     }
     let mut frame = compose_inner(content, snapshot, ui);
@@ -203,24 +219,27 @@ pub fn compose(content: &SceneContent<'_>, snapshot: &Value, ui: &PresentationSt
     native_shell::cursor(&mut frame, content, snapshot, ui);
     native_shell::name_dialog(&mut frame, ui);
     native_shell::surfaces(&mut frame, ui);
-    if matches!(
+    if (matches!(
         ui.screen,
         Screen::Help | Screen::MapOverview | Screen::Options
     ) || ui.screen == Screen::Saves && ui.saves.parent_return != Screen::Menu
         || ui.screen == Screen::Game
-            && ["status", "inventory"].contains(&s(snapshot, "/pending/kind"))
+            && ["status", "inventory"].contains(&s(snapshot, "/pending/kind")))
+        && !frame.sounds.iter().any(|sound| sound.id == "map-music")
     {
-        if !frame.sounds.iter().any(|sound| sound.id == "map-music") {
-            map::music(&mut frame, content, snapshot);
-        }
+        map::music(&mut frame, content, snapshot);
     }
     for sp in &mut frame.sprites {
-        let (cursor_x, cursor_y) = if matches!(frame.submission, Some(QUIZ_SUBMISSION | QUIZ_EXIT_SUBMISSION)) {
+        let (cursor_x, cursor_y) = if matches!(
+            frame.submission,
+            Some(QUIZ_SUBMISSION | QUIZ_EXIT_SUBMISSION)
+        ) {
             (sp.x, sp.y)
         } else {
             ui.pointer
         };
-        if sp.id.ends_with("cursor") && sp.id != "relationship-answer-cursor"
+        if sp.id.ends_with("cursor")
+            && sp.id != "relationship-answer-cursor"
             && (!(0..640).contains(&cursor_x) || !(0..480).contains(&cursor_y))
         {
             sp.x = -1000;
@@ -240,13 +259,15 @@ pub fn compose(content: &SceneContent<'_>, snapshot: &Value, ui: &PresentationSt
             }
         }
     }
-    frame.sounds.extend(ui.runtime.one_shots.iter().cloned().map(|mut sound| {
-        // Native buffers outlive their trigger frame. Their saved position is
-        // only an initial seek, not a clock for Rodio's prefetched sample cursor.
-        // Apply this at composition so old saved one-shots get the same policy.
-        sound.preserve_cursor = true;
-        sound
-    }));
+    frame
+        .sounds
+        .extend(ui.runtime.one_shots.iter().cloned().map(|mut sound| {
+            // Native buffers outlive their trigger frame. Their saved position is
+            // only an initial seek, not a clock for Rodio's prefetched sample cursor.
+            // Apply this at composition so old saved one-shots get the same policy.
+            sound.preserve_cursor = true;
+            sound
+        }));
     events::finish_map_music(&mut frame, content, snapshot, ui);
     frame
         .requests
@@ -255,7 +276,11 @@ pub fn compose(content: &SceneContent<'_>, snapshot: &Value, ui: &PresentationSt
         frame.description = if s(snapshot, "/pending/kind") == "dialogue" {
             let body = s(snapshot, "/pending/text");
             let speaker = s(snapshot, "/pending/speaker");
-            if speaker.is_empty() { body.to_owned() } else { format!("{speaker}。{body}") }
+            if speaker.is_empty() {
+                body.to_owned()
+            } else {
+                format!("{speaker}。{body}")
+            }
         } else {
             s(snapshot, "/message").to_owned()
         };
@@ -268,34 +293,33 @@ fn compose_inner(
     ui: &PresentationState,
 ) -> SceneFrame {
     let mut frame = SceneFrame::default();
-    if ui.screen == Screen::Game {
-        if let Some(motion) = motion(ui) {
-            if let Some(pose) = motion.frames.get(motion.cursor) {
-                let mut state = motion.snapshot.clone();
-                map::apply_motion_pose(&mut state, motion, pose);
-                if (ui.camera != (0, 0) || b(&ui.profile, "/_cameraManual"))
-                    && let Some(camera) = map::motion_camera(content, motion, pose, ui.camera)
-                {
-                    state["_motionCamera"] = json!(camera);
-                }
-                map::compose(&mut frame, content, &state, ui);
-                if pose.die.is_none() && (pose.walking || pose.actor_resource.is_some()) {
-                    sound(&mut frame, "map-walking", "install/wav/gcsc01.wav", true, 0);
-                }
-                if let Some((resource, number)) = &pose.die {
-                    let index = sprite(&mut frame, "dice-result", resource, 270, 48, 150);
-                    frame.sprites[index].frame = *number;
-                    frame.sprites[index].transparent = Transparency::FirstPixel;
-                }
-                for control in &mut frame.controls {
-                    control.enabled = false;
-                }
-                frame.key = "map-motion".into();
-                // Keep the last complete map frame until all motion layers are ready.
-                frame.hold_while_loading = true;
-                return frame;
-            }
+    if ui.screen == Screen::Game
+        && let Some(motion) = motion(ui)
+        && let Some(pose) = motion.frames.get(motion.cursor)
+    {
+        let mut state = motion.snapshot.clone();
+        map::apply_motion_pose(&mut state, motion, pose);
+        if (ui.camera != (0, 0) || b(&ui.profile, "/_cameraManual"))
+            && let Some(camera) = map::motion_camera(content, motion, pose, ui.camera)
+        {
+            state["_motionCamera"] = json!(camera);
         }
+        map::compose(&mut frame, content, &state, ui);
+        if pose.die.is_none() && (pose.walking || pose.actor_resource.is_some()) {
+            sound(&mut frame, "map-walking", "install/wav/gcsc01.wav", true, 0);
+        }
+        if let Some((resource, number)) = &pose.die {
+            let index = sprite(&mut frame, "dice-result", resource, 270, 48, 150);
+            frame.sprites[index].frame = *number;
+            frame.sprites[index].transparent = Transparency::FirstPixel;
+        }
+        for control in &mut frame.controls {
+            control.enabled = false;
+        }
+        frame.key = "map-motion".into();
+        // Keep the last complete map frame until all motion layers are ready.
+        frame.hold_while_loading = true;
+        return frame;
     }
     if matches!(ui.screen, Screen::Game | Screen::Menu)
         && !native_result(snapshot, ui)
@@ -335,7 +359,13 @@ fn compose_inner(
                     "inventory" | "status" | "relationship" => {
                         panels::compose(&mut frame, content, snapshot, ui)
                     }
-                    "dialogue" | "choice" => map::event(&mut frame, content, snapshot, ui, ui.runtime.n1_surfaces.as_ref()),
+                    "dialogue" | "choice" => map::event(
+                        &mut frame,
+                        content,
+                        snapshot,
+                        ui,
+                        ui.runtime.n1_surfaces.as_ref(),
+                    ),
                     _ => {
                         // A map refresh must keep the submitted front while its tiles load.
                         frame.hold_while_loading = true;

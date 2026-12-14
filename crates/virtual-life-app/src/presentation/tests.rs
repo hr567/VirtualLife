@@ -61,7 +61,7 @@ fn eight_save_positions_preserve_original_rows_and_modal_hit_targets() {
     };
     ui.saves.parent_return = Screen::Options;
     ui.saves.mode = NativeSaveMode::Save;
-    ui.saves.ready = true;
+    ui.saves.list = crate::scene::SaveListState::Ready;
     ui.saves.can_save = true;
     ui.saves.slots=json!((0..8).map(|slot|json!({"occupied":true,"valid":true,"name":format!("存档角色{slot}"),"title":format!("存档角色{slot} 2026年11月13日"),"savedAt":"2026-11-02T01:00:00.000Z"})).collect::<Vec<_>>());
     let frame = compose(&c, &Value::Null, &ui);
@@ -208,8 +208,12 @@ fn inventory_selected_name_colour_precedes_equipped_colour_in_every_tab() {
     let c = content();
     let original: Value = serde_json::from_str(include_str!(
         "../../../../tests/fixtures/original-map-lifecycle.json"
-    )).unwrap();
-    let ui = PresentationState { screen: Screen::Game, ..Default::default() };
+    ))
+    .unwrap();
+    let ui = PresentationState {
+        screen: Screen::Game,
+        ..Default::default()
+    };
     for (tab_index, tab) in ["ordinary", "special", "equipment"].iter().enumerate() {
         let mut snapshot = fixture("inventory");
         snapshot["pending"]["state"]["tab"] = json!(tab);
@@ -218,16 +222,30 @@ fn inventory_selected_name_colour_precedes_equipped_colour_in_every_tab() {
             {"id":3,"frame":0,"equipped":false},
             {"id":6,"frame":0,"equipped":true},
         ]);
-        snapshot["pending"]["equipped"] = json!([0,-1,6,-1,-1,-1]);
+        snapshot["pending"]["equipped"] = json!([0, -1, 6, -1, -1, -1]);
         for selected in 0..3 {
             snapshot["pending"]["state"]["selectedIndex"] = json!(selected);
             let frame = compose(&c, &snapshot, &ui);
             for row in 0..3 {
-                let label = frame.texts.iter().find(|text| text.id == format!("inventory-name-{row}")).unwrap();
+                let label = frame
+                    .texts
+                    .iter()
+                    .find(|text| text.id == format!("inventory-name-{row}"))
+                    .unwrap();
                 let expected = if row == selected {
-                    original["inventoryNameColours"]["selectedPaletteIndices"][tab_index].as_u64().unwrap() as u8
-                } else if *tab == "equipment" && row != 1 { 211 } else { 255 };
-                assert_eq!(label.palette_index, Some(expected), "{tab}: selected {selected}, row {row}");
+                    original["inventoryNameColours"]["selectedPaletteIndices"][tab_index]
+                        .as_u64()
+                        .unwrap() as u8
+                } else if *tab == "equipment" && row != 1 {
+                    211
+                } else {
+                    255
+                };
+                assert_eq!(
+                    label.palette_index,
+                    Some(expected),
+                    "{tab}: selected {selected}, row {row}"
+                );
                 assert!(matches!(label.font, TextFont::Original));
             }
         }
@@ -236,7 +254,10 @@ fn inventory_selected_name_colour_precedes_equipped_colour_in_every_tab() {
 #[test]
 fn inventory_confirmation_uses_native_yes_no_keys_without_activating_the_panel_behind_it() {
     let c = content();
-    let ui = PresentationState { screen: Screen::Game, ..Default::default() };
+    let ui = PresentationState {
+        screen: Screen::Game,
+        ..Default::default()
+    };
     let mut snapshot = fixture("inventory");
     snapshot["pending"]["state"]["confirmDrop"] = json!(true);
     let frame = compose(&c, &snapshot, &ui);
@@ -244,12 +265,22 @@ fn inventory_confirmation_uses_native_yes_no_keys_without_activating_the_panel_b
         ("inventory-confirm-yes", ["KeyY", "Enter"], "confirmDrop"),
         ("inventory-confirm-no", ["KeyN", "Escape"], "cancelDrop"),
     ] {
-        let control = frame.controls.iter().find(|control| control.id == id).unwrap();
+        let control = frame
+            .controls
+            .iter()
+            .find(|control| control.id == id)
+            .unwrap();
         assert!(control.enabled);
         assert_eq!(control.keys, keys);
         assert_eq!(control.action, game("inventoryAction", action, None));
     }
-    assert!(frame.controls.iter().filter(|control| !control.id.starts_with("inventory-confirm-")).all(|control| !control.enabled));
+    assert!(
+        frame
+            .controls
+            .iter()
+            .filter(|control| !control.id.starts_with("inventory-confirm-"))
+            .all(|control| !control.enabled)
+    );
 }
 fn check_resources(c: &SceneContent<'_>, frame: &SceneFrame, case: &str) {
     for resource in frame
@@ -382,10 +413,10 @@ fn native_games_retain_their_original_ready_screens_and_input_regions() {
             "{name} original help"
         );
         assert!(
-            frame
-                .controls
+            frame.controls.iter().any(|v| v
+                .keys
                 .iter()
-                .any(|v| v.keys.iter().any(|key| key == if name == "gas" { "Enter:up" } else { "Enter" })),
+                .any(|key| key == if name == "gas" { "Enter:up" } else { "Enter" })),
             "{name} start input"
         );
     }
@@ -395,25 +426,46 @@ fn native_games_retain_their_original_ready_screens_and_input_regions() {
 fn floaters_keep_numeric_draw_order_on_entry_and_after_restoring_old_state() {
     let c = content();
     let snapshot = json!({"mapId":"business","mapDecorations":{"loadSerial":1}});
-    let mut ui = PresentationState { screen: Screen::Game, ..Default::default() };
+    let mut ui = PresentationState {
+        screen: Screen::Game,
+        ..Default::default()
+    };
     clocks::initialize_map(&c, &snapshot, &mut ui);
 
     let order = |map: &MapAnimationState| {
-        map.decorations.iter().filter(|item| item.foreground)
-            .map(|item| item.id.rsplit_once('_').unwrap().1.parse::<usize>().unwrap())
+        map.decorations
+            .iter()
+            .filter(|item| item.foreground)
+            .map(|item| {
+                item.id
+                    .rsplit_once('_')
+                    .unwrap()
+                    .1
+                    .parse::<usize>()
+                    .unwrap()
+            })
             .collect::<Vec<_>>()
     };
     assert_eq!(order(&ui.runtime.map), (0..40).collect::<Vec<_>>());
 
     ui.runtime.map.decorations.sort_by(|a, b| a.id.cmp(&b.id));
-    let mut restored: PresentationState = serde_json::from_value(serde_json::to_value(&ui).unwrap()).unwrap();
+    let mut restored: PresentationState =
+        serde_json::from_value(serde_json::to_value(&ui).unwrap()).unwrap();
     clocks::initialize_map(&c, &snapshot, &mut restored);
     assert_eq!(order(&restored.runtime.map), (0..40).collect::<Vec<_>>());
     let scene = compose(&c, &snapshot, &restored);
-    let lamps = scene.sprites.iter()
-        .filter(|sprite| ["map-decoration-Floater_6", "map-decoration-Floater_28"].contains(&sprite.id.as_str()))
-        .map(|sprite| sprite.id.as_str()).collect::<Vec<_>>();
-    assert_eq!(lamps, ["map-decoration-Floater_6", "map-decoration-Floater_28"]);
+    let lamps = scene
+        .sprites
+        .iter()
+        .filter(|sprite| {
+            ["map-decoration-Floater_6", "map-decoration-Floater_28"].contains(&sprite.id.as_str())
+        })
+        .map(|sprite| sprite.id.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        lamps,
+        ["map-decoration-Floater_6", "map-decoration-Floater_28"]
+    );
 }
 
 #[test]
@@ -480,18 +532,23 @@ fn dice_and_each_original_walk_segment_have_explicit_display_frames() {
         ..Default::default()
     };
     accept_response(&c, &snapshot, &snapshot, &events, &mut ui);
-    let poses: Vec<_> = ui.runtime.sequence.as_ref().unwrap().cues.iter()
+    let poses: Vec<_> = ui
+        .runtime
+        .sequence
+        .as_ref()
+        .unwrap()
+        .cues
+        .iter()
         .filter_map(|cue| cue.motion.as_ref())
         .flat_map(|motion| &motion.frames)
         .collect();
     let die = n(&c.media("install/ani/pm06a17.flc"), "/frameCount") as usize;
     assert_eq!(
-        poses.iter()
-            .filter(|frame| frame.die.is_some())
-            .count(),
+        poses.iter().filter(|frame| frame.die.is_some()).count(),
         die
     );
-    let moving = poses.iter()
+    let moving = poses
+        .iter()
         .filter(|frame| frame.actor_position.is_some())
         .count();
     assert!(moving == 24 || moving == 34);
@@ -577,8 +634,8 @@ fn hud_geometry_and_three_frame_crops_match_cutouts_measured_from_original_artwo
             assert_eq!(control.bounds, *expected);
             let sprite = frame.sprites.iter().find(|v| v.id == id).unwrap();
             let artwork = original_bitmap(&c, &sprite.resource_id);
-            assert_eq!(artwork.width as u32, expected.width);
-            assert_eq!(artwork.height as u32, expected.height * 3);
+            assert_eq!(artwork.width, expected.width);
+            assert_eq!(artwork.height, expected.height * 3);
             assert_eq!(sprite.width, Some(expected.width));
             assert_eq!(sprite.height, Some(expected.height));
             assert_eq!(sprite.frame_count, Some(3));
@@ -598,7 +655,16 @@ fn every_native_game_phase_and_panel_tab_keeps_valid_original_assets_and_command
         (
             "gas",
             &[
-                "ready", "help", "playing", "hit", "miss", "won", "wonWait", "lost", "lostFall", "lostShake",
+                "ready",
+                "help",
+                "playing",
+                "hit",
+                "miss",
+                "won",
+                "wonWait",
+                "lost",
+                "lostFall",
+                "lostShake",
                 "reward",
             ],
         ),
@@ -720,7 +786,13 @@ fn longest_original_n1_dialogue_draws_all_five_bitmap_rows_without_clipping() {
         "kind":"dialogue","text":parsed.text,"speaker":speaker,"leftPortraitId":0
     }});
     let mut frame = SceneFrame::default();
-    map::event(&mut frame, &c, &snapshot, &PresentationState::default(), None);
+    map::event(
+        &mut frame,
+        &c,
+        &snapshot,
+        &PresentationState::default(),
+        None,
+    );
     let lines: Vec<_> = frame
         .texts
         .iter()
@@ -812,10 +884,17 @@ fn n1_dialogue_raster_matches_optical_executable_at_gbk_boundaries() {
     use sha2::{Digest, Sha256};
 
     let c = content();
-    let events: Value = serde_json::from_str(include_str!("../../../../assets/catalog/events.json")).unwrap();
+    let events: Value =
+        serde_json::from_str(include_str!("../../../../assets/catalog/events.json")).unwrap();
     let mut bank = crate::pixels::ImageBank::default();
-    for resource in ["install/font/ascfont.16", "install/font/stdfont.16", "install/bmp/frame.bmp"] {
-        let hash = c.manifest["resources"][resource]["sha256"].as_str().unwrap();
+    for resource in [
+        "install/font/ascfont.16",
+        "install/font/stdfont.16",
+        "install/bmp/frame.bmp",
+    ] {
+        let hash = c.manifest["resources"][resource]["sha256"]
+            .as_str()
+            .unwrap();
         let path = c.manifest["_objects"][hash]["path"].as_str().unwrap();
         bank.insert(resource.into(), std::fs::read(root().join(path)).unwrap());
     }
@@ -824,12 +903,27 @@ fn n1_dialogue_raster_matches_optical_executable_at_gbk_boundaries() {
     // SHA-256 of the index pixels in the 308×112 surface after executing
     // optical EXE 00409D70 and 0040E580 with a cleared surface and 流程回归.
     for (id, expected) in [
-        (203, "db9c260645fc2f77026ba8c2b67ceb07ba85e2bfef518f4ef835b5fa1f40d552"),
-        (1362, "f24a08efe99af637d6e94b72a2afd3c59f527f9cae61faee04432fcddeffb526"),
-        (13244, "0928280c04d01c12260df9ca5f638aa59e063a6bf7d9ef1d79b29be16bec53f2"),
-        (850, "1a1c8c2d160a48d949ddc65a76397c34133a4f4c2c57ee2df94720759901a431"),
+        (
+            203,
+            "db9c260645fc2f77026ba8c2b67ceb07ba85e2bfef518f4ef835b5fa1f40d552",
+        ),
+        (
+            1362,
+            "f24a08efe99af637d6e94b72a2afd3c59f527f9cae61faee04432fcddeffb526",
+        ),
+        (
+            13244,
+            "0928280c04d01c12260df9ca5f638aa59e063a6bf7d9ef1d79b29be16bec53f2",
+        ),
+        (
+            850,
+            "1a1c8c2d160a48d949ddc65a76397c34133a4f4c2c57ee2df94720759901a431",
+        ),
     ] {
-        let raw = a(&events, "/dialogues/records").iter().find(|v| n(v, "/id") == id).unwrap();
+        let raw = a(&events, "/dialogues/records")
+            .iter()
+            .find(|v| n(v, "/id") == id)
+            .unwrap();
         let parsed = virtual_life_core::legacy_vm::split_dialogue(s(raw, "/text"));
         let speaker = match parsed.speaker {
             Some(virtual_life_core::legacy_vm::DialogueSpeaker::Player) => "流程回归".into(),
@@ -840,19 +934,36 @@ fn n1_dialogue_raster_matches_optical_executable_at_gbk_boundaries() {
             "kind":"dialogue","text":parsed.text,"speaker":speaker,"leftPortraitId":0
         }});
         let mut frame = SceneFrame::default();
-        map::event(&mut frame, &c, &snapshot, &PresentationState::default(), None);
+        map::event(
+            &mut frame,
+            &c,
+            &snapshot,
+            &PresentationState::default(),
+            None,
+        );
         frame.sprites.clear();
         canvas.compose(&frame, &mut bank);
         let mut mask = Vec::with_capacity(308 * 112);
         for y in 304..416 {
             let start = (y * 640 + 166) * 4;
-            mask.extend(canvas.rgba[start..start + 308 * 4].chunks_exact(4).map(|pixel| {
-                if pixel == palette[255] { 255 }
-                else if pixel == palette[1] { 1 }
-                else { 0 }
-            }));
+            mask.extend(
+                canvas.rgba[start..start + 308 * 4]
+                    .chunks_exact(4)
+                    .map(|pixel| {
+                        if pixel == palette[255] {
+                            255
+                        } else if pixel == palette[1] {
+                            1
+                        } else {
+                            0
+                        }
+                    }),
+            );
         }
-        let actual: String = Sha256::digest(mask).iter().map(|byte| format!("{byte:02x}")).collect();
+        let actual: String = Sha256::digest(mask)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
         assert_eq!(actual, expected, "dialogue {id}");
     }
 }
@@ -894,7 +1005,15 @@ fn public_n1_choice_draws_and_submits_the_real_selected_branch() {
     ui.runtime.n1_choice_arrow_row = Some(previous);
     ui.profile["_eventChoice"] = map::event_choice_value(&scope, 1);
     let previous_frame = render(&ui);
-    assert_eq!(previous_frame.sprites.iter().find(|s| s.id == "event-selector").unwrap().y, 320);
+    assert_eq!(
+        previous_frame
+            .sprites
+            .iter()
+            .find(|s| s.id == "event-selector")
+            .unwrap()
+            .y,
+        320
+    );
     assert_eq!(
         actual.save(),
         expected.save(),
@@ -910,7 +1029,12 @@ fn public_n1_choice_draws_and_submits_the_real_selected_branch() {
         .unwrap();
     assert_eq!((arrow.x, arrow.y), (176, 344));
     assert_eq!(arrow.resource_id, "install/ani/select.flc");
-    assert!(frame.requests.iter().any(|r| matches!(r, SceneRequest::CursorHidden(true))));
+    assert!(
+        frame
+            .requests
+            .iter()
+            .any(|r| matches!(r, SceneRequest::CursorHidden(true)))
+    );
     for (i, option) in options.iter().enumerate() {
         let text = frame
             .texts
@@ -920,7 +1044,14 @@ fn public_n1_choice_draws_and_submits_the_real_selected_branch() {
         assert_eq!((text.bounds.x, text.bounds.y), (210, 324 + i as i32 * 24));
         assert_eq!(text.text, s(option, "/text"));
         assert!(matches!(text.font, TextFont::Original));
-        assert!(frame.controls.iter().find(|c| c.id == format!("choice-{i}")).unwrap().touch_only);
+        assert!(
+            frame
+                .controls
+                .iter()
+                .find(|c| c.id == format!("choice-{i}"))
+                .unwrap()
+                .touch_only
+        );
     }
     let submit = frame
         .controls
@@ -1240,14 +1371,25 @@ fn n1_return_zoom_expands_the_same_captured_frame_across_domain_responses() {
     events::update(&c, &mut ui, 0);
     assert!(ui.runtime.event_map_frame.is_some());
     let terrain = |frame: &SceneFrame| {
-        frame.sprites.iter().filter(|sprite| {
-            sprite.id.strip_prefix("map-").is_some_and(|index| index.parse::<usize>().is_ok())
-        }).map(|sprite| (sprite.id.clone(), sprite.x, sprite.y)).collect::<Vec<_>>()
+        frame
+            .sprites
+            .iter()
+            .filter(|sprite| {
+                sprite
+                    .id
+                    .strip_prefix("map-")
+                    .is_some_and(|index| index.parse::<usize>().is_ok())
+            })
+            .map(|sprite| (sprite.id.clone(), sprite.x, sprite.y))
+            .collect::<Vec<_>>()
     };
     let mut expected_view = SceneFrame::default();
     map::compose(&mut expected_view, &c, &before, &ui);
     assert!(!terrain(&expected_view).is_empty());
-    assert_eq!(terrain(ui.runtime.event_map_frame.as_ref().unwrap()), terrain(&expected_view));
+    assert_eq!(
+        terrain(ui.runtime.event_map_frame.as_ref().unwrap()),
+        terrain(&expected_view)
+    );
     let old_money = ui
         .runtime
         .event_map_frame

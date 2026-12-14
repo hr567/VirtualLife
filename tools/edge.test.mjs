@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { serveObject } from '../edge/objects.js';
+import { checkRelease, listedPacks, reusablePack } from './upload-edge.mjs';
 import { verifyTarget } from './verify-edge.mjs';
 
 test('preview and release cannot deploy each other’s Worker, domain or R2 bucket',()=>{
@@ -41,4 +42,28 @@ test('immutable objects respect validators, methods, missing packs and MIME',asy
   assert.equal((await read({},'POST')).status,405);
   const missing=await read({},'GET',{get(){return null;}});
   assert.equal(missing.status,503); assert.equal(missing.headers.get('cache-control'),'no-store');
+});
+
+test('production requires an explicit dispatch with the verified main commit', () => {
+  const sha = 'a'.repeat(40);
+  const release = { GITHUB_ACTIONS: 'true', GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_SHA: sha, VERIFIED_RELEASE_SHA: sha };
+  checkRelease(release);
+  for (const key of Object.keys(release)) assert.throws(() => checkRelease({ ...release, [key]: undefined }));
+  assert.throws(() => checkRelease({ ...release, GITHUB_EVENT_NAME: 'push' }));
+  assert.throws(() => checkRelease({ ...release, VERIFIED_RELEASE_SHA: 'b'.repeat(40) }));
+});
+
+test('incremental upload only skips packs with matching key, length and single-part digest', () => {
+  const row = { key: 'abc.pack', size: 3, etag: '"900150983cd24fb0d6963f7d28e17f72"' };
+  const data = Buffer.from('abc');
+  for (const response of [[row], { result: [row] }, { objects: [{ ...row, key: undefined, name: row.key }] }]) {
+    const index = listedPacks(response);
+    assert.ok(reusablePack(index.get(row.key), data));
+    assert.equal(reusablePack(index.get('other.pack'), data), false);
+  }
+  assert.equal(reusablePack(row, Buffer.from('xyz')), false);
+  assert.equal(reusablePack({ ...row, size: 4 }, data), false);
+  assert.equal(reusablePack({ ...row, etag: row.etag + '-2' }, data), false);
+  assert.equal(reusablePack({}, data), false);
 });

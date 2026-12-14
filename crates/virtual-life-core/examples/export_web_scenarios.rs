@@ -70,9 +70,12 @@ fn replay_inputs(recorded: &[Value]) -> Result<Vec<Value>, String> {
         // On round three the final actor still has two pixels to settle.
         // Finish that movement before sending the original choice.
         if command["seq"] == 11416 {
-            if command["type"] != "minigameAction" || command["action"] != "choose"
-                || command["index"] != 1 || !recorded.get(i+1).is_some_and(|next|
-                    next["type"] == "minigameTick" && next["elapsedMs"] == 71)
+            if command["type"] != "minigameAction"
+                || command["action"] != "choose"
+                || command["index"] != 1
+                || !recorded
+                    .get(i + 1)
+                    .is_some_and(|next| next["type"] == "minigameTick" && next["elapsedMs"] == 71)
             {
                 return Err("Unexpected third tracking choice".into());
             }
@@ -84,10 +87,14 @@ fn replay_inputs(recorded: &[Value]) -> Result<Vec<Value>, String> {
         // Keep the two recorded prize frames but spend their time on the last
         // tick, so the first tick does not already leave the competition.
         if command["type"] == "competitionTick"
-            && recorded.get(i + 1).is_some_and(|next| next["type"] == "rollDice")
+            && recorded
+                .get(i + 1)
+                .is_some_and(|next| next["type"] == "rollDice")
         {
-            if i == 0 || recorded[i - 1]["type"] != "competitionTick"
-                || command["elapsedMs"] != 71 || recorded[i - 1]["elapsedMs"] != 71
+            if i == 0
+                || recorded[i - 1]["type"] != "competitionTick"
+                || command["elapsedMs"] != 71
+                || recorded[i - 1]["elapsedMs"] != 71
             {
                 return Err(format!("Unexpected competition exit at command {i}"));
             }
@@ -99,8 +106,10 @@ fn replay_inputs(recorded: &[Value]) -> Result<Vec<Value>, String> {
         if command["type"] != "minigameAction" || command["action"] != "stop" {
             continue;
         }
-        if i == 0 || recorded[i - 1]["type"] != "minigameTick"
-            || recorded[i - 1]["elapsedMs"] != 71 || command["index"] != 0
+        if i == 0
+            || recorded[i - 1]["type"] != "minigameTick"
+            || recorded[i - 1]["elapsedMs"] != 71
+            || command["index"] != 0
         {
             return Err(format!("Unexpected reel stop at command {i}"));
         }
@@ -108,8 +117,12 @@ fn replay_inputs(recorded: &[Value]) -> Result<Vec<Value>, String> {
         inputs[i - 1]["seq"] = recorded[i - 1]["seq"].clone();
         inputs[i]["seq"] = command["seq"].clone();
     }
-    let elapsed = |commands: &[Value]| commands.iter()
-        .filter_map(|command| command["elapsedMs"].as_u64()).sum::<u64>();
+    let elapsed = |commands: &[Value]| {
+        commands
+            .iter()
+            .filter_map(|command| command["elapsedMs"].as_u64())
+            .sum::<u64>()
+    };
     if elapsed(recorded) != elapsed(&inputs) {
         return Err("Replay changed total recorded time".into());
     }
@@ -168,7 +181,8 @@ fn export_retained_battle_route(
             if !paused.restore(&before).ok || paused.save() != before {
                 return Err("BG3 reel entry is not a stable save".into());
             }
-            let frame = serde_json::from_value(commands[index].clone()).map_err(|e| e.to_string())?;
+            let frame =
+                serde_json::from_value(commands[index].clone()).map_err(|e| e.to_string())?;
             if !paused.dispatch(frame).ok {
                 return Err("BG3 spinning frame failed".into());
             }
@@ -239,30 +253,48 @@ fn verify_damage_route_audio(state: &Value, recorded: &Value) -> Result<(), Stri
         let game = state.pointer(pointer).ok_or("Missing damage route game")?;
         for key in ["clockMs", "phase", "sounds", "soundStops"] {
             if game[key] != recorded[key] {
-                return Err(format!("Damage route audio endpoint {}: {pointer}/{key} differs", recorded["seq"]));
+                return Err(format!(
+                    "Damage route audio endpoint {}: {pointer}/{key} differs",
+                    recorded["seq"]
+                ));
             }
         }
         if game["soundSerial"] != recorded["expectedSerial"] {
-            return Err(format!("Damage route audio serial differs at {}: {pointer}", recorded["seq"]));
+            return Err(format!(
+                "Damage route audio serial differs at {}: {pointer}",
+                recorded["seq"]
+            ));
         }
     }
     Ok(())
 }
 
-fn verify_damage_route_target(session: &GameSession, recorded: &Value, extra_commands: u64,
-    expected_sound_serial: &Value) -> Result<(), String> {
+fn verify_damage_route_target(
+    session: &GameSession,
+    recorded: &Value,
+    extra_commands: u64,
+    expected_sound_serial: &Value,
+) -> Result<(), String> {
     let replayed = session.save();
-    session.validate_save(&replayed).map_err(|error|
-        format!("Replayed damage route save is invalid: {error:?}"))?;
+    session
+        .validate_save(&replayed)
+        .map_err(|error| format!("Replayed damage route save is invalid: {error:?}"))?;
     let mut actual: Value = serde_json::from_str(&replayed).map_err(|error| error.to_string())?;
     let mut expected: Value = serde_json::from_str(recorded["payload"].as_str().unwrap())
         .map_err(|error| error.to_string())?;
     // The discovery predates these additive presentation fields. Check their
     // exact values, then compare every remaining state field and the whole RNG.
-    let expected_powers = json!([expected["state"]["pending"]["state"]["attackPower"],
-        expected["state"]["pending"]["state"]["defensePower"]]);
-    for pointer in ["/state/pending/state/drawnHud", "/state/hostActivity/game/drawnHud"] {
-        let hud = actual.pointer_mut(pointer).and_then(Value::as_object_mut)
+    let expected_powers = json!([
+        expected["state"]["pending"]["state"]["attackPower"],
+        expected["state"]["pending"]["state"]["defensePower"]
+    ]);
+    for pointer in [
+        "/state/pending/state/drawnHud",
+        "/state/hostActivity/game/drawnHud",
+    ] {
+        let hud = actual
+            .pointer_mut(pointer)
+            .and_then(Value::as_object_mut)
             .ok_or("Fresh damage route has no captured HUD")?;
         if hud.remove("damage") != Some(json!([null, 17])) {
             return Err("Damage route: original draw value was not retained".into());
@@ -283,16 +315,23 @@ fn verify_damage_route_target(session: &GameSession, recorded: &Value, extra_com
     // call count. Extend the old expectation; keep the actual serial in the full
     // state comparison so an incorrect or missing serial cannot be normalized away.
     for pointer in ["/state/pending/state", "/state/hostActivity/game"] {
-        let game = expected.pointer_mut(pointer).and_then(Value::as_object_mut)
+        let game = expected
+            .pointer_mut(pointer)
+            .and_then(Value::as_object_mut)
             .ok_or("Missing recorded damage route game")?;
-        if game.insert("soundSerial".into(), expected_sound_serial.clone()).is_some() {
+        if game
+            .insert("soundSerial".into(), expected_sound_serial.clone())
+            .is_some()
+        {
             return Err("Historical damage route unexpectedly contains an audio serial".into());
         }
     }
     // Original checksums are authenticated before replay; the fresh checksum
     // covers the new field and actual extra input. No saved payload is rewritten.
     if actual["state"] != expected["state"]
-        || ["format", "version", "contentHash"].iter().any(|key| actual[key] != expected[key])
+        || ["format", "version", "contentHash"]
+            .iter()
+            .any(|key| actual[key] != expected[key])
     {
         return Err("Damage route: gameplay, RNG or existing presentation changed".into());
     }
@@ -318,11 +357,16 @@ fn export_damage_text_battle_route(
     let audio_source = "tests/fixtures/browser-battle-damage-audio-calls.json";
     let audio_bytes = fs::read(root.join(audio_source)).map_err(|error| error.to_string())?;
     let audio_sha256 = "153e8a8d9c7e9e41dc911d7e7a804bfadabbbe147ab5a81e39f2c7dffd084dac";
-    if sha256(&audio_bytes) != audio_sha256 { return Err("Historical damage route audio evidence changed".into()); }
+    if sha256(&audio_bytes) != audio_sha256 {
+        return Err("Historical damage route audio evidence changed".into());
+    }
     let audio: Value = serde_json::from_slice(&audio_bytes).map_err(|error| error.to_string())?;
-    let audio_endpoints = audio["endpoints"].as_array().ok_or("Missing damage route audio endpoints")?;
+    let audio_endpoints = audio["endpoints"]
+        .as_array()
+        .ok_or("Missing damage route audio endpoints")?;
     if audio["sourceKind"] != "pre-audit28-rust-game-session-replay"
-        || audio["routeSha256"] != sha256(&bytes) || audio_endpoints.len() != 93
+        || audio["routeSha256"] != sha256(&bytes)
+        || audio_endpoints.len() != 93
     {
         return Err("Damage route audio evidence has the wrong source".into());
     }
@@ -331,32 +375,50 @@ fn export_damage_text_battle_route(
         let seq = 13261 + index;
         let command = &route["commands"][seq - 1];
         let calls = if command["type"] == "battleTick" {
-            endpoint["sounds"].as_array().ok_or("Missing recorded sounds")?.len()
-                + endpoint["soundStops"].as_array().ok_or("Missing recorded sound stops")?.len()
-        } else { 0 };
+            endpoint["sounds"]
+                .as_array()
+                .ok_or("Missing recorded sounds")?
+                .len()
+                + endpoint["soundStops"]
+                    .as_array()
+                    .ok_or("Missing recorded sound stops")?
+                    .len()
+        } else {
+            0
+        };
         serial = serial.wrapping_add(calls as u32);
-        if endpoint["seq"] != seq || endpoint["command"] != *command
-            || endpoint["added"] != calls || endpoint["expectedSerial"] != serial
+        if endpoint["seq"] != seq
+            || endpoint["command"] != *command
+            || endpoint["added"] != calls
+            || endpoint["expectedSerial"] != serial
         {
             return Err(format!("Damage route audio count is inconsistent at {seq}"));
         }
     }
     let mut session = GameSession::from_content(content.clone())?;
     for record in [
-        &route["source"], &route["checkpoint"],
-        &route["target"]["before"], &route["target"]["after"],
+        &route["source"],
+        &route["checkpoint"],
+        &route["target"]["before"],
+        &route["target"]["after"],
     ] {
-        let payload = record["payload"].as_str().ok_or("Missing damage route payload")?;
+        let payload = record["payload"]
+            .as_str()
+            .ok_or("Missing damage route payload")?;
         if record["sha256"] != sha256(payload.as_bytes()) {
             return Err("Public damage route payload checksum differs".into());
         }
-        session.validate_save(payload).map_err(|error|
-            format!("Recorded damage route save is invalid: {error:?}"))?;
+        session
+            .validate_save(payload)
+            .map_err(|error| format!("Recorded damage route save is invalid: {error:?}"))?;
     }
     let original = route["source"]["payload"].as_str().unwrap();
-    let commands = route["commands"].as_array().ok_or("Missing damage route commands")?;
+    let commands = route["commands"]
+        .as_array()
+        .ok_or("Missing damage route commands")?;
     let prefix = 13233;
-    if route["formatVersion"] != 1 || commands.len() != 13353
+    if route["formatVersion"] != 1
+        || commands.len() != 13353
         || route["source"]["sha256"] != SOURCE_SHA256
         || route["checkpoint"]["sha256"] != CHECKPOINT_SHA256
         || route["checkpoint"]["commandPrefixLength"] != prefix
@@ -371,7 +433,10 @@ fn export_damage_text_battle_route(
     for (index, value) in replay_inputs(commands)?.iter().enumerate() {
         let command: GameCommand =
             serde_json::from_value(value.clone()).map_err(|error| error.to_string())?;
-        if matches!(command, GameCommand::Cheat { .. } | GameCommand::RollDice { value: Some(_), .. }) {
+        if matches!(
+            command,
+            GameCommand::Cheat { .. } | GameCommand::RollDice { value: Some(_), .. }
+        ) {
             return Err("The natural damage route must not use cheats or forced dice".into());
         }
         if command.seq() != session.snapshot().last_seq + 1 {
@@ -379,11 +444,16 @@ fn export_damage_text_battle_route(
         }
         let response = session.dispatch(command);
         if !response.ok {
-            return Err(format!("Damage route command {index}: {:?}", response.error));
+            return Err(format!(
+                "Damage route command {index}: {:?}",
+                response.error
+            ));
         }
         if index + 1 == prefix {
             let payload = session.save();
-            session.validate_save(&payload).map_err(|error| format!("Invalid opening: {error:?}"))?;
+            session
+                .validate_save(&payload)
+                .map_err(|error| format!("Invalid opening: {error:?}"))?;
             let recorded = route["checkpoint"]["payload"].as_str().unwrap();
             let fresh: Value = serde_json::from_str(&payload).map_err(|e| e.to_string())?;
             let mut expected: Value = serde_json::from_str(recorded).map_err(|e| e.to_string())?;
@@ -392,9 +462,11 @@ fn export_damage_text_battle_route(
             if expected["state"].get("n1ChoiceTextSlots").is_some() {
                 return Err("Historical opening unexpectedly contains N1 labels".into());
             }
-            expected["state"]["n1ChoiceTextSlots"] = json!([13228,13229,null,null]);
+            expected["state"]["n1ChoiceTextSlots"] = json!([13228, 13229, null, null]);
             if fresh["state"] != expected["state"]
-                || ["format","version","contentHash"].iter().any(|key| fresh[key] != expected[key])
+                || ["format", "version", "contentHash"]
+                    .iter()
+                    .any(|key| fresh[key] != expected[key])
             {
                 return Err("Natural damage route opening changed during fresh replay".into());
             }
@@ -405,12 +477,21 @@ fn export_damage_text_battle_route(
             checkpoint = Some(recorded.to_owned());
         }
         if index + 1 >= commands.len() - 1 {
-            let name = if index + 1 == commands.len() { "after" } else { "before" };
-            verify_damage_route_target(&session, &route["target"][name], 0,
-                &audio_endpoints[index + 1 - 13261]["expectedSerial"])?;
+            let name = if index + 1 == commands.len() {
+                "after"
+            } else {
+                "before"
+            };
+            verify_damage_route_target(
+                &session,
+                &route["target"][name],
+                0,
+                &audio_endpoints[index + 1 - 13261]["expectedSerial"],
+            )?;
         }
         if index + 1 >= 13261 {
-            let state: Value = serde_json::from_str(&session.save()).map_err(|error| error.to_string())?;
+            let state: Value =
+                serde_json::from_str(&session.save()).map_err(|error| error.to_string())?;
             verify_damage_route_audio(&state["state"], &audio_endpoints[index + 1 - 13261])?;
         }
     }
@@ -424,34 +505,57 @@ fn export_damage_text_battle_route(
         return Err("Visible damage route could not restore the original opening".into());
     }
     let mut synchronous = GameSession::from_content(content.clone())?;
-    if !synchronous.restore(&checkpoint).ok { return Err("Synchronous damage reference restore failed".into()); }
+    if !synchronous.restore(&checkpoint).ok {
+        return Err("Synchronous damage reference restore failed".into());
+    }
     let mut bridge_count = 0;
     let mut matched_endpoints = 0;
     for (index, recorded) in commands.iter().enumerate().skip(prefix) {
         let seq = recorded["seq"].as_u64().unwrap();
-        let response = synchronous.dispatch(serde_json::from_value(recorded.clone()).map_err(|error| error.to_string())?);
-        if !response.ok { return Err(format!("Synchronous damage reference {seq}: {:?}", response.error)); }
+        let response = synchronous
+            .dispatch(serde_json::from_value(recorded.clone()).map_err(|error| error.to_string())?);
+        if !response.ok {
+            return Err(format!(
+                "Synchronous damage reference {seq}: {:?}",
+                response.error
+            ));
+        }
         if seq == 13260 {
             let before = visible.snapshot();
             let state = &before.pending.as_ref().ok_or("Missing opening battle")?["state"];
-            if recorded["action"] != "continue" || state["phase"] != "intro"
-                || state["showOpening"] != true || state["clockMs"] != 26
+            if recorded["action"] != "continue"
+                || state["phase"] != "intro"
+                || state["showOpening"] != true
+                || state["clockMs"] != 26
             {
                 return Err("Visible damage route reached the wrong opening boundary".into());
             }
-            let response = visible.send(GameCommand::BattleTick { seq: 0, elapsed_ms: 1, pointer: None });
-            if !response.ok { return Err(format!("Visible opening frame failed: {:?}", response.error)); }
+            let response = visible.send(GameCommand::BattleTick {
+                seq: 0,
+                elapsed_ms: 1,
+                pointer: None,
+            });
+            if !response.ok {
+                return Err(format!(
+                    "Visible opening frame failed: {:?}",
+                    response.error
+                ));
+            }
             let snapshot = visible.snapshot();
             let state = &snapshot.pending.as_ref().ok_or("Missing visible intro")?["state"];
-            if state["phase"] != "intro" || state["showOpening"] != false || state["clockMs"] != 27 {
+            if state["phase"] != "intro" || state["showOpening"] != false || state["clockMs"] != 27
+            {
                 return Err("Visible damage route did not expose the start control".into());
             }
             bridge_count += 1;
         }
         let mut value = recorded.clone();
         value["seq"] = json!(visible.snapshot().last_seq + 1);
-        let request_before: Value = serde_json::from_str(&visible.save()).map_err(|error| error.to_string())?;
-        if seq == 13260 { value["action"] = json!("requestStart"); }
+        let request_before: Value =
+            serde_json::from_str(&visible.save()).map_err(|error| error.to_string())?;
+        if seq == 13260 {
+            value["action"] = json!("requestStart");
+        }
         if seq == 13261 {
             if value["type"] != "battleTick" || value["elapsedMs"] != 101 {
                 return Err("Visible damage route cannot split the expected next tick".into());
@@ -460,18 +564,33 @@ fn export_damage_text_battle_route(
         }
         let command = serde_json::from_value(value).map_err(|error| error.to_string())?;
         let response = visible.dispatch(command);
-        if !response.ok { return Err(format!("Visible damage route {seq}: {:?}", response.error)); }
+        if !response.ok {
+            return Err(format!("Visible damage route {seq}: {:?}", response.error));
+        }
         if seq == 13260 {
-            let staged: Value = serde_json::from_str(&visible.save()).map_err(|error| error.to_string())?;
+            let staged: Value =
+                serde_json::from_str(&visible.save()).map_err(|error| error.to_string())?;
             let mut expected = request_before["state"].clone();
-            for key in ["lastSeq", "revision"] { expected[key] = json!(expected[key].as_u64().unwrap() + 1); }
+            for key in ["lastSeq", "revision"] {
+                expected[key] = json!(expected[key].as_u64().unwrap() + 1);
+            }
             for pointer in ["/pending/state", "/hostActivity/game"] {
                 expected.pointer_mut(pointer).unwrap()["pendingStart"] = json!(true);
             }
-            if staged["state"] != expected { return Err("Start request changed more than its pending input".into()); }
-            let response = visible.send(GameCommand::BattleTick { seq: 0, elapsed_ms: 1, pointer: None });
-            if !response.ok { return Err(format!("Accepted Intro frame failed: {:?}", response.error)); }
-            for key in ["lastSeq", "revision"] { expected[key] = json!(expected[key].as_u64().unwrap() + 1); }
+            if staged["state"] != expected {
+                return Err("Start request changed more than its pending input".into());
+            }
+            let response = visible.send(GameCommand::BattleTick {
+                seq: 0,
+                elapsed_ms: 1,
+                pointer: None,
+            });
+            if !response.ok {
+                return Err(format!("Accepted Intro frame failed: {:?}", response.error));
+            }
+            for key in ["lastSeq", "revision"] {
+                expected[key] = json!(expected[key].as_u64().unwrap() + 1);
+            }
             for pointer in ["/pending/state", "/hostActivity/game"] {
                 let game = expected.pointer_mut(pointer).unwrap();
                 game["clockMs"] = json!(28);
@@ -482,42 +601,68 @@ fn export_damage_text_battle_route(
                 game.as_object_mut().unwrap().remove("pendingStart");
             }
             expected["pending"]["text"] = json!("");
-            let accepted: Value = serde_json::from_str(&visible.save()).map_err(|error| error.to_string())?;
+            let accepted: Value =
+                serde_json::from_str(&visible.save()).map_err(|error| error.to_string())?;
             if accepted["state"] != expected {
-                return Err("Accepted Intro frame changed cards, tracks, RNG or other business state".into());
+                return Err(
+                    "Accepted Intro frame changed cards, tracks, RNG or other business state"
+                        .into(),
+                );
             }
             bridge_count += 1;
         }
         if seq >= 13261 {
-            let actual: Value = serde_json::from_str(&visible.save()).map_err(|error| error.to_string())?;
-            let mut reference: Value = serde_json::from_str(&synchronous.save()).map_err(|error| error.to_string())?;
+            let actual: Value =
+                serde_json::from_str(&visible.save()).map_err(|error| error.to_string())?;
+            let mut reference: Value =
+                serde_json::from_str(&synchronous.save()).map_err(|error| error.to_string())?;
             let audio_endpoint = &audio_endpoints[(seq - 13261) as usize];
             verify_damage_route_audio(&actual["state"], audio_endpoint)?;
             verify_damage_route_audio(&reference["state"], audio_endpoint)?;
             for key in ["lastSeq", "revision"] {
-                reference["state"][key] = json!(reference["state"][key].as_u64().unwrap() + bridge_count);
+                reference["state"][key] =
+                    json!(reference["state"][key].as_u64().unwrap() + bridge_count);
             }
             if actual["state"] != reference["state"] {
-                return Err(format!("Visible damage route differs at complete recorded endpoint {seq}"));
+                return Err(format!(
+                    "Visible damage route differs at complete recorded endpoint {seq}"
+                ));
             }
             matched_endpoints += 1;
         }
         if index + 1 >= commands.len() - 1 {
-            let name = if index + 1 == commands.len() { "after" } else { "before" };
-            verify_damage_route_target(&visible, &route["target"][name], 2,
-                &audio_endpoints[index + 1 - 13261]["expectedSerial"])?;
+            let name = if index + 1 == commands.len() {
+                "after"
+            } else {
+                "before"
+            };
+            verify_damage_route_target(
+                &visible,
+                &route["target"][name],
+                2,
+                &audio_endpoints[index + 1 - 13261]["expectedSerial"],
+            )?;
         }
     }
-    if bridge_count != 2 || matched_endpoints != 93 { return Err("Visible damage route must verify both Intro frames and all 93 later endpoints".into()); }
+    if bridge_count != 2 || matched_endpoints != 93 {
+        return Err(
+            "Visible damage route must verify both Intro frames and all 93 later endpoints".into(),
+        );
+    }
     let mut summary = write_scenario(
-        directory, "battle-damage-text-opening", &mut session,
-        checkpoint, source, Some(sha256(&bytes)),
+        directory,
+        "battle-damage-text-opening",
+        &mut session,
+        checkpoint,
+        source,
+        Some(sha256(&bytes)),
     )?;
     summary["publicSourceSha256"] = json!(SOURCE_SHA256);
     summary["publicCommandPrefix"] = json!(prefix);
     summary["publicCommandCount"] = json!(commands.len());
     summary["recordedTargetSha256"] = route["target"]["after"]["sha256"].clone();
-    summary["onlyAddedPresentationFields"] = json!(["drawnHud.damage", "drawnHud.powers", "soundSerial"]);
+    summary["onlyAddedPresentationFields"] =
+        json!(["drawnHud.damage", "drawnHud.powers", "soundSerial"]);
     summary["audioSerialEvidence"] = json!({"source":audio_source,"sha256":audio_sha256,
         "sourceKind":audio["sourceKind"],"matchedCompleteEndpoints":93,"targetSerials":[106,107]});
     summary["visibleInputCommandCount"] = json!(122);
@@ -739,10 +884,14 @@ fn run() -> Result<(), String> {
         // A public route can bundle its untouched save envelope with receipts
         // and original command captures. Verify the same payload as a bare save.
         let evidence = if let Some(envelope) = evidence.get("envelopeJson") {
-            let raw = envelope.as_str().ok_or_else(|| format!("{id}: invalid envelopeJson"))?;
+            let raw = envelope
+                .as_str()
+                .ok_or_else(|| format!("{id}: invalid envelopeJson"))?;
             let save: Value = serde_json::from_str(raw).map_err(|err| format!("{id}: {err}"))?;
-            if save["format"] != "virtual-life-bevy-save" || save["version"] != 1
-                || save["contentId"] != session.content_identity() || !save["payload"].is_string()
+            if save["format"] != "virtual-life-bevy-save"
+                || save["version"] != 1
+                || save["contentId"] != session.content_identity()
+                || !save["payload"].is_string()
             {
                 return Err(format!("{id}: invalid bundled save envelope"));
             }
@@ -791,8 +940,8 @@ fn run() -> Result<(), String> {
         "native-fortune-question",
     ] {
         let source = format!("tests/fixtures/public-captures/{id}.state.json");
-        let payload = fs::read_to_string(root.join(&source))
-            .map_err(|error| format!("{source}: {error}"))?;
+        let payload =
+            fs::read_to_string(root.join(&source)).map_err(|error| format!("{source}: {error}"))?;
         let hash = sha256(payload.as_bytes());
         let mut session = GameSession::from_content(content.clone())?;
         summaries.push(write_scenario(
@@ -862,7 +1011,9 @@ fn run() -> Result<(), String> {
     }
     summaries.push(export_public_fortune_scroll(&directory, &content)?);
     summaries.push(export_retained_battle_route(&root, &directory, &content)?);
-    summaries.push(export_damage_text_battle_route(&root, &directory, &content)?);
+    summaries.push(export_damage_text_battle_route(
+        &root, &directory, &content,
+    )?);
     summaries.extend(export_public_captures(&root, &directory, &content, "maps")?);
     summaries.extend(export_public_captures(
         &root,

@@ -61,6 +61,8 @@ function arenaLayout(id) {
   if(['d','i'].includes(id)) for(let i=0;i<12;i++) for(let j=0;j<6;j++) cells.push([j*133+(i%2)*66,64+i*38]);
   return {id,props,cells,light,dark};
 }
+/** @typedef {{ id?: string, light: string, dark: string, props: [string,number,number,number,number][], cells: number[][] }} Layout */
+/** @type {Layout} */
 const plaza = {
   light:'#96c774', dark:'#4c9456', props:[
     ['school',415,116,1.86,-.52],['tower',583,85,1.4,.5],['cottage',68,134,1.54,.6],
@@ -243,6 +245,7 @@ export async function makeDiorama(kit, onLost) {
       if(arenaKey!==id){ arena=arenaLayout(id);arenaKey=id; }
       return this.render(arena);
     },
+    /** @param {Layout} layout */
     render(layout=plaza,cx=0,cy=0,columns=1,rows=1,pose=0) {
       if(gl.isContextLost()) throw new Error('显卡上下文已丢失');
       const key=[cx,cy,columns,rows,pose].join(',');

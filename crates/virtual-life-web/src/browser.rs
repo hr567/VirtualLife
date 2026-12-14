@@ -18,7 +18,12 @@ extern "C" {
     #[wasm_bindgen(js_name = presentCanvas2d, catch)]
     fn present_canvas_2d(bytes: &[u8]) -> Result<(), JsValue>;
     #[wasm_bindgen(js_name = presentStyled, catch)]
-    fn present_styled(bytes: &[u8], style: &str, descriptors: &str, layers: &[u8]) -> Result<(), JsValue>;
+    fn present_styled(
+        bytes: &[u8],
+        style: &str,
+        descriptors: &str,
+        layers: &[u8],
+    ) -> Result<(), JsValue>;
     #[wasm_bindgen(js_name = refreshCanvas2d, catch)]
     fn refresh_canvas_2d() -> Result<(), JsValue>;
 }
@@ -55,7 +60,7 @@ impl BrowserPlatform {
                     let bytes = Reflect::get(&event, &JsValue::from_str("bytes"))
                         .ok()
                         .filter(|value| value.is_instance_of::<Uint8Array>())
-                        .map(|value| Uint8Array::new(&value).to_vec())
+                        .map(|value| value.unchecked_into::<Uint8Array>().to_vec())
                         .unwrap_or_default();
                     received.borrow_mut().push_back(PlatformEvent {
                         id: metadata.id,
@@ -152,10 +157,18 @@ fn present_canvas(
     let result = if *last_revision == Some(pixels.revision) {
         refresh_canvas_2d()
     } else if pixels.style != virtual_life_app::scene::GraphicsStyle::Original {
-        let style = if pixels.style == virtual_life_app::scene::GraphicsStyle::Hd { "2dhd" } else { "3d" };
+        let style = if pixels.style == virtual_life_app::scene::GraphicsStyle::Hd {
+            "2dhd"
+        } else {
+            "3d"
+        };
         match &pixels.projection {
-            Some(frame) => present_styled(&pixels.rgba, style,
-                &serde_json::to_string(frame).expect("serializable visual frame"), &frame.bytes),
+            Some(frame) => present_styled(
+                &pixels.rgba,
+                style,
+                &serde_json::to_string(frame).expect("serializable visual frame"),
+                &frame.bytes,
+            ),
             None => present_styled(&pixels.rgba, style, "", &[]),
         }
     } else {
@@ -194,7 +207,9 @@ fn receive_events(
                     }
                 }
             } else if event.operation == "marginPointer" {
-                viewport.margin_pointer = event.value[0].as_f64().zip(event.value[1].as_f64())
+                viewport.margin_pointer = event.value[0]
+                    .as_f64()
+                    .zip(event.value[1].as_f64())
                     .filter(|(x, y)| x.is_finite() && y.is_finite())
                     .map(|(x, y)| (x as f32, y as f32));
             } else {

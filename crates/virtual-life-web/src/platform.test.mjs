@@ -91,6 +91,22 @@ async function legacyRecord(slot='slot-1') {
   return {slot,format:'virtual-life-bevy-save',version:1,contentId:LEGACY_CONTENT_IDS[0],
     savedAt:'2026-11-13T00:00:00Z',payload,checksum:await sha256(new TextEncoder().encode(payload))};
 }
+test('a listed slot token guards reads, exports and recovery before any backup is made', async () => {
+  const db = new TransactionalDatabase(), storage = new SaveStorage(db);
+  await storage.save('native-0', nativePayload(1), 'content');
+  db.stores.saves.set('slot-1', await legacyRecord());
+  const list = await storage.list('content');
+  const token = list.slots[0].token;
+  assert.equal((await storage.load('native-0','content',token)).payload, nativePayload(1));
+  await storage.save('native-0', nativePayload(4), 'content');
+  await assert.rejects(storage.load('native-0','content',token), /其他页面修改/);
+  db.stores.saves.delete('native-0');
+  await assert.rejects(storage.load('native-0','content',token), /其他页面修改/);
+  db.stores.saves.get('slot-1').savedAt = '2040-01-01T00:00:00Z';
+  await assert.rejects(storage.loadLegacy('slot-1','content',list.legacy[0].token), /其他页面修改/);
+  assert.equal(db.stores.saves.size, 1);
+});
+
 test('exactly eight native slots persist independently and the autosave cannot be written', async()=>{
   const db=new TransactionalDatabase(), storage=new SaveStorage(db);
   assert.equal(SAVE_SLOTS.length,8);

@@ -80,13 +80,12 @@ impl Planner<'_> {
                     name.strip_prefix(*prefix).is_some_and(|index| {
                         !index.is_empty() && index.bytes().all(|b| b.is_ascii_digit())
                     })
-                }) {
-                    if let Some(file) = fields["File"].as_str() {
-                        self.add(&format!(
-                            "{directory}/{}",
-                            file.replace('\\', "/").to_lowercase()
-                        ));
-                    }
+                }) && let Some(file) = fields["File"].as_str()
+                {
+                    self.add(&format!(
+                        "{directory}/{}",
+                        file.replace('\\', "/").to_lowercase()
+                    ));
                 }
             }
         }
@@ -125,7 +124,7 @@ fn number(v: &Value, key: &str, default: i64) -> i64 {
 fn string<'a>(v: &'a Value, key: &str) -> &'a str {
     v[key].as_str().unwrap_or("")
 }
-fn stage<'a>(rules: &'a Value, id: i64) -> Option<&'a Value> {
+fn stage(rules: &Value, id: i64) -> Option<&Value> {
     rules["stages"]
         .as_array()?
         .iter()
@@ -258,13 +257,12 @@ pub fn plan(
         "status" => match string(state, "page") {
             "house" => {
                 let housing = &pending["housing"];
-                if let Some(styles) = rules["statusRendering"]["house"]["styles"].as_array() {
-                    if let Some(style) = styles
+                if let Some(styles) = rules["statusRendering"]["house"]["styles"].as_array()
+                    && let Some(style) = styles
                         .iter()
                         .find(|style| style["style"] == housing["style"])
-                    {
-                        p.collect(style)
-                    }
+                {
+                    p.collect(style)
                 }
                 p.collect(&rules["statusRendering"]["house"]["sound"]);
             }
@@ -297,12 +295,11 @@ pub fn plan(
     if !snapshot["spirits"].is_null()
         && current_stage != 2
         && !life["traveling"].as_bool().unwrap_or(false)
+        && let Some(age) = [1, 1, 1, 2, 2, 4, 3].get(current_stage.max(0) as usize)
     {
-        if let Some(age) = [1, 1, 1, 2, 2, 4, 3].get(current_stage.max(0) as usize) {
-            for spirit in ["xr", "dl", "sa", "fd", "yb"] {
-                for direction in ["3a", "3b", "3c", "3d"] {
-                    p.add(&format!("spirit/{age}{spirit}{direction}.flc"));
-                }
+        for spirit in ["xr", "dl", "sa", "fd", "yb"] {
+            for direction in ["3a", "3b", "3c", "3d"] {
+                p.add(&format!("spirit/{age}{spirit}{direction}.flc"));
             }
         }
     }

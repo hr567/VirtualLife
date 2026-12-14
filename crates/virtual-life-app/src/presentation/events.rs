@@ -8,7 +8,10 @@ pub(crate) const PAYROLL_PASSED_MAP: u32 = 0x00415a3e;
 pub(crate) const PAYROLL_LANDED_MAP: u32 = 0x00415bf5;
 
 pub(crate) fn reward_confirmation_active(ui: &PresentationState) -> bool {
-    ui.runtime.sequence.as_ref().and_then(|sequence| sequence.cues.front())
+    ui.runtime
+        .sequence
+        .as_ref()
+        .and_then(|sequence| sequence.cues.front())
         .is_some_and(|cue| matches!(cue.kind.as_str(), "skill-award" | "mission-multiplier"))
 }
 
@@ -22,10 +25,12 @@ fn data() -> &'static Value {
     })
 }
 pub fn blocking(ui: &PresentationState) -> bool {
-    ui.runtime.motion.is_some() || ui.runtime
-        .sequence
-        .as_ref()
-        .is_some_and(|q| !q.cues.is_empty())
+    ui.runtime.motion.is_some()
+        || ui
+            .runtime
+            .sequence
+            .as_ref()
+            .is_some_and(|q| !q.cues.is_empty())
 }
 fn with_map_music(mut cue: NativeCue, stopped: bool) -> NativeCue {
     cue.map_music_stopped = Some(stopped);
@@ -35,7 +40,9 @@ fn with_map_music(mut cue: NativeCue, stopped: bool) -> NativeCue {
 /// Version 1 adds native submissions omitted by the original web cue layout.
 /// Old ordinals retain their current picture; only future boundaries are added.
 pub(super) fn submission_frame(cue: &NativeCue) -> u32 {
-    if cue.data.get("submissionVersion").is_some() { return cue.frame; }
+    if cue.data.get("submissionVersion").is_some() {
+        return cue.frame;
+    }
     match cue.kind.as_str() {
         "mission-open" | "spirit-die-help" => cue.frame.saturating_add(1),
         "level-change" if cue.frame >= 9 => cue.frame.saturating_add(1),
@@ -43,21 +50,26 @@ pub(super) fn submission_frame(cue: &NativeCue) -> u32 {
     }
 }
 pub(super) fn valid_submission(cue: &NativeCue, old_count: u32, count: u32) -> bool {
-    cue.data.is_object() && match cue.data.get("submissionVersion") {
-        None => cue.frame < old_count,
-        Some(version) if version.as_u64() == Some(1) => cue.frame < count,
-        _ => false,
-    }
+    cue.data.is_object()
+        && match cue.data.get("submissionVersion") {
+            None => cue.frame < old_count,
+            Some(version) if version.as_u64() == Some(1) => cue.frame < count,
+            _ => false,
+        }
 }
 pub(super) fn prepare_submission(cue: &mut NativeCue) {
-    if cue.data.get("submissionVersion").is_some() { return; }
+    if cue.data.get("submissionVersion").is_some() {
+        return;
+    }
     let old_count = match cue.kind.as_str() {
         "mission-open" => 19,
         "mission-close" | "spirit-die-help" => 11,
         "level-change" => 25,
         _ => return,
     };
-    if !valid_submission(cue, old_count, old_count) { return; }
+    if !valid_submission(cue, old_count, old_count) {
+        return;
+    }
     cue.frame = submission_frame(cue);
     cue.data["submissionVersion"] = json!(1);
 }
@@ -67,21 +79,33 @@ pub(super) fn finish_map_music(
     snapshot: &Value,
     ui: &PresentationState,
 ) {
-    let cue = ui.runtime.sequence.as_ref().and_then(|sequence| sequence.cues.front());
+    let cue = ui
+        .runtime
+        .sequence
+        .as_ref()
+        .and_then(|sequence| sequence.cues.front());
     let stopped = if super::motion_active(ui) {
         false
     } else {
-        cue.and_then(|cue| cue.map_music_stopped).unwrap_or(ui.runtime.map_music_stopped)
+        cue.and_then(|cue| cue.map_music_stopped)
+            .unwrap_or(ui.runtime.map_music_stopped)
     };
-    if stopped && ui.screen == Screen::Game
+    if stopped
+        && ui.screen == Screen::Game
         && !frame.sounds.iter().any(|sound| sound.id == "map-music")
     {
         // N1 scenes own their music, but the native map buffer stays stopped
         // behind them. Keep that same player so returning resumes its cursor.
-        let map = cue.map(|cue| &cue.data["snapshot"])
+        let map = cue
+            .map(|cue| &cue.data["snapshot"])
             .filter(|value| value["mapId"].is_string())
-            .or_else(|| ui.runtime.sequence.as_ref().map(|sequence| &sequence.snapshot)
-                .filter(|value| value["mapId"].is_string()))
+            .or_else(|| {
+                ui.runtime
+                    .sequence
+                    .as_ref()
+                    .map(|sequence| &sequence.snapshot)
+                    .filter(|value| value["mapId"].is_string())
+            })
             .unwrap_or(snapshot);
         if map["mapId"].is_string() {
             map::music(frame, c, map);
@@ -90,7 +114,8 @@ pub(super) fn finish_map_music(
     for sound in &mut frame.sounds {
         if sound.id == "map-music" {
             sound.paused = stopped;
-            sound.restart_serial = cue.and_then(|cue| cue.map_music_generation)
+            sound.restart_serial = cue
+                .and_then(|cue| cue.map_music_generation)
                 .unwrap_or(ui.runtime.map_music_generation);
         }
     }
@@ -135,14 +160,16 @@ pub(super) fn context(snapshot: &Value, fields: &Value) -> Value {
 pub(crate) fn audio_identity(cue: &NativeCue) -> Option<(&'static str, &'static str)> {
     match cue.kind.as_str() {
         "birthday" => Some(("birthday-sound", s(data(), "/birthdaySound"))),
-        "light-enter" | "light-leave" => Some((
-            "map-light", s(super::native_shell::data(), "/light/sound"),
-        )),
+        "light-enter" | "light-leave" => {
+            Some(("map-light", s(super::native_shell::data(), "/light/sound")))
+        }
         "career-transformation" => Some((
-            "career-transformation", s(super::native_shell::data(), "/transformation/sound"),
+            "career-transformation",
+            s(super::native_shell::data(), "/transformation/sound"),
         )),
         "spirit-leave" if cue.frame == 0 => Some((
-            "spirit-departure", super::native_map_events::departure_voice(cue),
+            "spirit-departure",
+            super::native_map_events::departure_voice(cue),
         )),
         "level-change" => Some(("level-change", super::native_map_events::level_voice(cue))),
         _ => None,
@@ -150,13 +177,21 @@ pub(crate) fn audio_identity(cue: &NativeCue) -> Option<(&'static str, &'static 
 }
 
 pub fn valid_sequence(ui: &PresentationState) -> bool {
-    if !super::native_map_events::valid_spirit_audio(ui) { return false; }
-    if !super::native_payroll::valid(ui) { return false; }
+    if !super::native_map_events::valid_spirit_audio(ui) {
+        return false;
+    }
+    if !super::native_payroll::valid(ui) {
+        return false;
+    }
     ui.runtime.sequence.as_ref().is_none_or(|sequence| {
         sequence.cues.len() <= 256
             && sequence.cues.iter().all(|cue| {
-                if cue.elapsed_ms > 604_800_000 || cue.frame > 4096
-                    || cue.audio.as_ref().is_some_and(|audio| audio.position_ms > 604_800_000)
+                if cue.elapsed_ms > 604_800_000
+                    || cue.frame > 4096
+                    || cue
+                        .audio
+                        .as_ref()
+                        .is_some_and(|audio| audio.position_ms > 604_800_000)
                     || cue.kind != "final-battle-ending" && cue.final_ending.is_some()
                 {
                     return false;
@@ -170,41 +205,65 @@ pub fn valid_sequence(ui: &PresentationState) -> bool {
                             && motion.snapshot.is_object()
                     }),
                     "low-hp-warning" | "allocation-return" => cue.data["snapshot"].is_object(),
-                    "payroll-return" => cue.frame == 0 && cue.data["landed"].is_boolean()
-                        && cue.data["snapshot"]["mapId"].is_string(),
+                    "payroll-return" => {
+                        cue.frame == 0
+                            && cue.data["landed"].is_boolean()
+                            && cue.data["snapshot"]["mapId"].is_string()
+                    }
                     super::competition::ARRIVAL_MAP => super::competition::valid_arrival_map(cue),
                     super::competition::RETURN_MAP => super::competition::valid_return_map(cue),
                     super::competition::CLEAR_RETURN => super::competition::valid_clear_return(cue),
-                    super::competition::CLEAR_RANK_ENTRY => super::competition::valid_clear_rank_entry(cue),
+                    super::competition::CLEAR_RANK_ENTRY => {
+                        super::competition::valid_clear_rank_entry(cue)
+                    }
                     super::competition::OPENING_END => super::competition::valid_opening_end(cue),
                     super::competition::PODIUM_END => super::competition::valid_podium_end(cue),
-                    super::competition::QUIZ_INTRO_END => super::competition::valid_quiz_intro_end(cue),
+                    super::competition::QUIZ_INTRO_END => {
+                        super::competition::valid_quiz_intro_end(cue)
+                    }
                     super::competition::QUIZ_ROUND => super::competition::valid_quiz_round(cue),
-                    super::competition::QUIZ_EXIT_CURSOR => super::competition::valid_quiz_exit_cursor(cue),
+                    super::competition::QUIZ_EXIT_CURSOR => {
+                        super::competition::valid_quiz_exit_cursor(cue)
+                    }
                     "competition-award-frame" => super::competition::valid_award_frame(cue),
                     "firebee-gameplay-frame" => super::minigames::valid_firebee_frame(cue),
                     "minigame-reward-frame" => super::minigames::valid_reward_frame(cue),
                     "hammer-loss-frame" => super::minigames::valid_hammer_loss_frame(cue),
                     "fire-loss-frame" => super::minigames::valid_fire_loss_frame(cue),
-                    "skill-award" => cue.frame == 0 && cue.motion.is_none() && cue.audio.is_none()
-                        && skill_award(&cue.data["effect"]).is_some(),
-                    "mission-multiplier" => cue.frame == 0 && cue.motion.is_none() && cue.audio.is_none()
-                        && has_mission_multiplier(&cue.data),
-                    "travel-flight" | "health-recovery" => cue.frame == 0 && cue.motion.is_none()
-                        && cue.data["snapshot"]["mapId"].is_string(),
+                    "skill-award" => {
+                        cue.frame == 0
+                            && cue.motion.is_none()
+                            && cue.audio.is_none()
+                            && skill_award(&cue.data["effect"]).is_some()
+                    }
+                    "mission-multiplier" => {
+                        cue.frame == 0
+                            && cue.motion.is_none()
+                            && cue.audio.is_none()
+                            && has_mission_multiplier(&cue.data)
+                    }
+                    "travel-flight" | "health-recovery" => {
+                        cue.frame == 0
+                            && cue.motion.is_none()
+                            && cue.data["snapshot"]["mapId"].is_string()
+                    }
                     "battle-frame" => {
                         let pending = &cue.data["snapshot"]["pending"];
-                        pending["kind"] == "battle" && pending["game"] == "ordinary"
+                        pending["kind"] == "battle"
+                            && pending["game"] == "ordinary"
                             && pending["state"]["phase"] == "finished"
-                            && ["intro", "result"].contains(&s(&pending["state"], "/drawnScene/phase"))
+                            && ["intro", "result"]
+                                .contains(&s(&pending["state"], "/drawnScene/phase"))
                     }
                     "battle-help-frame" => {
                         let pending = &cue.data["snapshot"]["pending"];
                         let after = &cue.data["afterSnapshot"]["pending"];
-                        pending["kind"] == "battle" && pending["game"] == "ordinary"
+                        pending["kind"] == "battle"
+                            && pending["game"] == "ordinary"
                             && pending["state"]["help"] == true
                             && pending["state"]["drawnHelp"].is_object()
-                            && after["kind"] == "battle" && after["game"] == "ordinary"
+                            && after["kind"] == "battle"
+                            && after["game"] == "ordinary"
                             && after["state"]["helpBackdrop"].is_object()
                     }
                     "background" => {
@@ -253,9 +312,15 @@ pub fn advance(ui: &mut PresentationState) {
 }
 
 pub(crate) fn finish_payroll_return(frame: &SceneFrame, ui: &mut PresentationState) {
-    if matches!(frame.submission, Some(PAYROLL_PASSED_MAP | PAYROLL_LANDED_MAP))
-        && ui.runtime.sequence.as_ref().and_then(|sequence| sequence.cues.front())
-            .is_some_and(|cue| cue.kind == "payroll-return")
+    if matches!(
+        frame.submission,
+        Some(PAYROLL_PASSED_MAP | PAYROLL_LANDED_MAP)
+    ) && ui
+        .runtime
+        .sequence
+        .as_ref()
+        .and_then(|sequence| sequence.cues.front())
+        .is_some_and(|cue| cue.kind == "payroll-return")
     {
         advance(ui);
     }
@@ -263,15 +328,15 @@ pub(crate) fn finish_payroll_return(frame: &SceneFrame, ui: &mut PresentationSta
 
 pub fn start_movie(ui: &mut PresentationState, kind: &str, snapshot: Value) {
     migrate_motion(ui);
-    if kind == "prologue" {
-        if let Some(sequence) = &mut ui.runtime.sequence {
-            sequence.cues.push_front(NativeCue {
-                kind: kind.into(),
-                serial: ui.runtime.frame_number,
-                ..Default::default()
-            });
-            return;
-        }
+    if kind == "prologue"
+        && let Some(sequence) = &mut ui.runtime.sequence
+    {
+        sequence.cues.push_front(NativeCue {
+            kind: kind.into(),
+            serial: ui.runtime.frame_number,
+            ..Default::default()
+        });
+        return;
     }
     ui.runtime.sequence = Some(NativeSequence {
         snapshot,
@@ -332,24 +397,47 @@ fn payroll_held_counter(cue: &NativeCue) -> Option<&Value> {
     let steps = a(&cue.data, "/steps");
     let index = cue.frame as usize;
     (s(steps.get(index)?, "/kind") == "panel")
-        .then(|| index.checked_sub(1).and_then(|previous| steps.get(previous)))
+        .then(|| {
+            index
+                .checked_sub(1)
+                .and_then(|previous| steps.get(previous))
+        })
         .flatten()
         .filter(|step| s(step, "/kind") == "counter")
 }
 
 fn migrate_payroll(c: &SceneContent<'_>, ui: &mut PresentationState) {
-    let Some(cue) = ui.runtime.sequence.as_mut().and_then(|sequence| sequence.cues.front_mut()) else { return; };
+    let Some(cue) = ui
+        .runtime
+        .sequence
+        .as_mut()
+        .and_then(|sequence| sequence.cues.front_mut())
+    else {
+        return;
+    };
     // Only the exact historical array is recognized. Preserve the selected
     // frame, partial wait and audio ownership; never insert a missed past frame.
-    if cue.kind != "payroll" || n(&cue.data, "/mode") != 2
-        || a(&cue.data, "/steps").len() != 62 || cue.frame >= 31 { return; }
+    if cue.kind != "payroll"
+        || n(&cue.data, "/mode") != 2
+        || a(&cue.data, "/steps").len() != 62
+        || cue.frame >= 31
+    {
+        return;
+    }
     let mut legacy = payroll_steps(c, 2);
-    let Some(index) = legacy.windows(2).position(|pair|
-        s(&pair[0], "/kind") == "fall" && s(&pair[1], "/kind") == "panel")
-        .map(|index| index + 1) else { return; };
+    let Some(index) = legacy
+        .windows(2)
+        .position(|pair| s(&pair[0], "/kind") == "fall" && s(&pair[1], "/kind") == "panel")
+        .map(|index| index + 1)
+    else {
+        return;
+    };
     let postfall = legacy.remove(index);
-    if (cue.frame as usize) < index && a(&cue.data, "/steps") == &legacy {
-        cue.data["steps"].as_array_mut().unwrap().insert(index, postfall);
+    if (cue.frame as usize) < index && a(&cue.data, "/steps") == legacy {
+        cue.data["steps"]
+            .as_array_mut()
+            .unwrap()
+            .insert(index, postfall);
     }
 }
 
@@ -363,7 +451,9 @@ pub fn accept(
     // StartGame receives its successful response while still in Profile.
     // Keep that entry behind the prologue which the caller prepends afterward.
     // Rejected profiles have no newGameStarted event and retain the old screen.
-    let new_game = effects.iter().any(|effect| s(effect, "/type") == "newGameStarted");
+    let new_game = effects
+        .iter()
+        .any(|effect| s(effect, "/type") == "newGameStarted");
     if ui.screen != Screen::Game && !new_game {
         return;
     }
@@ -371,9 +461,15 @@ pub fn accept(
     // 00419d20 recreates the map buffer even when the map ID is unchanged.
     // Decoration serials record each actual load, including multi-effect replies.
     let old_generation = ui.runtime.map_music_generation;
-    let old_load = previous.pointer("/mapDecorations/loadSerial").and_then(Value::as_u64);
-    let new_load = next.pointer("/mapDecorations/loadSerial").and_then(Value::as_u64);
-    let reloads = if new_game { 1 } else {
+    let old_load = previous
+        .pointer("/mapDecorations/loadSerial")
+        .and_then(Value::as_u64);
+    let new_load = next
+        .pointer("/mapDecorations/loadSerial")
+        .and_then(Value::as_u64);
+    let reloads = if new_game {
+        1
+    } else {
         match (old_load, new_load) {
             (Some(old), Some(new)) if old != new => new.checked_sub(old).unwrap_or(1),
             _ => 0,
@@ -385,13 +481,18 @@ pub fn accept(
     let mut visible = context(previous, &Value::Null);
     let mut map_music_stopped = ui.runtime.map_music_stopped;
     if let Some(draws) = super::competition::quiz_exit_cues(previous, next, effects, ui) {
-        cues.extend(draws.into_iter().map(|cue| with_map_music(cue, map_music_stopped)));
+        cues.extend(
+            draws
+                .into_iter()
+                .map(|cue| with_map_music(cue, map_music_stopped)),
+        );
     }
     let mut allocation_return = false;
     let mut last_walk = None;
     let mut payday_walk = None;
     let mut entry_walk = false;
-    let new_competition = super::competition::is_arrival(next) && !super::competition::is_arrival(previous);
+    let new_competition =
+        super::competition::is_arrival(next) && !super::competition::is_arrival(previous);
     let mut arrival_map = false;
     for effect in effects {
         let kind = s(effect, "/type");
@@ -401,13 +502,28 @@ pub fn accept(
         }
         if kind == "diceRolled" {
             map_music_stopped = false;
-        } else if matches!(kind,
-            "newGameStarted" | "reincarnated" | "eventSceneEntered" | "eventSceneLeft"
-            | "spiritAttached" | "spiritEncounterFinished" | "spiritDeparted"
-            | "experienceLevelChanged" | "careerChanged" | "lowHpWarning"
-            | "birthday" | "lifeNotice" | "missionAccepted" | "stageChanged" | "mapDeparture"
-            | "travelStarted" | "travelEnded" | "studyStarted" | "studyEnded")
-            || matches!(kind, "tileTriggered" | "payday") && b(effect, "/landed")
+        } else if matches!(
+            kind,
+            "newGameStarted"
+                | "reincarnated"
+                | "eventSceneEntered"
+                | "eventSceneLeft"
+                | "spiritAttached"
+                | "spiritEncounterFinished"
+                | "spiritDeparted"
+                | "experienceLevelChanged"
+                | "careerChanged"
+                | "lowHpWarning"
+                | "birthday"
+                | "lifeNotice"
+                | "missionAccepted"
+                | "stageChanged"
+                | "mapDeparture"
+                | "travelStarted"
+                | "travelEnded"
+                | "studyStarted"
+                | "studyEnded"
+        ) || matches!(kind, "tileTriggered" | "payday") && b(effect, "/landed")
         {
             // These native calls run after 004159a0's final-tile Stop, or
             // before the first map Play during startup. Manual map panels and
@@ -425,20 +541,31 @@ pub fn accept(
             }
             let first_entry_step = kind == "moved" && std::mem::take(&mut entry_walk);
             if let Some(cue) = super::clocks::motion_cue(
-                c, &visible, effect, !next["pending"].is_null(), first_entry_step,
+                c,
+                &visible,
+                effect,
+                !next["pending"].is_null(),
+                first_entry_step,
             ) {
-                if kind == "moved" && std::mem::take(&mut allocation_return)
+                if kind == "moved"
+                    && std::mem::take(&mut allocation_return)
                     && let Some(motion) = &cue.motion
                 {
                     // 00415A39 submits the settled map and cursor
                     // before 00415A57 advances the walker.
-                    cues.push_back(with_map_music(NativeCue {
-                        kind: "allocation-return".into(),
-                        data: json!({"snapshot":motion.snapshot}),
-                        ..Default::default()
-                    }, false));
+                    cues.push_back(with_map_music(
+                        NativeCue {
+                            kind: "allocation-return".into(),
+                            data: json!({"snapshot":motion.snapshot}),
+                            ..Default::default()
+                        },
+                        false,
+                    ));
                 }
-                if let Some(pose) = cue.motion.as_ref().and_then(|motion| motion.frames.last())
+                if let Some(pose) = cue
+                    .motion
+                    .as_ref()
+                    .and_then(|motion| motion.frames.last())
                     .filter(|pose| pose.walking)
                     && let Some(tile) = a(effect, "/tiles").last()
                 {
@@ -459,28 +586,31 @@ pub fn accept(
             }
             continue;
         }
-        for mut cue in super::native_interstitial::cues(previous, next, effect).into_iter()
+        for mut cue in super::native_interstitial::cues(previous, next, effect)
+            .into_iter()
             .chain(super::native_map_events::cues(c, previous, next, effect))
             .chain(super::native_transformation::cues(previous, next, effect))
         {
             match cue.kind.as_str() {
                 "zoom-enter" => {
                     let snapshot = &mut cue.data["snapshot"];
-                    if let Some((_, _, pose)) = last_walk.as_ref()
-                        .filter(|(map, tile, _)| *map == snapshot["mapId"] && *tile == snapshot["tileId"])
-                    {
+                    if let Some((_, _, pose)) = last_walk.as_ref().filter(|(map, tile, _)| {
+                        *map == snapshot["mapId"] && *tile == snapshot["tileId"]
+                    }) {
                         map::apply_pose(snapshot, pose);
                     }
                 }
                 "career-transformation" => {
                     let before = &mut cue.data["before"];
-                    if let Some((_, _, pose)) = last_walk.as_ref()
-                        .filter(|(map, tile, _)| *map == before["mapId"] && *tile == before["tileId"])
-                    {
+                    if let Some((_, _, pose)) = last_walk.as_ref().filter(|(map, tile, _)| {
+                        *map == before["mapId"] && *tile == before["tileId"]
+                    }) {
                         map::apply_pose(before, pose);
                     } else if cues.iter().any(|cue| cue.kind == "zoom-leave")
-                        && let Some(actor) = ui.runtime.event_map_frame.as_ref()
-                            .and_then(|frame| frame.sprites.iter().find(|sp| sp.id == "map-player"))
+                        && let Some(actor) =
+                            ui.runtime.event_map_frame.as_ref().and_then(|frame| {
+                                frame.sprites.iter().find(|sp| sp.id == "map-player")
+                            })
                     {
                         // The lander's animation survives the event window and the return zoom.
                         // 0041991F draws that old object before 00419AB0 creates its replacement.
@@ -500,8 +630,12 @@ pub fn accept(
             ..Default::default()
         };
         match kind {
-            "skillApplied" if skill_award(&effect["effect"]).is_some() => cue.kind = "skill-award".into(),
-            "missionResolved" if has_mission_multiplier(effect) => cue.kind = "mission-multiplier".into(),
+            "skillApplied" if skill_award(&effect["effect"]).is_some() => {
+                cue.kind = "skill-award".into()
+            }
+            "missionResolved" if has_mission_multiplier(effect) => {
+                cue.kind = "mission-multiplier".into()
+            }
             "turnCompleted" if new_competition => {
                 arrival_map = true;
                 if b(effect, "/outcome/recoveredFromZeroHp") {
@@ -509,11 +643,14 @@ pub fn accept(
                     let mut snapshot = next.clone();
                     snapshot["stats"]["age"] = previous["stats"]["age"].clone();
                     snapshot["life"]["year"] = previous["life"]["year"].clone();
-                    cues.push_back(with_map_music(NativeCue {
-                        kind: super::competition::ARRIVAL_MAP.into(),
-                        data: json!({"snapshot":snapshot,"recovery":true}),
-                        ..Default::default()
-                    }, map_music_stopped));
+                    cues.push_back(with_map_music(
+                        NativeCue {
+                            kind: super::competition::ARRIVAL_MAP.into(),
+                            data: json!({"snapshot":snapshot,"recovery":true}),
+                            ..Default::default()
+                        },
+                        map_music_stopped,
+                    ));
                 }
                 continue;
             }
@@ -525,9 +662,10 @@ pub fn accept(
                 cue.kind = "travel-flight".into();
                 cue.data["snapshot"] = context(&visible, &effect["beforeContext"]);
             }
-            "reincarnated" if s(previous, "/pending/kind") == "ending"
-                && s(previous, "/pending/state/phase") == "movie"
-                && !b(previous, "/pending/state/victory") =>
+            "reincarnated"
+                if s(previous, "/pending/kind") == "ending"
+                    && s(previous, "/pending/state/phase") == "movie"
+                    && !b(previous, "/pending/state/victory") =>
             {
                 // 00452258 clears the front before the caller paints the next life.
                 cue.kind = "ending-movie-clear".into();
@@ -537,42 +675,60 @@ pub fn accept(
             "minigameCompleted" if effect["rewardFrame"].is_object() => {
                 cue.kind = "minigame-reward-frame".into();
                 let mut snapshot = previous.clone();
-                snapshot["pending"] = json!({"kind":"minigame","game":effect["game"],"state":effect["rewardFrame"]});
+                snapshot["pending"] =
+                    json!({"kind":"minigame","game":effect["game"],"state":effect["rewardFrame"]});
                 cue.data = json!({"snapshot":snapshot});
                 if effect["game"] == "hammer" {
                     cue.data["pointer"] = json!([ui.pointer.0, ui.pointer.1]);
                     cue.data["pressed"] = json!(ui.pressed.is_some());
                 }
-                if !super::minigames::valid_reward_frame(&cue) { continue; }
+                if !super::minigames::valid_reward_frame(&cue) {
+                    continue;
+                }
             }
-            "minigameCompleted" if effect["game"] == "hammer" && effect["lossFrame"].is_object() => {
+            "minigameCompleted"
+                if effect["game"] == "hammer" && effect["lossFrame"].is_object() =>
+            {
                 cue.kind = "hammer-loss-frame".into();
                 let mut snapshot = previous.clone();
-                snapshot["pending"] = json!({"kind":"minigame","game":"hammer","state":effect["lossFrame"]});
+                snapshot["pending"] =
+                    json!({"kind":"minigame","game":"hammer","state":effect["lossFrame"]});
                 cue.data = json!({"snapshot":snapshot,"pointer":[ui.pointer.0,ui.pointer.1],"pressed":ui.pressed.is_some()});
-                if !super::minigames::valid_hammer_loss_frame(&cue) { continue; }
+                if !super::minigames::valid_hammer_loss_frame(&cue) {
+                    continue;
+                }
             }
             "minigameCompleted" if effect["game"] == "fire" && effect["lossFrame"].is_object() => {
                 cue.kind = "fire-loss-frame".into();
                 let mut snapshot = previous.clone();
-                snapshot["pending"] = json!({"kind":"minigame","game":"fire","state":effect["lossFrame"]});
+                snapshot["pending"] =
+                    json!({"kind":"minigame","game":"fire","state":effect["lossFrame"]});
                 cue.data = json!({"snapshot":snapshot});
-                if !super::minigames::valid_fire_loss_frame(&cue) { continue; }
+                if !super::minigames::valid_fire_loss_frame(&cue) {
+                    continue;
+                }
             }
             "finalBattleCompleted" => {
                 cue = super::final_ending::cue(c, previous, effect, ui);
-                if !super::final_ending::valid(&cue) { continue; }
+                if !super::final_ending::valid(&cue) {
+                    continue;
+                }
             }
             "firebeeGameplayFrame" => {
                 cue.kind = "firebee-gameplay-frame".into();
                 let mut snapshot = previous.clone();
-                snapshot["pending"] = json!({"kind":"minigame","game":"firebee","state":effect["drawnState"]});
+                snapshot["pending"] =
+                    json!({"kind":"minigame","game":"firebee","state":effect["drawnState"]});
                 snapshot["pending"]["state"]["phase"] = json!("playing");
                 cue.data = json!({"snapshot":snapshot,"completed":effect["completed"]});
-                if !super::minigames::valid_firebee_frame(&cue) { continue; }
+                if !super::minigames::valid_firebee_frame(&cue) {
+                    continue;
+                }
             }
             "competitionPodiumFrame" => {
-                let Some(frame) = super::competition::podium_end_cue(previous, effect) else { continue };
+                let Some(frame) = super::competition::podium_end_cue(previous, effect) else {
+                    continue;
+                };
                 cue = frame;
             }
             "competitionAwardFrame" => {
@@ -587,11 +743,14 @@ pub fn accept(
             "competitionCompleted" => {
                 if n(effect, "/prize") <= 0 {
                     // Without a money fade, the module still clears both surfaces at 0044C800.
-                    cues.push_back(with_map_music(NativeCue {
-                        kind: super::competition::CLEAR_RETURN.into(),
-                        data: json!({"snapshot":previous}),
-                        ..Default::default()
-                    }, map_music_stopped));
+                    cues.push_back(with_map_music(
+                        NativeCue {
+                            kind: super::competition::CLEAR_RETURN.into(),
+                            data: json!({"snapshot":previous}),
+                            ..Default::default()
+                        },
+                        map_music_stopped,
+                    ));
                 }
                 // 00416003 draws a fresh map before the normal map loop can dispatch buttons.
                 cue.kind = super::competition::RETURN_MAP.into();
@@ -604,7 +763,8 @@ pub fn accept(
             "battleHelpReturned" => {
                 cue.kind = "battle-help-frame".into();
                 let mut after = previous.clone();
-                after["pending"] = json!({"kind":"battle","game":"ordinary","state":effect["drawnState"]});
+                after["pending"] =
+                    json!({"kind":"battle","game":"ordinary","state":effect["drawnState"]});
                 let mut snapshot = after.clone();
                 let state = &mut snapshot["pending"]["state"];
                 state["help"] = json!(true);
@@ -618,7 +778,8 @@ pub fn accept(
             "battleCompleted" if effect["drawnState"].is_object() => {
                 cue.kind = "battle-frame".into();
                 let mut snapshot = previous.clone();
-                snapshot["pending"] = json!({"kind":"battle","game":"ordinary","state":effect["drawnState"]});
+                snapshot["pending"] =
+                    json!({"kind":"battle","game":"ordinary","state":effect["drawnState"]});
                 cue.data = json!({"snapshot":snapshot});
             }
             "background" => {
@@ -676,12 +837,14 @@ pub fn accept(
                 if !effect["afterContext"].is_object() {
                     // Compatibility with historical effect recordings; current
                     // domain responses provide both original-time contexts.
-                    after["stats"]["money"] = json!(n(&before, "/stats/money") + n(outcome, "/total"));
+                    after["stats"]["money"] =
+                        json!(n(&before, "/stats/money") + n(outcome, "/total"));
                     after["life"]["professionLevel"] = outcome["level"].clone();
                 }
                 let mut pay_map = after.clone();
                 let mut return_map = context(&after, &effect["returnContext"]);
-                let walk = last_walk.as_ref()
+                let walk = last_walk
+                    .as_ref()
                     .filter(|(map, tile, _)| *map == after["mapId"] && *tile == after["tileId"]);
                 if let Some((_, _, pose)) = walk {
                     // The salary draw and the immediate caller redraw reuse
@@ -719,19 +882,25 @@ pub fn accept(
                     );
                     let mut steps: Vec<_> = (0..count).map(|_| json!({"delayMs":25})).collect();
                     steps.push(json!({"delayMs":500}));
-                    cues.push_back(with_map_music(NativeCue {
-                        kind: "mastered".into(),
-                        data: json!({"steps":steps,"snapshot":pay_map,"landed":effect["landed"],
+                    cues.push_back(with_map_music(
+                        NativeCue {
+                            kind: "mastered".into(),
+                            data: json!({"steps":steps,"snapshot":pay_map,"landed":effect["landed"],
                             "payrollOwner":payroll_owner,"hudMoney":hud_money}),
-                        ..Default::default()
-                    }, map_music_stopped));
+                            ..Default::default()
+                        },
+                        map_music_stopped,
+                    ));
                 }
                 if walk.is_some() {
-                    cues.push_back(with_map_music(NativeCue {
-                        kind: "payroll-return".into(),
-                        data: json!({"snapshot":return_map,"landed":b(effect,"/landed")}),
-                        ..Default::default()
-                    }, map_music_stopped));
+                    cues.push_back(with_map_music(
+                        NativeCue {
+                            kind: "payroll-return".into(),
+                            data: json!({"snapshot":return_map,"landed":b(effect,"/landed")}),
+                            ..Default::default()
+                        },
+                        map_music_stopped,
+                    ));
                 }
                 visible = context(&after, &effect["returnContext"]);
                 continue;
@@ -746,11 +915,14 @@ pub fn accept(
     ui.runtime.n1_surfaces = n1_palettes.surfaces;
     if arrival_map {
         // 00415FF2 redraws after the turn notices and before loading the balloon.
-        cues.push_back(with_map_music(NativeCue {
-            kind: super::competition::ARRIVAL_MAP.into(),
-            data: json!({"snapshot":next,"recovery":false}),
-            ..Default::default()
-        }, map_music_stopped));
+        cues.push_back(with_map_music(
+            NativeCue {
+                kind: super::competition::ARRIVAL_MAP.into(),
+                data: json!({"snapshot":next,"recovery":false}),
+                ..Default::default()
+            },
+            map_music_stopped,
+        ));
     }
     if let Some(cue) = super::competition::frame_boundary_cue(previous, next) {
         cues.push_back(with_map_music(cue, map_music_stopped));
@@ -763,10 +935,17 @@ pub fn accept(
     }
     for (i, cue) in cues.iter_mut().enumerate() {
         cue.serial = n(next, "/lastSeq") as u64 * 1024 + i as u64;
-        let snapshot = cue.motion.as_ref().map(|motion| &motion.snapshot)
+        let snapshot = cue
+            .motion
+            .as_ref()
+            .map(|motion| &motion.snapshot)
             .unwrap_or(&cue.data["snapshot"]);
-        let load = snapshot.pointer("/mapDecorations/loadSerial").and_then(Value::as_u64);
-        let elapsed = if new_game { reloads } else {
+        let load = snapshot
+            .pointer("/mapDecorations/loadSerial")
+            .and_then(Value::as_u64);
+        let elapsed = if new_game {
+            reloads
+        } else {
             match (old_load, load) {
                 (Some(old), Some(current)) => current.saturating_sub(old).min(reloads),
                 _ => 0,
@@ -782,10 +961,10 @@ pub fn accept(
         snapshot["life"]["year"] = next["life"]["year"].clone();
     }
     for effect in effects {
-        if s(effect, "/type") == "moved" {
-            if let Some(tile) = a(effect, "/tiles").last() {
-                snapshot["tileId"] = tile.clone();
-            }
+        if s(effect, "/type") == "moved"
+            && let Some(tile) = a(effect, "/tiles").last()
+        {
+            snapshot["tileId"] = tile.clone();
         }
     }
     snapshot["pending"] = Value::Null;
@@ -877,7 +1056,10 @@ fn movie_rules(c: &SceneContent<'_>) -> Value {
 }
 pub fn update(c: &SceneContent<'_>, ui: &mut PresentationState, dt: u32) {
     migrate_motion(ui);
-    ui.runtime.map.last_draw_clock.get_or_insert(ui.runtime.map.clock);
+    ui.runtime
+        .map
+        .last_draw_clock
+        .get_or_insert(ui.runtime.map.clock);
     ui.runtime.map.clock = ui.runtime.map.clock.saturating_add(u64::from(dt));
     let mut elapsed = dt;
     // Zero-duration markers and completed steps hand off in order, without an
@@ -913,7 +1095,8 @@ fn update_front(c: &SceneContent<'_>, ui: &mut PresentationState, dt: u32) -> bo
     }
     let device_audio = ui.runtime.device_audio;
     let audio_disabled = ui.runtime.audio_disabled;
-    let camera_anchor = (ui.camera != (0, 0) || b(&ui.profile, "/_cameraManual")).then_some(ui.camera);
+    let camera_anchor =
+        (ui.camera != (0, 0) || b(&ui.profile, "/_cameraManual")).then_some(ui.camera);
     let Some(sequence) = &mut ui.runtime.sequence else {
         return false;
     };
@@ -928,8 +1111,13 @@ fn update_front(c: &SceneContent<'_>, ui: &mut PresentationState, dt: u32) -> bo
     if device_audio && cue.audio.is_none() && audio_identity(cue).is_some() {
         let position_ms = if matches!(cue.kind.as_str(), "light-enter" | "light-leave") {
             super::native_interstitial::light_audio_position(cue)
-        } else { cue.elapsed_ms };
-        cue.audio = Some(NativeCueAudio { position_ms, finished: false });
+        } else {
+            cue.elapsed_ms
+        };
+        cue.audio = Some(NativeCueAudio {
+            position_ms,
+            finished: false,
+        });
     }
     let previous_frame = cue.frame;
     cue.started = true;
@@ -941,11 +1129,23 @@ fn update_front(c: &SceneContent<'_>, ui: &mut PresentationState, dt: u32) -> bo
         "final-battle-ending" => done = super::final_ending::advance(cue, first),
         super::competition::ARRIVAL_MAP => done = b(&cue.data, "/submitted"),
         // Its render submission releases this cue, including on a frozen test clock.
-        super::competition::OPENING_END | super::competition::PODIUM_END
-        | super::competition::QUIZ_INTRO_END | super::competition::QUIZ_ROUND
-        | super::competition::QUIZ_EXIT_CURSOR | super::competition::RETURN_MAP
-        | super::competition::CLEAR_RETURN | super::competition::CLEAR_RANK_ENTRY => {}
-        "battle-frame" | "battle-help-frame" | "competition-award-frame" | "firebee-gameplay-frame" | "minigame-reward-frame" | "hammer-loss-frame" | "fire-loss-frame" | "ending-movie-clear" | "allocation-return" => done = !first,
+        super::competition::OPENING_END
+        | super::competition::PODIUM_END
+        | super::competition::QUIZ_INTRO_END
+        | super::competition::QUIZ_ROUND
+        | super::competition::QUIZ_EXIT_CURSOR
+        | super::competition::RETURN_MAP
+        | super::competition::CLEAR_RETURN
+        | super::competition::CLEAR_RANK_ENTRY => {}
+        "battle-frame"
+        | "battle-help-frame"
+        | "competition-award-frame"
+        | "firebee-gameplay-frame"
+        | "minigame-reward-frame"
+        | "hammer-loss-frame"
+        | "fire-loss-frame"
+        | "ending-movie-clear"
+        | "allocation-return" => done = !first,
         "motion" => {
             if let Some(motion) = &mut cue.motion {
                 if !first {
@@ -988,8 +1188,12 @@ fn update_front(c: &SceneContent<'_>, ui: &mut PresentationState, dt: u32) -> bo
             }
             if cue.kind == "payroll" && n(&cue.data, "/mode") == 2 {
                 let step = &cue.data["steps"][cue.frame as usize];
-                if s(step, "/kind") == "bounce" && let Some(frame) = step["sprite"]["frame"].as_u64() {
-                    let moved = cue.data["bounceSampleMs"].as_u64().is_some_and(|last| cue.elapsed_ms > last);
+                if s(step, "/kind") == "bounce"
+                    && let Some(frame) = step["sprite"]["frame"].as_u64()
+                {
+                    let moved = cue.data["bounceSampleMs"]
+                        .as_u64()
+                        .is_some_and(|last| cue.elapsed_ms > last);
                     // The first sample initializes the timer. Each later millisecond edge decodes once.
                     cue.data["bounceActorFrame"] = json!((frame + u64::from(moved)) % 16);
                     cue.data["bounceSampleMs"] = json!(cue.elapsed_ms);
@@ -1031,7 +1235,9 @@ fn update_front(c: &SceneContent<'_>, ui: &mut PresentationState, dt: u32) -> bo
                 Some(true)
             } else if device_audio {
                 Some(cue.audio.as_ref().is_some_and(|audio| audio.finished))
-            } else { None };
+            } else {
+                None
+            };
             done = super::native_map_events::update_with_audio(c, cue, dt, voice_finished)
         }
         _ => done = super::native_interstitial::update(cue, dt),
@@ -1039,28 +1245,56 @@ fn update_front(c: &SceneContent<'_>, ui: &mut PresentationState, dt: u32) -> bo
     let final_cleanup = done && cue.kind == "final-battle-ending";
     let event_scene_finished = done && matches!(cue.kind.as_str(), "background" | "portraits");
     let scene = cue.scene.clone();
-    let submitted_frame = if first && matches!(cue.kind.as_str(), "battle-frame" | "battle-help-frame" | "firebee-gameplay-frame" | "minigame-reward-frame" | "hammer-loss-frame" | "fire-loss-frame") {
+    let submitted_frame = if first
+        && matches!(
+            cue.kind.as_str(),
+            "battle-frame"
+                | "battle-help-frame"
+                | "firebee-gameplay-frame"
+                | "minigame-reward-frame"
+                | "hammer-loss-frame"
+                | "fire-loss-frame"
+        ) {
         Some(cue.data["snapshot"].clone())
     } else if done && cue.kind == "battle-help-frame" {
         Some(cue.data["afterSnapshot"].clone())
-    } else { None };
+    } else {
+        None
+    };
     let terrain_route = if done && cue.data["terrainRoute"]["plannedTiles"].is_array() {
-        cue.motion.as_ref().map(|motion| (motion.snapshot.clone(), cue.data["terrainRoute"].clone()))
-    } else { None };
+        cue.motion
+            .as_ref()
+            .map(|motion| (motion.snapshot.clone(), cue.data["terrainRoute"].clone()))
+    } else {
+        None
+    };
     let low_hp = (cue.kind == "low-hp-warning").then_some(cue.serial);
     let motion_sound = if !done {
         cue.motion.as_ref().and_then(|motion| {
-            motion.frames.get(motion.cursor)?.die.as_ref().and_then(|(_, frame)| {
-                match frame {
+            motion
+                .frames
+                .get(motion.cursor)?
+                .die
+                .as_ref()
+                .and_then(|(_, frame)| match frame {
                     30 => Some(("map-dice-launch", "install/wav/play.wav", cue.serial)),
                     46 => Some(("map-dice-hit", "install/wav/hit.wav", cue.serial)),
                     _ => None,
-                }
-            })
+                })
         })
-    } else { None };
+    } else {
+        None
+    };
     let map_snapshot = (!done)
-        .then(|| map_redraw(c, cue, &sequence.snapshot, first || cue.frame != previous_frame, camera_anchor))
+        .then(|| {
+            map_redraw(
+                c,
+                cue,
+                &sequence.snapshot,
+                first || cue.frame != previous_frame,
+                camera_anchor,
+            )
+        })
         .flatten();
     if done {
         if let Some(anchor) = camera_anchor
@@ -1077,28 +1311,40 @@ fn update_front(c: &SceneContent<'_>, ui: &mut PresentationState, dt: u32) -> bo
         if cue.kind == "battle-frame" {
             // Native cleanup destroys the combat buffers before entering the
             // following event, including when that event owns another cue.
-            ui.runtime.one_shots.retain(|sound| !sound.id.starts_with("battle-"));
+            ui.runtime
+                .one_shots
+                .retain(|sound| !sound.id.starts_with("battle-"));
         }
         if cue.kind == "competition-award-frame" && b(&cue.data, "/completed") {
             // Release module-owned tails before any following blocking map
             // cue. Rank-only legacy states can also leave the competition.
-            ui.runtime.one_shots.retain(|sound| !sound.id.starts_with("competition-"));
+            ui.runtime
+                .one_shots
+                .retain(|sound| !sound.id.starts_with("competition-"));
         }
         if cue.kind == "firebee-gameplay-frame" && b(&cue.data, "/completed") {
             // 00446C4A submits the last gameplay frame before 00446CDB
             // releases the module's buffers, including zero-score boss exits.
-            ui.runtime.one_shots.retain(|sound| !sound.id.starts_with("firebee-"));
+            ui.runtime
+                .one_shots
+                .retain(|sound| !sound.id.starts_with("firebee-"));
         }
         if cue.kind == "minigame-reward-frame" {
             // Match the normal module handoff, after its final submission and
             // before any queued VM transition can start another sound owner.
-            ui.runtime.one_shots.retain(|sound| sound.id == "map-low-hp");
+            ui.runtime
+                .one_shots
+                .retain(|sound| sound.id == "map-low-hp");
         }
         if cue.kind == "hammer-loss-frame" {
-            ui.runtime.one_shots.retain(|sound| !sound.id.starts_with("hammer-"));
+            ui.runtime
+                .one_shots
+                .retain(|sound| !sound.id.starts_with("hammer-"));
         }
         if cue.kind == "fire-loss-frame" {
-            ui.runtime.one_shots.retain(|sound| !sound.resource_id.starts_with("install/fire/"));
+            ui.runtime
+                .one_shots
+                .retain(|sound| !sound.resource_id.starts_with("install/fire/"));
         }
         if cue.kind == "zoom-leave" {
             ui.runtime.event_map_frame = None;
@@ -1131,36 +1377,57 @@ fn update_front(c: &SceneContent<'_>, ui: &mut PresentationState, dt: u32) -> bo
     } else {
         advance_scene(&scene, ui, dt);
     }
-    if final_cleanup { super::final_ending::cleanup(ui); }
+    if final_cleanup {
+        super::final_ending::cleanup(ui);
+    }
     done
 }
 
 fn same_payday_actor(before: &Value, after: &Value) -> bool {
-    ["/mapId", "/tileId", "/player/sex", "/life/stage", "/life/profession"]
-        .into_iter().all(|path| before.pointer(path) == after.pointer(path))
+    [
+        "/mapId",
+        "/tileId",
+        "/player/sex",
+        "/life/stage",
+        "/life/profession",
+    ]
+    .into_iter()
+    .all(|path| before.pointer(path) == after.pointer(path))
 }
 
-fn map_redraw(c: &SceneContent<'_>, cue: &NativeCue, legacy_snapshot: &Value, new_frame: bool,
-    camera_anchor: Option<(i32, i32)>) -> Option<Value>
-{
+fn map_redraw(
+    c: &SceneContent<'_>,
+    cue: &NativeCue,
+    legacy_snapshot: &Value,
+    new_frame: bool,
+    camera_anchor: Option<(i32, i32)>,
+) -> Option<Value> {
     if let Some(motion) = &cue.motion {
         let pose = motion.frames.get(motion.cursor)?;
         let mut snapshot = motion.snapshot.clone();
         map::apply_motion_pose(&mut snapshot, motion, pose);
-        if let Some(camera) = camera_anchor.and_then(|anchor| map::motion_camera(c, motion, pose, anchor)) {
+        if let Some(camera) =
+            camera_anchor.and_then(|anchor| map::motion_camera(c, motion, pose, anchor))
+        {
             snapshot["_motionCamera"] = json!(camera);
         }
         return Some(snapshot);
     }
     let redraw = match cue.kind.as_str() {
-        "birthday" | "lifeNotice" | "mission-paper" | super::native_interstitial::NEW_GAME_GUIDE => true,
+        "birthday"
+        | "lifeNotice"
+        | "mission-paper"
+        | super::native_interstitial::NEW_GAME_GUIDE => true,
         super::native_interstitial::NEW_GAME_MAP => new_frame,
         "payroll-return" => new_frame,
         "mission-open" | "mission-close" => new_frame,
         // The opening and postfall panels redraw the map. The counter's two
         // consecutive waits retain one front buffer, as does every bounce.
-        "payroll" => new_frame && payroll_held_counter(cue).is_none()
-            && s(&cue.data["steps"][cue.frame as usize], "/kind") != "bounce",
+        "payroll" => {
+            new_frame
+                && payroll_held_counter(cue).is_none()
+                && s(&cue.data["steps"][cue.frame as usize], "/kind") != "bounce"
+        }
         "mastered" => new_frame && (cue.frame as usize + 1) < a(&cue.data, "/steps").len(),
         "level-change" => new_frame && cue.frame < 24,
         "spirit-appear" => new_frame && super::native_map_events::redraws_map(cue),
@@ -1170,7 +1437,11 @@ fn map_redraw(c: &SceneContent<'_>, cue: &NativeCue, legacy_snapshot: &Value, ne
     };
     redraw.then(|| {
         let mut snapshot = context(
-            if cue.data["snapshot"].is_object() { &cue.data["snapshot"] } else { legacy_snapshot },
+            if cue.data["snapshot"].is_object() {
+                &cue.data["snapshot"]
+            } else {
+                legacy_snapshot
+            },
             &Value::Null,
         );
         if matches!(cue.kind.as_str(), "spirit-appear" | "spirit-leave") {
@@ -1199,9 +1470,15 @@ fn skip(f: &mut SceneFrame, label: &str, all_keys: bool) {
 }
 
 fn skill_award(effect: &Value) -> Option<(String, String)> {
-    let name = effect["name"].as_str().filter(|name| !name.is_empty() && name.chars().count() <= 12)?;
-    let level = effect["level"].as_i64().filter(|level| (1..=4).contains(level))?;
-    let amount = effect["amount"].as_i64().and_then(|amount| i16::try_from(amount).ok())?;
+    let name = effect["name"]
+        .as_str()
+        .filter(|name| !name.is_empty() && name.chars().count() <= 12)?;
+    let level = effect["level"]
+        .as_i64()
+        .filter(|level| (1..=4).contains(level))?;
+    let amount = effect["amount"]
+        .as_i64()
+        .and_then(|amount| i16::try_from(amount).ok())?;
     let attribute = match effect["address"].as_u64()? {
         0x004b6486 => "生命",
         0x004b6488 => "经验",
@@ -1212,29 +1489,75 @@ fn skill_award(effect: &Value) -> Option<(String, String)> {
         0x004b6494 => "魅力",
         _ => return None,
     };
-    let suffix = if effect["percentage"].as_bool()? { "%" } else { "" };
-    Some((format!("{name} · {level} 级"), format!("{attribute} {amount:+}{suffix}")))
+    let suffix = if effect["percentage"].as_bool()? {
+        "%"
+    } else {
+        ""
+    };
+    Some((
+        format!("{name} · {level} 级"),
+        format!("{attribute} {amount:+}{suffix}"),
+    ))
 }
 
 fn has_mission_multiplier(effect: &Value) -> bool {
-    b(effect, "/success") && b(effect, "/effects/amplifiedPositiveReward") && n(effect, "/multiplier") > 1
+    b(effect, "/success")
+        && b(effect, "/effects/amplifiedPositiveReward")
+        && n(effect, "/multiplier") > 1
 }
 
-fn compose_reward_notice(f: &mut SceneFrame, ui: &PresentationState, heading: &str, title: &str, award: &str) {
+fn compose_reward_notice(
+    f: &mut SceneFrame,
+    ui: &PresentationState,
+    heading: &str,
+    title: &str,
+    award: &str,
+) {
     let id = "reward-notice-continue";
     let button = Rect::new(240, 290, 160, 48);
     for (id, bounds, color, z) in [
-        ("reward-notice-background", Rect::new(0, 0, 640, 480), [22, 28, 34, 255], 0),
-        ("reward-notice-card", Rect::new(132, 108, 376, 256), [39, 49, 57, 255], 1),
-        (id, button, if ui.pressed.as_deref() == Some(id) { [96, 135, 120, 255] }
-            else if ui.hover.as_deref() == Some(id) { [80, 118, 102, 255] }
-            else { [62, 97, 84, 255] }, 2),
+        (
+            "reward-notice-background",
+            Rect::new(0, 0, 640, 480),
+            [22, 28, 34, 255],
+            0,
+        ),
+        (
+            "reward-notice-card",
+            Rect::new(132, 108, 376, 256),
+            [39, 49, 57, 255],
+            1,
+        ),
+        (
+            id,
+            button,
+            if ui.pressed.as_deref() == Some(id) {
+                [96, 135, 120, 255]
+            } else if ui.hover.as_deref() == Some(id) {
+                [80, 118, 102, 255]
+            } else {
+                [62, 97, 84, 255]
+            },
+            2,
+        ),
     ] {
-        f.fills.push(SceneFill { id: id.into(), bounds, color, z, ..Default::default() });
+        f.fills.push(SceneFill {
+            id: id.into(),
+            bounds,
+            color,
+            z,
+            ..Default::default()
+        });
     }
     f.description = format!("{heading}。{title}。{award}。");
     for (id, value, y, size, color) in [
-        ("reward-notice-label", heading, 135, 16, [236, 204, 147, 255]),
+        (
+            "reward-notice-label",
+            heading,
+            135,
+            16,
+            [236, 204, 147, 255],
+        ),
         ("reward-notice-title", title, 167, 26, [255, 249, 236, 255]),
         ("reward-notice-value", award, 225, 22, [255, 249, 236, 255]),
         ("reward-notice-action", "继续", 304, 18, [255; 4]),
@@ -1245,7 +1568,14 @@ fn compose_reward_notice(f: &mut SceneFrame, ui: &PresentationState, heading: &s
         label.font = TextFont::Gdi { size, bold: true };
         label.line_height = 32;
     }
-    control(f, id, "继续", button, Action::Ui(UiAction::AdvancePresentation), &["Enter", "Space"]);
+    control(
+        f,
+        id,
+        "继续",
+        button,
+        Action::Ui(UiAction::AdvancePresentation),
+        &["Enter", "Space"],
+    );
 }
 
 fn positioned_sound(
@@ -1301,8 +1631,13 @@ pub fn compose(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationState)
                 compose_reward_notice(f, ui, "技能奖励", &title, &award);
             }
         }
-        "mission-multiplier" => compose_reward_notice(f, ui, "任务完成",
-            &format!("{} 倍任务奖励", n(&cue.data, "/multiplier")), "奖励已到账"),
+        "mission-multiplier" => compose_reward_notice(
+            f,
+            ui,
+            "任务完成",
+            &format!("{} 倍任务奖励", n(&cue.data, "/multiplier")),
+            "奖励已到账",
+        ),
         "travel-flight" | "health-recovery" => {
             let snapshot = &cue.data["snapshot"];
             map::compose(f, c, snapshot, ui);
@@ -1318,8 +1653,16 @@ pub fn compose(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationState)
                 } else {
                     let elapsed = (cue.elapsed_ms - 550).min(1350) as i32;
                     let width = n(&c.media(PLANE), "/width").max(1);
-                    let plane = sprite(f, "flight-plane", PLANE, -width + (640 + width) * elapsed / 1350, 140, 210);
-                    f.sprites[plane].frame = (elapsed as u32 / 65) % n(&c.media(PLANE), "/frameCount").max(1) as u32;
+                    let plane = sprite(
+                        f,
+                        "flight-plane",
+                        PLANE,
+                        -width + (640 + width) * elapsed / 1350,
+                        140,
+                        210,
+                    );
+                    f.sprites[plane].frame =
+                        (elapsed as u32 / 65) % n(&c.media(PLANE), "/frameCount").max(1) as u32;
                     f.sprites[plane].clip = Some(Rect::new(0, 30, 640, 450));
                 }
                 skip(f, "跳过飞行", true);
@@ -1327,10 +1670,19 @@ pub fn compose(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationState)
                 let message = format!("生命恢复，支付 {} 元", n(&cue.data, "/recoveryCost"));
                 f.description = message.clone();
                 f.fills.push(SceneFill {
-                    id: "health-recovery-note".into(), bounds: Rect::new(119, 44, 282, 34),
-                    color: [28, 31, 32, 255], z: 207, ..Default::default()
+                    id: "health-recovery-note".into(),
+                    bounds: Rect::new(119, 44, 282, 34),
+                    color: [28, 31, 32, 255],
+                    z: 207,
+                    ..Default::default()
                 });
-                text(f, "health-recovery-label", message, Rect::new(127, 52, 266, 21), [255, 249, 236, 255]);
+                text(
+                    f,
+                    "health-recovery-label",
+                    message,
+                    Rect::new(127, 52, 266, 21),
+                    [255, 249, 236, 255],
+                );
                 f.texts.last_mut().unwrap().centered = true;
             }
         }
@@ -1353,10 +1705,13 @@ pub fn compose(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationState)
             }
             f.tick = None;
         }
-        super::competition::OPENING_END | super::competition::PODIUM_END
-        | super::competition::QUIZ_INTRO_END | super::competition::QUIZ_ROUND
-        | super::competition::QUIZ_EXIT_CURSOR =>
-            super::competition::compose_terminal_frame(f, c, ui, cue),
+        super::competition::OPENING_END
+        | super::competition::PODIUM_END
+        | super::competition::QUIZ_INTRO_END
+        | super::competition::QUIZ_ROUND
+        | super::competition::QUIZ_EXIT_CURSOR => {
+            super::competition::compose_terminal_frame(f, c, ui, cue)
+        }
         "minigame-reward-frame" => super::minigames::compose_reward_frame(f, c, cue, ui),
         "hammer-loss-frame" => super::minigames::compose_hammer_loss_frame(f, c, cue, ui),
         "fire-loss-frame" => super::minigames::compose_fire_loss_frame(f, c, cue, ui),
@@ -1395,8 +1750,17 @@ pub fn compose(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationState)
             let mut snapshot = sequence.snapshot.clone();
             snapshot["scene"] = cue.scene.clone();
             snapshot["pending"] = json!({"kind":"dialogue","text":""});
-            let restored = cue.n1_surfaces.is_none().then(|| N1Surfaces::restored(c, &cue.scene));
-            map::event(f, c, &snapshot, ui, cue.n1_surfaces.as_ref().or(restored.as_ref()));
+            let restored = cue
+                .n1_surfaces
+                .is_none()
+                .then(|| N1Surfaces::restored(c, &cue.scene));
+            map::event(
+                f,
+                c,
+                &snapshot,
+                ui,
+                cue.n1_surfaces.as_ref().or(restored.as_ref()),
+            );
             f.texts.clear();
             f.controls.clear();
             f.requests.push(SceneRequest::CursorHidden(true));
@@ -1434,7 +1798,9 @@ pub fn compose(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationState)
         "birthday" | "lifeNotice" | "payroll" | "mastered" => {
             let snapshot = if cue.data["snapshot"].is_object() {
                 &cue.data["snapshot"]
-            } else { &sequence.snapshot };
+            } else {
+                &sequence.snapshot
+            };
             if !snapshot["mapId"].is_null() {
                 let mut map_snapshot = snapshot.clone();
                 if matches!(cue.kind.as_str(), "payroll" | "mastered")
@@ -1466,16 +1832,21 @@ pub fn compose(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationState)
                 };
                 let i = sprite(f, "map-notice", resource, 195, 120, 220);
                 f.sprites[i].transparent = Transparency::FirstPixel;
-                if cue.kind == "birthday" && !(ui.runtime.device_audio
-                    && cue.audio.as_ref().is_some_and(|audio| audio.finished))
+                if cue.kind == "birthday"
+                    && !(ui.runtime.device_audio
+                        && cue.audio.as_ref().is_some_and(|audio| audio.finished))
                 {
                     positioned_sound(
                         f,
                         "birthday-sound",
                         s(data(), "/birthdaySound"),
                         if ui.runtime.device_audio {
-                            cue.audio.as_ref().map_or(cue.elapsed_ms, |audio| audio.position_ms)
-                        } else { cue.elapsed_ms },
+                            cue.audio
+                                .as_ref()
+                                .map_or(cue.elapsed_ms, |audio| audio.position_ms)
+                        } else {
+                            cue.elapsed_ms
+                        },
                         false,
                         cue.serial,
                     );
@@ -1586,13 +1957,22 @@ mod tests {
         let mut ui = ui();
         let before = json!({"mapId":"social", "stats":{"hp":0,"money":2000},"lastSeq":9});
         let recovered = json!({"mapId":"social", "stats":{"hp":100,"money":1000},"lastSeq":10});
-        accept(&c, &before, &recovered, &[
-            json!({"type":"turnCompleted", "outcome":{"recoveredFromZeroHp":true},
+        accept(
+            &c,
+            &before,
+            &recovered,
+            &[
+                json!({"type":"turnCompleted", "outcome":{"recoveredFromZeroHp":true},
                 "recoveryContext":recovered,"recoveryCost":1000}),
-            json!({"type":"birthday", "context":recovered,"resource":"install/bmp/pm0kc02.bmp"}),
-        ], &mut ui);
+                json!({"type":"birthday", "context":recovered,"resource":"install/bmp/pm0kc02.bmp"}),
+            ],
+            &mut ui,
+        );
         let cues = &ui.runtime.sequence.as_ref().unwrap().cues;
-        assert_eq!([cues[0].kind.as_str(), cues[1].kind.as_str()], ["health-recovery", "birthday"]);
+        assert_eq!(
+            [cues[0].kind.as_str(), cues[1].kind.as_str()],
+            ["health-recovery", "birthday"]
+        );
         assert_eq!(cues[0].data["snapshot"]["stats"], recovered["stats"]);
     }
 
@@ -1610,7 +1990,10 @@ mod tests {
                 ]}),
                 ..Default::default()
             };
-            ui.runtime.sequence = Some(NativeSequence { snapshot: Value::Null, cues: VecDeque::from([cue]) });
+            ui.runtime.sequence = Some(NativeSequence {
+                snapshot: Value::Null,
+                cues: VecDeque::from([cue]),
+            });
             for frame in expected {
                 update(&c, &mut ui, interval);
                 let cue = &ui.runtime.sequence.as_ref().unwrap().cues[0];
@@ -1863,14 +2246,17 @@ mod tests {
 fn payroll_hud_money(cue: &NativeCue, snapshot: &Value) -> Option<i64> {
     // 00424ACF writes the new balance, but the caller still draws its old HUD
     // until it rebuilds the surface at 00415A30 or 00415BE7.
-    cue.data["hudMoney"].as_i64()
-        .or_else(|| cue.data.pointer("/beforeContext/stats/money").and_then(Value::as_i64))
+    cue.data["hudMoney"]
+        .as_i64()
+        .or_else(|| {
+            cue.data
+                .pointer("/beforeContext/stats/money")
+                .and_then(Value::as_i64)
+        })
         .or_else(|| {
             // Older queues store a postpayday snapshot for ordinary salary,
             // and use the same settled snapshot as fallback for rank changes.
-            if cue.kind != "payroll"
-                || cue.data["mode"] != 0 && cue.data["snapshot"].is_object()
-            {
+            if cue.kind != "payroll" || cue.data["mode"] != 0 && cue.data["snapshot"].is_object() {
                 return None;
             }
             let balance = snapshot.pointer("/stats/money")?.as_i64()?;
@@ -1884,8 +2270,12 @@ fn clip_payroll_capture(f: &mut SceneFrame) {
         let top = rect.y.clamp(0, 480);
         let right = (i64::from(rect.x) + i64::from(rect.width)).clamp(0, 640);
         let bottom = (i64::from(rect.y) + i64::from(rect.height)).clamp(0, 480);
-        Rect::new(left, top, (right - i64::from(left)).max(0) as u32,
-            (bottom - i64::from(top)).max(0) as u32)
+        Rect::new(
+            left,
+            top,
+            (right - i64::from(left)).max(0) as u32,
+            (bottom - i64::from(top)).max(0) as u32,
+        )
     }
     let viewport = Rect::new(0, 0, 640, 480);
     for sprite in &mut f.sprites {
@@ -2004,9 +2394,12 @@ fn payroll(f: &mut SceneFrame, c: &SceneContent<'_>, cue: &NativeCue, snapshot: 
             223,
         );
     }
-    if mode == 2 && (s(step, "/kind") == "bounce"
-        || s(step, "/kind") == "panel" && cue.frame.checked_sub(1)
-            .is_some_and(|previous| s(&cue.data["steps"][previous as usize], "/kind") == "fall"))
+    if mode == 2
+        && (s(step, "/kind") == "bounce"
+            || s(step, "/kind") == "panel"
+                && cue.frame.checked_sub(1).is_some_and(|previous| {
+                    s(&cue.data["steps"][previous as usize], "/kind") == "fall"
+                }))
     {
         // 004103D5 captures only the original 640x480 viewport. Clip before
         // translating so offscreen map pixels cannot enter its exposed band.
@@ -2023,8 +2416,10 @@ fn payroll(f: &mut SceneFrame, c: &SceneContent<'_>, cue: &NativeCue, snapshot: 
             n(step, "/sprite/y") - f.offset.1,
             222,
         );
-        f.sprites[i].frame = cue.data["bounceActorFrame"].as_u64()
-            .map_or_else(|| n(step, "/sprite/frame").max(0) as u32, |frame| (frame % 16) as u32);
+        f.sprites[i].frame = cue.data["bounceActorFrame"].as_u64().map_or_else(
+            || n(step, "/sprite/frame").max(0) as u32,
+            |frame| (frame % 16) as u32,
+        );
         f.sprites[i].transparent = Transparency::Index(1);
     }
 }

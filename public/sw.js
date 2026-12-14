@@ -8,7 +8,10 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const response = await fetch(new URL('shell-files.json', base), { cache: 'no-cache' });
     if (!response.ok) throw new Error('Shell manifest unavailable');
-    const files = await response.json();
+    // Older shell manifests may still list optional files during a rolling update.
+    const files = (await response.json()).filter(file =>
+      !file.startsWith('manual/') && !file.startsWith('assets/styles/'));
+    if (!files.includes('index.html')) throw new Error('Missing shell entry');
     const cache = await caches.open(SHELL);
     await cache.addAll(files.map(file => new URL(file, base).href));
   })());
@@ -20,7 +23,7 @@ self.addEventListener('activate', event => {
     for (const name of await caches.keys()) {
       if (name.startsWith('virtual-life-shell-') && name !== SHELL) await caches.delete(name);
     }
-    await self.clients.claim();
+    await /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self)).clients.claim();
   })());
 });
 

@@ -5,7 +5,9 @@ use super::*;
 
 pub(crate) fn app() -> App {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let read = |name: &str| serde_json::from_slice::<Value>(&std::fs::read(root.join(name)).unwrap()).unwrap();
+    let read = |name: &str| {
+        serde_json::from_slice::<Value>(&std::fs::read(root.join(name)).unwrap()).unwrap()
+    };
     let mut content = read("assets/catalog/maps.json");
     for name in ["rules", "events", "questionnaires"] {
         content[name] = read(&format!("assets/catalog/{name}.json"));
@@ -15,9 +17,12 @@ pub(crate) fn app() -> App {
     let restored = session.restore(fixture["save"].as_str().unwrap());
     assert!(restored.ok, "{:?}", restored.error);
     for action in ["meet", "selectOffer"] {
-        let response = session.send(serde_json::from_value(json!({
-            "seq":0,"type":"relationshipAction","action":action,"index":0,
-        })).unwrap());
+        let response = session.send(
+            serde_json::from_value(json!({
+                "seq":0,"type":"relationshipAction","action":action,"index":0,
+            }))
+            .unwrap(),
+        );
         assert!(response.ok, "{:?}", response.error);
     }
     let mut app = App::new();
@@ -35,7 +40,6 @@ pub(crate) fn app() -> App {
     host.loading = false;
     assert_eq!(host.snapshot["pending"]["state"]["phase"], "question");
     assert_eq!(host.snapshot["pending"]["state"]["questionIndex"], 0);
-    drop(host);
     app
 }
 fn snapshot(app: &App) -> Value {
@@ -45,7 +49,10 @@ fn answer(index: usize) -> Action {
     Action::Game(json!({"type":"relationshipAction","action":"answer","index":index}))
 }
 fn selection(index: usize) -> Action {
-    Action::Ui(UiAction::SetField { field: "_relationshipAnswer".into(), value: json!(index) })
+    Action::Ui(UiAction::SetField {
+        field: "_relationshipAnswer".into(),
+        value: json!(index),
+    })
 }
 fn click(index: usize, double: bool) -> Action {
     Action::Ui(UiAction::RelationshipAnswerClick { index, double })
@@ -56,15 +63,24 @@ pub(crate) fn dispatch(app: &mut App, actions: impl IntoIterator<Item = Action>)
 }
 fn assert_first_answer(app: &App, before: &Value, index: usize) {
     let after = snapshot(app);
-    assert_eq!(after["lastSeq"].as_u64(), before["lastSeq"].as_u64().map(|seq| seq + 1));
+    assert_eq!(
+        after["lastSeq"].as_u64(),
+        before["lastSeq"].as_u64().map(|seq| seq + 1)
+    );
     assert_eq!(after["pending"]["state"]["phase"], "question");
     assert_eq!(after["pending"]["state"]["questionIndex"], 1);
     let correct = usize::from(before["pending"]["state"]["answerPositions"][0] == index);
     assert_eq!(after["pending"]["state"]["correct"], correct);
     assert_eq!(after["stats"]["money"], before["stats"]["money"]);
     assert_eq!(after["rng"], before["rng"]);
-    assert_eq!(after["pending"]["state"]["state"]["contacts"], before["pending"]["state"]["state"]["contacts"]);
-    assert_eq!(app.world().resource::<GameHost>().ui.profile["_relationshipAnswer"], 0);
+    assert_eq!(
+        after["pending"]["state"]["state"]["contacts"],
+        before["pending"]["state"]["state"]["contacts"]
+    );
+    assert_eq!(
+        app.world().resource::<GameHost>().ui.profile["_relationshipAnswer"],
+        0
+    );
     assert!(app.world().resource::<Actions>().0.is_empty());
 }
 
@@ -93,7 +109,10 @@ fn relationship_selection_remains_local_until_a_later_submission() {
     let before = snapshot(&app);
     dispatch(&mut app, [click(2, false)]);
     assert_eq!(snapshot(&app), before);
-    assert_eq!(app.world().resource::<GameHost>().ui.profile["_relationshipAnswer"], 2);
+    assert_eq!(
+        app.world().resource::<GameHost>().ui.profile["_relationshipAnswer"],
+        2
+    );
     dispatch(&mut app, [click(2, false)]);
     assert_first_answer(&app, &before, 2);
 }
@@ -102,14 +121,29 @@ fn relationship_selection_remains_local_until_a_later_submission() {
 fn relationship_answer_priority_stops_at_unrelated_actions_and_cannot_reach_question_two() {
     let mut app = app();
     let before = snapshot(&app);
-    dispatch(&mut app, [answer(0), Action::Ui(UiAction::SetField {
-        field: "unrelated".into(), value: json!("kept"),
-    }), answer(1), selection(2)]);
+    dispatch(
+        &mut app,
+        [
+            answer(0),
+            Action::Ui(UiAction::SetField {
+                field: "unrelated".into(),
+                value: json!("kept"),
+            }),
+            answer(1),
+            selection(2),
+        ],
+    );
     assert_first_answer(&app, &before, 0);
-    assert_eq!(app.world().resource::<GameHost>().ui.profile["unrelated"], "kept");
+    assert_eq!(
+        app.world().resource::<GameHost>().ui.profile["unrelated"],
+        "kept"
+    );
     // A new Update is a new poll and may answer the now-visible second question.
     dispatch(&mut app, [answer(2)]);
-    assert_eq!(snapshot(&app)["lastSeq"].as_u64(), before["lastSeq"].as_u64().map(|seq| seq + 2));
+    assert_eq!(
+        snapshot(&app)["lastSeq"].as_u64(),
+        before["lastSeq"].as_u64().map(|seq| seq + 2)
+    );
     assert_ne!(snapshot(&app)["pending"]["state"]["phase"], "question");
 }
 
@@ -121,7 +155,10 @@ fn relationship_answer_and_exit_settle_in_one_input_poll() {
     dispatch(&mut app, [answer(0), exit]);
     let after = snapshot(&app);
     assert_ne!(after["pending"]["kind"], "relationship");
-    assert_eq!(after["lastSeq"].as_u64(), before["lastSeq"].as_u64().map(|seq| seq + 2));
+    assert_eq!(
+        after["lastSeq"].as_u64(),
+        before["lastSeq"].as_u64().map(|seq| seq + 2)
+    );
 }
 
 #[test]
@@ -129,11 +166,18 @@ fn relationship_stale_rows_do_not_act_after_a_screen_boundary_or_while_blocked()
     for blocked in [false, true] {
         let mut app = app();
         let before = snapshot(&app);
-        if blocked { app.world_mut().resource_mut::<GameHost>().loading = true; }
+        if blocked {
+            app.world_mut().resource_mut::<GameHost>().loading = true;
+        }
         let mut actions = vec![selection(1), click(1, false)];
-        if !blocked { actions.insert(0, Action::Ui(UiAction::MainMenu)); }
+        if !blocked {
+            actions.insert(0, Action::Ui(UiAction::MainMenu));
+        }
         dispatch(&mut app, actions);
         assert_eq!(snapshot(&app), before);
-        assert_eq!(app.world().resource::<GameHost>().ui.profile["_relationshipAnswer"], 0);
+        assert_eq!(
+            app.world().resource::<GameHost>().ui.profile["_relationshipAnswer"],
+            0
+        );
     }
 }

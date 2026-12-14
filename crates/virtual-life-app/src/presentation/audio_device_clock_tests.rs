@@ -29,8 +29,8 @@ impl Fixture {
                 .unwrap();
             let bytes = std::fs::read(root.join(object["path"].as_str().unwrap())).unwrap();
             let duration = crate::audio::WaveInfo::parse(&bytes).unwrap().duration();
-            let milliseconds =
-                duration.as_millis() as u64 + u64::from(duration.subsec_nanos() % 1_000_000 != 0);
+            let milliseconds = duration.as_millis() as u64
+                + u64::from(!duration.subsec_nanos().is_multiple_of(1_000_000));
             assert!(
                 milliseconds > 321,
                 "The saved cursor must lie inside the original WAV"

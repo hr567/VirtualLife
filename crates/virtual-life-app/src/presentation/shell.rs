@@ -38,32 +38,49 @@ pub(super) fn menu(f: &mut SceneFrame, ui: &PresentationState) {
         );
     }
 }
-pub(crate) fn profile_button_action(resources: &Value, profile: &Value, id: &str) -> Option<UiAction> {
+pub(crate) fn profile_button_action(
+    resources: &Value,
+    profile: &Value,
+    id: &str,
+) -> Option<UiAction> {
     let month = n(profile, "/birthMonth").clamp(1, 12);
     let day = n(profile, "/birthDay").clamp(1, 31);
     let (field, value) = match id {
         "name" => return Some(UiAction::EditName),
         "male" | "female" => ("sex", json!(id)),
-        "month-next" | "month-previous" => {
-            ("birthMonth", json!((month - 1 + if id == "month-next" { 1 } else { 11 }) % 12 + 1))
-        }
+        "month-next" | "month-previous" => (
+            "birthMonth",
+            json!((month - 1 + if id == "month-next" { 1 } else { 11 }) % 12 + 1),
+        ),
         "day-next" | "day-previous" => {
-            let max_day = a(resources, "/monthDays").get((month - 1) as usize)
-                .and_then(Value::as_i64).unwrap_or(31) as i32;
+            let max_day = a(resources, "/monthDays")
+                .get((month - 1) as usize)
+                .and_then(Value::as_i64)
+                .unwrap_or(31) as i32;
             let day = if id == "day-next" {
                 if day >= max_day { 1 } else { day + 1 }
-            } else if day == 1 { max_day } else { day - 1 };
+            } else if day == 1 {
+                max_day
+            } else {
+                day - 1
+            };
             ("birthDay", json!(day))
         }
         "blood-next" | "blood-previous" => {
             let rows = a(resources, "/blood");
-            let index = rows.iter().position(|row| row["bloodType"] == profile["bloodType"]).unwrap_or(0);
+            let index = rows
+                .iter()
+                .position(|row| row["bloodType"] == profile["bloodType"])
+                .unwrap_or(0);
             let next = (index + if id == "blood-next" { 1 } else { 3 }) % 4;
             ("bloodType", rows[next]["bloodType"].clone())
         }
         _ => return None,
     };
-    Some(UiAction::SetField { field: field.into(), value })
+    Some(UiAction::SetField {
+        field: field.into(),
+        value,
+    })
 }
 
 pub(super) fn profile(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationState) {
@@ -146,7 +163,9 @@ pub(super) fn profile(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
     for v in a(r, "/buttons") {
         let native_id = s(v, "/id");
         let id = format!("profile-{native_id}");
-        let Some(action) = profile_button_action(r, &ui.profile, native_id) else { continue };
+        let Some(action) = profile_button_action(r, &ui.profile, native_id) else {
+            continue;
+        };
         let index = bitmap(f, r, &id, v, 1);
         let sp = &mut f.sprites[index];
         sp.height = Some(n(v, "/frameHeight") as u32);
@@ -416,16 +435,35 @@ mod profile_tests {
 pub(super) fn graphics_selector(f: &mut SceneFrame, ui: &PresentationState, x: i32, y: i32) {
     let label = |f: &mut SceneFrame, id: &str, rect: Rect, value: &str, color| {
         f.texts.push(SceneText {
-            id: id.into(), text: value.into(), bounds: rect, color, centered: true,
-            z: 10, font: TextFont::Gdi { size: 14, bold: false }, line_height: 15, ..Default::default()
+            id: id.into(),
+            text: value.into(),
+            bounds: rect,
+            color,
+            centered: true,
+            z: 10,
+            font: TextFont::Gdi {
+                size: 14,
+                bold: false,
+            },
+            line_height: 15,
+            ..Default::default()
         });
     };
-    label(f, "graphics-label", Rect::new(x, y + 7, 59, 17), "游戏风格", [255, 242, 201, 255]);
+    label(
+        f,
+        "graphics-label",
+        Rect::new(x, y + 7, 59, 17),
+        "游戏风格",
+        [255, 242, 201, 255],
+    );
     for (i, (style, code, title)) in [
         (GraphicsStyle::Original, "2D", "2D 原版"),
         (GraphicsStyle::Hd, "2DHD", "2DHD 高清"),
         (GraphicsStyle::Diorama, "3D", "3D 像素立体"),
-    ].into_iter().enumerate() {
+    ]
+    .into_iter()
+    .enumerate()
+    {
         let left = x + 64 + i as i32 * 55;
         let id = format!("graphics-{code}");
         let selected = style == ui.graphics_style;
@@ -434,14 +472,50 @@ pub(super) fn graphics_selector(f: &mut SceneFrame, ui: &PresentationState, x: i
         let gold = [255, 204, 100, 255];
         let ink = [19, 32, 62, 255];
         for (z, rect, color) in [
-            (8, bounds, if selected || hot {gold} else {[140, 157, 184, 255]}),
-            (9, Rect::new(left + 1, y + 1, 49, 26), if selected {gold} else if hot {[50, 80, 130, 255]} else {ink}),
+            (
+                8,
+                bounds,
+                if selected || hot {
+                    gold
+                } else {
+                    [140, 157, 184, 255]
+                },
+            ),
+            (
+                9,
+                Rect::new(left + 1, y + 1, 49, 26),
+                if selected {
+                    gold
+                } else if hot {
+                    [50, 80, 130, 255]
+                } else {
+                    ink
+                },
+            ),
         ] {
-            f.fills.push(SceneFill { id: format!("{id}-{z}"), bounds: rect, color, z, ..Default::default() });
+            f.fills.push(SceneFill {
+                id: format!("{id}-{z}"),
+                bounds: rect,
+                color,
+                z,
+                ..Default::default()
+            });
         }
-        label(f, &id, Rect::new(left, y + 7, 51, 17), code, if selected {ink} else {[255; 4]});
-        control(f, &id, title, bounds, Action::Ui(UiAction::SetGraphicsStyle(style)),
-            &[["Digit1", "Digit2", "Digit3"][i]]);
+        label(
+            f,
+            &id,
+            Rect::new(left, y + 7, 51, 17),
+            code,
+            if selected { ink } else { [255; 4] },
+        );
+        control(
+            f,
+            &id,
+            title,
+            bounds,
+            Action::Ui(UiAction::SetGraphicsStyle(style)),
+            &[["Digit1", "Digit2", "Digit3"][i]],
+        );
         f.controls.last_mut().unwrap().enabled = !selected;
     }
 }
@@ -474,8 +548,13 @@ pub(super) fn options(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
         let mut thumb = r["volume"]["thumb"].clone();
         let track = &r["volume"]["track"];
         let travel = (n(track, "/width") - n(&thumb, "/width")).max(1);
-        thumb["x"] = json!(n(track, "/x") + ui.runtime.volume_thumb_pixel
-            .unwrap_or(travel * i32::from(ui.volume) / 100).clamp(0, travel));
+        thumb["x"] = json!(
+            n(track, "/x")
+                + ui.runtime
+                    .volume_thumb_pixel
+                    .unwrap_or(travel * i32::from(ui.volume) / 100)
+                    .clamp(0, travel)
+        );
         thumb["y"] = json!(n(track, "/y") - (n(&thumb, "/height") - n(track, "/height")) / 2);
         image(f, "volume-thumb", &thumb, 2);
         let x = n(track, "/x");
@@ -490,11 +569,20 @@ pub(super) fn options(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
                 f,
                 &format!("volume-{pixel}"),
                 "总音量",
-                Rect::new(x + pixel, y + 1, 1, (n(&thumb, "/height") - 1).max(1) as u32),
-                Action::Ui(UiAction::SetVolumeAt { level: value, pixel: pixel.min(travel) }),
+                Rect::new(
+                    x + pixel,
+                    y + 1,
+                    1,
+                    (n(&thumb, "/height") - 1).max(1) as u32,
+                ),
+                Action::Ui(UiAction::SetVolumeAt {
+                    level: value,
+                    pixel: pixel.min(travel),
+                }),
                 &[],
             );
-            f.controls.last_mut().unwrap().on_press = Some(f.controls.last().unwrap().action.clone());
+            f.controls.last_mut().unwrap().on_press =
+                Some(f.controls.last().unwrap().action.clone());
         }
     } else if page == "exit" {
         button(
@@ -658,11 +746,13 @@ pub(super) fn saves(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationS
     }
     image(f, "save-background", &native["background"], 0);
     f.palette = native["background"]["resource"].as_str().map(str::to_owned);
-    let available = menu.ready && !menu.busy && !menu.confirm;
+    let available = menu.list == SaveListState::Ready && !menu.busy && !menu.confirm;
     for slot in 0..8 {
         let y = if main { 120 } else { 74 } + slot as i32 * 36;
         let record = &menu.slots[slot];
-        let label = if !menu.ready {
+        let label = if menu.list == SaveListState::Unavailable {
+            "存档暂不可用"
+        } else if menu.list == SaveListState::Loading {
             "读取中"
         } else if record["occupied"] != true {
             s(native_shell::data(), "/emptySlotText")
@@ -745,7 +835,11 @@ pub(super) fn saves(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationS
             &["Enter"],
         );
     } else {
-        let id = if saving { "save-selected" } else { "load-selected" };
+        let id = if saving {
+            "save-selected"
+        } else {
+            "load-selected"
+        };
         button(
             f,
             id,
@@ -755,7 +849,9 @@ pub(super) fn saves(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationS
             2,
             ui,
         );
-        if menu.confirm && let Some(sprite) = f.sprites.last_mut().filter(|sprite| sprite.id == id) {
+        if menu.confirm
+            && let Some(sprite) = f.sprites.last_mut().filter(|sprite| sprite.id == id)
+        {
             sprite.frame = 0;
         }
         f.controls.last_mut().unwrap().keys.push("Enter".into());
@@ -798,7 +894,17 @@ pub(super) fn saves(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationS
     ] {
         save_button(f, ui, id, label, Rect::new(x, 451, 88, 23), action, enabled);
     }
-    if !menu.legacy.is_null() {
+    if menu.list == SaveListState::Unavailable {
+        save_button(
+            f,
+            ui,
+            "save-retry",
+            "重新读取",
+            Rect::new(196, 451, 120, 23),
+            UiAction::RetrySaves,
+            !menu.busy && !menu.confirm,
+        );
+    } else if !menu.legacy.is_null() {
         save_button(
             f,
             ui,
@@ -809,7 +915,18 @@ pub(super) fn saves(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationS
             available,
         );
     }
-    if !menu.legacy_autosave.is_null() {
+    if saving && menu.can_save {
+        save_button(
+            f,
+            ui,
+            "save-current",
+            "导出当前进度",
+            Rect::new(444, 451, 120, 23),
+            UiAction::ExportCurrent,
+            !menu.busy && !menu.confirm,
+        );
+    }
+    if menu.list == SaveListState::Ready && !menu.legacy_autosave.is_null() {
         save_button(
             f,
             ui,
@@ -872,7 +989,10 @@ mod options_tests {
                 assert_eq!(segment.bounds, Rect::new(233 + pixel as i32, 219, 1, 23));
                 assert_eq!(
                     segment.action,
-                    Action::Ui(UiAction::SetVolumeAt { level: expected_value, pixel: (pixel as i32).min(145) })
+                    Action::Ui(UiAction::SetVolumeAt {
+                        level: expected_value,
+                        pixel: (pixel as i32).min(145)
+                    })
                 );
                 assert_eq!(segment.on_press, Some(segment.action.clone()));
             }
@@ -902,7 +1022,15 @@ mod options_tests {
         ui.runtime.volume_thumb_pixel = Some(110);
         let mut frame = SceneFrame::default();
         options(&mut frame, &c, &ui);
-        assert_eq!(frame.sprites.iter().find(|sprite| sprite.id == "volume-thumb").unwrap().x, 343);
+        assert_eq!(
+            frame
+                .sprites
+                .iter()
+                .find(|sprite| sprite.id == "volume-thumb")
+                .unwrap()
+                .x,
+            343
+        );
         ui.pointer = (-1000, -1000);
         for page in ["menu", "volume", "exit"] {
             ui.profile["_optionsPage"] = json!(page);

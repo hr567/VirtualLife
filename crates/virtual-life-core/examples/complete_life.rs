@@ -460,8 +460,8 @@ fn main() {
             if let Some(id) = s["mapId"].as_str() {
                 map_ids.insert(id.to_owned());
             }
-            if snapshots {
-                if let Err(reason) =
+            if snapshots
+                && let Err(reason) =
                     capture_map(&runtime, &s, &directory.join("maps"), &mut captured_maps).and_then(
                         |_| {
                             capture_activity(
@@ -472,10 +472,9 @@ fn main() {
                             )
                         },
                     )
-                {
-                    error = Some(reason);
-                    break;
-                }
+            {
+                error = Some(reason);
+                break;
             }
             if s["phase"] == "completed"
                 || (events.contains_key("lifeCompleted") && events.contains_key("reincarnated"))

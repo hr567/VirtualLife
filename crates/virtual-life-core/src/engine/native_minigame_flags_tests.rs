@@ -4,22 +4,50 @@ use super::*;
 fn started() -> GameSession {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let read = |name: &str| -> Value {
-        serde_json::from_slice(&std::fs::read(root.join(format!("assets/catalog/{name}.json"))).unwrap()).unwrap()
+        serde_json::from_slice(
+            &std::fs::read(root.join(format!("assets/catalog/{name}.json"))).unwrap(),
+        )
+        .unwrap()
     };
     let mut content = read("maps");
-    for name in ["events", "rules", "questionnaires"] { content[name] = read(name); }
+    for name in ["events", "rules", "questionnaires"] {
+        content[name] = read(name);
+    }
     let mut session = GameSession::from_content(content).unwrap();
-    assert!(session.send(GameCommand::NewGame {
-        seq: 0, seed: 1, length_preset: None,
-        profile: Profile { name: "小游戏".into(), sex: "male".into(), birth_month: 1, birth_day: 1, blood_type: "A".into() },
-    }).ok);
+    assert!(
+        session
+            .send(GameCommand::NewGame {
+                seq: 0,
+                seed: 1,
+                length_preset: None,
+                profile: Profile {
+                    name: "小游戏".into(),
+                    sex: "male".into(),
+                    birth_month: 1,
+                    birth_day: 1,
+                    blood_type: "A".into()
+                },
+            })
+            .ok
+    );
     session
 }
 
 fn fixture_flags(name: &str) -> [i32; 2] {
-    let evidence: Value = serde_json::from_str(include_str!("../../../../tests/fixtures/original-minigame-save-flags.json")).unwrap();
-    serde_json::from_value(evidence["cases"].as_array().unwrap().iter()
-        .find(|row| row["name"] == name).unwrap()["flags"].clone()).unwrap()
+    let evidence: Value = serde_json::from_str(include_str!(
+        "../../../../tests/fixtures/original-minigame-save-flags.json"
+    ))
+    .unwrap();
+    serde_json::from_value(
+        evidence["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["name"] == name)
+            .unwrap()["flags"]
+            .clone(),
+    )
+    .unwrap()
 }
 
 fn flags(bytes: &[u8]) -> [i32; 2] {
@@ -41,18 +69,34 @@ fn projected_flags(session: &mut GameSession) -> [i32; 2] {
 }
 
 fn enter(session: &mut GameSession, variant: u32) {
-    session.state.rng = ReplayRng::new((0..1000).find(|seed| ReplayRng::new(*seed).next_rand() % 6 == variant).unwrap());
+    session.state.rng = ReplayRng::new(
+        (0..1000)
+            .find(|seed| ReplayRng::new(*seed).next_rand() % 6 == variant)
+            .unwrap(),
+    );
     session.state.phase = "event".into();
     session.begin_minigame().unwrap();
-    assert_eq!(session.state.pending.as_ref().unwrap()["game"], if variant == 0 { "gas" } else { "tracking" });
+    assert_eq!(
+        session.state.pending.as_ref().unwrap()["game"],
+        if variant == 0 { "gas" } else { "tracking" }
+    );
 }
 
 fn action(session: &mut GameSession, action: &str, index: Option<usize>) -> GameResponse {
-    session.send(serde_json::from_value(json!({"type":"minigameAction", "seq":0, "action":action, "index":index})).unwrap())
+    session.send(
+        serde_json::from_value(
+            json!({"type":"minigameAction", "seq":0, "action":action, "index":index}),
+        )
+        .unwrap(),
+    )
 }
 
 fn tick(session: &mut GameSession, elapsed_ms: u32) {
-    let response = session.send(GameCommand::MinigameTick { seq: 0, elapsed_ms, fire_buttons: None });
+    let response = session.send(GameCommand::MinigameTick {
+        seq: 0,
+        elapsed_ms,
+        fire_buttons: None,
+    });
     assert!(response.ok, "{:?}", response.error);
 }
 
@@ -69,16 +113,36 @@ fn old_capture(session: &mut GameSession) -> String {
 fn native_minigame_flags_gas_changes_only_after_manual_or_timed_dismissal() {
     for automatic in [false, true] {
         let mut session = started();
-        assert_eq!(flags(&session.export_native_save().unwrap()), fixture_flags("new-life"));
-        assert!(session.state.native_save_backing.is_none(), "fresh state must work without backing bytes");
+        assert_eq!(
+            flags(&session.export_native_save().unwrap()),
+            fixture_flags("new-life")
+        );
+        assert!(
+            session.state.native_save_backing.is_none(),
+            "fresh state must work without backing bytes"
+        );
         enter(&mut session, 0);
         tick(&mut session, 11_999);
-        assert_eq!(projected_flags(&mut session), fixture_flags("gas-ready-before-dismissal"));
+        assert_eq!(
+            projected_flags(&mut session),
+            fixture_flags("gas-ready-before-dismissal")
+        );
         assert!(!action(&mut session, "throw", None).ok);
-        assert_eq!(projected_flags(&mut session), [1, 1], "a rejected command cannot mark an intro visited");
-        if automatic { tick(&mut session, 1); }
-        else { assert!(action(&mut session, "start", None).ok); }
-        let name = if automatic { "gas-ready-after-12000ms-timeout" } else { "gas-ready-after-dismissal" };
+        assert_eq!(
+            projected_flags(&mut session),
+            [1, 1],
+            "a rejected command cannot mark an intro visited"
+        );
+        if automatic {
+            tick(&mut session, 1);
+        } else {
+            assert!(action(&mut session, "start", None).ok);
+        }
+        let name = if automatic {
+            "gas-ready-after-12000ms-timeout"
+        } else {
+            "gas-ready-after-dismissal"
+        };
         assert_eq!(projected_flags(&mut session), fixture_flags(name));
         let saved = session.save();
         assert!(session.restore(&saved).ok);
@@ -94,13 +158,22 @@ fn native_minigame_flags_gas_changes_only_after_manual_or_timed_dismissal() {
 fn native_minigame_flags_tracking_waits_for_dismissal_even_after_timeout() {
     let mut session = started();
     enter(&mut session, 1);
-    assert_eq!(projected_flags(&mut session), fixture_flags("tracking-ready-before-dismissal"));
+    assert_eq!(
+        projected_flags(&mut session),
+        fixture_flags("tracking-ready-before-dismissal")
+    );
     tick(&mut session, 12_000);
-    assert_eq!(projected_flags(&mut session), fixture_flags("tracking-ready-after-12000ms-without-dismissal"));
+    assert_eq!(
+        projected_flags(&mut session),
+        fixture_flags("tracking-ready-after-12000ms-without-dismissal")
+    );
     assert!(!action(&mut session, "choose", Some(0)).ok);
     assert_eq!(projected_flags(&mut session), [1, 1]);
     assert!(action(&mut session, "start", None).ok);
-    assert_eq!(projected_flags(&mut session), fixture_flags("tracking-ready-after-dismissal"));
+    assert_eq!(
+        projected_flags(&mut session),
+        fixture_flags("tracking-ready-after-dismissal")
+    );
     assert!(action(&mut session, "help", None).ok);
     assert!(action(&mut session, "start", None).ok);
     assert_eq!(projected_flags(&mut session), [1, 0]);
@@ -118,7 +191,11 @@ fn native_minigame_flags_preserve_imported_values_and_read_only_old_captures() {
         assert_eq!(session.export_native_save().unwrap(), bytes);
         let old = old_capture(&mut session);
         assert!(session.restore(&old).ok);
-        assert_eq!(session.save(), old, "read-only legacy fallback must not materialize new fields");
+        assert_eq!(
+            session.save(),
+            old,
+            "read-only legacy fallback must not materialize new fields"
+        );
         assert_eq!(session.export_native_save().unwrap(), bytes);
         assert_eq!(session.save(), old);
     }
@@ -126,17 +203,29 @@ fn native_minigame_flags_preserve_imported_values_and_read_only_old_captures() {
         for already_started in [false, true] {
             let mut session = started();
             enter(&mut session, variant);
-            if already_started { assert!(action(&mut session, "start", None).ok); }
+            if already_started {
+                assert!(action(&mut session, "start", None).ok);
+            }
             let old = old_capture(&mut session);
             assert!(session.restore(&old).ok);
             assert_eq!(session.save(), old);
-            assert_eq!(projected_flags(&mut session), [1, 1], "old captures without backing retain the old fallback until a legal command");
+            assert_eq!(
+                projected_flags(&mut session),
+                [1, 1],
+                "old captures without backing retain the old fallback until a legal command"
+            );
             assert_eq!(session.save(), old);
             assert!(!action(&mut session, "invalid", None).ok);
             assert_eq!(projected_flags(&mut session), [1, 1]);
-            if already_started { tick(&mut session, 0); }
-            else { assert!(action(&mut session, "start", None).ok); }
-            assert_eq!(projected_flags(&mut session), if variant == 0 { [0, 1] } else { [1, 0] });
+            if already_started {
+                tick(&mut session, 0);
+            } else {
+                assert!(action(&mut session, "start", None).ok);
+            }
+            assert_eq!(
+                projected_flags(&mut session),
+                if variant == 0 { [0, 1] } else { [1, 0] }
+            );
         }
     }
 }
@@ -149,12 +238,29 @@ fn native_minigame_flags_reset_on_new_life_and_reincarnation() {
         assert!(action(&mut session, "start", None).ok);
         enter(&mut session, 1);
         assert!(action(&mut session, "start", None).ok);
-        assert_eq!(projected_flags(&mut session), fixture_flags("both-intros-dismissed"));
+        assert_eq!(
+            projected_flags(&mut session),
+            fixture_flags("both-intros-dismissed")
+        );
         if new_life {
             let profile = session.state.player.clone().unwrap();
-            assert!(session.send(GameCommand::NewGame { seq: 0, seed: 2, length_preset: None, profile }).ok);
-        } else { session.reincarnate(&mut vec![]).unwrap(); }
-        assert_eq!(flags(&session.export_native_save().unwrap()), fixture_flags("reincarnation"));
+            assert!(
+                session
+                    .send(GameCommand::NewGame {
+                        seq: 0,
+                        seed: 2,
+                        length_preset: None,
+                        profile
+                    })
+                    .ok
+            );
+        } else {
+            session.reincarnate(&mut vec![]).unwrap();
+        }
+        assert_eq!(
+            flags(&session.export_native_save().unwrap()),
+            fixture_flags("reincarnation")
+        );
     }
 }
 
@@ -165,7 +271,11 @@ fn native_minigame_flags_completed_games_export_the_original_cleared_flag() {
         // The real VM host opcode plus a terminating continuation isolates the
         // minigame from unrelated original event rewards and map transitions.
         session.program = Some(LegacyProgram::from_json(r#"{"program":{"nodes":[{"words":[30000,23,30001,0,0,0]},{"words":[30001,12,0,0,0,0]}]}}"#).unwrap());
-        session.state.rng = ReplayRng::new((0..1000).find(|seed| ReplayRng::new(*seed).next_rand() % 6 == variant).unwrap());
+        session.state.rng = ReplayRng::new(
+            (0..1000)
+                .find(|seed| ReplayRng::new(*seed).next_rand() % 6 == variant)
+                .unwrap(),
+        );
         session.state.phase = "event".into();
         session.state.vm = Some(LegacyVm::new(30000));
         session.advance_vm(&mut vec![]);
@@ -187,8 +297,12 @@ fn native_minigame_flags_completed_games_export_the_original_cleared_flag() {
                 None => break,
                 other => panic!("unexpected activity {other:?}"),
             };
-            if let Some((name, index)) = command { assert!(action(&mut session, name, index).ok); }
-            if session.state.host_activity.is_some() { tick(&mut session, 117); }
+            if let Some((name, index)) = command {
+                assert!(action(&mut session, name, index).ok);
+            }
+            if session.state.host_activity.is_some() {
+                tick(&mut session, 117);
+            }
         }
         assert!(session.state.host_activity.is_none());
         assert!(session.state.vm.is_none());

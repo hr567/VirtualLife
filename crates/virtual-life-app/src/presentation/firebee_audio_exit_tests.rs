@@ -133,9 +133,27 @@ fn public_firebee_exit_releases_pending_device_audio_before_the_real_zoom_leave_
             );
             let settled = session.save();
             if observed_reward {
-                assert_eq!(ui.runtime.sequence.as_ref().unwrap().cues.front().unwrap().kind, "minigame-reward-frame");
-                assert!(frame.sounds.iter().any(firebee_effect), "release follows the final reward-background submission");
-                assert!(!frame.sprites.iter().any(|sprite| sprite.id.starts_with("bonus-")));
+                assert_eq!(
+                    ui.runtime
+                        .sequence
+                        .as_ref()
+                        .unwrap()
+                        .cues
+                        .front()
+                        .unwrap()
+                        .kind,
+                    "minigame-reward-frame"
+                );
+                assert!(
+                    frame.sounds.iter().any(firebee_effect),
+                    "release follows the final reward-background submission"
+                );
+                assert!(
+                    !frame
+                        .sprites
+                        .iter()
+                        .any(|sprite| sprite.id.starts_with("bonus-"))
+                );
                 super::super::update_presentation(&c, &next, &mut ui, 1);
                 frame = super::super::compose(&c, &next, &ui);
                 assert_eq!(session.save(), settled);

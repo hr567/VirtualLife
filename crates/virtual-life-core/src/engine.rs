@@ -39,14 +39,26 @@ use std::collections::{BTreeMap, BTreeSet};
 const INITIAL_BLOCKERS: &[&str] = &[];
 
 mod activities;
+mod battle_turns;
 mod command;
 mod effects;
+mod endings;
 mod host;
-mod native_view;
-mod runtime_rules;
+mod minigame_turns;
 mod mission_letters;
 mod native_save;
-pub use native_save::{NativeSavePreview, NATIVE_SAVE_BYTES};
+mod native_view;
+mod panel_turns;
+mod relationship_turns;
+mod runtime_rules;
+mod school_turns;
+pub use native_save::{NATIVE_SAVE_BYTES, NativeSavePreview};
+#[cfg(test)]
+mod map_prefetch_tests;
+#[cfg(test)]
+mod native_minigame_flags_tests;
+#[cfg(test)]
+mod rule_lifecycle_tests;
 mod save;
 mod session;
 mod state;
@@ -54,14 +66,10 @@ mod state;
 mod test_support;
 #[cfg(test)]
 mod typed_tests;
-#[cfg(test)]
-mod rule_lifecycle_tests;
-#[cfg(test)]
-mod map_prefetch_tests;
-#[cfg(test)]
-mod native_minigame_flags_tests;
 pub use command::GameCommand;
-pub use effects::{GameEffect, GameEffectKind, GameError, GameResponse, GameSnapshot, MissionLetterView};
+pub use effects::{
+    GameEffect, GameEffectKind, GameError, GameResponse, GameSnapshot, MissionLetterView,
+};
 #[cfg(test)]
 use save::Save;
 use save::{SAVE_VERSION, canonicalize_catalog_numbers, digest};

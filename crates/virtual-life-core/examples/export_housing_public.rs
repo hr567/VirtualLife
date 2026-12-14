@@ -102,10 +102,10 @@ fn run() -> Result<(), String> {
         None => fs::read_to_string(root.join(SOURCE)).map_err(|error| error.to_string())?,
     };
     let source_hash = sha256(source.as_bytes());
-    if let Some(recorded) = &recorded {
-        if recorded["evidence"]["source"]["sha256"] != source_hash {
-            return Err("Housing evidence source checksum differs".into());
-        }
+    if let Some(recorded) = &recorded
+        && recorded["evidence"]["source"]["sha256"] != source_hash
+    {
+        return Err("Housing evidence source checksum differs".into());
     }
     let mut catalog: Value = serde_json::from_str(
         &fs::read_to_string(root.join("assets/catalog/maps.json"))

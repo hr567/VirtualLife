@@ -6,7 +6,7 @@ async function selected(page: Page, style: string, status='ready') {
   await expect(canvas).toHaveAttribute('data-graphics-style',style,{timeout:20000});
   await expect(canvas).toHaveAttribute('data-graphics-status',status,{timeout:20000});
 }
-test.use({launchOptions:{args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']}});
+test.use({launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH, args: ['--enable-unsafe-swiftshader','--use-angle=swiftshader']}});
 test('both options screens use the same device preference without advancing a turn',async({page},info)=>{
   const requests:string[]=[];
   page.on('request',request=>{if(request.url().includes('/styles/objects/')) requests.push(request.url());});

@@ -100,10 +100,12 @@ pub fn compose_pixels(
     mut cache: Local<CanvasRenderCache>,
     mut host: Option<ResMut<crate::runtime::GameHost>>,
 ) {
-    use crate::presentation::{BEAUTY_PODIUM_END_SUBMISSION, CLEAR_RANK_ENTRY_SUBMISSION, CLEAR_RETURN_SUBMISSION, MONEY_END_SUBMISSION, OPENING_END_SUBMISSION, QUIZ_EXIT_SUBMISSION, QUIZ_SUBMISSION, RANK_END_SUBMISSION, RETURN_MAP_SUBMISSION, RUNNING_PODIUM_END_SUBMISSION};
-    use crate::runtime::{
-        STATUS_HOUSE_MOSAIC, STATUS_INVESTMENT_MOSAIC, SaveCompletion,
+    use crate::presentation::{
+        BEAUTY_PODIUM_END_SUBMISSION, CLEAR_RANK_ENTRY_SUBMISSION, CLEAR_RETURN_SUBMISSION,
+        MONEY_END_SUBMISSION, OPENING_END_SUBMISSION, QUIZ_EXIT_SUBMISSION, QUIZ_SUBMISSION,
+        RANK_END_SUBMISSION, RETURN_MAP_SUBMISSION, RUNNING_PODIUM_END_SUBMISSION,
     };
+    use crate::runtime::{STATUS_HOUSE_MOSAIC, STATUS_INVESTMENT_MOSAIC, SaveCompletion};
 
     let scene = &current.0;
     if let Some(host) = host.as_mut() {
@@ -112,19 +114,34 @@ pub fn compose_pixels(
         } else if let Some(phase) = host.native_load_front {
             compose_native_load_front(host, phase, scene, &mut pixels, &mut images, &mut cache);
             return;
-        } else if host.hidden && matches!(
-            scene.submission,
-            Some(OPENING_END_SUBMISSION
-                | BEAUTY_PODIUM_END_SUBMISSION | RUNNING_PODIUM_END_SUBMISSION | QUIZ_SUBMISSION | QUIZ_EXIT_SUBMISSION
-                | RANK_END_SUBMISSION | MONEY_END_SUBMISSION | CLEAR_RETURN_SUBMISSION | RETURN_MAP_SUBMISSION
-                | CLEAR_RANK_ENTRY_SUBMISSION
-                | crate::presentation::MISSION_PAPER_END | crate::presentation::MISSION_MAP_RETURN
-                | crate::presentation::PAYROLL_LANDED_MAP | crate::presentation::PAYROLL_PASSED_MAP
-                | crate::runtime::MISSION_MAP_POLL
-                | STATUS_INVESTMENT_MOSAIC | STATUS_HOUSE_MOSAIC
-                | N1_DIALOGUE_FIRST_FRONT | N1_CHOICE_FIRST_FRONT
-                | crate::presentation::NEW_GAME_MAP_FRONT | crate::presentation::NEW_GAME_GUIDE_END)
-        ) {
+        } else if host.hidden
+            && matches!(
+                scene.submission,
+                Some(
+                    OPENING_END_SUBMISSION
+                        | BEAUTY_PODIUM_END_SUBMISSION
+                        | RUNNING_PODIUM_END_SUBMISSION
+                        | QUIZ_SUBMISSION
+                        | QUIZ_EXIT_SUBMISSION
+                        | RANK_END_SUBMISSION
+                        | MONEY_END_SUBMISSION
+                        | CLEAR_RETURN_SUBMISSION
+                        | RETURN_MAP_SUBMISSION
+                        | CLEAR_RANK_ENTRY_SUBMISSION
+                        | crate::presentation::MISSION_PAPER_END
+                        | crate::presentation::MISSION_MAP_RETURN
+                        | crate::presentation::PAYROLL_LANDED_MAP
+                        | crate::presentation::PAYROLL_PASSED_MAP
+                        | crate::runtime::MISSION_MAP_POLL
+                        | STATUS_INVESTMENT_MOSAIC
+                        | STATUS_HOUSE_MOSAIC
+                        | N1_DIALOGUE_FIRST_FRONT
+                        | N1_CHOICE_FIRST_FRONT
+                        | crate::presentation::NEW_GAME_MAP_FRONT
+                        | crate::presentation::NEW_GAME_GUIDE_END
+                )
+            )
+        {
             return;
         } else if match host.save_completion {
             Some(SaveCompletion::AwaitingFrame) => host.loading || host.hidden,
@@ -140,16 +157,20 @@ pub fn compose_pixels(
     }
     let blank = SceneFrame::default();
     let (scene, revision) = if scene.blank_while_loading
-        && host.as_ref().is_some_and(|host| host.loading && host.error.is_none())
+        && host
+            .as_ref()
+            .is_some_and(|host| host.loading && host.error.is_none())
     {
         (&blank, 0)
     } else {
         (scene, images.revision)
     };
-    let saved_list_frame = host.as_ref().is_some_and(|host| {
-        host.save_completion == Some(SaveCompletion::AwaitingFrame)
-    });
-    let style = host.as_ref().map_or(GraphicsStyle::Original, |h| h.ui.graphics_style);
+    let saved_list_frame = host
+        .as_ref()
+        .is_some_and(|host| host.save_completion == Some(SaveCompletion::AwaitingFrame));
+    let style = host
+        .as_ref()
+        .map_or(GraphicsStyle::Original, |h| h.ui.graphics_style);
     let drew = cache.changed(scene, revision);
     if drew || style != pixels.style {
         pixels.style = style;
@@ -160,14 +181,22 @@ pub fn compose_pixels(
     if let Some(mut host) = host {
         if !host.loading && host.error.is_none() && images.failures.is_empty() {
             cache.hold_on_exit = scene.hold_on_exit;
-            if !host.hidden && host.reincarnation_active()
-                && let Some(cursor) = scene.sprites.iter().find(|sprite| sprite.id == REINCARNATION_CURSOR)
+            if !host.hidden
+                && host.reincarnation_active()
+                && let Some(cursor) = scene
+                    .sprites
+                    .iter()
+                    .find(|sprite| sprite.id == REINCARNATION_CURSOR)
             {
                 // The first complete choice screen establishes the cursor's clock.
-                host.ui.runtime.animations.entry(REINCARNATION_CURSOR.into()).or_insert_with(|| AnimationClock {
-                    resource: cursor.resource_id.clone(),
-                    ..Default::default()
-                });
+                host.ui
+                    .runtime
+                    .animations
+                    .entry(REINCARNATION_CURSOR.into())
+                    .or_insert_with(|| AnimationClock {
+                        resource: cursor.resource_id.clone(),
+                        ..Default::default()
+                    });
             }
             if saved_list_frame {
                 // 00403B88 flips the updated list before 00403BAB calls Sleep(1000).
@@ -212,7 +241,11 @@ fn compose_native_load_front(
         NativeLoadFront::Reading => return,
     };
     // New light/audio assets do not change the already displayed map.
-    if !cache.visual.as_ref().is_some_and(|visual| visual.matches(scene)) {
+    if !cache
+        .visual
+        .as_ref()
+        .is_some_and(|visual| visual.matches(scene))
+    {
         // Decode on a separate surface so a failure keeps the previous canvas.
         let mut front = PixelCanvas::default();
         front.style = host.ui.graphics_style;
@@ -262,13 +295,18 @@ mod tests {
         change!(scene.palette_rgba = Some(vec![128; 1024]));
         change!(scene.palette_overrides.push(PaletteOverride::default()));
         change!(scene.palette_ops.push(NativePaletteOp::Toward {
-            target: [255, 0, 0], steps: 1,
+            target: [255, 0, 0],
+            steps: 1,
         }));
-        change!(scene.palette_ops[0] = NativePaletteOp::Toward {
-            target: [255, 0, 0], steps: 2,
-        });
+        change!(
+            scene.palette_ops[0] = NativePaletteOp::Toward {
+                target: [255, 0, 0],
+                steps: 2,
+            }
+        );
         change!(scene.palette_ops.push(NativePaletteOp::Toward {
-            target: [0, 0, 0], steps: 83,
+            target: [0, 0, 0],
+            steps: 83,
         }));
         change!(scene.palette_ops.reverse());
         change!(scene.fills.push(SceneFill::default()));
@@ -369,13 +407,20 @@ mod tests {
             .init_resource::<ImageBank>()
             .add_systems(Update, compose_pixels);
         app.world_mut().resource_mut::<GameHost>().loading = false;
-        app.world_mut().resource_mut::<CurrentScene>().0.fills.push(SceneFill {
-            bounds: crate::scene::Rect::new(0, 0, 2, 1),
-            color: [143, 143, 143, 255],
-            ..Default::default()
-        });
+        app.world_mut()
+            .resource_mut::<CurrentScene>()
+            .0
+            .fills
+            .push(SceneFill {
+                bounds: crate::scene::Rect::new(0, 0, 2, 1),
+                color: [143, 143, 143, 255],
+                ..Default::default()
+            });
         app.update();
-        assert_eq!(&app.world().resource::<PixelCanvas>().rgba[..4], &[143, 143, 143, 255]);
+        assert_eq!(
+            &app.world().resource::<PixelCanvas>().rgba[..4],
+            &[143, 143, 143, 255]
+        );
 
         let mut palette = vec![0; 1024];
         palette[..8].copy_from_slice(&[20, 30, 40, 255, 255, 255, 255, 255]);
@@ -448,11 +493,17 @@ mod tests {
                 palette_index: Some(1),
                 ..Default::default()
             }],
-            palette_ops: vec![NativePaletteOp::Toward { target: [255, 0, 0], steps: 83 }],
+            palette_ops: vec![NativePaletteOp::Toward {
+                target: [255, 0, 0],
+                steps: 83,
+            }],
             ..Default::default()
         };
         app.update();
-        assert_eq!(&app.world().resource::<PixelCanvas>().rgba[..4], &[255, 5, 6, 255]);
+        assert_eq!(
+            &app.world().resource::<PixelCanvas>().rgba[..4],
+            &[255, 5, 6, 255]
+        );
 
         app.world_mut().resource_mut::<GameHost>().loading = true;
         app.world_mut().resource_mut::<CurrentScene>().0 = SceneFrame::default();

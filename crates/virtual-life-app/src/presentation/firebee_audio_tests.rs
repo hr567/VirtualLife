@@ -61,8 +61,8 @@ impl Fixture {
                 .unwrap();
             let bytes = std::fs::read(root.join(object["path"].as_str().unwrap())).unwrap();
             let duration = crate::audio::WaveInfo::parse(&bytes).unwrap().duration();
-            let ms =
-                duration.as_millis() as u64 + u64::from(duration.subsec_nanos() % 1_000_000 != 0);
+            let ms = duration.as_millis() as u64
+                + u64::from(!duration.subsec_nanos().is_multiple_of(1_000_000));
             assert_eq!(ms, expected_ms);
             durations.insert(resource.into(), json!(ms));
         }
@@ -315,10 +315,10 @@ fn original_event_index_changes_and_duplicate_calls_keep_distinct_fixed_buffers(
             assert_eq!(run.game.sounds, [6, 6]);
         }
     }
-    if let (Some(shot), Some(hit)) = (&identities[SHOT], &identities[HIT]) {
-        if shot.0 == hit.0 {
-            failures.push("gbsg04 and gbsg06 must not share an event-index identity".into());
-        }
+    if let (Some(shot), Some(hit)) = (&identities[SHOT], &identities[HIT])
+        && shot.0 == hit.0
+    {
+        failures.push("gbsg04 and gbsg06 must not share an event-index identity".into());
     }
     finish(failures);
 }

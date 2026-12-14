@@ -29,8 +29,12 @@ impl GameSession {
         };
         let available =
             |index: usize| option(index).is_some_and(|option| option["disabled"] != true);
-        let mission_contact = |kind| self.state.legacy_player.as_ref().is_some_and(|player|
-            player.i16(0x4b64cc).is_ok_and(|target| target > 0) && player.i16(0x4b64ce) == Ok(kind));
+        let mission_contact = |kind| {
+            self.state.legacy_player.as_ref().is_some_and(|player| {
+                player.i16(0x4b64cc).is_ok_and(|target| target > 0)
+                    && player.i16(0x4b64ce) == Ok(kind)
+            })
+        };
         let mut view = match self.state.host_activity.as_ref()? {
             HostActivity::StatShop { shop } => {
                 let offers = shop
@@ -59,8 +63,12 @@ impl GameSession {
                         view["eligible"] = json!(available(career.id));
                         view["disabled"] = json!(!available(career.id));
                         view["level"] = json!(self.state.career_levels.get(career.id));
-                        if !available(career.id) && let Some(player) = self.state.legacy_player.as_ref() {
-                            view["ineligibility"] = json!(match career.eligibility(player, &self.state.career_levels) {
+                        if !available(career.id)
+                            && let Some(player) = self.state.legacy_player.as_ref()
+                        {
+                            view["ineligibility"] = json!(match career
+                                .eligibility(player, &self.state.career_levels)
+                            {
                                 Ok(CareerEligibility::Mastered) => "mastered",
                                 Ok(CareerEligibility::DegreeRequired) => "education",
                                 _ => "requirements",
@@ -149,7 +157,10 @@ impl GameSession {
                 if workshop.mode.as_deref() == Some("research") {
                     entries.sort_by_key(|(position, _)| *position);
                 }
-                let entries = entries.into_iter().map(|(_, view)| view).collect::<Vec<_>>();
+                let entries = entries
+                    .into_iter()
+                    .map(|(_, view)| view)
+                    .collect::<Vec<_>>();
                 let exit_index = if workshop.outcome.is_some() {
                     None
                 } else {

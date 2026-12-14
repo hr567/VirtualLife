@@ -32,9 +32,19 @@ fn counted_item(id: usize, counts: &[i16], expected: usize) -> Result<(), String
 }
 
 /// Every ordinary item consumes one copy even when HP is already full.
-pub fn use_ordinary(id: usize, counts: &mut [i16], hp: &mut i16, max_hp: i16, rules: &InventoryRules) -> Result<(), String> {
+pub fn use_ordinary(
+    id: usize,
+    counts: &mut [i16],
+    hp: &mut i16,
+    max_hp: i16,
+    rules: &InventoryRules,
+) -> Result<(), String> {
     counted_item(id, counts, 13)?;
-    let percent = rules.ordinary.iter().find(|item| item.id == id).and_then(|item| item.healing_percent)
+    let percent = rules
+        .ordinary
+        .iter()
+        .find(|item| item.id == id)
+        .and_then(|item| item.healing_percent)
         .ok_or("The original healing percentage is missing")?;
     let healing = percent.wrapping_mul(i32::from(max_hp)) / 100;
     counts[id] -= 1;
@@ -57,49 +67,86 @@ pub fn drop_special(id: usize, counts: &mut [i16]) -> Result<(), String> {
 }
 
 fn equipment_slot(id: usize, carried: &[EquipmentSlot], equipped: &[i16]) -> Result<usize, String> {
-    if id >= 18 || carried.len() != 8 || equipped.len() != 6 ||
-        equipped.iter().any(|&value| !(-1..18).contains(&value)) {
+    if id >= 18
+        || carried.len() != 8
+        || equipped.len() != 6
+        || equipped.iter().any(|&value| !(-1..18).contains(&value))
+    {
         return Err("The equipment inventory is invalid".into());
     }
-    carried.iter().position(|item| item.id == id as i16).ok_or_else(|| "The selected equipment is not carried".into())
+    carried
+        .iter()
+        .position(|item| item.id == id as i16)
+        .ok_or_else(|| "The selected equipment is not carried".into())
 }
 
-pub fn wear_equipment(id: usize, carried: &[EquipmentSlot], equipped: &mut [i16]) -> Result<(), String> {
+pub fn wear_equipment(
+    id: usize,
+    carried: &[EquipmentSlot],
+    equipped: &mut [i16],
+) -> Result<(), String> {
     equipment_slot(id, carried, equipped)?;
     equipped[id / 3] = id as i16;
     Ok(())
 }
 
-pub fn unequip_equipment(id: usize, carried: &[EquipmentSlot], equipped: &mut [i16]) -> Result<(), String> {
+pub fn unequip_equipment(
+    id: usize,
+    carried: &[EquipmentSlot],
+    equipped: &mut [i16],
+) -> Result<(), String> {
     equipment_slot(id, carried, equipped)?;
-    if equipped[id / 3] == id as i16 { equipped[id / 3] = -1; }
+    if equipped[id / 3] == id as i16 {
+        equipped[id / 3] = -1;
+    }
     Ok(())
 }
 
 /// Call only after the original confirmation dialog has been accepted.
-pub fn drop_equipment(id: usize, known: &mut [EquipmentKnowledge], carried: &mut [EquipmentSlot], equipped: &mut [i16]) -> Result<(), String> {
-    if known.len() != 18 { return Err("The equipment ownership records are incomplete".into()); }
+pub fn drop_equipment(
+    id: usize,
+    known: &mut [EquipmentKnowledge],
+    carried: &mut [EquipmentSlot],
+    equipped: &mut [i16],
+) -> Result<(), String> {
+    if known.len() != 18 {
+        return Err("The equipment ownership records are incomplete".into());
+    }
     let slot = equipment_slot(id, carried, equipped)?;
-    if equipped[id / 3] == id as i16 { equipped[id / 3] = -1; }
+    if equipped[id / 3] == id as i16 {
+        equipped[id / 3] = -1;
+    }
     // Native code removes the first matching slot and leaves a hole. Even if a
     // duplicate remains, dropping clears this design's ownership and research.
     carried[slot] = EquipmentSlot { id: -1, level: 0 };
-    known[id] = EquipmentKnowledge { learned: false, level: 0 };
+    known[id] = EquipmentKnowledge {
+        learned: false,
+        level: 0,
+    };
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
 
     #[test]
     fn daily_inventory_actions_match_original_x86() {
-        let rules: InventoryRules = serde_json::from_value(serde_json::from_str::<Value>(include_str!("../../../assets/catalog/rules.json")).unwrap()["inventory"].clone()).unwrap();
-        let fixture: Value = serde_json::from_str(include_str!("../../../tests/fixtures/original-inventory.json")).unwrap();
+        let rules: InventoryRules = serde_json::from_value(
+            serde_json::from_str::<Value>(include_str!("../../../assets/catalog/rules.json"))
+                .unwrap()["inventory"]
+                .clone(),
+        )
+        .unwrap();
+        let fixture: Value = serde_json::from_str(include_str!(
+            "../../../tests/fixtures/original-inventory.json"
+        ))
+        .unwrap();
         for (index, case) in fixture["items"].as_array().unwrap().iter().enumerate() {
             let id = case["id"].as_u64().unwrap() as usize;
-            let mut counts: Vec<i16> = serde_json::from_value(case["before"]["counts"].clone()).unwrap();
+            let mut counts: Vec<i16> =
+                serde_json::from_value(case["before"]["counts"].clone()).unwrap();
             let mut hp = case["before"]["hp"].as_i64().unwrap() as i16;
             let max_hp = case["before"]["maxHp"].as_i64().unwrap() as i16;
             match case["action"].as_str().unwrap() {
@@ -108,27 +155,44 @@ mod tests {
                 "dropSpecial" => drop_special(id, &mut counts).unwrap(),
                 _ => panic!(),
             }
-            assert_eq!(json!({"counts": counts, "hp": hp, "maxHp": max_hp}), case["after"], "item vector {index}");
+            assert_eq!(
+                json!({"counts": counts, "hp": hp, "maxHp": max_hp}),
+                case["after"],
+                "item vector {index}"
+            );
         }
         for (index, case) in fixture["equipment"].as_array().unwrap().iter().enumerate() {
             let id = case["id"].as_u64().unwrap() as usize;
-            let mut carried: Vec<EquipmentSlot> = serde_json::from_value(case["before"]["carried"].clone()).unwrap();
-            let mut known: Vec<EquipmentKnowledge> = serde_json::from_value(case["before"]["known"].clone()).unwrap();
-            let mut equipped: Vec<i16> = serde_json::from_value(case["before"]["equipped"].clone()).unwrap();
+            let mut carried: Vec<EquipmentSlot> =
+                serde_json::from_value(case["before"]["carried"].clone()).unwrap();
+            let mut known: Vec<EquipmentKnowledge> =
+                serde_json::from_value(case["before"]["known"].clone()).unwrap();
+            let mut equipped: Vec<i16> =
+                serde_json::from_value(case["before"]["equipped"].clone()).unwrap();
             match case["action"].as_str().unwrap() {
                 "wear" => wear_equipment(id, &carried, &mut equipped).unwrap(),
                 "unequip" => unequip_equipment(id, &carried, &mut equipped).unwrap(),
                 "drop" => drop_equipment(id, &mut known, &mut carried, &mut equipped).unwrap(),
                 _ => panic!(),
             }
-            assert_eq!(json!({"carried": carried, "known": known, "equipped": equipped}), case["after"], "equipment vector {index}");
+            assert_eq!(
+                json!({"carried": carried, "known": known, "equipped": equipped}),
+                case["after"],
+                "equipment vector {index}"
+            );
         }
     }
 
     #[test]
     fn invalid_inventory_actions_have_no_partial_effects() {
         let mut carried = vec![EquipmentSlot { id: -1, level: 0 }; 8];
-        let mut known = vec![EquipmentKnowledge { learned: false, level: 0 }; 18];
+        let mut known = vec![
+            EquipmentKnowledge {
+                learned: false,
+                level: 0
+            };
+            18
+        ];
         let mut equipped = vec![-1; 6];
         let before = (carried.clone(), known.clone(), equipped.clone());
         assert!(wear_equipment(0, &carried, &mut equipped).is_err());

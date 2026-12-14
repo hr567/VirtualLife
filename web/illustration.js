@@ -4,9 +4,6 @@
 const font = '"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';
 const cream='#fff0c3', honey='#ffcf73', night='#132638';
 const color = ([r,g,b,a])=>'rgba('+[r,g,b,a/255].join(',')+')';
-const menuNames=['开始新游戏','继续游戏','游戏选项','退出游戏'];
-const hudNames=['参数','道具','地图','系统'];
-const optionNames=['游戏选项','存储进度','读入进度','返回开始选单'];
 function box(c,x,y,w,h,r,ink,edge) {
   c.beginPath(); c.roundRect(x,y,w,h,r);
   c.fillStyle=ink;c.fill();
@@ -303,8 +300,8 @@ export function paintFrame(c,scratch,frame,stage,layout,art,painted) {
     if(id==='menu-background' && (pixel || art)){
       backdrop(c,stage,art);title(c,pixel); plate(c,222,126,185,206,pixel);continue;
     }
-    if(/^menu-\d$/.test(id)){
-      button(c,x,y,w,h,menuNames[Number(id.at(-1))],d.frame,pixel);continue;
+    if(frame.labels?.[id]){
+      button(c,x,y,w,h,frame.labels[id],d.frame,pixel);continue;
     }
     if(id==='main-options-background' && (pixel||art)){
       backdrop(c,stage,art);options(c,true,pixel);continue;
@@ -315,9 +312,6 @@ export function paintFrame(c,scratch,frame,stage,layout,art,painted) {
       else if(frame.draws.some(a=>a.id==='options-0')) plate(c,168,87,278,246,pixel);
       else stamp(c,scratch,frame.pixels,d,true);
       continue;
-    }
-    if(/^options-\d$/.test(id)){
-      button(c,x,y,w,h,optionNames[Number(id.at(-1))],d.frame,pixel);continue;
     }
     if(id.startsWith('length-')){
       button(c,x+1,165,w-3,22,id.slice(7),d.frame,pixel);continue;
@@ -340,7 +334,6 @@ export function paintFrame(c,scratch,frame,stage,layout,art,painted) {
     if(id==='pm06a012'){hud(c,pixel);continue;}
     if(id==='pm06a010'){status(c,pixel);continue;}
     if(id==='pm06a011'||id==='pm06a013'){c.fillStyle='#be965b';c.fillRect(x,y,w,h);continue;}
-    if(/^hud-\d$/.test(id)){button(c,x,y,w,h,hudNames[Number(id.at(-1))],d.frame,pixel);continue;}
     if(id==='map-player' && pixel) {
       c.fillStyle='#20202959';c.beginPath();c.ellipse(319,245,23,8,0,0,Math.PI*2);c.fill();
     }

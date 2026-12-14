@@ -54,7 +54,10 @@ pub(super) fn cursor(
         || f.requests
             .iter()
             .any(|request| matches!(request, SceneRequest::CursorHidden(true)))
-        || events::blocking(ui) && f.controls.is_empty() && !quiz_submission && !quiz_exit
+        || events::blocking(ui)
+            && f.controls.is_empty()
+            && !quiz_submission
+            && !quiz_exit
             && f.submission != Some(super::NEW_GAME_MAP_FRONT)
         || b(&ui.profile, "/_nameDialog")
     {
@@ -69,7 +72,8 @@ pub(super) fn cursor(
     let quiz_feedback = kind == "competition" && phase == "quizFeedback";
     let final_battle = ui.screen == Screen::Game && game == "final";
     let final_combat = final_battle && ["playing", "finished"].contains(&phase);
-    let shop_farewell = final_battle && phase == "opening"
+    let shop_farewell = final_battle
+        && phase == "opening"
         && snapshot["pending"]["state"]["shopFarewell"].is_string();
     let final_intro = final_battle && (["intro", "shop"].contains(&phase) || shop_farewell);
     let record = match ui.screen {
@@ -90,7 +94,9 @@ pub(super) fn cursor(
                 &cursors[native]
             } else {
                 match kind {
-                    "status" if matches!(status_page, "skills" | "careerHistory") => &cursors["history"],
+                    "status" if matches!(status_page, "skills" | "careerHistory") => {
+                        &cursors["history"]
+                    }
                     "status" => &cursors["status"],
                     "inventory" => &cursors["inventory"],
                     "relationship" => &cursors["relationship"],
@@ -98,14 +104,18 @@ pub(super) fn cursor(
                     "battle" if final_intro => {
                         // 00443B40 loads Mouse10 before the introduction and shop.
                         static INTRO_CURSOR: OnceLock<Value> = OnceLock::new();
-                        INTRO_CURSOR.get_or_init(|| json!({"resource":"install/public/mouse10.bmp",
-                            "width":24,"height":48,"transparent":1,"static":true}))
+                        INTRO_CURSOR.get_or_init(|| {
+                            json!({"resource":"install/public/mouse10.bmp",
+                            "width":24,"height":48,"transparent":1,"static":true})
+                        })
                     }
                     "battle" if final_combat => {
                         // 004445E9 loads public\\e2mouse.bmp from00497F30.
                         static FINAL_CURSOR: OnceLock<Value> = OnceLock::new();
-                        FINAL_CURSOR.get_or_init(|| json!({"resource":"install/public/e2mouse.bmp",
-                            "width":24,"height":24,"transparent":1,"static":true}))
+                        FINAL_CURSOR.get_or_init(|| {
+                            json!({"resource":"install/public/e2mouse.bmp",
+                            "width":24,"height":24,"transparent":1,"static":true})
+                        })
                     }
                     "battle" if s(snapshot, "/pending/state/mode") != "final" => &cursors["battle"],
                     "minigame" | "battle" | "ending" => return,
@@ -115,16 +125,24 @@ pub(super) fn cursor(
         }
         _ => return,
     };
-    let sample = (quiz_submission || quiz_exit).then(|| {
-        let cue = ui.runtime.sequence.as_ref()?.cues.front()?;
-        serde_json::from_value::<CompetitionPointerSample>(cue.data["pointer"].clone()).ok()
-    }).flatten().unwrap_or(CompetitionPointerSample { point: ui.pointer, held: ui.runtime.mouse_left_down });
+    let sample = (quiz_submission || quiz_exit)
+        .then(|| {
+            let cue = ui.runtime.sequence.as_ref()?.cues.front()?;
+            serde_json::from_value::<CompetitionPointerSample>(cue.data["pointer"].clone()).ok()
+        })
+        .flatten()
+        .unwrap_or(CompetitionPointerSample {
+            point: ui.pointer,
+            held: ui.runtime.mouse_left_down,
+        });
     if let Some(index) = image(f, "shell-cursor", record, 12000) {
         let sp = &mut f.sprites[index];
         sp.x = sample.point.0;
         sp.y = sample.point.1;
         sp.transparent = Transparency::Index(1);
-        if matches!(kind, "competition" | "relationship") || kind == "status" && status_page == "overview" {
+        if matches!(kind, "competition" | "relationship")
+            || kind == "status" && status_page == "overview"
+        {
             sp.palette = Some(sp.resource_id.clone());
         }
         if b(record, "/static") {
@@ -226,8 +244,13 @@ pub(super) fn main_options(f: &mut SceneFrame, ui: &PresentationState) {
     image(f, "main-volume-track", &r["track"], 1);
     let mut thumb = r["thumb"].clone();
     let travel = (n(r, "/track/width") - n(&thumb, "/width")).max(1);
-    thumb["x"] = json!(247 + ui.runtime.volume_thumb_pixel
-        .unwrap_or(travel * i32::from(ui.volume) / 100).clamp(0, travel));
+    thumb["x"] = json!(
+        247 + ui
+            .runtime
+            .volume_thumb_pixel
+            .unwrap_or(travel * i32::from(ui.volume) / 100)
+            .clamp(0, travel)
+    );
     thumb["y"] = json!(321 - (n(&thumb, "/height") - n(r, "/track/height")) / 2);
     image(f, "main-volume-thumb", &thumb, 2);
     for x in 0..n(r, "/track/width") {
@@ -235,9 +258,15 @@ pub(super) fn main_options(f: &mut SceneFrame, ui: &PresentationState) {
             f,
             &format!("main-volume-{x}"),
             "总音量",
-            Rect::new(247 + x, n(&thumb, "/y") + 1, 1, (n(&thumb, "/height") - 1).max(1) as u32),
+            Rect::new(
+                247 + x,
+                n(&thumb, "/y") + 1,
+                1,
+                (n(&thumb, "/height") - 1).max(1) as u32,
+            ),
             Action::Ui(UiAction::SetVolumeAt {
-                level: (x * 100 / travel).clamp(0, 100), pixel: x.min(travel),
+                level: (x * 100 / travel).clamp(0, 100),
+                pixel: x.min(travel),
             }),
             &[],
         );

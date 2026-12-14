@@ -1,7 +1,15 @@
 //! Original native storefronts and career selector. Catalog coordinates come
 //! from the fixed executable; the view only projects the core's real choices.
 use super::*;
+mod career;
+use career::career;
+mod equipment;
+use equipment::equipment;
+mod item_shop;
+use item_shop::item_shop;
+mod stat_shop;
 use crate::input::{HitMode, contains};
+use stat_shop::stat_shop;
 
 const RESEARCH_RESULT: &str = "native-research-result";
 const EQUIPMENT_WAIT_MS: u64 = 10_000;
@@ -9,11 +17,18 @@ const STAT_SHOP_GROWTH_FRONT: &str = "stat-shop-growth-front";
 const FURNITURE_GROWTH_FRONT: &str = "furniture-growth-front";
 const ITEM_SHOP_FAREWELL: &str = "item-shop-farewell";
 const FURNITURE_STATS: [(&str, i32); 4] = [
-    ("charm", 379), ("intelligence", 77), ("stamina", 530), ("morality", 229),
+    ("charm", 379),
+    ("intelligence", 77),
+    ("stamina", 530),
+    ("morality", 229),
 ];
 fn equipment_exit(ui: &PresentationState) -> &Value {
     let exit = &ui.profile["_equipmentExit"];
-    if exit.is_null() { &ui.profile["_researchExit"] } else { exit }
+    if exit.is_null() {
+        &ui.profile["_researchExit"]
+    } else {
+        exit
+    }
 }
 
 pub(super) fn accept_equipment_result(
@@ -22,7 +37,10 @@ pub(super) fn accept_equipment_result(
     events: &[Value],
     ui: &mut PresentationState,
 ) {
-    if !events.iter().any(|event| matches!(s(event, "/type"), "equipmentPurchase" | "equipmentResearch")) {
+    if !events
+        .iter()
+        .any(|event| matches!(s(event, "/type"), "equipmentPurchase" | "equipmentResearch"))
+    {
         return;
     }
     let mut state = panel(snapshot, ui);
@@ -61,23 +79,41 @@ pub(crate) fn begin_stat_shop_growth(
     if s(view, "/kind") != "statShop" || selected(&panel(snapshot, ui)) != index {
         return false;
     }
-    let Some(offer) = a(view, "/offers").iter()
+    let Some(offer) = a(view, "/offers")
+        .iter()
         .find(|offer| n(offer, "/index") == index && !b(offer, "/disabled"))
-    else { return false };
+    else {
+        return false;
+    };
     let shop = &c.native_ui()["statShop"];
     let group = n(offer, "/group") as usize;
-    let Some(effect) = a(shop, "/growth/effects").get(group) else { return false };
+    let Some(effect) = a(shop, "/growth/effects").get(group) else {
+        return false;
+    };
     let current = stat_shop_attribute(snapshot, s(effect, "/attribute"));
     let amount = virtual_life_core::original_rules::stat_shop_growth_amount(
-        group, current, i32::from(n(offer, "/amount") as i16),
+        group,
+        current,
+        i32::from(n(offer, "/amount") as i16),
     );
     if amount <= 0 || n(snapshot, "/stats/money") < n(offer, "/price") {
         return false;
     }
     ui.runtime.stat_shop_growth = Some(StatShopGrowth {
-        index, group, shown: current, submission: 5, rendered: false,
-        digits: amount.to_string().bytes().map(|value| value - b'0').collect(),
-        step: StatShopGrowthStep::Effect { frame: 0, elapsed_ms: 0 },
+        index,
+        group,
+        shown: current,
+        submission: 5,
+        rendered: false,
+        digits: amount
+            .to_string()
+            .bytes()
+            .map(|value| value - b'0')
+            .collect(),
+        step: StatShopGrowthStep::Effect {
+            frame: 0,
+            elapsed_ms: 0,
+        },
     });
     let serial = ui.runtime.frame_number;
     super::clocks::queue_sound(ui, "native-stat-buy", s(shop, "/buySound"), serial);
@@ -89,38 +125,64 @@ pub(crate) fn completed_stat_shop_growth(ui: &PresentationState) -> Option<i32> 
     (growth.rendered && matches!(growth.step, StatShopGrowthStep::Complete)).then_some(growth.index)
 }
 
-pub(super) fn accept_furniture_growth(previous: &Value, snapshot: &Value, ui: &mut PresentationState) {
+pub(super) fn accept_furniture_growth(
+    previous: &Value,
+    snapshot: &Value,
+    ui: &mut PresentationState,
+) {
     if s(previous, "/pending/returnTo") != "shop" || s(snapshot, "/nativeView/kind") != "itemShop" {
         return;
     }
-    let Some(offer) = a(snapshot, "/nativeView/offers").iter()
+    let Some(offer) = a(snapshot, "/nativeView/offers")
+        .iter()
         .find(|offer| n(offer, "/category") == 0 && b(offer, "/purchased"))
-    else { return };
+    else {
+        return;
+    };
     let index = n(offer, "/index");
     let mut state = panel(snapshot, ui);
     state["tab"] = json!(0);
     state["selection"] = json!(index);
     state["phase"] = json!("result");
     state["elapsed"] = json!(0);
-    if let Some((group, before, amount)) = FURNITURE_STATS
-        .iter().enumerate().find_map(|(group, (key, _))| {
-            let before = stat_shop_attribute(previous, key);
-            let amount = stat_shop_attribute(snapshot, key) - before;
-            (amount > 0).then_some((group, before, amount))
-        })
+    if let Some((group, before, amount)) =
+        FURNITURE_STATS
+            .iter()
+            .enumerate()
+            .find_map(|(group, (key, _))| {
+                let before = stat_shop_attribute(previous, key);
+                let amount = stat_shop_attribute(snapshot, key) - before;
+                (amount > 0).then_some((group, before, amount))
+            })
     {
         state["phase"] = json!(FURNITURE_GROWTH_FRONT);
         ui.runtime.furniture_growth = Some(StatShopGrowth {
-            index, group, shown: before, submission: 0, rendered: false,
-            digits: amount.to_string().bytes().map(|value| value - b'0').collect(),
-            step: StatShopGrowthStep::Effect { frame: 0, elapsed_ms: 0 },
+            index,
+            group,
+            shown: before,
+            submission: 0,
+            rendered: false,
+            digits: amount
+                .to_string()
+                .bytes()
+                .map(|value| value - b'0')
+                .collect(),
+            step: StatShopGrowthStep::Effect {
+                frame: 0,
+                elapsed_ms: 0,
+            },
         });
     }
     ui.profile["_nativePanel"] = state;
 }
 
-pub(super) fn accept_stat_shop_purchase(previous: &Value, snapshot: &Value, ui: &mut PresentationState) {
-    if s(previous, "/nativeView/kind") != "statShop" || s(snapshot, "/nativeView/kind") != "statShop"
+pub(super) fn accept_stat_shop_purchase(
+    previous: &Value,
+    snapshot: &Value,
+    ui: &mut PresentationState,
+) {
+    if s(previous, "/nativeView/kind") != "statShop"
+        || s(snapshot, "/nativeView/kind") != "statShop"
         || n(snapshot, "/nativeView/purchases") <= n(previous, "/nativeView/purchases")
     {
         return;
@@ -128,7 +190,11 @@ pub(super) fn accept_stat_shop_purchase(previous: &Value, snapshot: &Value, ui: 
     let previous = panel(previous, ui);
     let mut state = panel(snapshot, ui);
     clear_stat_shop_selection(&mut state, "empty");
-    state["elapsed"] = if n(snapshot, "/nativeView/purchases") >= 3 { json!(0) } else { previous["elapsed"].clone() };
+    state["elapsed"] = if n(snapshot, "/nativeView/purchases") >= 3 {
+        json!(0)
+    } else {
+        previous["elapsed"].clone()
+    };
     ui.profile["_nativePanel"] = state;
 }
 
@@ -207,8 +273,14 @@ pub(crate) fn take_native_panel_exit(snapshot: &Value, ui: &mut PresentationStat
         return None;
     }
     // Older continuation saves may have a pending mode choice.
-    let mode_option = if requested && s(view, "/mode").is_empty() { exit["modeOption"].as_i64() } else { None };
-    let index = mode_option.or_else(|| view["continueIndex"].as_i64()).or_else(|| view["exitIndex"].as_i64())?;
+    let mode_option = if requested && s(view, "/mode").is_empty() {
+        exit["modeOption"].as_i64()
+    } else {
+        None
+    };
+    let index = mode_option
+        .or_else(|| view["continueIndex"].as_i64())
+        .or_else(|| view["exitIndex"].as_i64())?;
     if timed_out {
         ui.profile["_nativePanel"]["elapsed"] = json!(0);
     }
@@ -280,7 +352,9 @@ fn panel(snapshot: &Value, ui: &PresentationState) -> Value {
     if s(snapshot, "/nativeView/kind") == "statShop" {
         // Older presentation saves can resume during one of the removed redraws.
         let message = match s(&state, "/phase") {
-            "stat-shop-cancellation-front" | "stat-shop-payment-front" | "stat-shop-direct-payment-front" => Some("empty"),
+            "stat-shop-cancellation-front"
+            | "stat-shop-payment-front"
+            | "stat-shop-direct-payment-front" => Some("empty"),
             "stat-shop-rejection-front" => Some("insufficient"),
             _ => None,
         };
@@ -290,10 +364,16 @@ fn panel(snapshot: &Value, ui: &PresentationState) -> Value {
     } else if s(snapshot, "/nativeView/kind") == "itemShop" {
         let selection = selected(old);
         let offers = a(snapshot, "/nativeView/offers");
-        if selection >= 0 && s(old, "/scope").starts_with("itemShop:")
+        if selection >= 0
+            && s(old, "/scope").starts_with("itemShop:")
             && s(old, "/phase") == "menu"
-            && (if same_scope { !error_message(ui).is_empty() }
-                else { offers.iter().any(|v| n(v, "/index") == selection && b(v, "/purchased")) })
+            && (if same_scope {
+                !error_message(ui).is_empty()
+            } else {
+                offers
+                    .iter()
+                    .any(|v| n(v, "/index") == selection && b(v, "/purchased"))
+            })
         {
             state["tab"] = old["tab"].clone();
             state["selection"] = json!(selection);
@@ -303,16 +383,24 @@ fn panel(snapshot: &Value, ui: &PresentationState) -> Value {
         // Restore the destination of any redraw checkpoint saved by older clients.
         let tab = n(&state, "/tab");
         match s(&state, "/phase") {
-            "item-shop-confirmation-front" | "furniture-result-front" => state["phase"] = json!("result"),
+            "item-shop-confirmation-front" | "furniture-result-front" => {
+                state["phase"] = json!("result")
+            }
             FURNITURE_GROWTH_FRONT if ui.runtime.furniture_growth.is_none() => {
                 state["phase"] = json!("result");
                 state["elapsed"] = json!(0);
             }
-            "item-shop-open-category-front" | "item-shop-cancellation-front" | "item-shop-sold-out-return" => {
+            "item-shop-open-category-front"
+            | "item-shop-cancellation-front"
+            | "item-shop-sold-out-return" => {
                 enter_item_shop_shelf(&mut state, snapshot, tab);
             }
             "item-shop-result-close-front" => {
-                let tab = if item_shop_has_stock(offers, tab) { tab } else { -1 };
+                let tab = if item_shop_has_stock(offers, tab) {
+                    tab
+                } else {
+                    -1
+                };
                 enter_item_shop_shelf(&mut state, snapshot, tab);
             }
             "item-shop-farewell-exit" => state["phase"] = json!(ITEM_SHOP_FAREWELL),
@@ -326,8 +414,12 @@ fn panel(snapshot: &Value, ui: &PresentationState) -> Value {
     } else if s(snapshot, "/nativeView/kind") == "equipmentWorkshop" {
         // Restore the settled state of earlier view-only checkpoints.
         match s(&state, "/phase") {
-            "equipment-purchase-confirmation-front" | "equipment-research-confirmation-front" => state["phase"] = json!("result"),
-            "equipment-purchase-cancellation-front" | "equipment-research-cancellation-front" => state["phase"] = json!("cancelled"),
+            "equipment-purchase-confirmation-front" | "equipment-research-confirmation-front" => {
+                state["phase"] = json!("result")
+            }
+            "equipment-purchase-cancellation-front" | "equipment-research-cancellation-front" => {
+                state["phase"] = json!("cancelled")
+            }
             "equipment-research-selection-front" => state["phase"] = json!("menu"),
             _ => {}
         }
@@ -356,10 +448,14 @@ fn selected(state: &Value) -> i32 {
     state["selection"].as_i64().unwrap_or(-1) as i32
 }
 fn item_shop_has_stock(offers: &[Value], tab: i32) -> bool {
-    offers.iter().any(|offer| n(offer, "/category") == tab && !b(offer, "/purchased"))
+    offers
+        .iter()
+        .any(|offer| n(offer, "/category") == tab && !b(offer, "/purchased"))
 }
 fn item_shop_sold_out(snapshot: &Value) -> bool {
-    a(snapshot, "/nativeView/offers").iter().all(|offer| b(offer, "/purchased"))
+    a(snapshot, "/nativeView/offers")
+        .iter()
+        .all(|offer| b(offer, "/purchased"))
 }
 fn enter_item_shop_shelf(state: &mut Value, snapshot: &Value, tab: i32) {
     let sold_out = item_shop_sold_out(snapshot);
@@ -473,7 +569,9 @@ fn strip_face(f: &mut SceneFrame, id: &str, v: &Value, frame: u32) -> Rect {
 }
 fn strip_bounds(v: &Value) -> Rect {
     Rect::new(
-        n(v, "/x"), n(v, "/y"), v["width"].as_u64().unwrap_or(51) as u32,
+        n(v, "/x"),
+        n(v, "/y"),
+        v["width"].as_u64().unwrap_or(51) as u32,
         v["frameHeight"]
             .as_u64()
             .unwrap_or(n(v, "/height").max(3) as u64 / 3) as u32,
@@ -492,10 +590,21 @@ pub(crate) fn purchase_description_release(
         return None;
     }
     // 0043D8E5 changes the phase, then both buttons read this same release.
-    let hit = |id| contains(strip_bounds(&common[id]), point, HitMode::MouseRelease, true);
-    if hit("yes") { Some(choose(0)) }
-    else if hit("no") { Some(change(&state, "phase", json!("cancelled"))) }
-    else { None }
+    let hit = |id| {
+        contains(
+            strip_bounds(&common[id]),
+            point,
+            HitMode::MouseRelease,
+            true,
+        )
+    };
+    if hit("yes") {
+        Some(choose(0))
+    } else if hit("no") {
+        Some(change(&state, "phase", json!("cancelled")))
+    } else {
+        None
+    }
 }
 fn body(f: &mut SceneFrame, common: &Value, message: impl Into<String>) {
     text(f, "native-text", message, rect(&common["text"]), [255; 4]);
@@ -515,7 +624,7 @@ fn delay(f: &mut SceneFrame, state: &Value, milliseconds: u64, action: Action) {
         action,
     });
 }
-fn error_message<'a>(ui: &'a PresentationState) -> &'a str {
+fn error_message(ui: &PresentationState) -> &str {
     s(&ui.profile, "/_nativeError")
 }
 fn number(f: &mut SceneFrame, id: &str, value: i32, x: i32, y: i32, color: [u8; 4]) {
@@ -544,7 +653,8 @@ fn hud(f: &mut SceneFrame, snapshot: &Value, kind: &str, growth: Option<(&str, i
             f,
             "native-hp",
             if kind == "statShop" {
-                growth.filter(|(key, _)| *key == "affection")
+                growth
+                    .filter(|(key, _)| *key == "affection")
                     .map_or_else(|| n(snapshot, "/life/affection"), |(_, shown)| shown)
             } else {
                 n(snapshot, "/stats/hp")
@@ -563,7 +673,8 @@ fn hud(f: &mut SceneFrame, snapshot: &Value, kind: &str, growth: Option<(&str, i
         number(
             f,
             &format!("native-{key}"),
-            growth.filter(|(attribute, _)| *attribute == key)
+            growth
+                .filter(|(attribute, _)| *attribute == key)
                 .map_or_else(|| n(snapshot, &format!("/stats/{key}")), |(_, shown)| shown),
             x,
             stats_y,
@@ -620,12 +731,7 @@ fn back(f: &mut SceneFrame, meta: &Value, ui: &PresentationState, exit: i32) {
         &["Escape:up"],
     );
 }
-fn stat_shop_back(
-    f: &mut SceneFrame,
-    meta: &Value,
-    snapshot: &Value,
-    ui: &PresentationState,
-) {
+fn stat_shop_back(f: &mut SceneFrame, meta: &Value, snapshot: &Value, ui: &PresentationState) {
     back(f, meta, ui, n(snapshot, "/nativeView/exitIndex"));
     f.controls.last_mut().unwrap().action = request_stat_shop_exit(snapshot);
 }
@@ -658,7 +764,10 @@ fn confirm(
 }
 
 fn update_shop_growth(
-    effect: &Value, growth: &mut StatShopGrowth, target: (i32, i32), elapsed_ms: u32,
+    effect: &Value,
+    growth: &mut StatShopGrowth,
+    target: (i32, i32),
+    elapsed_ms: u32,
 ) {
     use StatShopGrowthStep::*;
     if !growth.rendered {
@@ -678,7 +787,10 @@ fn update_shop_growth(
         Flight { digit, x, y }
     };
     growth.step = match growth.step {
-        Effect { frame, elapsed_ms: age } => {
+        Effect {
+            frame,
+            elapsed_ms: age,
+        } => {
             let elapsed_ms = age + u64::from(elapsed_ms);
             // 004585C0 advances only when the frame interval is exceeded.
             if elapsed_ms <= n(effect, "/interval") as u64 {
@@ -686,7 +798,10 @@ fn update_shop_growth(
             } else if frame + 2 >= n(effect, "/frameCount") as u32 {
                 Overlap
             } else {
-                Effect { frame: frame + 1, elapsed_ms: 0 }
+                Effect {
+                    frame: frame + 1,
+                    elapsed_ms: 0,
+                }
             }
         }
         Overlap => fly(growth, 0, target_x, (230 - 16).max(target_y)),
@@ -702,7 +817,10 @@ fn update_shop_growth(
 }
 
 fn draw_shop_growth(
-    f: &mut SceneFrame, catalog: &Value, growth: &StatShopGrowth, target: (i32, i32),
+    f: &mut SceneFrame,
+    catalog: &Value,
+    growth: &StatShopGrowth,
+    target: (i32, i32),
 ) {
     use StatShopGrowthStep::*;
     f.submission = Some(growth.submission);
@@ -746,12 +864,22 @@ fn draw_shop_growth(
     }
 }
 
-fn draw_stat_shop_growth(f: &mut SceneFrame, meta: &Value, snapshot: &Value, growth: &StatShopGrowth) {
+fn draw_stat_shop_growth(
+    f: &mut SceneFrame,
+    meta: &Value,
+    snapshot: &Value,
+    growth: &StatShopGrowth,
+) {
     let catalog = &meta["growth"];
     let effect = &catalog["effects"][growth.group];
     f.key = STAT_SHOP_GROWTH_FRONT.into();
     draw_shop_growth(f, catalog, growth, (n(effect, "/x"), n(effect, "/targetY")));
-    hud(f, snapshot, "statShop", Some((s(effect, "/attribute"), growth.shown)));
+    hud(
+        f,
+        snapshot,
+        "statShop",
+        Some((s(effect, "/attribute"), growth.shown)),
+    );
     // Digit surfaces are constructed after the FLC palette range is installed.
     apply_gdi(f, &catalog["gdiIndexMaps"]);
 }
@@ -782,7 +910,9 @@ pub(super) fn update(
     state["elapsed"] = json!(elapsed);
     let next = match (s(snapshot, "/nativeView/kind"), s(&state, "/phase")) {
         ("career", "intro") if elapsed >= 10000 => Some("menu"),
-        ("itemShop", "greeting") if elapsed >= 12000 && item_shop_sold_out(snapshot) => Some(ITEM_SHOP_FAREWELL),
+        ("itemShop", "greeting") if elapsed >= 12000 && item_shop_sold_out(snapshot) => {
+            Some(ITEM_SHOP_FAREWELL)
+        }
         ("itemShop", "greeting") if elapsed >= 12000 => Some("menu"),
         ("itemShop", "menu") if item_shop_sold_out(snapshot) => Some(ITEM_SHOP_FAREWELL),
         ("equipmentWorkshop", phase) if elapsed >= EQUIPMENT_WAIT_MS => next_purchase_phase(phase),
@@ -806,9 +936,16 @@ pub(super) fn update(
     }
     if let Some(growth) = &mut ui.runtime.stat_shop_growth {
         let effect = &c.native_ui()["statShop"]["growth"]["effects"][growth.group];
-        update_shop_growth(effect, growth, (n(effect, "/x"), n(effect, "/targetY")), elapsed_ms);
+        update_shop_growth(
+            effect,
+            growth,
+            (n(effect, "/x"), n(effect, "/targetY")),
+            elapsed_ms,
+        );
     }
-    if s(&state, "/phase") == FURNITURE_GROWTH_FRONT && let Some(growth) = &mut ui.runtime.furniture_growth {
+    if s(&state, "/phase") == FURNITURE_GROWTH_FRONT
+        && let Some(growth) = &mut ui.runtime.furniture_growth
+    {
         let (attribute, x) = FURNITURE_STATS[growth.group];
         if b(&state, "/skipGrowth") {
             growth.shown = stat_shop_attribute(snapshot, attribute);
@@ -833,7 +970,10 @@ pub(super) fn compose(
     ui: &PresentationState,
 ) -> bool {
     let kind = s(snapshot, "/nativeView/kind");
-    if !matches!(kind, "statShop" | "itemShop" | "equipmentWorkshop" | "career") {
+    if !matches!(
+        kind,
+        "statShop" | "itemShop" | "equipmentWorkshop" | "career"
+    ) {
         return false;
     }
     f.hold_on_exit = true;
@@ -906,945 +1046,6 @@ fn apply_gdi(f: &mut SceneFrame, maps: &Value) {
         }
     }
 }
-fn stat_shop(
-    f: &mut SceneFrame,
-    c: &SceneContent<'_>,
-    snapshot: &Value,
-    ui: &PresentationState,
-    common: &Value,
-    meta: &Value,
-    view: &Value,
-    state: &Value,
-) {
-    f.hold_while_loading = true;
-    base(f, meta, state);
-    if let Some(growth) = &ui.runtime.stat_shop_growth {
-        f.sprites.retain(|sprite| sprite.id != "native-blink");
-        retain_back(f, &common["back"]);
-        draw_stat_shop_growth(f, meta, snapshot, growth);
-        return;
-    }
-    hud(f, snapshot, "statShop", None);
-    if n(view, "/purchases") >= 3 {
-        f.sampled_mouse_release = true;
-        body(f, common, s(meta, "/messages/completed"));
-        delay(f, state, 2000, choose(n(view, "/exitIndex")));
-        stat_shop_back(f, &common["back"], snapshot, ui);
-        return;
-    }
-    f.sampled_mouse_release = true;
-    f.required_resources.extend(["yes", "no"].map(|id| s(&common[id], "/resource").to_owned()));
-    let selection = selected(state);
-    let over = hovered(snapshot, ui);
-    // 0042C31C leaves the text layer alone on a miss. 0042CCE2 stops
-    // replacing it with the greeting four seconds after the shop opens.
-    let description_index = if over < 0 {
-        state["retainedOffer"].as_i64().unwrap_or(-1) as i32
-    } else {
-        over
-    };
-    for (i, offer) in a(view, "/offers").iter().enumerate() {
-        let mut v = meta["slots"][i].clone();
-        v["resource"] = json!(c.resolve(s(offer, "/resource")));
-        v["height"] = json!(153);
-        v["frameHeight"] = json!(51);
-        let id = format!("native-stat-{i}");
-        strip(
-            f,
-            &id,
-            &v,
-            if selection < 0 {
-                change(state, "selection", json!(n(offer, "/index")))
-            } else {
-                Action::Noop
-            },
-            s(offer, "/name"),
-            ui,
-            b(offer, "/disabled") || selection >= 0 && selection != n(offer, "/index"),
-        );
-        hover(f, snapshot, n(offer, "/index"));
-    }
-    let entry = a(view, "/offers")
-        .iter()
-        .find(|v| n(v, "/index") == if selection >= 0 { selection } else { description_index });
-    let retained_message = s(state, "/retainedMessage");
-    let insufficient = s(meta, "/messages/insufficient");
-    let greeting = if b(view, "/missionContact") && n(state, "/elapsed") < 4000 {
-        "接头成功。中环区的情报已经交给你，请带回去交给委托人。"
-    } else {
-        s(meta, "/messages/greeting")
-    };
-    let message = if !error_message(ui).is_empty() {
-        insufficient.into()
-    } else if selection >= 0 {
-        s(meta, "/messages/confirm").into()
-    } else if let Some(entry) = entry {
-        let resource = c.resolve(s(entry, "/resource"));
-        let description = if n(snapshot, "/life/stage") <= 3 {
-            meta["descriptions"]["young"][&resource]
-                .as_str()
-                .unwrap_or("")
-        } else {
-            meta["descriptions"]["adult"][&resource]
-                [usize::from(s(snapshot, "/player/sex") == "female")]
-            .as_str()
-            .unwrap_or("")
-        };
-        format!(
-            "{}{}{}{}{}{}{}{}",
-            s(meta, "/messages/select"),
-            s(entry, "/name"),
-            s(meta, "/messages/separator"),
-            s(meta, "/messages/price"),
-            n(entry, "/price"),
-            s(meta, "/messages/currency"),
-            s(meta, "/messages/separator"),
-            description
-        )
-    } else {
-        match retained_message {
-            "empty" => String::new(),
-            "insufficient" => insufficient.into(),
-            _ => greeting.into(),
-        }
-    };
-    body(f, common, message);
-    if let Some(entry) = entry.filter(|_| selection >= 0) {
-        confirm(f, common, state, ui, selection, b(entry, "/disabled"));
-        let mut shelf = state.clone();
-        clear_stat_shop_selection(&mut shelf, "empty");
-        f.controls.last_mut().unwrap().action =
-            Action::Ui(UiAction::SetField { field: "_nativePanel".into(), value: shelf });
-    }
-    stat_shop_back(f, &common["back"], snapshot, ui);
-}
-fn item_shop(
-    f: &mut SceneFrame,
-    c: &SceneContent<'_>,
-    snapshot: &Value,
-    ui: &PresentationState,
-    common: &Value,
-    meta: &Value,
-    view: &Value,
-    state: &Value,
-) {
-    f.hold_while_loading = true;
-    base(f, meta, state);
-    let stock = a(view, "/offers");
-    if let Some(growth) = ui.runtime.furniture_growth.as_ref()
-        .filter(|_| s(state, "/phase") == FURNITURE_GROWTH_FRONT)
-        && let Some(offer) = stock.iter().find(|entry| n(entry, "/index") == growth.index)
-    {
-        let (attribute, x) = FURNITURE_STATS[growth.group];
-        let catalog = &c.native_ui()["statShop"]["growth"];
-        let resource = c.resolve(s(offer, "/resource"));
-        f.palette_sections.push((resource, 2, 141));
-        f.sprites.retain(|sprite| sprite.id == "native-layer-0");
-        f.requests.push(SceneRequest::CursorHidden(true));
-        f.key = FURNITURE_GROWTH_FRONT.into();
-        let digit_start = f.sprites.len();
-        draw_shop_growth(f, catalog, growth, (x, 24));
-        let offer_index = n(offer, "/catalogIndex");
-        if let Some(group) = a(meta, "/furnitureGrowthDigitMaps").iter().find(|group| {
-            (n(group, "/first")..=n(group, "/last")).contains(&offer_index)
-        }) {
-            let index_map = a(group, "/indexMap").iter()
-                .map(|pair| [n(pair, "/0") as u8, n(pair, "/1") as u8])
-                .collect::<Vec<_>>();
-            for sprite in &mut f.sprites[digit_start..] {
-                if sprite.id.starts_with("native-stat-growth-digit-") {
-                    sprite.index_map.clone_from(&index_map);
-                }
-            }
-        }
-        hud(f, snapshot, "itemShop", Some((attribute, growth.shown)));
-        if !matches!(growth.step, StatShopGrowthStep::Complete) {
-            let mut next = state.clone();
-            next["skipGrowth"] = json!(true);
-            control(
-                f, "native-furniture-growth-skip", "跳过属性动画", Rect::new(0, 0, 0, 0),
-                Action::Ui(UiAction::SetField { field: "_nativePanel".into(), value: next }),
-                &["Escape:up"],
-            );
-        }
-        return;
-    }
-    hud(f, snapshot, "itemShop", None);
-    let tab = state["tab"].as_i64().unwrap_or(-1) as i32;
-    let selection = selected(state);
-    let over = hovered(snapshot, ui);
-    let phase = s(state, "/phase");
-    let result = phase == "result";
-    let greeting = phase == "greeting";
-    let farewell = phase == ITEM_SHOP_FAREWELL;
-    let empty_tab = !item_shop_has_stock(stock, tab);
-    let return_tab = if empty_tab { -1 } else { tab };
-    let sold_out = matches!(tab, 2 | 3)
-        && stock.iter().any(|offer| n(offer, "/category") == tab)
-        && empty_tab;
-    let browse = |category| {
-        let mut next = state.clone();
-        enter_item_shop_shelf(&mut next, snapshot, category);
-        Action::Ui(UiAction::SetField { field: "_nativePanel".into(), value: next })
-    };
-    if greeting {
-        control(
-            f,
-            "native-item-enter",
-            "继续",
-            Rect::new(0, 0, 640, 480),
-            browse(-1),
-            &[],
-        );
-    }
-    for v in a(meta, "/tabs") {
-        let category = n(v, "/category");
-        let id = format!("native-category-{category}");
-        let label = ["家具", "战斗装备领取", "普通道具", "职业道具"][category as usize];
-        if greeting {
-            // 0043BAC8 and 0043BB04 read the same release. The hit areas
-            // select a category on that release before any button is visible.
-            f.required_resources.push(s(v, "/resource").to_owned());
-            control(f, &id, label, strip_bounds(v), browse(category), &[]);
-            continue;
-        }
-        strip(
-            f,
-            &id,
-            v,
-            browse(if result && category == tab { return_tab } else { category }),
-            label,
-            ui,
-            false,
-        );
-    }
-    let offers: Vec<_> = stock
-        .iter()
-        .filter(|v| {
-            n(v, "/category") == tab
-                && (!b(v, "/purchased") || result && n(v, "/index") == selection)
-        })
-        .collect();
-    if let Some(first) = offers.first() {
-        let resource = if tab == 1 {
-            s(
-                &meta["equipmentAnimations"][n(first, "/catalogIndex") as usize],
-                "/resource",
-            )
-            .to_owned()
-        } else {
-            c.resolve(s(first, "/resource"))
-        };
-        f.palette_sections.push((resource, 2, 141));
-    }
-    for (i, offer) in offers.iter().take(3).enumerate() {
-        let index = n(offer, "/index");
-        if farewell || result || selection >= 0 && selection != index {
-            continue;
-        }
-        let resource = if tab == 1 {
-            s(
-                &meta["equipmentAnimations"][n(offer, "/catalogIndex") as usize],
-                "/resource",
-            )
-            .to_owned()
-        } else {
-            c.resolve(s(offer, "/resource"))
-        };
-        let raw = c.media(&resource);
-        let slot = &meta["slots"][i];
-        // 004399B0 fixes each product's color key from frame zero (index 1).
-        // The full FLC surface is drawn, and the smaller slot is used for hits.
-        let media = json!({
-            "resource": resource,
-            "x": slot["x"], "y": slot["y"],
-            "frameCount": raw["frames"], "interval": raw["speedRaw"],
-            "transparent": 1,
-        });
-        let sprite_index = f.sprites.len();
-        moving(
-            f,
-            &format!("native-item-{index}"),
-            &media,
-            20,
-            true,
-            false,
-        );
-        if let Some(sprite) = f.sprites.get_mut(sprite_index) {
-            sprite.playback_paused = selection != index && over != index;
-        }
-        if !result && selection < 0 {
-            control(
-                f,
-                &format!("native-item-{index}"),
-                s(offer, "/description"),
-                rect(slot),
-                change(state, "selection", json!(index)),
-                &[],
-            );
-            let target = f.controls.last_mut().unwrap();
-            target.on_press = Some(target.action.clone());
-            target.native_held = true;
-            hover(f, snapshot, index);
-        }
-    }
-    let entry = offers
-        .iter()
-        .find(|v| n(v, "/index") == if selection >= 0 { selection } else { over });
-    let error = error_message(ui);
-    let message = if farewell {
-        "这次挑的商品还合心意吗？记得及时用上，欢迎下回再来！"
-    } else if !error.is_empty() {
-        match error {
-            "持有金不足。" => s(meta, "/insufficientMoneyText"),
-            "这类道具的携带数量已达八件。" => s(meta, "/capacityReachedText"),
-            error => error,
-        }
-    } else if result && tab == 1 {
-        ""
-    } else if result {
-        s(meta, "/purchasedText")
-    } else if selection >= 0 {
-        if tab == 1 {
-            // 0043A848 checks this visit's remaining display slots.
-            if offers.len() == 3 {
-                "研究所送来的装备请这次都领走。店里不能长期寄存，再不领取，我就得处理这批装备了。"
-            } else {
-                s(meta, "/retrieveText")
-            }
-        } else {
-            s(meta, "/confirmText")
-        }
-    } else if let Some(entry) = entry {
-        s(entry, "/description")
-    } else if sold_out {
-        "本次来访的这类商品已经售完，请选择其他分类。"
-    } else if tab == -1 && !greeting {
-        "请选择想查看的商品分类。"
-    } else if tab == 0 && empty_tab {
-        if view["hasHousing"] == false {
-            "购置住宅后，就可以在这里添置家具。"
-        } else if b(view, "/canAddFurniture") {
-            "每次来访可按顺序购买一件家具。本次的家具已经售出。"
-        } else {
-            "这间住宅的家具已经配齐。"
-        }
-    } else if tab == 1 && empty_tab {
-        "这里没有待领取的装备。请先到研究所预订。"
-    } else if greeting {
-        if b(view, "/missionContact") {
-            "暗号对上了。这是委托人要的情报，你现在可以回去交差。"
-        } else {
-            s(meta, "/greeting")
-        }
-    } else {
-        ""
-    };
-    if !message.is_empty() {
-        body(f, common, message);
-        f.texts.last_mut().unwrap().color = [100, 255, 255, 255];
-    }
-    if !result && let Some(entry) = entry.filter(|_| selection >= 0) {
-        confirm(f, common, state, ui, selection, !b(entry, "/available"));
-    }
-    // 0043BD8F and 0043BDB3 handle shop exit only in the outer shelf loop.
-    if !result && !farewell && selection < 0 {
-        back(f, &common["back"], ui, n(view, "/exitIndex"));
-    }
-    if farewell {
-        f.key = ITEM_SHOP_FAREWELL.into();
-        f.controls.clear();
-    }
-    if result {
-        // A category release takes priority over the full-screen dismissal.
-        // The back hit area relays the release without drawing the button.
-        delay(f, state, 2001, browse(return_tab));
-        control(
-            f,
-            "native-item-result-continue",
-            "继续",
-            Rect::new(0, 0, 640, 480),
-            browse(return_tab),
-            &[],
-        );
-        f.controls.last_mut().unwrap().z -= 1;
-        control(
-            f, "native-item-result-exit", "离开", rect(&common["back"][0]),
-            choose(n(view, "/exitIndex")), &[],
-        );
-    }
-}
-fn equipment(
-    f: &mut SceneFrame,
-    c: &SceneContent<'_>,
-    snapshot: &Value,
-    ui: &PresentationState,
-    common: &Value,
-    meta: &Value,
-    view: &Value,
-    state: &Value,
-) {
-    base(f, meta, state);
-    text(
-        f,
-        "native-equipment-money",
-        n(snapshot, "/stats/money").to_string(),
-        Rect::new(83, 17, 150, 20),
-        [255; 4],
-    );
-    let mode = s(view, "/mode");
-    let selection = selected(state);
-    let over = hovered(snapshot, ui);
-    let phase = s(state, "/phase");
-    let outcome = s(view, "/outcome");
-    let cancelled = phase == "cancelled";
-    let waiting = cancelled || !outcome.is_empty();
-    f.sampled_mouse_release = true;
-    if mode.is_empty() {
-        for (i, v) in a(meta, "/modes").iter().enumerate() {
-            let id = format!("native-equipment-mode-{i}");
-            strip(
-                f,
-                &id,
-                v,
-                choose(i as i32),
-                if i == 0 {
-                    "购买装备"
-                } else {
-                    "研究装备"
-                },
-                ui,
-                false,
-            );
-        }
-        body(f, common, s(meta, "/messages/greeting"));
-    } else if mode == "purchase" {
-        // The release that advances the description can immediately draw these buttons.
-        f.required_resources.extend(["yes", "no"].map(|id| s(&common[id], "/resource").to_owned()));
-        let id = n(view, "/offeredId").max(0) as usize;
-        f.palette_sections
-            .push((s(&meta["animations"][id], "/resource").into(), 2, 141));
-        moving(
-            f,
-            &format!("native-equipment-offer-{id}"),
-            &meta["animations"][id],
-            10,
-            true,
-            false,
-        );
-        if waiting {
-            body(f, common, if cancelled {
-                s(meta, "/messages/cancelled")
-            } else {
-                s(meta, &format!("/messages/{outcome}"))
-            });
-        } else if phase == "confirm" {
-            body(f, common, s(meta, "/messages/purchase"));
-            // The opening of confirmation can occur before these controls exist for input.
-            for (id, key, label, action) in [
-                ("native-yes", "yes", "购买装备", choose(0)),
-                ("native-no", "no", "取消购买", change(state, "phase", json!("cancelled"))),
-            ] {
-                let bounds = strip_bounds(&common[key]);
-                let hovered = contains(bounds, ui.pointer, HitMode::MouseHover, true);
-                let frame = if ui.pressed.as_deref() == Some(id) || hovered && ui.runtime.mouse_left_down {
-                    2
-                } else { u32::from(hovered || ui.hover.as_deref() == Some(id)) };
-                strip_face(f, id, &common[key], frame);
-                control(f, id, label, bounds, action, &[]);
-            }
-        } else {
-            body(
-                f,
-                common,
-                if phase == "intro" {
-                    if b(view, "/forcePurchase") {
-                        "欢迎来到装备研究所。你可以在这里投资研发装备，完成后到道具店领取。"
-                    } else {
-                        "感谢再次光临。研究所有一件新装备可以研发，请先查看介绍和费用。"
-                    }
-                } else {
-                    s(view, "/offered/description")
-                },
-            );
-            control(
-                f,
-                "native-equipment-description",
-                "继续",
-                Rect::new(0, 0, 640, 480),
-                change(state, "phase", json!(next_purchase_phase(phase).unwrap_or("confirm"))),
-                &[],
-            );
-        }
-    } else {
-        let result = &meta["resultAnimation"];
-        f.required_resources.push(s(result, "/resource").into());
-        layer(
-            f,
-            "native-research-background",
-            &meta["researchBackground"],
-            0,
-        );
-        f.palette_sections
-            .push((s(meta, "/research/resource").into(), 2, 161));
-        moving(
-            f,
-            "native-research-machine",
-            &meta["research"],
-            10,
-            true,
-            false,
-        );
-        if !waiting && selection < 0 {
-            for (i, entry) in a(view, "/entries").iter().take(8).enumerate() {
-                let mut v = meta["slots"][i].clone();
-                let description = rect(&v);
-                let resource = c.resolve(s(entry, "/resource"));
-                let media = c.media(&resource);
-                v["resource"] = json!(resource);
-                v["width"] = media["width"].clone();
-                v["height"] = media["height"].clone();
-                v["frameHeight"] = json!(n(&media, "/height") / 3);
-                let index = n(entry, "/index");
-                let id = format!("native-research-{index}");
-                // 0043D07F polls a 51×51 description region separately
-                // from the smaller 0045A090 bitmap button.
-                control(
-                    f,
-                    &format!("{id}-description"),
-                    s(entry, "/name"),
-                    description,
-                    Action::Noop,
-                    &[],
-                );
-                let description = f.controls.last_mut().unwrap();
-                description.enabled = false;
-                description.hover_when_disabled = true;
-                hover(f, snapshot, index);
-                strip(
-                    f,
-                    &id,
-                    &v,
-                    change(state, "selection", entry["index"].clone()),
-                    s(entry, "/name"),
-                    ui,
-                    b(entry, "/disabled"),
-                );
-                hover(f, snapshot, index);
-            }
-        }
-        let entry = a(view, "/entries")
-            .iter()
-            .find(|e| n(e, "/index") == if selection >= 0 { selection } else { over });
-        let description = entry.map(|entry| {
-            let index = n(entry, "/index") as usize;
-            if n(&view["known"][index], "/level") >= 4 {
-                return s(meta, "/messages/maximumLevel").to_owned();
-            }
-            format!(
-                "{}{}{}{}{}",
-                s(meta, "/messages/researchItem"),
-                s(entry, "/name"),
-                s(meta, "/messages/itemSeparator"),
-                s(meta, "/messages/researchPrice"),
-                n(entry, "/researchPrice")
-            )
-        });
-        body(
-            f,
-            common,
-            if cancelled {
-                s(meta, "/messages/cancelled")
-            } else if !outcome.is_empty() {
-                s(meta, &format!("/messages/{outcome}"))
-            } else if selection >= 0 {
-                s(meta, "/messages/confirmResearch")
-            } else if let Some(description) = &description {
-                description
-            } else {
-                s(meta, "/messages/research")
-            },
-        );
-        if outcome == "upgraded" {
-            f.palette_sections.push((s(result, "/resource").into(), 2, 161));
-            moving(f, RESEARCH_RESULT, result, 11, true, false);
-        } else if !waiting && let Some(entry) = entry.filter(|_| selection >= 0) {
-            confirm(f, common, state, ui, selection, b(entry, "/disabled"));
-            // 0043dd46 enters a farewell wait; declining research does not
-            // return to item selection.
-            f.controls.last_mut().unwrap().action =
-                change(state, "phase", json!("cancelled"));
-        }
-    }
-    if waiting {
-        control(
-            f,
-            if cancelled { "native-equipment-cancelled" } else { "native-equipment-continue" },
-            if cancelled { "离开装备商店" } else { "继续" },
-            Rect::new(0, 0, 640, 480),
-            request_equipment_exit(&state["scope"]),
-            &["Enter"],
-        );
-    }
-    if let Some(index) = view["exitIndex"]
-        .as_i64()
-        .or_else(|| view["continueIndex"].as_i64())
-    {
-        back(f, &common["back"], ui, index as i32);
-        // The mode selector checks Escape down at 0043d440; the purchase
-        // and research loop checks its release at 0043de16.
-        let back = f.controls.last_mut().unwrap();
-        back.action = request_equipment_exit(&state["scope"]);
-        if mode.is_empty() {
-            back.keys = vec!["Escape".into()];
-        }
-    }
-}
-fn career(
-    f: &mut SceneFrame,
-    _c: &SceneContent<'_>,
-    snapshot: &Value,
-    ui: &PresentationState,
-    common: &Value,
-    meta: &Value,
-    view: &Value,
-    state: &Value,
-) {
-    f.sampled_mouse_release = true;
-    layer(f, "native-career-background", &meta["background"], 0);
-    retain_back(f, &meta["exit"]);
-    f.palette = Some(s(meta, "/background/resource").into());
-    hud(f, snapshot, "career", None);
-    sound(f, "native-music", s(meta, "/music"), true, 0);
-    let selection = selected(state);
-    let over = hovered(snapshot, ui);
-    let sex = usize::from(s(snapshot, "/player/sex") == "female");
-    let visit_message = match n(view, "/visits") {
-        0 => "/messages/firstVisit",
-        1 => "/messages/secondVisit",
-        _ => "/messages/laterVisit",
-    };
-    f.palette_sections.push((
-        s(&meta["entries"][0]["actors"][sex], "/resource").into(),
-        2,
-        141,
-    ));
-    f.palette_sections
-        .push(("install/public/button/yes_a.flc".into(), 163, 200));
-    let entries: Vec<_> = a(view, "/careers")
-        .iter()
-        .filter(|e| n(e, "/id") != n(snapshot, "/life/profession"))
-        .collect();
-    // The native constructor loads every list label and both arrow states.
-    // Keep them resident before accepting input: loading a newly visible row
-    // or pressed arrow would otherwise cancel the active pointer capture.
-    let mut scroll_resources: Vec<String> = entries
-        .iter()
-        .map(|entry| {
-            s(
-                &meta["entries"][n(entry, "/index") as usize]["label"],
-                "/resource",
-            )
-            .to_owned()
-        })
-        .chain(
-            a(meta, "/scroll/parts")
-                .iter()
-                .map(|part| s(part, "/resource").to_owned()),
-        )
-        .filter(|resource| !resource.is_empty())
-        .collect();
-    scroll_resources.sort();
-    scroll_resources.dedup();
-    f.required_resources.extend(scroll_resources);
-    if s(state, "/phase") == "transition" && selection >= 0 {
-        f.sprites.clear();
-        f.texts.clear();
-        f.palette_sections.clear();
-        f.palette = Some(s(meta, "/transitionIn/resource").into());
-        moving(
-            f,
-            "native-career-transition-in",
-            &meta["transitionIn"],
-            0,
-            true,
-            true,
-        );
-        let mut actor = meta["entries"][selection as usize]["actors"][sex].clone();
-        actor["x"] = json!(260);
-        actor["y"] = json!(n(state, "/actorY"));
-        moving(f, "native-career-transition-actor", &actor, 1, true, false);
-        moving(
-            f,
-            "native-career-transition-out",
-            &meta["transitionOut"],
-            2,
-            true,
-            true,
-        );
-        if ui
-            .runtime
-            .animations
-            .get("native-career-transition-in")
-            .is_some_and(|clock| clock.frame + 1 >= n(&meta["transitionIn"], "/frameCount") as u32)
-        {
-            f.requests.push(SceneRequest::AfterDelay {
-                elapsed_ms: 0,
-                delay_ms: 0,
-                action: choose(selection),
-            });
-        }
-        back(f, &meta["exit"], ui, selection);
-        return;
-    }
-    if s(state, "/phase") == "intro" {
-        let mut intro = meta["intro"].clone();
-        // The introduction uses palette index 1 as its color key.
-        intro["transparent"] = json!(1);
-        moving(f, "native-career-intro", &intro, 10, true, true);
-        if ui.runtime.animations.get("native-career-intro").is_some_and(|clock| {
-            clock.frame + 1 >= n(&meta["intro"], "/frameCount") as u32
-        }) {
-            layer(f, "native-career-detail", &meta["defaultDetail"], 11);
-            body(f, common, s(meta, "/messages/greeting"));
-        }
-        control(
-            f,
-            "native-career-enter",
-            "继续",
-            Rect::new(0, 0, 640, 480),
-            change(state, "phase", json!("menu")),
-            &["Enter"],
-        );
-        // 0042e895 polls for a held left button in addition to the release check.
-        let ctl = f.controls.last_mut().unwrap();
-        ctl.on_press = Some(ctl.action.clone());
-        ctl.native_held = true;
-        return;
-    }
-    let start = n(state, "/scroll")
-        .max(0)
-        .min((entries.len() as i32 - 10).max(0)) as usize;
-    for (row, entry) in entries.iter().skip(start).take(10).enumerate() {
-        let index = n(entry, "/index");
-        let mut v = meta["entries"][index as usize]["label"].clone();
-        v["x"] = meta["rows"][row]["x"].clone();
-        v["y"] = meta["rows"][row]["y"].clone();
-        let i = image(f, &format!("native-career-label-{index}"), &v, 20).unwrap();
-        let sp = &mut f.sprites[i];
-        sp.frame_count = Some(3);
-        sp.height = Some(n(&v, "/height") as u32 / 3);
-        sp.frame = if over == index || selection == index {
-            1
-        } else if b(entry, "/disabled") {
-            2
-        } else {
-            0
-        };
-        control(
-            f,
-            &format!("native-career-{index}"),
-            s(entry, "/name"),
-            rect(&meta["rows"][row]),
-            change(state, "selection", json!(index)),
-            &[],
-        );
-        hover(f, snapshot, index);
-        if n(entry, "/level") == 5 {
-            let mut star = meta["marker"].clone();
-            star["x"] = v["x"].clone();
-            star["y"] = v["y"].clone();
-            let i = image(f, &format!("native-career-star-{index}"), &star, 22).unwrap();
-            f.sprites[i].frame_count = Some(2);
-            f.sprites[i].height = Some(17);
-        }
-    }
-    let scroll = &meta["scroll"];
-    let parts = a(scroll, "/parts");
-    let x = n(scroll, "/x");
-    let y = n(scroll, "/y");
-    let track_height = n(&parts[4], "/height").max(1);
-    let scroll_step = (track_height / entries.len().max(1) as i32).max(1);
-    for (id, part, top, delta) in [
-        ("up", 0, y, -1),
-        (
-            "down",
-            2,
-            y + n(&parts[0], "/height") + n(&parts[4], "/height"),
-            1,
-        ),
-    ] {
-        let mut v = parts[part
-            + usize::from(ui.pressed.as_deref() == Some(&format!("native-career-scroll-{id}")))]
-        .clone();
-        v["x"] = json!(x);
-        v["y"] = json!(top);
-        layer(f, &format!("native-career-scroll-{id}"), &v, 25);
-        let next = (start as i32 + delta).clamp(0, (entries.len() as i32 - 10).max(0));
-        let mut next_state = state.clone();
-        next_state["scrollPercent"] = json!(next * scroll_step);
-        control(
-            f,
-            &format!("native-career-scroll-{id}"),
-            if delta < 0 {
-                "上一项职业"
-            } else {
-                "下一项职业"
-            },
-            rect(&v),
-            change(&next_state, "scroll", json!(next)),
-            &[if delta < 0 { "ArrowUp" } else { "ArrowDown" }],
-        );
-    }
-    let mut track = parts[4].clone();
-    track["x"] = json!(x);
-    track["y"] = json!(y + n(&parts[0], "/height"));
-    layer(f, "native-career-track", &track, 24);
-    control(
-        f,
-        "native-career-scroll-track",
-        "滚动职业列表",
-        Rect::new(
-            x,
-            n(&track, "/y"),
-            n(&parts[0], "/width") as u32,
-            track_height as u32,
-        ),
-        change(state, "scroll", json!(start)),
-        &[],
-    );
-    f.controls.last_mut().unwrap().native_scroll = Some(crate::scene::NativeScroll {
-        item_count: entries.len() as u32,
-        visible_items: 10,
-        top_button_height: n(&parts[0], "/height") as u32,
-        pixel_step: None,
-    });
-    let range = (n(&parts[4], "/height") - n(&parts[5], "/height")).max(0);
-    let percent = state["scrollPercent"]
-        .as_i64()
-        .map(|v| v.clamp(0, 100) as i32)
-        .unwrap_or(start as i32 * scroll_step);
-    let mut thumb = parts[5].clone();
-    thumb["x"] = json!(x);
-    thumb["y"] = json!(n(&track, "/y") + (percent * track_height / 100).min(range));
-    layer(f, "native-career-thumb", &thumb, 26);
-    if let Some(entry) = entries.iter().find(|e| n(e, "/index") == selection) {
-        let e = &meta["entries"][selection as usize];
-        layer(f, "native-career-detail", &e["detail"], 5);
-        moving(
-            f,
-            &format!("native-career-actor-{selection}"),
-            &e["actors"][sex],
-            6,
-            true,
-            false,
-        );
-        let mut y = if selection == 21 || selection == 22 {
-            168
-        } else {
-            173
-        };
-        let step = if selection == 21 || selection == 22 {
-            21
-        } else {
-            25
-        };
-        for key in [
-            "intelligence",
-            "morality",
-            "charm",
-            "stamina",
-            "money",
-            "baseSalary",
-        ] {
-            let value = n(entry, &format!("/{key}"));
-            if value != 0 {
-                number(
-                    f,
-                    &format!("native-career-requirement-{key}"),
-                    value,
-                    448,
-                    y,
-                    [255, 255, 0, 255],
-                );
-                y += step;
-            }
-        }
-        text(
-            f,
-            "native-career-effect",
-            s(e, "/description"),
-            Rect::new(310, 276, 220, 30),
-            [0, 0, 0, 255],
-        );
-        let accepted = s(state, "/phase") == "accepted";
-        let message = if accepted {
-            "已选定这份职业。你可以观看变身，也可以离开并完成转职。"
-        } else if b(entry, "/eligible") {
-            s(meta, "/messages/confirm")
-        } else if s(entry, "/ineligibility") == "mastered" || n(entry, "/level") == 5 {
-            s(meta, "/messages/current")
-        } else if s(entry, "/ineligibility") == "education" {
-            s(meta, "/messages/degree")
-        } else {
-            s(meta, "/messages/insufficient")
-        };
-        body(f, common, message);
-        if accepted {
-            strip(
-                f,
-                "native-career-accepted",
-                &common["yes"],
-                change(state, "phase", json!("transition")),
-                "观看变身",
-                ui,
-                false,
-            );
-            f.controls.last_mut().unwrap().keys = vec!["Enter".into()];
-            back(f, &meta["exit"], ui, selection);
-            f.controls.last_mut().unwrap().keys.clear();
-        } else if b(entry, "/eligible") {
-            strip(
-                f,
-                "native-yes",
-                &common["yes"],
-                change(state, "phase", json!("accepted")),
-                "确定职业",
-                ui,
-                false,
-            );
-            strip(
-                f,
-                "native-no",
-                &common["no"],
-                change(state, "selection", json!(-1)),
-                "取消",
-                ui,
-                false,
-            );
-        }
-    } else {
-        layer(f, "native-career-detail", &meta["defaultDetail"], 5);
-        body(f, common, s(meta, visit_message));
-    }
-    if s(state, "/phase") == "accepted" {
-        for control in &mut f.controls {
-            if !matches!(control.id.as_str(), "native-career-accepted" | "native-back") {
-                control.enabled = false;
-            }
-        }
-        // The Escape branch at 0042f128 only exits in stages 0 and 2.
-        return;
-    }
-    back(f, &meta["exit"], ui, n(view, "/exitIndex"));
-    // Career's separate loop uses key down (0042e400), unlike storefronts.
-    let exit = f.controls.last_mut().unwrap();
-    exit.keys = vec!["Escape".into()];
-    if n(snapshot, "/life/profession") == -1 {
-        exit.label = if b(view, "/enteringAdulthood") { "接受推荐职业" } else { "暂不择业" }.into();
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2042,8 +1243,14 @@ mod tests {
                     choose(24)
                 };
                 assert_eq!(by_id(&f, "native-back").action, leave);
-                assert_eq!(by_id(&f, "native-back").keys,
-                    [if ["career", "equipmentWorkshop"].contains(&kind) { "Escape" } else { "Escape:up" }]);
+                assert_eq!(
+                    by_id(&f, "native-back").keys,
+                    [if ["career", "equipmentWorkshop"].contains(&kind) {
+                        "Escape"
+                    } else {
+                        "Escape:up"
+                    }]
+                );
             }
         }
     }
@@ -2064,14 +1271,22 @@ mod tests {
         assert!(f.sampled_mouse_release);
         ui.pressed = Some("native-stat-7".into());
         let held = render(&c, &snapshot, &ui);
-        assert!(held.sprites.iter().any(|v| v.id == "native-stat-7" && v.frame == 2));
+        assert!(
+            held.sprites
+                .iter()
+                .any(|v| v.id == "native-stat-7" && v.frame == 2)
+        );
         assert!(!held.controls.iter().any(|v| v.id == "native-yes"));
         ui.pressed = None;
         ui.hover = Some("native-stat-7".into());
         field(&mut ui, &by_id(&f, "native-stat-7").action);
         let f = render(&c, &snapshot, &ui);
         assert_eq!(by_id(&f, "native-yes").action, choose(7));
-        assert!(f.sprites.iter().any(|v| v.id == "native-stat-7" && v.frame == 1));
+        assert!(
+            f.sprites
+                .iter()
+                .any(|v| v.id == "native-stat-7" && v.frame == 1)
+        );
         assert!(
             f.sprites
                 .iter()
@@ -2109,7 +1324,12 @@ mod tests {
         let initial = render(&c, &snapshot, &ui);
         let offer = by_id(&initial, "native-stat-0");
         let text = |ui: &PresentationState| {
-            render(&c, &snapshot, ui).texts.into_iter().find(|text| text.id == "native-text").unwrap().text
+            render(&c, &snapshot, ui)
+                .texts
+                .into_iter()
+                .find(|text| text.id == "native-text")
+                .unwrap()
+                .text
         };
         let greeting = text(&ui);
         for elapsed in [3999, 4000, 4100] {
@@ -2121,8 +1341,22 @@ mod tests {
             field(&mut ui, offer.on_leave.as_ref().unwrap());
             retain_stat_shop_description(&snapshot, &mut ui);
             let front = render(&c, &snapshot, &ui);
-            assert_eq!(front.texts.iter().filter(|text| text.id == "native-text").count(), 1);
-            assert_eq!(text(&ui), if elapsed < 4000 { greeting.as_str() } else { description.as_str() });
+            assert_eq!(
+                front
+                    .texts
+                    .iter()
+                    .filter(|text| text.id == "native-text")
+                    .count(),
+                1
+            );
+            assert_eq!(
+                text(&ui),
+                if elapsed < 4000 {
+                    greeting.as_str()
+                } else {
+                    description.as_str()
+                }
+            );
         }
     }
     #[test]
@@ -2142,13 +1376,35 @@ mod tests {
             let front = render(&c, &snapshot, &ui);
             assert_eq!(front.key, STAT_SHOP_GROWTH_FRONT);
             assert!(front.controls.is_empty());
-            let value = |id| front.texts.iter().find(|text| text.id == id).unwrap().text.as_str();
-            let digits: Vec<_> = front.sprites.iter().filter(|s| s.id.starts_with("native-stat-growth-digit-"))
-                .map(|s| (s.x, s.y)).collect();
-            let effect = front.sprites.iter().find(|s| s.id == "native-stat-growth-effect");
+            let value = |id| {
+                front
+                    .texts
+                    .iter()
+                    .find(|text| text.id == id)
+                    .unwrap()
+                    .text
+                    .as_str()
+            };
+            let digits: Vec<_> = front
+                .sprites
+                .iter()
+                .filter(|s| s.id.starts_with("native-stat-growth-digit-"))
+                .map(|s| (s.x, s.y))
+                .collect();
+            let effect = front
+                .sprites
+                .iter()
+                .find(|s| s.id == "native-stat-growth-effect");
             assert_eq!(effect.map(|s| s.frame), (i <= 10).then_some(i as u32));
             assert_eq!(value("native-money"), "10000");
-            assert_eq!(value("native-charm"), match i { 0..=20 => "100", 21..=32 => "140", _ => "145" });
+            assert_eq!(
+                value("native-charm"),
+                match i {
+                    0..=20 => "100",
+                    21..=32 => "140",
+                    _ => "145",
+                }
+            );
             match i {
                 10 => assert_eq!(digits, [(356, 230), (386, 230), (356, 214)]),
                 21 => assert_eq!(digits, [(386, 230), (356, 46)]),
@@ -2162,7 +1418,11 @@ mod tests {
             if i == 0 {
                 update(&c, &snapshot, &mut ui, 114);
                 let held = render(&c, &snapshot, &ui);
-                assert!(held.sprites.iter().any(|s| s.id == "native-stat-growth-effect" && s.frame == 0));
+                assert!(
+                    held.sprites
+                        .iter()
+                        .any(|s| s.id == "native-stat-growth-effect" && s.frame == 0)
+                );
                 finish_native_panel_submission(&held, &snapshot, &mut ui);
             }
             update(&c, &snapshot, &mut ui, if i == 0 { 1 } else { 115 });
@@ -2175,9 +1435,24 @@ mod tests {
         accept_stat_shop_purchase(&snapshot, &paid, &mut ui);
         ui.runtime.stat_shop_growth = None;
         let shelf = render(&c, &paid, &ui);
-        assert!(shelf.controls.iter().any(|control| control.id == "native-stat-0"));
-        assert!(!shelf.controls.iter().any(|control| control.id == "native-yes"));
-        assert!(shelf.texts.iter().any(|text| text.id == "native-money" && text.text == "7800"));
+        assert!(
+            shelf
+                .controls
+                .iter()
+                .any(|control| control.id == "native-stat-0")
+        );
+        assert!(
+            !shelf
+                .controls
+                .iter()
+                .any(|control| control.id == "native-yes")
+        );
+        assert!(
+            shelf
+                .texts
+                .iter()
+                .any(|text| text.id == "native-money" && text.text == "7800")
+        );
     }
 
     #[test]
@@ -2208,18 +1483,36 @@ mod tests {
             let frame = render(&c, &paid, &ui);
             assert_eq!(frame.key, FURNITURE_GROWTH_FRONT);
             assert_eq!(n(&ui.profile, "/_nativePanel/elapsed"), 0);
-            let intelligence = frame.texts.iter().find(|text| text.id == "native-intelligence").unwrap();
-            assert_eq!(intelligence.text, match i { 0..=28 => "100", 29..=41 => "120", _ => "125" });
-            let digits: Vec<_> = frame.sprites.iter()
+            let intelligence = frame
+                .texts
+                .iter()
+                .find(|text| text.id == "native-intelligence")
+                .unwrap();
+            assert_eq!(
+                intelligence.text,
+                match i {
+                    0..=28 => "100",
+                    29..=41 => "120",
+                    _ => "125",
+                }
+            );
+            let digits: Vec<_> = frame
+                .sprites
+                .iter()
                 .filter(|sprite| sprite.id.starts_with("native-stat-growth-digit-"))
                 .map(|sprite| {
                     assert!(sprite.index_map.contains(&[254, 1]));
                     (sprite.x, sprite.y)
                 })
                 .collect();
-            let effect = frame.sprites.iter().find(|sprite| sprite.id == "native-stat-growth-effect");
-            assert_eq!(effect.map(|sprite| (sprite.x, sprite.y, sprite.frame)),
-                (i <= 17).then_some((77, 160, i as u32)));
+            let effect = frame
+                .sprites
+                .iter()
+                .find(|sprite| sprite.id == "native-stat-growth-effect");
+            assert_eq!(
+                effect.map(|sprite| (sprite.x, sprite.y, sprite.frame)),
+                (i <= 17).then_some((77, 160, i as u32))
+            );
             match i {
                 0 => assert_eq!(digits, [(77, 230), (107, 230)]),
                 17 => assert_eq!(digits, [(77, 230), (107, 230), (77, 214)]),
@@ -2243,9 +1536,20 @@ mod tests {
         let result = render(&c, &paid, &ui);
         assert!(by_id(&result, "native-item-result-continue").enabled);
         assert!(result.texts.iter().any(|text| text.id == "native-text"));
-        assert!(result.sprites.iter().any(|sprite| sprite.id == "native-layer-1"));
-        assert!(result.requests.iter().any(|request|
-            matches!(request, SceneRequest::AfterDelay { elapsed_ms: 0, delay_ms: 2001, .. })));
+        assert!(
+            result
+                .sprites
+                .iter()
+                .any(|sprite| sprite.id == "native-layer-1")
+        );
+        assert!(result.requests.iter().any(|request| matches!(
+            request,
+            SceneRequest::AfterDelay {
+                elapsed_ms: 0,
+                delay_ms: 2001,
+                ..
+            }
+        )));
 
         let effect = render(&c, &paid, &skip);
         let escape = by_id(&effect, "native-furniture-growth-skip");
@@ -2253,8 +1557,18 @@ mod tests {
         field(&mut skip, &escape.action);
         update(&c, &paid, &mut skip, 1);
         let clear = render(&c, &paid, &skip);
-        assert!(clear.sprites.iter().all(|sprite| sprite.id == "native-layer-0"));
-        assert!(clear.texts.iter().any(|text| text.id == "native-intelligence" && text.text == "125"));
+        assert!(
+            clear
+                .sprites
+                .iter()
+                .all(|sprite| sprite.id == "native-layer-0")
+        );
+        assert!(
+            clear
+                .texts
+                .iter()
+                .any(|text| text.id == "native-intelligence" && text.text == "125")
+        );
         finish_native_panel_submission(&clear, &paid, &mut skip);
         assert!(by_id(&render(&c, &paid, &skip), "native-item-result-continue").enabled);
     }
@@ -2263,11 +1577,19 @@ mod tests {
     fn capped_stat_shop_third_payment_submits_buttons_then_waits_without_shelf() {
         let c = content();
         let mut snapshot = snapshot("statShop");
-        let offers: Vec<_> = c.rules["statShops"]["young"][0].as_array().unwrap()
-            .iter().take(2).enumerate().map(|(index, item)| json!({
-                "index":index,"group":0,"resource":item["resource"],"name":item["name"],
-                "price":item["price"],"amount":item["amount"]
-            })).collect();
+        let offers: Vec<_> = c.rules["statShops"]["young"][0]
+            .as_array()
+            .unwrap()
+            .iter()
+            .take(2)
+            .enumerate()
+            .map(|(index, item)| {
+                json!({
+                    "index":index,"group":0,"resource":item["resource"],"name":item["name"],
+                    "price":item["price"],"amount":item["amount"]
+                })
+            })
+            .collect();
         snapshot["nativeView"]["offers"] = json!(offers);
         snapshot["nativeView"]["purchases"] = json!(2);
         snapshot["nativeView"]["exitIndex"] = json!(2);
@@ -2286,9 +1608,19 @@ mod tests {
             update(&c, &paid, &mut ui, step);
             let wait = render(&c, &paid, &ui);
             assert_eq!(wait.controls.len(), 1);
-            assert!(wait.sprites.iter().all(|sprite| !sprite.id.starts_with("native-stat-")));
-            assert_eq!(wait.texts.iter().find(|text| text.id == "native-text").unwrap().text,
-                s(c.native_ui(), "/statShop/messages/completed"));
+            assert!(
+                wait.sprites
+                    .iter()
+                    .all(|sprite| !sprite.id.starts_with("native-stat-"))
+            );
+            assert_eq!(
+                wait.texts
+                    .iter()
+                    .find(|text| text.id == "native-text")
+                    .unwrap()
+                    .text,
+                s(c.native_ui(), "/statShop/messages/completed")
+            );
             assert!(wait.requests.iter().any(|request| matches!(request,
                 SceneRequest::AfterDelay { elapsed_ms, delay_ms: 2000, action }
                     if *elapsed_ms == elapsed && *action == choose(2))));
@@ -2312,13 +1644,20 @@ mod tests {
                 field(&mut ui, &by_id(&shelf, "native-stat-0").action);
                 let confirm = render(&c, &snapshot, &ui);
                 if rejection {
-                    field(&mut ui, by_id(&shelf, "native-stat-0").on_hover.as_ref().unwrap());
+                    field(
+                        &mut ui,
+                        by_id(&shelf, "native-stat-0").on_hover.as_ref().unwrap(),
+                    );
                     assert!(accept_stat_shop_rejection(&snapshot, &mut ui));
                 } else {
                     field(&mut ui, &by_id(&confirm, "native-no").action);
                 }
                 let frame = |scene: &SceneFrame, id| {
-                    scene.sprites.iter().find(|sprite| sprite.id == id).map(|sprite| sprite.frame)
+                    scene
+                        .sprites
+                        .iter()
+                        .find(|sprite| sprite.id == id)
+                        .map(|sprite| sprite.frame)
                 };
                 retain_stat_shop_description(&snapshot, &mut ui);
                 let next = render(&c, &snapshot, &ui);
@@ -2326,11 +1665,26 @@ mod tests {
                 assert_eq!(frame(&next, "native-yes"), None);
                 assert_eq!(frame(&next, "native-no"), None);
                 assert_eq!(frame(&next, "native-stat-1"), Some(0));
-                let message = if rejection { s(messages, "/insufficient") }
-                    else if elapsed < 4000 { s(messages, "/greeting") }
-                    else { "" };
-                assert_eq!(next.texts.iter().find(|text| text.id == "native-text").unwrap().text, message);
-                assert!(next.texts.iter().all(|text| text.id != "stat-shop-greeting"));
+                let message = if rejection {
+                    s(messages, "/insufficient")
+                } else if elapsed < 4000 {
+                    s(messages, "/greeting")
+                } else {
+                    ""
+                };
+                assert_eq!(
+                    next.texts
+                        .iter()
+                        .find(|text| text.id == "native-text")
+                        .unwrap()
+                        .text,
+                    message
+                );
+                assert!(
+                    next.texts
+                        .iter()
+                        .all(|text| text.id != "stat-shop-greeting")
+                );
             }
         }
     }
@@ -2362,14 +1716,28 @@ mod tests {
         let mut ui = view_ui(&snapshot);
         let f = render(&c, &snapshot, &ui);
         assert!(by_id(&f, "native-item-enter").keys.is_empty());
-        assert!(f.sprites.iter().all(|sprite| !sprite.id.starts_with("native-category-")));
+        assert!(
+            f.sprites
+                .iter()
+                .all(|sprite| !sprite.id.starts_with("native-category-"))
+        );
         let mut timed = ui.clone();
         update(&c, &snapshot, &mut timed, 11999);
-        assert!(render(&c, &snapshot, &timed).sprites.iter()
-            .all(|sprite| !sprite.id.starts_with("native-category-")));
+        assert!(
+            render(&c, &snapshot, &timed)
+                .sprites
+                .iter()
+                .all(|sprite| !sprite.id.starts_with("native-category-"))
+        );
         update(&c, &snapshot, &mut timed, 1);
-        assert_eq!(render(&c, &snapshot, &timed).sprites.iter()
-            .filter(|sprite| sprite.id.starts_with("native-category-")).count(), 4);
+        assert_eq!(
+            render(&c, &snapshot, &timed)
+                .sprites
+                .iter()
+                .filter(|sprite| sprite.id.starts_with("native-category-"))
+                .count(),
+            4
+        );
         field(&mut ui, &by_id(&f, "native-category-2").action);
         let f = render(&c, &snapshot, &ui);
         assert!(by_id(&f, "native-category-2").enabled);
@@ -2380,7 +1748,11 @@ mod tests {
             assert_eq!(offer.bounds, Rect::new(x, 44, 177, 194));
             assert!(offer.native_held);
             assert_eq!(offer.on_press.as_ref(), Some(&offer.action));
-            let sprite = f.sprites.iter().find(|sprite| sprite.id == offer.id).unwrap();
+            let sprite = f
+                .sprites
+                .iter()
+                .find(|sprite| sprite.id == offer.id)
+                .unwrap();
             assert_eq!((sprite.width, sprite.height), (None, None));
             assert_eq!(sprite.transparent, Transparency::Index(1));
         }
@@ -2389,7 +1761,11 @@ mod tests {
         let f = render(&c, &snapshot, &ui);
         assert_eq!(by_id(&f, "native-yes").action, choose(7));
         assert!(f.controls.iter().all(|control| control.id != "native-back"));
-        assert!(f.sprites.iter().all(|sprite| !sprite.id.starts_with("native-back-")));
+        assert!(
+            f.sprites
+                .iter()
+                .all(|sprite| !sprite.id.starts_with("native-back-"))
+        );
         field(&mut ui, &by_id(&f, "native-no").action);
         ui.profile["_nativeHover"] = Value::Null;
         assert_eq!(selected(&ui.profile["_nativePanel"]), -1);
@@ -2397,7 +1773,12 @@ mod tests {
         let shelf = render(&c, &snapshot, &ui);
         assert!(by_id(&shelf, "native-back").enabled);
         assert!(by_id(&shelf, "native-item-7").enabled);
-        assert!(!shelf.controls.iter().any(|control| control.id == "native-no"));
+        assert!(
+            !shelf
+                .controls
+                .iter()
+                .any(|control| control.id == "native-no")
+        );
         assert!(shelf.texts.iter().all(|text| text.id != "native-text"));
         snapshot["nativeView"]["offers"][1]["purchased"] = json!(true);
         let f = render(&c, &snapshot, &ui);
@@ -2409,11 +1790,16 @@ mod tests {
         let c = content();
         let mut snapshot = snapshot("itemShop");
         snapshot["nativeView"]["offers"] = json!(
-            a(c.rules, "/itemShop/ordinaryYoung").iter().take(3).enumerate().map(|(index, item)| json!({
-                "index": index, "category": 2, "catalogIndex": item["index"],
-                "resource": item["resource"], "description": item["description"],
-                "available": true, "purchased": false,
-            })).collect::<Vec<_>>()
+            a(c.rules, "/itemShop/ordinaryYoung")
+                .iter()
+                .take(3)
+                .enumerate()
+                .map(|(index, item)| json!({
+                    "index": index, "category": 2, "catalogIndex": item["index"],
+                    "resource": item["resource"], "description": item["description"],
+                    "available": true, "purchased": false,
+                }))
+                .collect::<Vec<_>>()
         );
         let mut ui = view_ui(&snapshot);
         ui.profile["_nativePanel"]["tab"] = json!(2);
@@ -2431,14 +1817,23 @@ mod tests {
             (290, Some(0), 0, 219),
             (291, Some(0), 1, 291),
         ] {
-            ui.profile["_nativeHover"] = hit.map_or(Value::Null, |index| json!({
-                "scope": scope(&snapshot), "index": index,
-            }));
+            ui.profile["_nativeHover"] = hit.map_or(Value::Null, |index| {
+                json!({
+                    "scope": scope(&snapshot), "index": index,
+                })
+            });
             super::super::clocks::update_animations(&c, &snapshot, &mut ui, now - clock);
             let frame = super::super::compose(&c, &snapshot, &ui);
-            let item = frame.sprites.iter().find(|sprite| sprite.id == "native-item-0").unwrap();
+            let item = frame
+                .sprites
+                .iter()
+                .find(|sprite| sprite.id == "native-item-0")
+                .unwrap();
             assert_eq!(item.frame, expected, "shelf frame at {now}ms");
-            assert_eq!(ui.runtime.animations["native-item-0"].elapsed_ms, u64::from(now - last_advance));
+            assert_eq!(
+                ui.runtime.animations["native-item-0"].elapsed_ms,
+                u64::from(now - last_advance)
+            );
             clock = now;
         }
     }
@@ -2446,10 +1841,14 @@ mod tests {
     fn native_item_results_share_the_original_deadline_and_prioritize_categories() {
         let evidence: Value = serde_json::from_str(include_str!(
             "../../../../tests/fixtures/original-shop-result.json"
-        )).unwrap();
+        ))
+        .unwrap();
         let c = content();
-        for (error, message) in [("", "purchased"), ("持有金不足。", "insufficientMoney"),
-            ("这类道具的携带数量已达八件。", "capacityReached")] {
+        for (error, message) in [
+            ("", "purchased"),
+            ("持有金不足。", "insufficientMoney"),
+            ("这类道具的携带数量已达八件。", "capacityReached"),
+        ] {
             let mut snapshot = snapshot("itemShop");
             let item = &c.rules["itemShop"]["ordinaryYoung"][0];
             snapshot["nativeView"]["offers"] = json!([
@@ -2473,17 +1872,32 @@ mod tests {
             let before = snapshot.clone();
             assert!(accept_item_shop_result(&snapshot, &mut ui));
             let frame = render(&c, &snapshot, &ui);
-            assert!(frame.texts.iter().any(|text|
-                text.text == evidence["messages"][message]["text"].as_str().unwrap()));
+            assert!(
+                frame.texts.iter().any(
+                    |text| text.text == evidence["messages"][message]["text"].as_str().unwrap()
+                )
+            );
             let resume = by_id(&frame, "native-item-result-continue");
             let category = by_id(&frame, "native-category-3");
             assert!(resume.enabled && category.enabled && category.z > resume.z);
-            assert!(frame.controls.iter().all(|control| control.id != "native-back"));
-            assert!(frame.sprites.iter().all(|sprite| !sprite.id.starts_with("native-back-")));
+            assert!(
+                frame
+                    .controls
+                    .iter()
+                    .all(|control| control.id != "native-back")
+            );
+            assert!(
+                frame
+                    .sprites
+                    .iter()
+                    .all(|sprite| !sprite.id.starts_with("native-back-"))
+            );
             assert_eq!(resume.bounds, Rect::new(0, 0, 640, 480));
             assert!(resume.keys.is_empty());
             assert!(resume.on_press.is_none());
-            assert!(frame.sprites.iter().all(|sprite| !["native-item-0", "native-yes", "native-no"].contains(&sprite.id.as_str())));
+            assert!(frame.sprites.iter().all(|sprite| {
+                !["native-item-0", "native-yes", "native-no"].contains(&sprite.id.as_str())
+            }));
             assert_eq!(s(&ui.profile, "/_nativePanel/phase"), "result");
             assert_eq!(n(&ui.profile, "/_nativePanel/elapsed"), 0);
 
@@ -2492,10 +1906,18 @@ mod tests {
             clicked.profile["_nativeError"] = Value::Null;
             let shelf = render(&c, &snapshot, &clicked);
             assert!(by_id(&shelf, "native-category-3").enabled);
-            assert!(shelf.controls.iter().all(|control| control.id != "native-item-result-continue"));
+            assert!(
+                shelf
+                    .controls
+                    .iter()
+                    .all(|control| control.id != "native-item-result-continue")
+            );
             assert_eq!(s(&clicked.profile, "/_nativePanel/phase"), "menu");
             assert_eq!(selected(&clicked.profile["_nativePanel"]), -1);
-            assert_eq!(n(&clicked.profile, "/_nativePanel/tab"), if error.is_empty() { -1 } else { 2 });
+            assert_eq!(
+                n(&clicked.profile, "/_nativePanel/tab"),
+                if error.is_empty() { -1 } else { 2 }
+            );
 
             let exit = by_id(&frame, "native-item-result-exit");
             assert_eq!(exit.bounds, Rect::new(519, 272, 62, 62));
@@ -2503,21 +1925,44 @@ mod tests {
             assert_eq!(exit.action, choose(2));
 
             update(&c, &snapshot, &mut ui, 2000);
-            let mut restored: PresentationState = serde_json::from_value(serde_json::to_value(&ui).unwrap()).unwrap();
+            let mut restored: PresentationState =
+                serde_json::from_value(serde_json::to_value(&ui).unwrap()).unwrap();
             let frame = render(&c, &snapshot, &restored);
-            assert!(!frame.sprites.iter().any(|sprite| sprite.id == "native-item-0"));
-            assert!(frame.requests.iter().any(|request| matches!(request,
-                SceneRequest::AfterDelay { elapsed_ms: 2000, delay_ms: 2001, .. })));
+            assert!(
+                !frame
+                    .sprites
+                    .iter()
+                    .any(|sprite| sprite.id == "native-item-0")
+            );
+            assert!(frame.requests.iter().any(|request| matches!(
+                request,
+                SceneRequest::AfterDelay {
+                    elapsed_ms: 2000,
+                    delay_ms: 2001,
+                    ..
+                }
+            )));
             update(&c, &snapshot, &mut restored, 1);
             let frame = render(&c, &snapshot, &restored);
-            let action = frame.requests.iter().find_map(|request| match request {
-                SceneRequest::AfterDelay { elapsed_ms: 2001, delay_ms: 2001, action } => Some(action),
-                _ => None,
-            }).unwrap();
+            let action = frame
+                .requests
+                .iter()
+                .find_map(|request| match request {
+                    SceneRequest::AfterDelay {
+                        elapsed_ms: 2001,
+                        delay_ms: 2001,
+                        action,
+                    } => Some(action),
+                    _ => None,
+                })
+                .unwrap();
             field(&mut restored, action);
             assert_eq!(s(&restored.profile, "/_nativePanel/phase"), "menu");
             assert_eq!(selected(&restored.profile["_nativePanel"]), -1);
-            assert_eq!(n(&restored.profile, "/_nativePanel/tab"), if error.is_empty() { -1 } else { 2 });
+            assert_eq!(
+                n(&restored.profile, "/_nativePanel/tab"),
+                if error.is_empty() { -1 } else { 2 }
+            );
             assert_eq!(snapshot, before);
         }
     }
@@ -2537,7 +1982,10 @@ mod tests {
             ui.profile["_nativePanel"]["tab"] = json!(2);
             ui.profile["_nativePanel"]["selection"] = json!(0);
             let result = render(&c, &snapshot, &ui);
-            field(&mut ui, &by_id(&result, "native-item-result-continue").action);
+            field(
+                &mut ui,
+                &by_id(&result, "native-item-result-continue").action,
+            );
             let returned = render(&c, &snapshot, &ui);
             if other_stock {
                 assert_eq!(s(&ui.profile, "/_nativePanel/phase"), "menu");
@@ -2565,9 +2013,12 @@ mod tests {
                 {"index": 2, "category": 3, "purchased": false},
             ]);
             if has_remaining {
-                snapshot["nativeView"]["offers"].as_array_mut().unwrap().push(json!(
-                    {"index": 1, "category": tab, "catalogIndex": 1, "purchased": false}
-                ));
+                snapshot["nativeView"]["offers"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!(
+                        {"index": 1, "category": tab, "catalogIndex": 1, "purchased": false}
+                    ));
             }
             snapshot["nativeView"]["exitIndex"] = json!(if has_remaining { 2 } else { 1 });
             let mut ui = view_ui(&snapshot);
@@ -2579,12 +2030,18 @@ mod tests {
 
             assert!(accept_item_shop_result(&snapshot, &mut ui));
             let frame = render(&c, &snapshot, &ui);
-            assert_eq!(frame.texts.iter().any(|text| text.id == "native-text"), tab == 0);
+            assert_eq!(
+                frame.texts.iter().any(|text| text.id == "native-text"),
+                tab == 0
+            );
             let category = format!("native-category-{tab}");
             field(&mut ui, &by_id(&frame, &category).action);
             let shelf = render(&c, &snapshot, &ui);
             assert!(by_id(&shelf, &category).enabled);
-            assert_eq!(n(&ui.profile, "/_nativePanel/tab"), if has_remaining { tab } else { -1 });
+            assert_eq!(
+                n(&ui.profile, "/_nativePanel/tab"),
+                if has_remaining { tab } else { -1 }
+            );
             assert_eq!(selected(&ui.profile["_nativePanel"]), -1);
         }
     }
@@ -2599,10 +2056,19 @@ mod tests {
         let mut ui = view_ui(&snapshot);
         let f = render(&c, &snapshot, &ui);
         assert!(by_id(&f, "native-equipment-description").keys.is_empty());
-        assert!(f.texts.iter().any(|text| text.id == "native-text" && text.text.contains("感谢再次光临")));
+        assert!(
+            f.texts
+                .iter()
+                .any(|text| text.id == "native-text" && text.text.contains("感谢再次光临"))
+        );
         snapshot["nativeView"]["forcePurchase"] = json!(true);
         let direct = render(&c, &snapshot, &ui);
-        assert!(direct.texts.iter().any(|text| text.id == "native-text" && text.text.contains("欢迎来到装备研究所")));
+        assert!(
+            direct
+                .texts
+                .iter()
+                .any(|text| text.id == "native-text" && text.text.contains("欢迎来到装备研究所"))
+        );
         snapshot["nativeView"]["forcePurchase"] = json!(false);
         field(&mut ui, &by_id(&f, "native-equipment-description").action);
         update(&c, &snapshot, &mut ui, 10000);
@@ -2623,7 +2089,11 @@ mod tests {
         assert!(!description.enabled && description.hover_when_disabled);
         field(&mut ui, &by_id(&f, "native-research-7").action);
         let f = render(&c, &snapshot, &ui);
-        assert!(!f.sprites.iter().any(|sprite| sprite.id == "native-research-7"));
+        assert!(
+            !f.sprites
+                .iter()
+                .any(|sprite| sprite.id == "native-research-7")
+        );
         assert_eq!(by_id(&f, "native-yes").action, choose(7));
     }
     #[test]
@@ -2635,14 +2105,28 @@ mod tests {
         previous["nativeView"]["offered"] = c.rules["equipment"][0].clone();
         previous["nativeView"]["exitIndex"] = json!(1);
         let mut ui = view_ui(&previous);
-        assert_eq!(purchase_description_release(&previous, &ui, common, (422, 435)), None);
+        assert_eq!(
+            purchase_description_release(&previous, &ui, common, (422, 435)),
+            None
+        );
 
         let intro = render(&c, &previous, &ui);
-        field(&mut ui, &by_id(&intro, "native-equipment-description").action);
-        assert_eq!(purchase_description_release(&previous, &ui, common, (452, 448)), Some(choose(0)));
-        assert_eq!(purchase_description_release(&previous, &ui, common, (453, 448)), None);
+        field(
+            &mut ui,
+            &by_id(&intro, "native-equipment-description").action,
+        );
+        assert_eq!(
+            purchase_description_release(&previous, &ui, common, (452, 448)),
+            Some(choose(0))
+        );
+        assert_eq!(
+            purchase_description_release(&previous, &ui, common, (453, 448)),
+            None
+        );
         let decline = purchase_description_release(&previous, &ui, common, (487, 435)).unwrap();
-        assert!(matches!(decline, Action::Ui(UiAction::SetField { value, .. }) if value["phase"] == "cancelled"));
+        assert!(
+            matches!(decline, Action::Ui(UiAction::SetField { value, .. }) if value["phase"] == "cancelled")
+        );
 
         let enter = equipment_keyboard_exit(&previous);
         field(&mut ui, &enter);
@@ -2650,7 +2134,12 @@ mod tests {
         result["revision"] = json!(2);
         result["nativeView"]["outcome"] = json!("purchased");
         result["nativeView"]["continueIndex"] = json!(0);
-        accept_equipment_result(&previous, &result, &[json!({"type":"equipmentPurchase"})], &mut ui);
+        accept_equipment_result(
+            &previous,
+            &result,
+            &[json!({"type":"equipmentPurchase"})],
+            &mut ui,
+        );
 
         assert_eq!(take_native_panel_exit(&result, &mut ui), Some(0));
         assert_eq!(take_native_panel_exit(&result, &mut ui), None);
@@ -2663,7 +2152,10 @@ mod tests {
         for index in 0..2 {
             let ui = view_ui(&snapshot);
             let menu = render(&c, &snapshot, &ui);
-            assert_eq!(by_id(&menu, &format!("native-equipment-mode-{index}")).action, choose(index));
+            assert_eq!(
+                by_id(&menu, &format!("native-equipment-mode-{index}")).action,
+                choose(index)
+            );
         }
     }
 
@@ -2682,7 +2174,12 @@ mod tests {
         ui.profile["_nativePanel"]["phase"] = json!("equipment-purchase-cancellation-front");
         let farewell = render(&c, &snapshot, &ui);
         assert!(by_id(&farewell, "native-equipment-cancelled").enabled);
-        assert!(!farewell.sprites.iter().any(|sprite| matches!(sprite.id.as_str(), "native-yes" | "native-no")));
+        assert!(
+            !farewell
+                .sprites
+                .iter()
+                .any(|sprite| matches!(sprite.id.as_str(), "native-yes" | "native-no"))
+        );
         update(&c, &snapshot, &mut ui, EQUIPMENT_WAIT_MS as u32);
         assert_eq!(take_native_panel_exit(&snapshot, &mut ui), Some(1));
     }
@@ -2707,7 +2204,8 @@ mod tests {
         let c = content();
         let evidence: Value = serde_json::from_str(include_str!(
             "../../../../tests/fixtures/original-equipment-cancellation.json"
-        )).unwrap();
+        ))
+        .unwrap();
         let wait_ms = evidence["farewell"]["waitMs"].as_u64().unwrap();
         for (mode, exit) in [("purchase", 1), ("research", 18)] {
             let mut snapshot = snapshot("equipmentWorkshop");
@@ -2715,10 +2213,17 @@ mod tests {
             snapshot["nativeView"]["offeredId"] = json!(4);
             snapshot["nativeView"]["offered"] = c.rules["equipment"][4].clone();
             snapshot["nativeView"]["exitIndex"] = json!(exit);
-            snapshot["nativeView"]["entries"] = json!(a(c.rules, "/equipment").iter().take(2)
-                .enumerate().map(|(index, item)| json!({"index":index,"resource":item["icon"],
-                    "name":item["name"],"description":item["description"],"researchPrice":1000}))
-                .collect::<Vec<_>>());
+            snapshot["nativeView"]["entries"] = json!(
+                a(c.rules, "/equipment")
+                    .iter()
+                    .take(2)
+                    .enumerate()
+                    .map(
+                        |(index, item)| json!({"index":index,"resource":item["icon"],
+                    "name":item["name"],"description":item["description"],"researchPrice":1000})
+                    )
+                    .collect::<Vec<_>>()
+            );
             let mut ui = view_ui(&snapshot);
             if mode == "purchase" {
                 ui.profile["_nativePanel"]["phase"] = json!("confirm");
@@ -2727,11 +2232,18 @@ mod tests {
                 field(&mut ui, &by_id(&f, "native-research-1").action);
             }
             let confirmation = render(&c, &snapshot, &ui);
-            assert_eq!(by_id(&confirmation, "native-back").action,
-                equipment_keyboard_exit(&snapshot));
+            assert_eq!(
+                by_id(&confirmation, "native-back").action,
+                equipment_keyboard_exit(&snapshot)
+            );
             field(&mut ui, &by_id(&confirmation, "native-no").action);
             let first = render(&c, &snapshot, &ui);
-            assert!(!first.sprites.iter().any(|sprite| matches!(sprite.id.as_str(), "native-no" | "native-yes")));
+            assert!(
+                !first
+                    .sprites
+                    .iter()
+                    .any(|sprite| matches!(sprite.id.as_str(), "native-no" | "native-yes"))
+            );
             assert_eq!(s(&ui.profile, "/_nativePanel/phase"), "cancelled");
             if mode == "research" {
                 assert_eq!(selected(&ui.profile["_nativePanel"]), 1);
@@ -2739,13 +2251,17 @@ mod tests {
             update(&c, &snapshot, &mut ui, (wait_ms - 1) as u32);
             // Historical browser captures must resume the remaining wait,
             // including the selected research item, instead of reopening it.
-            let mut restored: PresentationState = serde_json::from_value(
-                serde_json::to_value(&ui).unwrap()
-            ).unwrap();
+            let mut restored: PresentationState =
+                serde_json::from_value(serde_json::to_value(&ui).unwrap()).unwrap();
             let f = render(&c, &snapshot, &restored);
-            assert!(f.texts.iter().any(|text| text.text == evidence["farewell"]["text"].as_str().unwrap()));
-            assert!(!f.controls.iter().any(|control|
-                control.enabled && (control.id == "native-yes" || control.id == "native-no"
+            assert!(
+                f.texts
+                    .iter()
+                    .any(|text| text.text == evidence["farewell"]["text"].as_str().unwrap())
+            );
+            assert!(!f.controls.iter().any(|control| control.enabled
+                && (control.id == "native-yes"
+                    || control.id == "native-no"
                     || control.id.starts_with("native-research-"))));
             let continue_control = by_id(&f, "native-equipment-cancelled");
             assert_eq!(continue_control.bounds, Rect::new(0, 0, 640, 480));
@@ -2753,7 +2269,10 @@ mod tests {
             assert_eq!(by_id(&f, "native-back").keys, ["Escape:up"]);
             assert_eq!(take_native_panel_exit(&snapshot, &mut restored), None);
             update(&c, &snapshot, &mut restored, 1);
-            assert_eq!(take_native_panel_exit(&snapshot, &mut restored), Some(i64::from(exit)));
+            assert_eq!(
+                take_native_panel_exit(&snapshot, &mut restored),
+                Some(i64::from(exit))
+            );
             assert_eq!(take_native_panel_exit(&snapshot, &mut restored), None);
         }
     }
@@ -2771,8 +2290,18 @@ mod tests {
         assert_eq!(ui.profile["_nativePanel"]["elapsed"], 0);
 
         let first = render(&c, &result, &ui);
-        assert!(first.sprites.iter().any(|sprite| sprite.id == RESEARCH_RESULT && sprite.frame == 0));
-        assert!(!first.sprites.iter().any(|sprite| matches!(sprite.id.as_str(), "native-yes" | "native-no")));
+        assert!(
+            first
+                .sprites
+                .iter()
+                .any(|sprite| sprite.id == RESEARCH_RESULT && sprite.frame == 0)
+        );
+        assert!(
+            !first
+                .sprites
+                .iter()
+                .any(|sprite| matches!(sprite.id.as_str(), "native-yes" | "native-no"))
+        );
         assert_eq!(
             first.palette_sections.last(),
             Some(&("install/pm0p/pm0p06.flc".into(), 2, 161)),
@@ -2806,9 +2335,14 @@ mod tests {
     #[test]
     fn equipment_results_accept_the_same_full_screen_release_as_declining() {
         let c = content();
-        for (mode, outcome) in [("purchase", "purchased"), ("purchase", "insufficientMoney"),
-            ("purchase", "capacityReached"), ("research", "upgraded"), ("research", "insufficientMoney"),
-            ("research", "maximumLevel")] {
+        for (mode, outcome) in [
+            ("purchase", "purchased"),
+            ("purchase", "insufficientMoney"),
+            ("purchase", "capacityReached"),
+            ("research", "upgraded"),
+            ("research", "insufficientMoney"),
+            ("research", "maximumLevel"),
+        ] {
             let mut snapshot = snapshot("equipmentWorkshop");
             snapshot["nativeView"]["mode"] = json!(mode);
             snapshot["nativeView"]["offeredId"] = json!(4);
@@ -2819,13 +2353,22 @@ mod tests {
             let mut ui = view_ui(&snapshot);
             let frame = render(&c, &snapshot, &ui);
             let ctl = by_id(&frame, "native-equipment-continue");
-            let message = c.native_ui()["equipmentWorkshop"]["messages"][outcome].as_str().unwrap();
+            let message = c.native_ui()["equipmentWorkshop"]["messages"][outcome]
+                .as_str()
+                .unwrap();
             assert!(frame.texts.iter().any(|text| text.text == message));
             assert_eq!(ctl.bounds, Rect::new(0, 0, 640, 480), "{mode}/{outcome}");
             assert_eq!(ctl.keys, ["Enter"]);
-            assert!(ctl.on_press.is_none(), "Results wait for release, unlike the school introduction");
-            assert!(!frame.controls.iter().any(|control|
-                control.enabled && control.id.starts_with("native-research-")));
+            assert!(
+                ctl.on_press.is_none(),
+                "Results wait for release, unlike the school introduction"
+            );
+            assert!(
+                !frame
+                    .controls
+                    .iter()
+                    .any(|control| control.enabled && control.id.starts_with("native-research-"))
+            );
             field(&mut ui, &ctl.action);
             assert_eq!(take_native_panel_exit(&snapshot, &mut ui), Some(0));
         }
@@ -2839,21 +2382,46 @@ mod tests {
             let mut ui = view_ui(&snapshot);
             let intro = render(&c, &snapshot, &ui);
             let messages = &c.native_ui()["career"]["messages"];
-            assert!(intro.texts.iter().all(|text| text.text != s(messages, "/greeting")));
-            assert!(intro.sprites.iter().all(|sprite| sprite.id != "native-career-detail"));
-            assert_eq!(intro.sprites.iter().find(|sprite| sprite.id == "native-career-intro").unwrap().transparent,
-                Transparency::Index(1));
+            assert!(
+                intro
+                    .texts
+                    .iter()
+                    .all(|text| text.text != s(messages, "/greeting"))
+            );
+            assert!(
+                intro
+                    .sprites
+                    .iter()
+                    .all(|sprite| sprite.id != "native-career-detail")
+            );
+            assert_eq!(
+                intro
+                    .sprites
+                    .iter()
+                    .find(|sprite| sprite.id == "native-career-intro")
+                    .unwrap()
+                    .transparent,
+                Transparency::Index(1)
+            );
             let ctl = by_id(&intro, "native-career-enter");
             assert_eq!(ctl.keys, ["Enter"]);
             assert!(ctl.native_held && ctl.on_press == Some(ctl.action.clone()));
             let asset = &c.native_ui()["career"]["intro"];
-            ui.runtime.animations.insert("native-career-intro".into(), AnimationClock {
-                frame: n(asset, "/frameCount") as u32 - 1,
-                resource: s(asset, "/resource").into(),
-                ..Default::default()
-            });
+            ui.runtime.animations.insert(
+                "native-career-intro".into(),
+                AnimationClock {
+                    frame: n(asset, "/frameCount") as u32 - 1,
+                    resource: s(asset, "/resource").into(),
+                    ..Default::default()
+                },
+            );
             let intro = render(&c, &snapshot, &ui);
-            assert!(intro.sprites.iter().any(|sprite| sprite.id == "native-career-detail"));
+            assert!(
+                intro
+                    .sprites
+                    .iter()
+                    .any(|sprite| sprite.id == "native-career-detail")
+            );
             assert!(
                 intro
                     .texts
@@ -2880,7 +2448,11 @@ mod tests {
         let c = content();
         let mut snapshot = snapshot("career");
         let messages = &c.native_ui()["career"]["messages"];
-        for (level, reason, message) in [(5, "mastered", "current"), (1, "education", "degree"), (1, "requirements", "insufficient")] {
+        for (level, reason, message) in [
+            (5, "mastered", "current"),
+            (1, "education", "degree"),
+            (1, "requirements", "insufficient"),
+        ] {
             let mut doctor = c.rules["careers"][0].clone();
             doctor["index"] = json!(0);
             doctor["level"] = json!(level);
@@ -2892,9 +2464,28 @@ mod tests {
             ui.profile["_nativePanel"]["phase"] = json!("menu");
             ui.profile["_nativePanel"]["selection"] = json!(0);
             let frame = render(&c, &snapshot, &ui);
-            assert_eq!(frame.texts.iter().find(|text| text.id == "native-text").unwrap().text, messages[message].as_str().unwrap());
-            assert_eq!(frame.sprites.iter().any(|sprite| sprite.id == "native-career-star-0"), level == 5);
-            assert!(frame.controls.iter().all(|control| !matches!(control.id.as_str(), "native-yes" | "native-no")));
+            assert_eq!(
+                frame
+                    .texts
+                    .iter()
+                    .find(|text| text.id == "native-text")
+                    .unwrap()
+                    .text,
+                messages[message].as_str().unwrap()
+            );
+            assert_eq!(
+                frame
+                    .sprites
+                    .iter()
+                    .any(|sprite| sprite.id == "native-career-star-0"),
+                level == 5
+            );
+            assert!(
+                frame
+                    .controls
+                    .iter()
+                    .all(|control| !matches!(control.id.as_str(), "native-yes" | "native-no"))
+            );
         }
     }
 
@@ -2997,6 +2588,10 @@ mod tests {
         ui.profile["_nativePanel"]["phase"] = json!("menu");
         field(&mut ui, &by_id(&f, "native-career-22").action);
         let f = render(&c, &snapshot, &ui);
-        assert!(f.controls.iter().all(|control| !matches!(control.id.as_str(), "native-yes" | "native-no")));
+        assert!(
+            f.controls
+                .iter()
+                .all(|control| !matches!(control.id.as_str(), "native-yes" | "native-no"))
+        );
     }
 }

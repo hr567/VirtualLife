@@ -52,67 +52,51 @@ function endImage(): Pixels {
   return expected;
 }
 
-type EndSubmission = 'clear' | 'dark' | 'restored' | 'palette' | 'other';
+type EndSubmission = 'clear' | 'image' | 'other' | 'duplicate';
 
-async function observeEndSubmissions(page: Page, image: Pixels, exiting = false): Promise<() => Promise<EndSubmission[][]>> {
+async function observeEndSubmissions(page: Page, image: Pixels): Promise<() => Promise<EndSubmission[]>> {
   const original = new Uint8Array(200 * 70 * 4);
   for (let row = 0; row < 70; row++) {
     const start = ((205 + row) * 640 + 220) * 4;
     original.set(image.rgba.subarray(start, start + 200 * 4), row * 200 * 4);
   }
-  await page.evaluate(({ encoded, exiting }) => {
+  await page.evaluate(encoded => {
     const original = Uint8Array.from(atob(encoded), channel => channel.charCodeAt(0));
-    // The final 00457050 write can leave nonzero channels only for 252..255.
-    const dark = original.map((channel, i) => i % 4 === 3 ? channel : channel >= 252 ? channel - 249 : 0);
-    const batches: EndSubmission[][] = [];
-    let batch: EndSubmission[] | undefined;
-    let step = 0;
-    const record = (submission: EndSubmission) => {
-      if (!batch) {
-        batch = [];
-        batches.push(batch);
-        queueMicrotask(() => { batch = undefined; });
-      }
-      batch.push(submission);
+    const submissions: EndSubmission[] = [];
+    let pending = false;
+    const record = (kind: EndSubmission) => {
+      submissions.push(pending ? 'duplicate' : kind);
+      pending = true;
+      queueMicrotask(() => { pending = false; });
     };
     const prototype = CanvasRenderingContext2D.prototype;
     const putImageData = prototype.putImageData;
     prototype.putImageData = function (data, ...args: number[]) {
-      if (data.width === 200 && data.height === 70 && args[0] === 220 && args[1] === 205) {
-        step++;
-        const matches = data.data.every((value, i) => {
-          const from = (exiting ? original : dark)[i]!;
-          const to = exiting ? 0 : original[i]!;
-          if (i % 4 === 3) return value === from;
-          const approach = Math.ceil(Math.max(0, Math.abs(to - from) - 5) / 3);
-          return value === (step > approach ? to : from + Math.sign(to - from) * 3 * step);
-        });
-        record(matches ? 'palette' : 'other');
-      } else if (data.width === 640 && data.height === 480) {
-        let isClear = true, isDark = true, isRestored = true;
+      if (data.width === 640 && data.height === 480) {
+        let clear = true, complete = true;
         for (let y = 0; y < 480; y++) for (let x = 0; x < 640; x++) {
           const at = (y * 640 + x) * 4;
           const inside = x >= 220 && x < 420 && y >= 205 && y < 275;
           const source = ((y - 205) * 200 + x - 220) * 4;
           for (let channel = 0; channel < 4; channel++) {
-            const value = data.data[at + channel];
             const background = channel === 3 ? 255 : 0;
-            isClear &&= value === background;
-            isDark &&= value === (inside ? dark[source + channel] : background);
-            isRestored &&= value === (inside ? original[source + channel] : background);
+            clear &&= data.data[at + channel] === background;
+            complete &&= data.data[at + channel] === (inside ? original[source + channel] : background);
           }
         }
-        record(isClear ? 'clear' : isDark ? 'dark' : isRestored ? 'restored' : 'other');
+        record(clear ? 'clear' : complete ? 'image' : 'other');
+      } else if (data.width === 200 && data.height === 70) {
+        record('other');
       }
       Reflect.apply(putImageData, this, [data, ...args]);
     };
     Object.assign(window, { finishEndSubmissionCapture() {
       prototype.putImageData = putImageData;
-      return batches;
+      return submissions;
     } });
-  }, { encoded: Buffer.from(original).toString('base64'), exiting });
+  }, Buffer.from(original).toString('base64'));
   return () => page.evaluate(() => (window as unknown as {
-    finishEndSubmissionCapture(): EndSubmission[][];
+    finishEndSubmissionCapture(): EndSubmission[];
   }).finishEndSubmissionCapture());
 }
 
@@ -165,7 +149,8 @@ test('winning ending continues credits without mid-activity saving and reaches o
   const expectedEnd = endImage();
   const entered = await observeEndSubmissions(page, expectedEnd);
   await frame(page, 1); await expect.poll(() => phase(page)).toBe('endImage');
-  expect((await entered()).flat()).toEqual(['clear', 'dark', ...Array(82).fill('palette'), 'restored']);
+  const entering = await entered();
+  expect(entering).toEqual(['image']);
   const actual = png(await page.locator('#game-canvas').screenshot({ path: info.outputPath('original-centered-end-bmp.png') }));
   expect(differingPixels(actual, expectedEnd), 'The original 200×70 end BMP must be centered on the black 640×480 frame').toBe(0);
   for (const type of ['keydown', 'keyup']) {
@@ -177,7 +162,7 @@ test('winning ending continues credits without mid-activity saving and reaches o
     await frame(page, 1);
     expect(await phase(page)).toBe('endImage');
   }
-  const departed = await observeEndSubmissions(page, expectedEnd, true);
+  const departed = await observeEndSubmissions(page, expectedEnd);
   await page.keyboard.down('Enter');
   try {
     await expect.poll(() => phase(page)).toBe('reincarnation');
@@ -185,7 +170,8 @@ test('winning ending continues credits without mid-activity saving and reaches o
   } finally {
     await page.keyboard.up('Enter');
   }
-  expect((await departed()).flat()).toEqual([...Array(83).fill('palette'), 'clear', 'other']);
+  const leaving = await departed();
+  expect(leaving).toEqual(['other']);
   await page.mouse.move(5, 5); await page.screenshot({ path: info.outputPath('original-reincarnation-choice.png') });
   await control(page, '再次轮回');
   await expect.poll(async () => (await snapshot(page)).life.incarnation).toBe(initial.life.incarnation + 1);

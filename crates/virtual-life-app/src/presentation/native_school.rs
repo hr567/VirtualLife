@@ -2,7 +2,6 @@
 use super::*;
 
 const RESULT_LAYERS: [&str; 3] = ["school-result-background", "school-result-door", "school-result-band"];
-const RESULT_SHAKE_Y: [i32; 16] = [30, 0, 25, 5, 22, 8, 20, 10, 18, 12, 17, 13, 16, 14, 15, 15];
 
 pub(super) fn owns_result(snapshot: &Value, ui: &PresentationState) -> bool {
     s(snapshot, "/nativeView/kind") != "schoolExam" && ui.profile["_nativeSchool"]["active"] == true
@@ -14,7 +13,20 @@ fn choose(index: i32) -> Action {
 fn state(snapshot: &Value, ui: &PresentationState) -> Value {
     let current = &ui.profile["_nativeSchool"];
     if current["active"] == true {
-        return current.clone();
+        let mut current = current.clone();
+        let phase = match s(&current, "/phase") {
+            "resultBlank" => Some("resultOpening"),
+            "resultShake" | "resultPalette" => Some("result"),
+            _ => None,
+        };
+        if let Some(phase) = phase {
+            next(&mut current, phase);
+            if let Some(fields) = current.as_object_mut() {
+                fields.remove("resultStageFrames");
+                fields.remove("shakeFrame");
+            }
+        }
+        return current;
     }
     if s(snapshot, "/nativeView/kind") != "schoolExam" {
         return Value::Null;
@@ -47,16 +59,6 @@ fn ended(ui: &PresentationState, id: &str, v: &Value) -> bool {
         .get(id)
         .is_some_and(|clock| clock.frame + 1 >= n(v, "/frameCount") as u32)
 }
-fn reaches_last(ui: &PresentationState, id: &str, v: &Value, elapsed_ms: u32) -> bool {
-    let Some(clock) = ui.runtime.animations.get(id) else {
-        return false;
-    };
-    let frames = n(v, "/frameCount").max(1) as u32;
-    clock.frame + 1 >= frames
-        || (clock.frame + 2 == frames && !clock.initial
-            && clock.elapsed_ms.saturating_add(u64::from(elapsed_ms)) > n(v, "/interval").max(1) as u64)
-}
-
 fn passed(st: &Value) -> bool {
     n(st, "/score") >= 60
 }
@@ -169,38 +171,21 @@ pub(super) fn update(
                 let v = &meta[if right { "correct" } else { "wrong" }];
                 if ended(ui, "school-feedback", v) {
                     if n(&st, "/answered") >= 10 {
-                        next(&mut st, "resultBlank");
+                        next(&mut st, "resultOpening");
                     } else {
                         next(&mut st, "question");
                     }
                 }
             }
-            "resultBlank" => next(&mut st, "resultOpening"),
-            "resultOpening" if reaches_last(ui, RESULT_LAYERS[1], &meta["resultAnimations"][1], elapsed_ms) => {
+            "resultOpening" if ended(ui, RESULT_LAYERS[1], &meta["resultAnimations"][1]) => {
                 next(&mut st, "resultBand");
             }
             "resultBand" => {
                 let part = if passed(&st) { 2 } else { 3 };
-                if reaches_last(ui, RESULT_LAYERS[2], &meta["resultAnimations"][part], elapsed_ms) {
-                    // The last banner frame was drawn only on the back surface.
-                    // 0044c958 copies the front before the first shake submission.
-                    st["resultStageFrames"] = json!(RESULT_LAYERS.map(|id| {
-                        ui.runtime.animations.get(id).map_or(0, |clock| clock.frame)
-                    }));
-                    st["shakeFrame"] = json!(0);
-                    next(&mut st, "resultShake");
+                if ended(ui, RESULT_LAYERS[2], &meta["resultAnimations"][part]) {
+                    next(&mut st, "result");
                 }
             }
-            "resultShake" if n(&st, "/elapsed") >= 100 => {
-                let frame = n(&st, "/shakeFrame") + 1;
-                if frame < RESULT_SHAKE_Y.len() as i32 {
-                    st["shakeFrame"] = json!(frame);
-                    st["elapsed"] = json!(0);
-                } else {
-                    next(&mut st, "resultPalette");
-                }
-            }
-            "resultPalette" => next(&mut st, "result"),
             "result" => {
                 let v = &meta[if passed(&st) { "win" } else { "lost" }];
                 if ended(ui, "school-result-final", v) {
@@ -244,38 +229,16 @@ fn compose_result(f: &mut SceneFrame, meta: &Value, st: &Value, phase: &str) {
     let animations = &meta["resultAnimations"];
     let band = if passed(st) { 2 } else { 3 };
     let result = &meta[if passed(st) { "win" } else { "lost" }];
-    let palette = if matches!(phase, "resultPalette" | "result") {
-        result
+    if phase == "result" {
+        f.palette_sections.push((s(result, "/resource").into(), 1, 255));
+        animation(f, "school-result-final", result, true, 0);
     } else {
-        &animations[0]
-    };
-    // 0043f9f7 and 0043fb47/0043fb9e leave the clear colour at index zero.
-    f.palette_sections.push((s(palette, "/resource").into(), 1, 255));
-    match phase {
-        "resultBlank" => {}
-        "resultOpening" | "resultBand" => {
-            animation(f, RESULT_LAYERS[0], &animations[0], false, 0);
-            animation(f, RESULT_LAYERS[1], &animations[1], true, 1);
-            if phase == "resultBand" {
-                animation(f, RESULT_LAYERS[2], &animations[band], true, 2);
-            }
+        f.palette_sections.push((s(&animations[0], "/resource").into(), 1, 255));
+        animation(f, RESULT_LAYERS[0], &animations[0], false, 0);
+        animation(f, RESULT_LAYERS[1], &animations[1], true, 1);
+        if phase == "resultBand" {
+            animation(f, RESULT_LAYERS[2], &animations[band], true, 2);
         }
-        "resultShake" | "resultPalette" => {
-            let step = if phase == "resultShake" {
-                (n(st, "/shakeFrame").max(0) as usize).min(RESULT_SHAKE_Y.len() - 1)
-            } else {
-                RESULT_SHAKE_Y.len()
-            };
-            f.offset = (0, RESULT_SHAKE_Y[step.min(RESULT_SHAKE_Y.len() - 1)]);
-            f.submission = Some(step as u32);
-            for (layer, (id, asset)) in RESULT_LAYERS.into_iter().zip([0, 1, band]).enumerate() {
-                if let Some(i) = image(f, id, &animations[asset], layer as i32) {
-                    f.sprites[i].frame = st["resultStageFrames"][layer].as_u64().unwrap_or(0) as u32;
-                }
-            }
-        }
-        "result" => animation(f, "school-result-final", result, true, 0),
-        _ => {}
     }
 }
 
@@ -289,7 +252,7 @@ pub(super) fn compose(
     if st.is_null() || st["active"] != true {
         return false;
     }
-    palette_exit(f, 0x0043FC4D, true);
+    f.hold_on_exit = true;
     let meta = c.native_school();
     let phase = s(&st, "/phase");
     let visited = snapshot.pointer("/nativeView/visited").and_then(Value::as_bool)
@@ -811,36 +774,31 @@ mod tests {
         let mut ui: PresentationState = serde_json::from_value(saved).unwrap();
         clock(&mut ui, "school-feedback", 7);
         super::super::update_presentation(&c, &after, &mut ui, 16);
-        assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "resultBlank");
-        let mut black = SceneFrame::default();
-        assert!(compose(&mut black, &c, &after, &ui));
-        assert!(black.sprites.is_empty() && black.texts.is_empty() && black.controls.is_empty());
-        assert!(black.requests.iter().any(|request| matches!(request, SceneRequest::CursorHidden(true))));
-        assert!(black.sounds.iter().all(|sound| sound.id != "school-result"));
-        assert!(ui.runtime.one_shots.iter().any(|sound| sound.id.starts_with("school-result")));
-        super::super::update_presentation(&c, &after, &mut ui, 16);
         assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "resultOpening");
+        let mut opening = SceneFrame::default();
+        assert!(compose(&mut opening, &c, &after, &ui));
+        assert!(opening.sprites.iter().any(|sprite| sprite.id == "school-result-door"));
+        assert!(opening.controls.is_empty());
+        assert!(opening.requests.iter().any(|request| matches!(request, SceneRequest::CursorHidden(true))));
+        assert!(ui.runtime.one_shots.iter().any(|sound| sound.id.starts_with("school-result")));
         clock(&mut ui, "school-result-door", 14);
         super::super::update_presentation(&c, &after, &mut ui, 16);
-        clock(&mut ui, "school-result-background", 7);
-        clock(&mut ui, "school-result-door", 14);
-        clock(&mut ui, "school-result-band", 3);
-        super::super::update_presentation(&c, &after, &mut ui, 36);
-        for (step, y) in RESULT_SHAKE_Y.into_iter().enumerate() {
-            let mut frame = SceneFrame::default();
-            assert!(compose(&mut frame, &c, &after, &ui));
-            assert_eq!(frame.offset, (0, y));
-            assert_eq!(frame.submission, Some(step as u32));
-            assert_eq!(frame.sprites.iter().map(|sprite| sprite.frame).collect::<Vec<_>>(), [7, 14, 3]);
-            assert!(frame.sprites.iter().all(|sprite| sprite.playback.is_none()));
-            assert!(frame.controls.is_empty());
-            super::super::update_presentation(&c, &after, &mut ui, 99);
-            assert_eq!(n(&ui.profile, "/_nativeSchool/shakeFrame"), step as i32);
-            super::super::update_presentation(&c, &after, &mut ui, 1);
-        }
-        assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "resultPalette");
+        assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "resultBand");
+        let mut banner = SceneFrame::default();
+        assert!(compose(&mut banner, &c, &after, &ui));
+        assert!(banner.sprites.iter().any(|sprite| sprite.id == "school-result-band"));
+        clock(&mut ui, "school-result-band", 4);
         super::super::update_presentation(&c, &after, &mut ui, 1);
         assert_eq!(s(&ui.profile, "/_nativeSchool/phase"), "result");
+        for phase in ["result", "resultShake", "resultPalette"] {
+            let mut restored = ui.clone();
+            restored.profile["_nativeSchool"]["phase"] = json!(phase);
+            let mut frame = SceneFrame::default();
+            assert!(compose(&mut frame, &c, &after, &restored));
+            assert!(frame.sprites.iter().any(|sprite| sprite.id == "school-result-final"
+                && sprite.resource_id == "install/public/lost.flc"));
+            assert_eq!(frame.offset, (0, 0));
+        }
         let last = n(&manifest["_nativeSchool"]["lost"], "/frameCount") as u32 - 1;
         clock(&mut ui, "school-result-final", last);
         super::super::update_presentation(&c, &after, &mut ui, 16);

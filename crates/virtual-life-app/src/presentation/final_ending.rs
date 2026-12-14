@@ -130,12 +130,16 @@ pub(super) fn compose(ui: &PresentationState) -> Option<SceneFrame> {
         }
     }
     for sprite in &mut frame.sprites {
+        // Older saves captured the pressed cursor outside the bitmap.
+        if sprite.resource_id == CURSOR && sprite.source == Some(Rect::new(24, 0, 24, 24)) {
+            sprite.source = Some(Rect::new(0, 24, 24, 24));
+        }
         if sprite.id.starts_with("final-layer-") && sprite.transparent == Transparency::FirstPixel {
             sprite.transparent = Transparency::Index(battle::final_layer_color_key(&sprite.resource_id));
         }
         battle::apply_final_bitmap_palette(sprite);
     }
-    palette_exit(&mut frame, 0x00445355, true);
+    frame.hold_on_exit = true;
     frame.key = format!("native-presentation:final-battle-ending:{}", cue.serial);
     // The native back remains allocated while only the old front is visible.
     // Keep its resources resident even when a new terminal hover or layer was

@@ -170,7 +170,7 @@ test('N1 portrait slide delivers its last Enter press to the first dialogue poll
 });
 
 for (const [method, elapsed] of [['Enter', 1], ['mouse release', 1], ['Enter', 251]] as const)
-test(`N1 dialogue submits its last frame before ${method} advances it at ${elapsed} ms`, async ({ page }) => {
+test(`N1 dialogue draws the next text first when ${method} advances it at ${elapsed} ms`, async ({ page }) => {
   await page.setViewportSize({width:640,height:480});
   const errors = await open(page);
   await freeze(page);
@@ -247,8 +247,8 @@ test(`N1 dialogue submits its last frame before ${method} advances it at ${elaps
   const observed = await capture.evaluate(({frames,previous,stop}) => {stop();return {frames,previous};});
   await capture.dispose();
   expect(observed.previous.indicator).toEqual([255,255,255]);
-  expect(observed.frames[0]).toEqual({text:observed.previous.text,indicator:[255,255,206]});
-  const successor = observed.frames.find(frame => frame.text !== observed.previous.text);
+  const successor = observed.frames[0];
+  expect(successor?.text).not.toBe(observed.previous.text);
   expect(successor?.indicator).toEqual([255,255,255]);
   const after = (await inspectState(page)).state;
   expect(after.lastSeq).toBe(before.lastSeq+1);

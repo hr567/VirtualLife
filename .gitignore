@@ -5,6 +5,7 @@ web/wasm/
 research/
 output/
 .cache/
+.cloudflare/
 *.log
 .DS_Store
 __pycache__/

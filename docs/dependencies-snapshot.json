@@ -23,6 +23,34 @@
   },
   "results": [
     {
+      "ecosystem": "npm",
+      "name": "@cloudflare/vite-plugin",
+      "version": "2.0.3",
+      "registry": "https://registry.npmjs.org/",
+      "integrity": "sha512-pHVIppqwp3C1yldPAawlV6k8U3chL7NMFqhRfinksDJQCgNbLSS8rGYThxB4rZzOohe4mykO2RiJYhwNNQSNbg=="
+    },
+    {
+      "ecosystem": "npm",
+      "name": "cf",
+      "version": "1.1.0",
+      "registry": "https://registry.npmjs.org/",
+      "integrity": "sha512-c271h/ZYq/icFbb2SieCNHlY17VQWrMXHntX8lYyMTvGpL04E6MS29wRGYoq4Jm1VObW/xFMGM18a9Yp+MIgQA=="
+    },
+    {
+      "ecosystem": "npm",
+      "name": "three",
+      "version": "0.187.0",
+      "registry": "https://registry.npmjs.org/",
+      "integrity": "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA=="
+    },
+    {
+      "ecosystem": "npm",
+      "name": "sharp",
+      "version": "0.35.6",
+      "registry": "https://registry.npmjs.org/",
+      "integrity": "sha512-6MTx2/BiKtKIqmYG49Rovjaw9pSk/CM8w4Dy6gMCPFKw+ZpK/icwIJQnEGlkIzCR+HS4arUBzxNM6sE9CgNyeA=="
+    },
+    {
       "ecosystem": "cargo",
       "name": "bevy",
       "version": "0.20.1",

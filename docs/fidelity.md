@@ -47,7 +47,7 @@ Ghidra 的反编译输出只作为阅读辅助；遇到丢失分支或不准确�
 
 2026-11-16 扩充该证据的音量原始拖动像素与地图总览绘制顺序；新增 `original-battle-button.json` 区分按钮显示和攻击有效条件，`original-shop-result.json` 固定商店成功/失败提示的严格计时和释放输入，`original-ending-subtitle.json` 固定字幕居中及结束图按住鼠标退出。静态指令检查与浏览器结果分别记录在[修复记录](restoration-2026-11-13.md)，不将局部检查扩大为整款游戏完全一致的结论。
 
-随后补回原版直接显示八个可选点数的交互：炮台及Enter仍随机，取消额外Space/数字键快捷操作；共边释放优先较小点数，并在成功合成原按下帧后才提交一次选择。`original-dice-input.json`保存619条指令证据。总览地形另由`original-native-overview-gdi.json`验证完整共享色表与GDI索引映射，由`original-overview-sampling.json`验证四种原缩小尺寸的实际DirectDraw采样坐标；公园与游乐场的稀有不透明索引1像素纳入逐像素回归。这些固定现代Windows离屏观察不等同于Win9x或历史显卡驱动的原GUI验收。
+随后补回原版直接显示八个可选点数的交互：炮台及Enter仍随机，取消额外Space/数字键快捷操作；共边释放优先较小点数，并在成功合成原按下帧后才提交一次选择。`original-dice-input.json`保存619条指令证据。`original-native-overview-gdi.json` 和 `original-overview-sampling.json` 保存现代 Windows 的离屏色表和采样观测。现行网页总览用素材原色和最近邻采样，回归覆盖不透明地形、镜头框裁剪及标记位置。
 
 关系问答的同帧输入按 `original-relationship-input.json` 中169条原指令取最后键盘记录、先键盘后鼠标且最多提交一题；VS开场按 `original-battle-versus-gdi.json` 中75张完整BMP的离屏观察转换索引。捕鱼和跟踪的两项原生访问标记按 `original-minigame-save-flags.json` 同步，原程序不使用它们跳过说明。修复前证据、旧档边界和本轮验证范围见[修复记录](restoration-2026-11-13.md)。
 

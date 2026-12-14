@@ -1,0 +1,11 @@
+{
+  "maps": { "park": "park.png" },
+  "arenas": "arenas.png",
+  "boards": {
+    "file": "boards.png",
+    "resources": ["install/gbs/gbs01.bmp", "install/fistgame/back.bmp", "install/gas/gas01.bmp", "install/fire/yao4.bmp"]
+  },
+  "backgrounds": {
+    "install/bmp/pm0201.bmp": "menu.png"
+  }
+}

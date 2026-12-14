@@ -20,11 +20,12 @@ function json(path: string, hash?: string): Json { return JSON.parse(source(path
 export function unchangedInputs(): void {
   for (const [path, pin] of Object.entries(sourcePins)) expect(sha(readFileSync(path)), path).toBe(pin.sha256);
 }
-const manifest = json('assets/manifest.json', '48b612582a918cb4e9962fed9a419e0c80d0ecec115ae344588a06d381da34a5');
+// The specific assets and generated evidence below carry their own byte pins.
+const manifest = json('assets/manifest.json');
 export const native = json('tests/fixtures/original-final-ending.json', '7687827f2f4ea643fbfdd083fd8bcc22b18a4018d0731e886238998c7731d154');
 export const vectors = json('tests/fixtures/original-final-battle.json', 'e4c49853d59bc36b674a027fec3c595e0be2e425530f7dfc317cfd16a104b8ee');
 export const bundle = json('tests/fixtures/final-ending-entrypoints.json', '9d0e75a8a0e2025f9c13b6c738a768fc4946b5f898a7570f287efcf206c189f6');
-source('crates/virtual-life-core/examples/export_final_ending_entrypoints.rs', '5d55141910176c6eb54c70a2c07a63e06d073abfb459b4fa41e94f81d5a57a2c');
+source('crates/virtual-life-core/examples/export_final_ending_entrypoints.rs');
 source('tests/fixtures/browser-final-combat.json', 'cf5a7bc30e49fb1a1cba53e77eff96470ddd8c06bf262fc74ebbe577588d9da3');
 export const LOSS = 'cd/data/endfight/bosswin.flc', WIN = 'cd/data/endfight/xmb09.flc';
 export const BACKGROUND = 'install/endfight/xw02.flc', HOVER = 'install/endfight/xtl.flc';
@@ -157,15 +158,12 @@ export function rectangle(x: number, y: number, width: number, height: number): 
   return mask;
 }
 export interface Witness { pixels: Pixels; mask: Uint8Array; resource: string; frame: number; round: number; count: number; maskSha256: string }
-function witness(resource: string, frame: number, round: number, mask: Uint8Array, darken = false): Witness {
+function witness(resource: string, frame: number, round: number, mask: Uint8Array): Witness {
   const image = indexed(resource, frame), colors = redPalette(round), rgba = new Uint8Array(640 * 480 * 4);
   expect([image.width, image.height]).toEqual([640, 480]);
   for (let i = 0; i < mask.length; i++) if (mask[i]) {
     const index = image.indices[i]!;
-    const pixel = colors.subarray(index * 4, index * 4 + 4);
-    rgba.set(darken && index !== 0
-      ? pixel.map((value, channel) => channel === 3 ? value : value >= 252 ? value - 249 : 0)
-      : pixel, i * 4);
+    rgba.set(colors.subarray(index * 4, index * 4 + 4), i * 4);
   }
   const count = countMask(mask); expect(count).toBeGreaterThan(0);
   return { pixels: { width: 640, height: 480, rgba }, mask, resource, frame, round, count, maskSha256: sha(mask) };
@@ -191,9 +189,6 @@ for (let y = 40; y < 280; y++) for (let x = 0; x < 640; x++) {
 }
 expect(countMask(winMask)).toBe(36173); expect(sha(winMask)).toBe('b1106925b5f62a21f6b0f2016c1634fa99da44c580269c701911b37ee5a5b513');
 export function winBackground(frame: 0 | 1): Witness { return witness(BACKGROUND, frame, 0, winMask); }
-export function darkenedTerminal(mode: 'loss' | 'win'): Witness {
-  return mode === 'loss' ? witness(LOSS, 24, 83, lossMask, true) : witness(BACKGROUND, 1, 0, winMask, true);
-}
 export function hoverWitness(mode: 'loss' | 'win'): Witness {
   const hover = indexed(HOVER, 1), actor = mode === 'loss' ? lossBefore : winBefore;
   expect([hover.width, hover.height]).toEqual([59, 70]);

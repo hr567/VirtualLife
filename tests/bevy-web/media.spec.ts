@@ -13,7 +13,7 @@ interface MediaObject {
 interface Manifest { resources: Record<string, { sha256: string }>; objects: MediaObject[] }
 interface Caption { text: string; segment: number; durationMs: number }
 interface Epilogue {
-  movie: string; video: { x: number; y: number; width: number; height: number; sourceHeight: number; scanlines: boolean };
+  movie: string; video: { x: number; y: number; width: number; height: number; sourceHeight: number };
   subtitleRect: [number, number, number, number]; fontSize: number; characterSpacing: number;
   subtitles: [Caption[], Caption[]]; segments: { startMs: number; endMs: number; color: string }[];
 }
@@ -192,7 +192,6 @@ function expectedFrame(source: Pixels, pending: EndingPending, centered = true):
   for (let i = 3; i < target.rgba.length; i += 4) target.rgba[i] = 255;
   const b = epilogue.video;
   for (let y = 0; y < b.height; y++) for (let x = 0; x < b.width; x++) {
-    if (b.scanlines && y % 2) continue;
     const src = (Math.floor(y * source.height / b.height) * source.width + Math.floor(x * source.width / b.width)) * 4;
     const dst = ((y + b.y) * target.width + x + b.x) * 4;
     target.rgba.set(source.rgba.subarray(src, src + 4), dst);
@@ -285,17 +284,12 @@ async function assertMoviePixels(page: Page, reference: JSHandle<ReferenceVideo>
     expect(differingPixels(expected, leftAligned), 'The subtitle oracle must distinguish original DT_CENTER from the former left alignment').toBeGreaterThan(0);
     expect(differingPixels(actual, leftAligned), 'The rendered subtitle must reject the former left alignment').toBeGreaterThan(0);
   }
-  const b = epilogue.video;
-  for (let y = 1; y < b.height; y += 2) for (let x = 0; x < b.width; x++) {
-    const at = ((y + b.y) * actual.width + x + b.x) * 4;
-    if (actual.rgba[at] || actual.rgba[at + 1] || actual.rgba[at + 2]) throw new Error(`Nonblack original scanline at ${x + b.x},${y + b.y}`);
-  }
   await info.attach(`${name}-independent-browser-frame-${frame}`, { body: source.encoded, contentType: 'image/png' });
   await info.attach(`${name}-clock`, { body: Buffer.from(JSON.stringify({ sourceSha256: sourceObject.sha256, frame, movie: pending.state.movie, boundary: 'Browser WebM decode to Bevy composition only; historical IV50 colors are not certified.' }, null, 2)), contentType: 'application/json' });
   return actual;
 }
 
-test('ending WebM frames, nearest scaling, black scanlines and fixed subtitles follow the original clock without extended save shortcuts', async ({ page }, info) => {
+test('ending WebM frames, full-height scaling and fixed subtitles follow the original clock without extended save shortcuts', async ({ page }, info) => {
   assertPublicMovieFixture();
   await page.setViewportSize({ width: 640, height: 480 });
   const errors = await open(page); await freeze(page); await importScenario(page, 'activity-ending-movie');
@@ -663,28 +657,27 @@ test('new-game entry submits a complete bare map before waiting for the light', 
     });
     try {
       const submissions = () => trace.evaluate(trace => trace.hashes);
-      const black = 2412240325;
       // 0045B4C0's four source rectangles at (960, 582), with the
       // original-map-gdi fixture's initial remap and entry palette.
       const complete = 893406505;
       await page.keyboard.press('Escape');
       await expect.poll(tileGate.requested).toBe(true);
-      await expect.poll(submissions).toEqual([black]);
+      expect(await submissions()).toEqual([]);
       expect(lightGate.requested()).toBe(false);
       expect(await cue()).toMatchObject({ kind: 'light-enter', frame: 0 });
 
       tileGate.release();
       await expect.poll(lightGate.requested).toBe(true);
       expect(await diagnostic(page)).toMatchObject({ loading: true, snapshot: { tileId: 20, turn: 0 } });
-      expect(await submissions()).toEqual([black, complete]);
+      expect(await submissions()).toEqual([complete]);
 
       lightGate.release();
       await ready(page);
       expect(await cue()).toMatchObject({ kind: 'light-enter', frame: 0 });
-      expect(await submissions()).toEqual([black, complete]);
+      expect(await submissions()).toEqual([complete]);
       for (let step = 0; step < 4 && (await cue()).frame === 0; step++) await clock(page, 1);
       expect(await cue()).toMatchObject({ kind: 'light-enter', frame: 1 });
-      expect(await submissions()).toHaveLength(3);
+      expect(await submissions()).toHaveLength(2);
       expect(errors).toEqual([]);
     } finally {
       await trace.evaluate(trace => trace.stop());

@@ -41,9 +41,11 @@ flowchart LR
 
 ## 画面、文字和媒体
 
-逻辑画布为 640×480，使用最近邻缩放并保持 4:3。原版场景描述包含图像、帧、源区域、裁剪、图层、文字、热区、声音与影片时间。Rust 在字节空间按原索引色规则合成 RGBA 像素，再交给 Canvas 2D 显示，保留原版整数颜色运算的结果。
+逻辑画布为 640×480，保持 4:3。原版场景描述包含图像、帧、源区域、裁剪、图层、文字、热区、声音与影片时间。Rust 在字节空间按原索引色规则合成 RGBA 像素，2D 使用最近邻显示并保留整数颜色运算的结果。
 
-Canvas 2D 是唯一显示后端。`browser.rs` 仅在像素版本改变时把 RGBA 字节交给 `web/display.js`；显示桥保留固定尺寸的源画布，以最近邻缩放显示，在窗口或设备像素比变化时重新显示已有像素。既有 Bevy `Last` 显示步骤每帧比较 `devicePixelRatio`，仅在其变化时读取布局并重绘保留的源画布，因此 CSS 尺寸和游戏像素都不变时也能更新实际画布尺寸；这不增加独立 RAF 或计时器。Bevy 保留 Winit 窗口、输入、音频和应用时钟，显示不经过 Bevy 图像资产、相机或渲染插件，也没有适配器探测、后端选择或失败后重载切换。
+所有模式共用一个可见 Canvas 2D。`browser.rs` 在像素版本改变时交给 `web/display.js` 一个原版缓冲。两种增强模式额外记录已裁剪的图层、帧号、透明键解析结果和字形位置。`web/graphics.js` 按设备尺寸合成高清图层。仅选择 3D 时导入 Three.js 并创建离屏 WebGL 2 场景，模型投影和原有像素角色共享相机原点。完整数据流见[画面说明](graphics.md)。
+
+窗口或设备像素比改变时，显示桥重绘保留的图层。Bevy 的 `Last` 步骤比较 `devicePixelRatio`。切换画风不启动独立的游戏循环，Winit 窗口、输入、音频和游戏时钟仍由 Bevy 管理。
 
 标准 Bevy 的窗口和输入焦点依赖仍传递引入 `bevy_camera`、`bevy_image`、`bevy_mesh`、`wgpu-types` 及 `naga-types`。窗口特性链会注册CPU侧 `ImagePlugin`，但它不初始化GPU；应用没有创建 Bevy Image、Camera、Sprite 显示链，也没有注册GPU渲染或相机插件，没有 `wgpu` 设备与适配器运行时。精确特性集合和锁文件边界见 [依赖基线](dependencies.md)。
 
@@ -93,6 +95,6 @@ Service Worker 按构建 ID 缓存应用壳，原素材内容缓存 `virtual-lif
 
 ## 构建与验证边界
 
-`tools/build-wasm.mjs` 构建 `virtual-life-web`，从 Cargo lockfile 读取 `wasm-bindgen` 版本并核对 CLI，再生成 `web/wasm/` 绑定。Vite 使用 `/VirtualLife/` 基础路径，复制实际素材并生成应用壳清单和 Service Worker 构建 ID。
+`tools/build-wasm.mjs` 构建 `virtual-life-web`，从 Cargo lockfile 读取 `wasm-bindgen` 版本并核对 CLI，再生成 `web/wasm/` 绑定。Vite 默认使用 `/VirtualLife/` 基础路径，Cloudflare 预览构建使用 `/`。构建时复制实际素材并生成应用壳清单和 Service Worker 构建 ID。
 
 测试输入接口由独立 `test-api` 特性和 localhost 检查共同限制，测试产物写到 `output/test-site/`；生产构建写到 `dist/`。资源完整性、规则样本、平台事务、输入、原素材像素和实际浏览器流程分别验收，详见 [验证说明](validation.md) 与 [保真边界](fidelity.md)。

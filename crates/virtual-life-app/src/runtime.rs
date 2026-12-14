@@ -36,10 +36,10 @@ fn clean_restored_input(ui: &mut PresentationState) {
     ui.hover = None;
     ui.pressed = None;
     ui.runtime.mouse_left_down = false;
-    if let Some(exit) = ui.runtime.animations.remove("relationship-exit") {
-        for id in RELATIONSHIP_EXIT_TRACKS {
-            ui.runtime.animations.entry(id.into()).or_insert_with(|| exit.clone());
-        }
+    let exit = ui.runtime.animations.remove("relationship-exit-a");
+    let alternate_exit = ui.runtime.animations.remove("relationship-exit-b");
+    if let Some(clock) = exit.or(alternate_exit) {
+        ui.runtime.animations.entry("relationship-exit".into()).or_insert(clock);
     }
     if let Some(profile) = ui.profile.as_object_mut() {
         for key in [
@@ -117,68 +117,7 @@ pub(crate) struct PendingDieChoice {
     revision: Value,
     rendered: bool,
 }
-pub(crate) struct PendingSaveExit {
-    pub(crate) action: UiAction,
-    hover: Option<String>,
-    pressed: Option<String>,
-    pub(crate) rendered: bool,
-}
-pub(crate) struct ExitDialogFrame {
-    pub(crate) action: UiAction,
-    pub(crate) pointer: (i32, i32),
-    pub(crate) hover: Option<String>,
-    pub(crate) pressed: Option<String>,
-    pub(crate) released_back: bool,
-    pub(crate) submission: ExitDialogSubmission,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ExitDialogSubmission {
-    #[cfg(feature = "web-client")]
-    Response,
-    Outer,
-    Done,
-}
-
-const MAIN_EXIT_CONFIRM_FRONT: u32 = 0x0042135f;
-const MAIN_MENU_FLIP: u32 = 0x004213ca;
-const PROFILE_EXIT_FRONT: u32 = 0x00422551;
-pub(crate) const MAIN_OPTIONS_FLIP: u32 = 0x004232a4;
-const GAME_EXIT_CONFIRM_FRONT: u32 = 0x0040455d;
-
-pub(crate) struct ShellDeparture {
-    from: Screen,
-    action: UiAction,
-    button: String,
-    point: (i32, i32),
-    submitted: bool,
-}
-
-impl ShellDeparture {
-    fn submission(&self) -> u32 {
-        match self.from {
-            Screen::Profile => PROFILE_EXIT_FRONT,
-            Screen::MainOptions => MAIN_OPTIONS_FLIP,
-            _ => MAIN_MENU_FLIP,
-        }
-    }
-}
-
-struct MainOptionsLengthRelease {
-    next: u16,
-    buttons: Vec<String>,
-    submitted: bool,
-}
-
-#[derive(Clone, Copy)]
-struct MapScreenTransition {
-    from: Screen,
-    to: Screen,
-    clearing: bool,
-    submitted: bool,
-}
 pub(crate) const MISSION_MAP_POLL: u32 = 0x00414f92;
-const SYSTEM_MENU_RETURN_CLEAR: u32 = 0x004031f6;
 
 struct MissionMapPoll {
     point: (i32, i32),
@@ -188,100 +127,9 @@ struct MissionMapPoll {
     submitted: bool,
 }
 
-impl MapScreenTransition {
-    fn submission(self) -> u32 {
-        match (self.from, self.clearing) {
-            (Screen::Options, false) => 0x00403102,
-            (Screen::Options, true) => SYSTEM_MENU_RETURN_CLEAR,
-            (Screen::MapOverview, _) => 0x00402dba,
-            (_, true) => 0x00402f6b,
-            (_, false) => 0x00414f92,
-        }
-    }
-
-    fn crosses_system_menu(self) -> bool {
-        self.from == Screen::Options || self.to == Screen::Options
-    }
-}
-#[derive(Clone, Copy)]
-enum StatusTransition {
-    EnterList(StatusPage),
-    Close(StatusPage),
-    RestoreOverview,
-}
-impl StatusTransition {
-    fn source(self) -> StatusPage {
-        match self {
-            Self::Close(page) => page,
-            Self::EnterList(_) | Self::RestoreOverview => StatusPage::Overview,
-        }
-    }
-
-    fn submission(self) -> u32 {
-        match self {
-            Self::RestoreOverview => STATUS_CURSOR_FRONT,
-            _ => STATUS_CLEAR_FRONT,
-        }
-    }
-}
-#[derive(Clone, Copy)]
-struct PendingStatusTransition {
-    phase: StatusTransition,
-    submitted: bool,
-}
-pub(crate) const STATUS_CLEAR_FRONT: u32 = 0x00402775;
-pub(crate) const STATUS_CURSOR_FRONT: u32 = 0x0040269d;
-pub(crate) const STATUS_SCROLL_FRONT: u32 = 0x0041d767;
 pub(crate) const STATUS_INVESTMENT_MOSAIC: u32 = 0x0042a540;
 pub(crate) const STATUS_HOUSE_MOSAIC: u32 = 0x0043b528;
-pub(crate) const RELATIONSHIP_POLL_FRONT: u32 = 0x004392d2;
-pub(crate) const RELATIONSHIP_CLOSE_FRONT: u32 = 0x0043893a;
-pub(crate) const INVENTORY_DEPARTURE_FRONT: u32 = 0x00405ae8;
-pub(crate) const INVENTORY_CONFIRM_RETURN_FRONT: u32 = 0x00405a7c;
-const HELP_RELEASE_FRONT: u32 = 0x00412E86;
 const NAME_DIALOG_LIMIT: usize = 8;
-
-enum InventoryDeparture {
-    Drawing { action: Value, submitted: bool },
-    Loading,
-}
-
-struct InventoryConfirmReturn {
-    modal: SceneFrame,
-    previous: SceneFrame,
-}
-
-#[derive(Clone, Copy)]
-struct PendingStatusScroll {
-    page: StatusPage,
-    previous_index: u64,
-    track_index: Option<u64>,
-    released_arrows: [bool; 2],
-}
-
-struct StatusPreviewReturn {
-    preview: Option<SceneFrame>,
-    pointer: (i32, i32),
-    submit_black: bool,
-}
-
-struct RelationshipPollFront {
-    snapshot: Value,
-    row: i64,
-    finish: Option<Value>,
-    pressed: Option<&'static str>,
-}
-
-enum HelpChange {
-    Page(Value),
-    Close,
-}
-
-struct HelpReleaseFrame {
-    change: HelpChange,
-    pressed: Option<String>,
-    submitted: bool,
-}
 
 #[derive(Default)]
 pub(crate) struct StatusPreviewInput {
@@ -290,11 +138,9 @@ pub(crate) struct StatusPreviewInput {
     pub(crate) pointer: Option<(i32, i32)>,
 }
 
-#[derive(Default)]
 pub(crate) struct ReincarnationPoll {
     pub(crate) button_frames: Option<[u32; 2]>,
     pub(crate) choice: Option<usize>,
-    pub(crate) rendered: bool,
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SaveCompletion {
@@ -305,10 +151,7 @@ pub(crate) enum SaveCompletion {
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum NativeLoadFront {
-    SlotList,
-    ClearSystemMenu,
     Reading,
-    ClearMap,
     AwaitingMap,
     AwaitingLight,
 }
@@ -352,39 +195,19 @@ pub struct GameHost {
     pub(crate) audio_epoch: u64,
     pub(crate) audio_device_available: Option<bool>,
     pub(crate) pending_die_choice: Option<PendingDieChoice>,
-    pub(crate) pending_save_exit: Option<PendingSaveExit>,
-    pub(crate) exit_dialog_frame: Option<ExitDialogFrame>,
-    pub(crate) shell_departure: Option<ShellDeparture>,
     pub(crate) shell_load_pointer: Option<DialogPointerSample>,
-    main_options_length_release: Option<MainOptionsLengthRelease>,
-    main_menu_front: Option<SceneFrame>,
     pub(crate) reincarnation_poll: Option<ReincarnationPoll>,
     pub(crate) quiz_welcome_mouse_release: bool,
     pub(crate) battle_pointer: Option<BattlePointerSample>,
     pub(crate) fire_buttons: Option<FireButtons>,
     pub(crate) save_completion: Option<SaveCompletion>,
     pub(crate) native_load_front: Option<NativeLoadFront>,
-    pub(crate) save_pointer: Option<DialogPointerSample>,
-    map_screen_transition: Option<MapScreenTransition>,
     mission_map_poll: Option<MissionMapPoll>,
-    n1_dialogue_advance: Option<Value>,
     pub(crate) n1_dialogue_input: N1DialogueInput,
-    status_transition: Option<PendingStatusTransition>,
-    status_scroll: Option<PendingStatusScroll>,
-    status_preview_return: Option<StatusPreviewReturn>,
-    relationship_poll_front: Option<RelationshipPollFront>,
-    help_release_frame: Option<HelpReleaseFrame>,
-    pub(crate) help_released_control: Option<String>,
-    inventory_departure: Option<InventoryDeparture>,
-    inventory_front: Option<SceneFrame>,
-    inventory_confirm_backdrop: Option<SceneFrame>,
-    inventory_confirm_return: Option<InventoryConfirmReturn>,
-    pub(crate) inventory_confirm_release: Option<String>,
     pub(crate) status_preview_input: StatusPreviewInput,
     house_opening_exit: bool,
     map_parent_resources: HashSet<String>,
     saves_parent_resources: HashSet<String>,
-    pub(crate) palette_front: Option<SceneFrame>,
     discard_next_frame: bool,
     last_real_ms: Option<u128>,
     next_request: u32,
@@ -418,39 +241,19 @@ impl Default for GameHost {
             audio_epoch: 0,
             audio_device_available: None,
             pending_die_choice: None,
-            pending_save_exit: None,
-            exit_dialog_frame: None,
-            shell_departure: None,
             shell_load_pointer: None,
-            main_options_length_release: None,
-            main_menu_front: None,
             reincarnation_poll: None,
             quiz_welcome_mouse_release: false,
             battle_pointer: None,
             fire_buttons: None,
             save_completion: None,
             native_load_front: None,
-            save_pointer: None,
-            map_screen_transition: None,
             mission_map_poll: None,
-            n1_dialogue_advance: None,
             n1_dialogue_input: N1DialogueInput::default(),
-            status_transition: None,
-            status_scroll: None,
-            status_preview_return: None,
-            relationship_poll_front: None,
-            help_release_frame: None,
-            help_released_control: None,
-            inventory_departure: None,
-            inventory_front: None,
-            inventory_confirm_backdrop: None,
-            inventory_confirm_return: None,
-            inventory_confirm_release: None,
             status_preview_input: StatusPreviewInput::default(),
             house_opening_exit: false,
             map_parent_resources: HashSet::new(),
             saves_parent_resources: HashSet::new(),
-            palette_front: None,
             discard_next_frame: false,
             last_real_ms: None,
             next_request: 1,
@@ -493,20 +296,8 @@ impl GameHost {
         self.ui.screen == Screen::Game && self.snapshot["pending"]["kind"] == "relationship"
             && relationship_selection(&self.snapshot).is_some()
     }
-    fn stage_relationship_exit(&mut self, finish: Value, clear: bool) {
-        let mut snapshot = self.snapshot.clone();
-        if clear {
-            // 00438AC9/00438B08 clear the text surface before the final poll is drawn.
-            snapshot["pending"]["state"]["message"] = json!("");
-        }
-        self.relationship_poll_front = Some(RelationshipPollFront { snapshot, row: 0, finish: Some(finish), pressed: None });
-    }
     pub(crate) fn die_choice_pending(&self) -> bool {
         self.pending_die_choice.is_some()
-    }
-    #[cfg(feature = "web-client")]
-    pub(crate) fn stage_save_exit(&mut self, action: UiAction, hover: Option<String>, pressed: Option<String>) {
-        self.pending_save_exit = Some(PendingSaveExit { action, hover, pressed, rendered: false });
     }
     pub(crate) fn cancel_die_choice(&mut self) {
         self.pending_die_choice = None;
@@ -606,11 +397,27 @@ impl GameHost {
     }
     fn response(&mut self, response: GameResponse) {
         self.cancel_die_choice();
+        let previous_question = self.relationship_question_key();
+        let was_item_shop_result = self.snapshot["nativeView"]["kind"] == "itemShop"
+            && self.ui.profile["_nativePanel"]["phase"] == "result";
         let next = serde_json::to_value(&response.snapshot).expect("Typed snapshot serializes");
         let completed = response.ok && next["phase"] == "completed";
+        if self.snapshot["nativeView"]["kind"] == "statShop"
+            && next["nativeView"]["kind"] == "statShop"
+            && self.snapshot["nativeView"]["purchases"] != 3
+            && next["nativeView"]["purchases"] == 3
+        {
+            // Start the goodbye wait from the settled purchase.
+            self.discard_next_frame = true;
+        }
+        if self.snapshot["nativeView"]["kind"] == "equipmentWorkshop"
+            && self.snapshot["nativeView"]["outcome"] != next["nativeView"]["outcome"]
+            && next["nativeView"]["outcome"].as_str().is_some_and(|outcome| !outcome.is_empty())
+        {
+            self.discard_next_frame = true;
+        }
         let previous_page = status_page(&self.snapshot);
         let next_page = status_page(&next);
-        let returning_to_overview = next_page == Some(StatusPage::Overview);
         if previous_page != next_page {
             self.status_preview_input = StatusPreviewInput::default();
             self.house_opening_exit = false;
@@ -620,43 +427,17 @@ impl GameHost {
         {
             self.ui.runtime.status_preview_entry_poll = true;
         }
-        if !returning_to_overview {
-            self.status_preview_return = None;
-        }
         if !self.catalogs.is_null() {
             let content = SceneContent {
                 manifest: &self.catalogs["manifest"],
                 maps: &self.catalogs["maps"],
                 rules: &self.catalogs["rules"],
             };
-            if response.ok
-                && returning_to_overview
-                && self.ui.screen == Screen::Game
-                && self.snapshot["pending"]["returnTo"] == "overview"
-                && let Some(page @ (StatusPage::House | StatusPage::Investment)) = previous_page
-            {
-                // The opening poll has already drawn the preview by copying tiles.
-                // A later poll flips the completed preview before returning.
-                let preview = self.snapshot["pending"]["state"]["openingMosaic"].is_null()
-                    .then(|| {
-                        let mut completed_preview = self.snapshot.clone();
-                        completed_preview["pending"]["state"]["transition"] = Value::Null;
-                        presentation::compose(&content, &completed_preview, &self.ui)
-                    });
-                self.status_preview_return = Some(StatusPreviewReturn {
-                    preview,
-                    pointer: self.ui.pointer,
-                    submit_black: page == StatusPage::Investment,
-                });
-            }
             let events: Vec<Value> = response
                 .events
                 .iter()
                 .map(|e| serde_json::to_value(e).unwrap())
                 .collect();
-            if response.ok && events.iter().any(|event| event["type"] == "reincarnated") {
-                self.ui.runtime.reincarnation_map_fps = true;
-            }
             presentation::accept_response(&content, &self.snapshot, &next, &events, &mut self.ui);
             if let Some(travel) = events.iter().find(|event| event["type"] == "travelStarted")
                 && let Some(camera) = presentation::travel_departure_camera(
@@ -668,6 +449,11 @@ impl GameHost {
             }
         }
         self.snapshot = next;
+        if let Some(question) = self.relationship_question_key()
+            && Some(question) != previous_question
+        {
+            self.ui.profile["_relationshipAnswer"] = json!(0);
+        }
         if let Some(error) = response.error {
             let shop_rejection = error.code == "cannot_purchase" && error.message == "持有金不足。"
                 && presentation::accept_stat_shop_rejection(&self.snapshot, &mut self.ui);
@@ -676,12 +462,35 @@ impl GameHost {
         } else {
             self.ui.profile["_nativeError"] = Value::Null;
         }
+        if !was_item_shop_result && presentation::accept_item_shop_result(&self.snapshot, &mut self.ui) {
+            self.discard_next_frame = true;
+        }
         if completed {
             // 0041c040's No branch returns through 004158a0 to the main
             // menu. Keep the terminal domain state, never render an idle map.
             self.ui.runtime.motion = None;
             self.set_screen(Screen::Menu);
         }
+    }
+    pub(crate) fn finish_native_panel_frame(&mut self, frame: &SceneFrame) {
+        let growing = self.ui.runtime.furniture_growth.is_some();
+        presentation::finish_native_panel_submission(frame, &self.snapshot, &mut self.ui);
+        if growing && self.ui.runtime.furniture_growth.is_none() {
+            self.discard_next_frame = true;
+        }
+    }
+
+    fn finish_native_panel_exit(&mut self) -> bool {
+        if self.loading || self.hidden || self.error.is_some() || self.ui.screen != Screen::Game
+            || presentation::sequence_active(&self.ui)
+        {
+            return false;
+        }
+        let Some(index) = presentation::take_native_panel_exit(&self.snapshot, &mut self.ui) else {
+            return false;
+        };
+        self.send(json!({"type":"chooseOption","index":index}));
+        true
     }
     pub fn send(&mut self, mut value: Value) {
         value["seq"] = json!(0);
@@ -711,37 +520,6 @@ impl GameHost {
         input.key_exit || input.mouse_release && (0..640).contains(&x) && (0..480).contains(&y)
     }
 
-    fn stage_status_scroll(&mut self, value: &Value) -> bool {
-        let Some(page @ (StatusPage::Skills | StatusPage::CareerHistory)) = status_page(&self.snapshot) else {
-            return false;
-        };
-        let Some(current_index) = status_scroll_index(&self.snapshot) else {
-            return false;
-        };
-        let initial = PendingStatusScroll {
-            page,
-            previous_index: current_index,
-            track_index: None,
-            released_arrows: [false; 2],
-        };
-        // Native arrows change the index before the old list is flipped. A
-        // held track updates it after the flip, even in an iteration with an arrow.
-        match (value["index"].as_u64(), value["delta"].as_i64()) {
-            (Some(index), _) => {
-                let pending = self.status_scroll.get_or_insert(initial);
-                pending.track_index = Some(index);
-                if index == current_index && !pending.released_arrows.contains(&true) {
-                    self.status_scroll = None;
-                }
-            }
-            (None, Some(delta @ (-1 | 1))) => {
-                self.status_scroll.get_or_insert(initial).released_arrows[usize::from(delta > 0)] = true;
-                self.send(value.clone());
-            }
-            _ => return false,
-        }
-        true
-    }
     fn show_name_editor(&mut self, requests: &mut PlatformRequests) {
         self.request(requests, "ime", json!({
             "active": true, "text": self.ui.profile["_nameDraft"],
@@ -750,7 +528,6 @@ impl GameHost {
     }
 
     fn begin_name(&mut self, requests: &mut PlatformRequests) {
-        self.ui.runtime.profile_name_return = None;
         self.ui.profile["_imeActive"] = json!(true);
         self.ui.profile["_nameDialog"] = json!(true);
         self.ui.profile["_nameDraft"] = json!("");
@@ -765,6 +542,13 @@ impl GameHost {
         }
     }
 
+    fn set_graphics_style(&mut self, style: GraphicsStyle, requests: &mut PlatformRequests) {
+        if self.ui.graphics_style != style {
+            self.ui.graphics_style = style;
+            self.request(requests, "settingsSet", json!({"key":"graphicsStyle","value":style}));
+        }
+    }
+
     fn set_volume(&mut self, level: i32, pixel: Option<i32>, requests: &mut PlatformRequests) {
         self.ui.runtime.volume_thumb_pixel = pixel;
         self.ui.volume = level.clamp(0, 100) as u8;
@@ -776,7 +560,6 @@ impl GameHost {
         if self.ui.screen != Screen::Profile || self.ui.profile["_nameDialog"] != true {
             return;
         }
-        let caption = self.ui.profile["name"].as_str().unwrap_or("").to_owned();
         if confirm {
             let draft = self.ui.profile["_nameDraft"].as_str().unwrap_or("");
             if !draft.is_empty() && let Err(error) = virtual_life_core::Profile::validate_new_name(draft) {
@@ -786,26 +569,10 @@ impl GameHost {
             }
             self.ui.profile["name"] = json!(draft);
         }
-        self.ui.runtime.profile_name_return = Some(ProfileNameReturn { caption, submitted: false });
         self.ui.profile["_imeActive"] = json!(false);
         self.ui.profile["_nameDialog"] = json!(false);
         self.ui.profile["_nameError"] = Value::Null;
         self.request(requests, "ime", json!({"active":false}));
-    }
-    fn stage_map_screen(&mut self, to: Screen) {
-        self.map_screen_transition = Some(MapScreenTransition {
-            from: self.ui.screen,
-            to,
-            clearing: false,
-            submitted: false,
-        });
-    }
-    fn stage_map_overlay(&mut self, to: Screen) -> bool {
-        if self.ui.screen != Screen::Game || !self.idle_map_available() {
-            return false;
-        }
-        self.stage_map_screen(to);
-        true
     }
     fn idle_map_available(&self) -> bool {
         !self.snapshot["mapId"].is_null()
@@ -840,7 +607,7 @@ impl GameHost {
         if buttons.is_empty() {
             return false;
         }
-        self.ui.runtime.profile_field_release = ProfileFieldRelease { buttons, draw: true };
+        self.ui.runtime.profile_field_buttons = buttons;
         true
     }
 
@@ -876,49 +643,6 @@ impl GameHost {
         }
     }
 
-    pub(crate) fn stage_main_options_length_release(
-        &mut self, frame: &SceneFrame, point: (i32, i32), mode: crate::input::HitMode,
-    ) {
-        let chosen = self.ui.profile["_lengthPreset"].as_u64().unwrap_or(150);
-        let mut buttons = Vec::new();
-        let mut next = None;
-        for control in &frame.controls {
-            let Action::Ui(UiAction::SetLengthPreset(length)) = control.action else { continue };
-            if control.enabled && u64::from(length) != chosen
-                && crate::input::contains(control.bounds, point, mode, control.native_mouse)
-            {
-                // Draw all closed-rectangle hits, then apply the first hit in
-                // the native order after submitting the frame.
-                next.get_or_insert(length);
-                buttons.push(control.id.clone());
-            }
-        }
-        if let Some(next) = next {
-            self.main_options_length_release = Some(MainOptionsLengthRelease { next, buttons, submitted: false });
-        }
-    }
-
-    pub(crate) fn stage_shell_departure(&mut self, control: &SceneControl, point: (i32, i32)) -> bool {
-        let from = self.ui.screen;
-        let action = match (from, &control.action) {
-            (Screen::Menu, Action::Ui(action @ (UiAction::NewProfile | UiAction::Load | UiAction::MainOptions)))
-            | (Screen::Profile, Action::Ui(action @ (UiAction::StartGame | UiAction::MainMenu)))
-            | (Screen::MainOptions, Action::Ui(action @ UiAction::Back)) => action,
-            _ => return false,
-        };
-        if from != Screen::MainOptions {
-            self.mark_ui_click(control);
-        }
-        self.shell_departure.get_or_insert_with(|| ShellDeparture {
-            from,
-            action: action.clone(),
-            button: control.id.clone(),
-            point,
-            submitted: false,
-        });
-        true
-    }
-
     pub(crate) fn mark_frame_submitted(&mut self, frame: &SceneFrame) {
         let indicator = match frame.submission {
             Some(N1_DIALOGUE_FIRST_FRONT) => Some("event-next"),
@@ -933,109 +657,21 @@ impl GameHost {
                 ..Default::default()
             });
         }
-        if let Some(departure) = &mut self.shell_departure
-            && !departure.submitted && frame.submission == Some(departure.submission())
-        {
-            departure.submitted = true;
-            if departure.from == Screen::MainOptions {
-                self.mark_shell_click("main-options-back");
-            }
-        }
-        if frame.submission == Some(MAIN_OPTIONS_FLIP)
-            && let Some(release) = &mut self.main_options_length_release
-        {
-            release.submitted = true;
-        }
-        match frame.submission {
-            Some(MAIN_EXIT_CONFIRM_FRONT | MAIN_MENU_FLIP | GAME_EXIT_CONFIRM_FRONT) => {
-                if let Some(pending) = &mut self.exit_dialog_frame {
-                    if frame.submission == Some(MAIN_EXIT_CONFIRM_FRONT)
-                        && let Some(previous) = &mut self.main_menu_front
-                    {
-                        // The flip made the previous front the back buffer. The
-                        // outer loop adds this poll's cursor without clearing it.
-                        previous.sprites.extend(frame.sprites.iter().filter(|sprite| sprite.id == "shell-cursor").cloned());
-                        previous.sounds.clone_from(&frame.sounds);
-                        previous.stopped_sounds.clone_from(&frame.stopped_sounds);
-                        previous.submission = Some(MAIN_MENU_FLIP);
-                        pending.submission = ExitDialogSubmission::Outer;
-                    } else {
-                        pending.submission = ExitDialogSubmission::Done;
-                    }
-                }
-            }
-            _ if matches!(self.ui.screen, Screen::Menu | Screen::ExitConfirm)
-                && frame.sprites.iter().any(|sprite| sprite.id == "menu-background") =>
-            {
-                let mut front = frame.clone();
-                front.controls.clear();
-                front.requests.clear();
-                front.prior_frames.clear();
-                front.hold_while_loading = true;
-                self.main_menu_front = Some(front);
-            }
-            _ => {}
-        }
         presentation::mark_competition_frame_submitted(frame, &mut self.ui);
         presentation::finish_mission_submission(frame, &mut self.ui);
         presentation::finish_new_game_guide_submission(frame, &mut self.ui);
         presentation::finish_payroll_return(frame, &mut self.ui);
-        if frame.submission == Some(HELP_RELEASE_FRONT)
-            && let Some(pending) = &mut self.help_release_frame
-        {
-            pending.submitted = true;
-        }
         if frame.submission == Some(MISSION_MAP_POLL) && let Some(poll) = &mut self.mission_map_poll {
             poll.submitted = true;
         }
-        if frame.submission == Some(HOUSING_SELECTION_FRONT) {
-            self.ui.runtime.housing_selection_front = None;
-        }
-        if frame.submission == Some(INVENTORY_CONFIRM_RETURN_FRONT) {
-            self.inventory_confirm_return = None;
-            self.inventory_front = None;
-        } else if frame.sprites.iter().any(|sprite| sprite.id == "inventory-background")
-            && frame.submission != Some(INVENTORY_DEPARTURE_FRONT)
-        {
-            let mut front = frame.clone();
-            front.prior_frames.clear();
-            self.inventory_front = Some(front);
-        } else {
-            self.inventory_front = None;
-        }
-        if frame.submission == Some(INVENTORY_DEPARTURE_FRONT)
-            && let Some(InventoryDeparture::Drawing { submitted, .. }) = &mut self.inventory_departure
-        {
-            *submitted = true;
-        }
         presentation::finish_overview_submission(&mut self.ui);
-        if frame.submission == Some(RELATIONSHIP_CLOSE_FRONT) {
-            if let Some(finish) = self.relationship_poll_front.take().and_then(|poll| poll.finish) {
-                self.send(finish);
-            }
-        } else if frame.submission == Some(RELATIONSHIP_POLL_FRONT) {
-            self.relationship_poll_front = None;
-        }
-        if frame.submission == Some(PROFILE_NAME_RETURN_FRONT)
-            && let Some(returning) = &mut self.ui.runtime.profile_name_return
-        {
-            returning.submitted = true;
-        }
-        if frame.submission == Some(STATUS_CURSOR_FRONT) {
-            self.status_preview_return = None;
-        }
         if matches!(frame.submission, Some(STATUS_HOUSE_MOSAIC | STATUS_INVESTMENT_MOSAIC)) {
             let investment = frame.submission == Some(STATUS_INVESTMENT_MOSAIC);
             let exit = if investment {
-                presentation::update_hidden_status_cursor(&self.snapshot, &mut self.ui, 0, true);
                 self.poll_status_preview()
             } else {
                 std::mem::take(&mut self.house_opening_exit)
             };
-            if !investment && !exit {
-                // The next mouse poll follows the rain and mosaic at this clock time.
-                presentation::update_hidden_status_cursor(&self.snapshot, &mut self.ui, 0, true);
-            }
             if let Some(session) = self.session.as_mut()
                 && session.status_opening_frame_submitted()
             {
@@ -1055,35 +691,12 @@ impl GameHost {
         {
             self.snapshot = serde_json::to_value(session.snapshot()).expect("Typed snapshot serializes");
         }
-        if let Some(pending) = &mut self.status_transition
-            && frame.submission == Some(pending.phase.submission())
-        {
-            pending.submitted = true;
-        }
-        if frame.submission == Some(STATUS_SCROLL_FRONT)
-            && let Some(scroll) = self.status_scroll.take()
-            && status_page(&self.snapshot) == Some(scroll.page)
-            && let Some(index) = scroll.track_index
-            && status_scroll_index(&self.snapshot) != Some(index)
-        {
-            // 0041D786 / 0041DEB9 poll the held track after flipping the old list.
-            self.send(json!({"type":"statusAction","action":"scroll","index":index}));
-        }
-        if let Some(pending) = &mut self.map_screen_transition
-            && pending.from == self.ui.screen && frame.submission == Some(pending.submission())
-        {
-            pending.submitted = true;
-        }
-        if matches!(frame.submission, Some(N1_DIALOGUE_FIRST_FRONT | N1_DIALOGUE_CONFIRM_FRONT)) {
-            // 0040B4FB samples records from the animation before the first
-            // dialogue flip. The confirmation takes effect after the flip.
+        if frame.submission == Some(N1_DIALOGUE_FIRST_FRONT) {
+            // A confirmation sampled during the entrance takes effect once
+            // the first dialogue panel has reached the canvas.
             let early = std::mem::take(&mut self.n1_dialogue_input);
-            let action = self.n1_dialogue_advance.take().or_else(|| {
-                (frame.submission == Some(N1_DIALOGUE_FIRST_FRONT) && early.confirmed())
-                    .then(|| json!({"type":"advanceEvent"}))
-            });
-            if let Some(action) = action {
-                self.send(action);
+            if early.confirmed() {
+                self.send(json!({"type":"advanceEvent"}));
             }
         }
     }
@@ -1102,41 +715,21 @@ impl GameHost {
     }
     fn set_screen(&mut self, screen: Screen) {
         if self.ui.screen != screen {
-            self.ui.runtime.map_fps_toggle = None;
-            if screen != Screen::Game {
-                self.ui.runtime.reincarnation_map_fps = false;
-            }
             if self.ui.screen == Screen::Help || screen == Screen::Help {
                 // A help session owns its preview animations, even if the caller never ticks.
                 self.ui.runtime.animations.retain(|id, _| !id.starts_with("help-spirit-"));
-                self.help_release_frame = None;
-                self.help_released_control = None;
             }
             self.mission_map_poll = None;
-            self.n1_dialogue_advance = None;
             self.n1_dialogue_input = N1DialogueInput::default();
             self.ui.runtime.mission_input = MissionInput::default();
             self.ui.runtime.new_game_guide_input = NewGameGuideInput::default();
             self.cancel_die_choice();
-            self.pending_save_exit = None;
-            self.exit_dialog_frame = None;
-            self.shell_departure = None;
             self.shell_load_pointer = None;
-            self.main_options_length_release = None;
             self.ui.runtime.main_menu_hover_audio = None;
             self.ui.runtime.profile_hover_audio.clear();
-            self.ui.runtime.profile_field_release = ProfileFieldRelease::default();
-            if (self.ui.screen, screen) != (Screen::Menu, Screen::ExitConfirm) {
-                self.main_menu_front = None;
-            }
+            self.ui.runtime.profile_field_buttons.clear();
             self.save_completion = None;
             self.native_load_front = None;
-            self.save_pointer = None;
-            self.map_screen_transition = None;
-            self.status_transition = None;
-            self.status_scroll = None;
-            self.status_preview_return = None;
-            self.relationship_poll_front = None;
             self.ui.runtime.status_preview_entry_poll = false;
             self.status_preview_input = StatusPreviewInput::default();
             self.house_opening_exit = false;
@@ -1144,7 +737,6 @@ impl GameHost {
             self.ui.scene_ms = 0;
             self.ui.hover = None;
             self.ui.pressed = None;
-            self.ui.runtime.profile_name_return = None;
             self.ui.runtime.volume_thumb_pixel = None;
             if screen == Screen::MapOverview {
                 presentation::reset_overview_clock(&mut self.ui);
@@ -1164,14 +756,6 @@ impl GameHost {
         self.set_screen(Screen::ExitConfirm);
     }
 
-    fn stage_help_release(&mut self, change: HelpChange) {
-        self.help_release_frame = Some(HelpReleaseFrame {
-            change,
-            pressed: self.help_released_control.take(),
-            submitted: false,
-        });
-    }
-
     #[cfg(feature = "web-client")]
     pub(crate) fn stage_mission_map_poll(&mut self, actions: &mut Actions) {
         let input = std::mem::take(&mut self.ui.runtime.mission_input);
@@ -1189,6 +773,7 @@ impl GameHost {
     pub(crate) fn mission_map_poll_pending(&self) -> bool {
         self.mission_map_poll.is_some()
     }
+
     fn return_to_previous_screen(&mut self) {
         let saves_parent = (self.ui.screen == Screen::Saves)
             .then_some(self.ui.saves.parent_return);
@@ -1311,6 +896,7 @@ pub fn receive_platform(
                         host.snapshot = serde_json::to_value(session.snapshot()).unwrap();
                         host.session = Some(session);
                         host.seed = value["seed"].as_u64().unwrap_or(1);
+                        host.ui.graphics_style = serde_json::from_value(value["settings"]["graphicsStyle"].clone()).unwrap_or_default();
                         host.ui.volume =
                             value["settings"]["volume"].as_u64().unwrap_or(50).min(100) as u8;
                         host.ui.profile["_lengthPreset"] = value["settings"]["lengthPreset"].as_u64().filter(|v| [130,150,210,250,290].contains(v)).map_or(json!(150),|v|json!(v));
@@ -1484,7 +1070,7 @@ fn apply_relationship_question_group(
     let active = !*answered && host.relationship_question_key() == Some(question)
         && !host.loading && !host.hidden && host.error.is_none()
         && !presentation::sequence_active(&host.ui);
-    let drawn_row = host.ui.profile["_relationshipAnswer"].as_i64().unwrap_or(0);
+    let previous_row = host.ui.profile["_relationshipAnswer"].as_i64().unwrap_or(0);
     let mut answer = None;
     let mut close = None;
     let mut action = first;
@@ -1517,34 +1103,23 @@ fn apply_relationship_question_group(
     // 00438dee..00438f1e samples keys, then rows, and only then increments
     // the question once. A mouse answer replaces a keyboard answer; a mouse
     // selection leaves that answer intact. Never carry this sample into Q2.
-    let mut front = None;
     if let Some(mut answer) = answer {
         *answered = true;
-        let previous = host.snapshot.clone();
         if question.2 == 1 && let Some(offer) = presentation::relationship_offer_at(host.ui.pointer) {
             answer["hoverIndex"] = json!(offer);
         }
         host.send(answer);
-        if host.relationship_question_key() != Some(question) {
-            host.ui.profile["_relationshipAnswer"] = json!(0);
-            if question.2 == 0 {
-                // 00438C6F draws the old question before 00438F1E advances it.
-                front = Some(previous);
-            } else if host.snapshot["pending"]["kind"] == "relationship" {
-                let mut snapshot = host.snapshot.clone();
-                // 00438B77 prints the balance before 00438FAD deducts the fee.
-                snapshot["pending"]["state"]["state"]["money"] = previous["pending"]["state"]["state"]["money"].clone();
-                // 00438DE3 draws the old selector directly to the back surface.
-                snapshot["pending"]["question"] = previous["pending"]["question"].clone();
-                front = Some(snapshot);
-            }
+        if host.relationship_question_key() == Some(question) {
+            return;
         }
-    } else if close.is_some() || active && host.ui.profile["_relationshipAnswer"].as_i64().unwrap_or(0) != drawn_row {
-        // 00438DE3 draws the selector before polling the direction keys or rows.
-        front = Some(host.snapshot.clone());
+        host.discard_next_frame = true;
+    } else if active && host.ui.profile["_relationshipAnswer"].as_i64().unwrap_or(0) != previous_row {
+        host.discard_next_frame = true;
     }
-    if let Some(snapshot) = front {
-        host.relationship_poll_front = Some(RelationshipPollFront { snapshot, row: drawn_row, finish: close, pressed: None });
+    if let Some(close) = close && host.snapshot["pending"]["kind"] == "relationship" {
+        host.send(close);
+        *answered = true;
+        host.discard_next_frame = true;
     }
 }
 
@@ -1572,34 +1147,27 @@ fn apply_relationship_notice_group(host: &mut GameHost, actions: &mut Actions, f
         if !actions.0.front().is_some_and(relationship_notice_action) { break; }
         action = actions.0.pop_front().unwrap();
     }
-    if host.relationship_poll_front.is_some() || host.loading || host.hidden || host.error.is_some()
+    if host.relationship_notice_kind() != Some(kind) || host.loading || host.hidden || host.error.is_some()
         || presentation::sequence_active(&host.ui)
     {
         return;
     }
     if let Some(advance) = advance {
         if kind == 2 {
-            host.stage_relationship_exit(advance, true);
+            host.send(advance);
+            host.discard_next_frame = true;
             return;
         }
         if advance["exitButtonReleased"] == true {
             close = Some(json!({"type":"relationshipAction","action":"close","exitButtonReleased":true}));
         }
         let hover = presentation::relationship_offer_at(host.ui.pointer);
-        let previous = host.snapshot.clone();
         host.send(json!({"type":"relationshipAction","action":"retryNotice","index":release,"hoverIndex":hover}));
-        let mut snapshot = host.snapshot.clone();
-        if snapshot["pending"]["state"]["selectedPerson"].is_u64() {
-            // 004390DA draws the list before 00439203 selects the next candidate.
-            snapshot = previous;
-            let house = &mut snapshot["pending"]["state"];
-            if let Some(slot) = hover && let Some(person) = house["offers"][slot].as_u64() {
-                house["message"] = house["people"][person as usize]["introduction"].clone();
-            }
-        }
-        host.relationship_poll_front = Some(RelationshipPollFront { snapshot, row: 0, finish: close, pressed: None });
-    } else if let Some(close) = close {
-        host.stage_relationship_exit(close, false);
+        host.discard_next_frame = true;
+    }
+    if let Some(close) = close {
+        host.send(close);
+        host.discard_next_frame = true;
     }
 }
 
@@ -1638,7 +1206,7 @@ fn apply_relationship_selection_group(host: &mut GameHost, actions: &mut Actions
         if !actions.0.front().is_some_and(relationship_selection_action) { break; }
         action = actions.0.pop_front().unwrap();
     }
-    if host.relationship_poll_front.is_some() || host.loading || host.hidden || host.error.is_some()
+    if host.loading || host.hidden || host.error.is_some()
         || presentation::sequence_active(&host.ui)
     {
         return;
@@ -1649,29 +1217,22 @@ fn apply_relationship_selection_group(host: &mut GameHost, actions: &mut Actions
         let candidate = &candidates[slot as usize];
         candidate.as_u64().is_some() && candidate != &house["selectedPerson"]
     }));
-    let pressed = if confirm.is_some() {
+    if confirm.is_some() {
         reject = None;
-        Some("relationship-confirm")
-    } else if reject.is_some() {
-        Some("relationship-reject")
-    } else {
-        None
-    };
+    }
     let finish = confirm.or(close);
     if finish.is_none() && reject.is_none() && select.is_none() { return; }
-    let mut snapshot = host.snapshot.clone();
     if let Some(reject) = reject {
         host.send(reject);
-        // The old buttons have already drawn when 004394B3/0043980B clear
-        // the description and switch the portraits back to their normal art.
-        snapshot["pending"]["state"]["selectedPerson"] = Value::Null;
-        snapshot["pending"]["state"]["message"] = json!("");
     }
     if let Some(select) = select {
-        // 00439561/004398B7 sample the held pointer after drawing the portraits.
         host.send(select);
     }
-    host.relationship_poll_front = Some(RelationshipPollFront { snapshot, row: 0, finish, pressed });
+    if let Some(finish) = finish {
+        host.send(finish);
+    }
+    actions.0.retain(|action| !relationship_selection_action(action));
+    host.discard_next_frame = true;
 }
 
 fn status_page(snapshot: &Value) -> Option<StatusPage> {
@@ -1682,49 +1243,14 @@ fn status_page(snapshot: &Value) -> Option<StatusPage> {
     StatusPage::parse(pending["state"]["page"].as_str()?).ok()
 }
 
-fn status_scroll_index(snapshot: &Value) -> Option<u64> {
-    snapshot["pending"]["state"]["scroll"].as_u64()
-}
-
-fn status_transition_for_action(snapshot: &Value, action: &Value) -> Option<StatusTransition> {
+fn status_navigation(snapshot: &Value, action: &Value) -> bool {
     use StatusPage::{CareerHistory, Overview, Skills};
-    match (status_page(snapshot)?, action["action"].as_str()?) {
-        (Overview, "page") => match StatusPage::parse(action["page"].as_str()?).ok()? {
-            page @ (Skills | CareerHistory) => Some(StatusTransition::EnterList(page)),
-            _ => None,
-        },
-        (page @ (Overview | Skills | CareerHistory), "close") => Some(StatusTransition::Close(page)),
-        _ => None,
+    match (status_page(snapshot), action["action"].as_str()) {
+        (Some(Overview), Some("page")) => action["page"].as_str()
+            .is_some_and(|page| matches!(StatusPage::parse(page), Ok(Skills | CareerHistory))),
+        (Some(Overview | Skills | CareerHistory), Some("close")) => true,
+        _ => false,
     }
-}
-
-fn status_transition_frame(phase: StatusTransition, mut frame: SceneFrame) -> SceneFrame {
-    let mut front = SceneFrame {
-        sounds: std::mem::take(&mut frame.sounds),
-        requests: vec![SceneRequest::CursorHidden(true)],
-        submission: Some(phase.submission()),
-        hold_while_loading: true,
-        ..Default::default()
-    };
-    match phase {
-        StatusTransition::EnterList(_) => {}
-        StatusTransition::Close(_) => {
-            // 00459D80 omits Back on the release that closes the panel.
-            frame.sprites.retain(|sprite| sprite.id != "panel-back");
-            front.prior_frames.push(frame);
-        }
-        StatusTransition::RestoreOverview => {
-            // 00402692 draws the restored map cursor on the cleared surface.
-            front.sprites = frame
-                .sprites
-                .into_iter()
-                .filter(|sprite| sprite.id == "shell-cursor")
-                .collect();
-            front.palette = frame.palette;
-            front.palette_sections = frame.palette_sections;
-        }
-    }
-    front
 }
 
 pub fn apply_actions(
@@ -1734,134 +1260,17 @@ pub fn apply_actions(
     mut bank: ResMut<ImageBank>,
     mut exit: MessageWriter<AppExit>,
 ) {
-    if host.n1_dialogue_advance.is_some() {
-        if host.error.is_some() || !presentation::native_event_dialogue(&host.snapshot) {
-            host.n1_dialogue_advance = None;
-        } else {
-            actions.0.clear();
-            return;
-        }
-    }
-    if let Some(departure) = &host.shell_departure {
-        if host.ui.screen != departure.from || host.error.is_some() {
-            host.shell_departure = None;
-        } else {
-            actions.0.clear();
-            if !departure.submitted || host.loading || host.hidden {
-                return;
-            }
-            let departure = host.shell_departure.take().unwrap();
-            actions.0.push_back(Action::Ui(departure.action));
-        }
-    }
-    if let Some(pending) = &host.exit_dialog_frame {
-        if host.ui.screen != Screen::ExitConfirm || host.error.is_some() {
-            host.exit_dialog_frame = None;
-        } else {
-            actions.0.clear();
-            if pending.submission != ExitDialogSubmission::Done || host.loading || host.hidden {
-                return;
-            }
-            let pending = host.exit_dialog_frame.take().unwrap();
-            actions.0.push_back(Action::Ui(pending.action));
-        }
-    }
-    if let Some(pending) = &host.help_release_frame {
-        if host.error.is_some() {
-            host.help_release_frame = None;
-        } else {
-            let next_poll = !host.test_clock || host.manual_frame.is_some_and(|elapsed| elapsed != 0);
-            if pending.submitted && !host.loading && !host.hidden
-                && (next_poll || matches!(pending.change, HelpChange::Close))
-            {
-                let pending = host.help_release_frame.take().unwrap();
-                match pending.change {
-                    HelpChange::Page(value) => host.ui.profile["_help"] = value,
-                    HelpChange::Close => host.return_to_previous_screen(),
-                }
-            }
-            // These actions were sampled against the outgoing help controls.
-            actions.0.clear();
-            host.help_released_control = None;
-            return;
-        }
-    }
-    if host.status_preview_return.is_some() {
-        if host.error.is_none() {
-            actions.0.clear();
-            return;
-        }
-        host.status_preview_return = None;
-    }
-    if host.status_scroll.is_some_and(|scroll| {
-        host.error.is_some() || status_page(&host.snapshot) != Some(scroll.page)
-    }) {
-        host.status_scroll = None;
-    }
-    if let Some(pending) = host.status_transition {
-        if host.error.is_some() || status_page(&host.snapshot) != Some(pending.phase.source()) {
-            host.status_transition = None;
-        } else {
-            actions.0.clear();
-            if pending.submitted && !host.hidden && !host.loading {
-                host.status_transition = None;
-                match pending.phase {
-                    StatusTransition::EnterList(page) => {
-                        host.send(json!({"type":"statusAction","action":"page","page":page}));
-                    }
-                    StatusTransition::Close(page) => {
-                        host.send(json!({"type":"statusAction","action":"close"}));
-                        if page != StatusPage::Overview && status_page(&host.snapshot) == Some(StatusPage::Overview) {
-                            host.status_transition = Some(PendingStatusTransition {
-                                phase: StatusTransition::RestoreOverview,
-                                submitted: false,
-                            });
-                        }
-                    }
-                    StatusTransition::RestoreOverview => {}
-                }
-            }
-            return;
-        }
-    }
     if host.ui.runtime.stat_shop_growth.is_some() {
         actions.0.clear();
         if !host.hidden && !host.loading && host.error.is_none()
             && host.ui.screen == Screen::Game
             && let Some(index) = presentation::completed_stat_shop_growth(&host.ui)
         {
-            // Commit once the final growth flip has reached the canvas.
+            // Commit once the completed growth display reaches the canvas.
             host.send(json!({"type":"chooseOption","index":index}));
             host.ui.runtime.stat_shop_growth = None;
         }
         return;
-    }
-    if let Some(pending) = host.map_screen_transition {
-        if pending.from != host.ui.screen || host.error.is_some() {
-            host.map_screen_transition = None;
-        } else {
-            actions.0.clear();
-            if pending.submitted && !host.hidden && !host.loading {
-                if pending.crosses_system_menu() && !pending.clearing {
-                    host.map_screen_transition = Some(MapScreenTransition {
-                        clearing: true,
-                        submitted: false,
-                        ..pending
-                    });
-                } else if matches!(pending.from, Screen::MapOverview | Screen::Options) {
-                    host.return_to_previous_screen();
-                } else {
-                    // The map updated and submitted this poll before the
-                    // original dispatcher entered either overlay.
-                    host.return_screen = pending.from;
-                    if pending.to == Screen::Options {
-                        host.ui.profile["_optionsPage"] = json!("menu");
-                    }
-                    host.set_screen(pending.to);
-                }
-            }
-            return;
-        }
     }
     if let Some(poll) = &host.mission_map_poll {
         actions.0.clear();
@@ -1879,62 +1288,21 @@ pub fn apply_actions(
         host.ui.hover = poll.hover;
         actions.0 = poll.actions;
     }
-    if !host.loading && !host.hidden && host.error.is_none() && host.ui.screen == Screen::Game
-        && !presentation::sequence_active(&host.ui)
-    {
-        let host = &mut *host;
-        if presentation::take_allocation_confirmation(&host.snapshot, &mut host.ui) {
-            actions.0.clear();
-            let allocations = host.ui.allocations.clone();
-            host.send(json!({"type":"allocateStats","allocations":allocations}));
-            return;
-        }
-        if let Some(index) = presentation::take_native_panel_exit(&host.snapshot, &mut host.ui) {
-            actions.0.clear();
-            host.send(json!({"type":"chooseOption","index":index}));
-            return;
-        }
+    if host.finish_native_panel_exit() {
+        actions.0.clear();
+        return;
     }
     if !host.reincarnation_active() {
         host.reincarnation_poll = None;
         host.ui.runtime.animations.remove(REINCARNATION_CURSOR);
     } else if !host.hidden && !host.loading
-        && let Some(choice) = host.reincarnation_poll.as_ref().filter(|poll| poll.rendered).and_then(|poll| poll.choice)
+        && let Some(choice) = host.reincarnation_poll.as_ref().and_then(|poll| poll.choice)
     {
         host.reincarnation_poll = None;
         actions.0.clear();
         host.send(json!({"type":"endingAction","action":"choose","index":choice}));
+        host.discard_next_frame = true;
         return;
-    }
-    if host.native_load_front == Some(NativeLoadFront::Reading) && host.error.is_none() {
-        host.request_native_read(&mut requests);
-    }
-    if let Some(InventoryDeparture::Drawing { submitted, .. }) = &host.inventory_departure {
-        actions.0.clear();
-        if host.error.is_some() || host.snapshot["pending"]["kind"] != "inventory" {
-            host.inventory_departure = None;
-        } else if *submitted && !host.hidden && !host.loading {
-            let Some(InventoryDeparture::Drawing { action, .. }) = host.inventory_departure.take() else {
-                unreachable!();
-            };
-            host.send(action);
-            host.inventory_departure = Some(InventoryDeparture::Loading);
-            host.discard_next_frame = true;
-        }
-        return;
-    }
-    if let Some(pending) = &host.pending_save_exit {
-        let confirmation = pending.action != UiAction::Back;
-        if host.error.is_some() || host.ui.screen != Screen::Saves || host.ui.saves.confirm != confirmation {
-            host.pending_save_exit = None;
-            actions.0.clear();
-            return;
-        }
-        if pending.rendered {
-            let action = host.pending_save_exit.take().unwrap().action;
-            actions.0.clear();
-            actions.0.push_back(Action::Ui(action));
-        }
     }
     if host.die_choice_pending() {
         if !host.valid_die_choice() {
@@ -1946,11 +1314,15 @@ pub fn apply_actions(
             return;
         }
     }
+    if host.hidden && matches!(host.ui.screen, Screen::Menu | Screen::Profile | Screen::MainOptions | Screen::ExitConfirm | Screen::Help) {
+        return;
+    }
     let relationship_question = host.relationship_question_key();
     let relationship_notice = host.relationship_notice_kind();
     let relationship_selecting = host.relationship_selection_active();
     let mut relationship_answered = false;
     let mut page_confirmed = false;
+    let mut status_track = None;
     if host.snapshot["pending"]["game"] == "tracking"
         && actions.0.iter().any(|action| matches!(action, Action::Game(value)
             if value["type"] == "minigameAction" && matches!(value["action"].as_str(), Some("choose" | "startShuffle"))))
@@ -1968,14 +1340,6 @@ pub fn apply_actions(
             && !matches!(&action, Action::Ui(UiAction::Back | UiAction::MainMenu))
         {
             continue;
-        }
-        if let Action::Ui(action) = &action
-            && host.pending_save_exit.as_ref().is_some_and(|pending| pending.action == *action)
-        {
-            // Draw the terminal iteration after applying preceding inputs,
-            // such as a slot selection sampled with the Back release.
-            actions.0.clear();
-            break;
         }
         if host.die_choice_pending() { continue; }
         if let Some(question) = relationship_question.filter(|_| relationship_question_action(&action)) {
@@ -2018,7 +1382,8 @@ pub fn apply_actions(
                         continue;
                     }
                     if value["type"] == "advanceEvent" && presentation::native_event_dialogue(&host.snapshot) {
-                        host.n1_dialogue_advance = Some(value);
+                        host.send(value);
+                        host.discard_next_frame = true;
                         actions.0.clear();
                         return;
                     }
@@ -2031,68 +1396,52 @@ pub fn apply_actions(
                     if value["type"] == "relationshipAction" && value["action"] == "close"
                         && host.snapshot["pending"]["kind"] == "relationship"
                     {
-                        if host.relationship_poll_front.is_none() {
-                            host.stage_relationship_exit(value, false);
-                        }
-                        continue;
-                    }
-                    if value["type"] == "inventoryAction"
-                        && host.snapshot["pending"]["kind"] == "inventory"
-                        && host.snapshot["pending"]["state"]["confirmDrop"] != true
-                        && (value["action"] == "close" || value["action"] == "tab"
-                            && matches!(value["tab"].as_str(), Some("ordinary" | "special" | "equipment"))
-                            && value["tab"] != host.snapshot["pending"]["state"]["tab"])
-                    {
-                        host.inventory_departure = Some(InventoryDeparture::Drawing { action: value, submitted: false });
+                        host.send(value);
+                        host.discard_next_frame = true;
                         actions.0.clear();
                         return;
                     }
                     if value["type"] == "inventoryAction" && host.snapshot["pending"]["kind"] == "inventory" {
-                        if value["action"] == "drop" && host.snapshot["pending"]["state"]["confirmDrop"] != true {
-                            // The list copies its completed back surface before drawing the cursor.
-                            host.inventory_confirm_backdrop = host.inventory_front.take();
-                        } else if matches!(value["action"].as_str(), Some("confirmDrop" | "cancelDrop"))
-                            && host.snapshot["pending"]["state"]["confirmDrop"] == true
-                        {
-                            let mut ui = host.ui.clone();
-                            if let Some(released) = host.inventory_confirm_release.take() {
-                                ui.pressed = Some(released);
-                            }
-                            let content = SceneContent {
-                                manifest: &host.catalogs["manifest"],
-                                maps: &host.catalogs["maps"],
-                                rules: &host.catalogs["rules"],
-                            };
-                            let mut modal = presentation::compose(&content, &host.snapshot, &ui);
-                            if let Some(backdrop) = &host.inventory_confirm_backdrop {
-                                presentation::restore_inventory_confirmation(&mut modal, backdrop);
-                            }
-                            let previous = host.inventory_front.take().unwrap_or_else(|| modal.clone());
-                            host.inventory_confirm_return = Some(InventoryConfirmReturn { modal, previous });
-                            host.inventory_confirm_backdrop = None;
+                        let state = &host.snapshot["pending"]["state"];
+                        let confirming = state["confirmDrop"] == true;
+                        let leaving = !confirming
+                            && (value["action"] == "close" || value["action"] == "tab"
+                                && matches!(value["tab"].as_str(), Some("ordinary" | "special" | "equipment"))
+                                && value["tab"] != state["tab"]);
+                        let changes_confirmation = if confirming {
+                            matches!(value["action"].as_str(), Some("confirmDrop" | "cancelDrop"))
+                        } else {
+                            value["action"] == "drop"
+                        };
+                        if leaving || changes_confirmation {
                             host.send(value);
+                            host.discard_next_frame |= leaving;
+                            // The remaining inputs belong to the previous controls.
                             actions.0.clear();
                             return;
                         }
                     }
-                    if value["type"] == "statusAction"
-                        && let Some(phase) = status_transition_for_action(&host.snapshot, &value)
-                    {
-                        host.status_scroll = None;
-                        host.status_transition = Some(PendingStatusTransition { phase, submitted: false });
+                    if value["type"] == "statusAction" && status_navigation(&host.snapshot, &value) {
+                        host.send(value);
                         actions.0.clear();
                         return;
                     }
                     if value["type"] == "statusAction" && value["action"] == "scroll"
-                        && host.stage_status_scroll(&value)
+                        && let Some(page @ (StatusPage::Skills | StatusPage::CareerHistory)) = status_page(&host.snapshot)
+                        && let Some(index) = value["index"].as_u64()
                     {
+                        // The final held position takes precedence over arrow actions in the same poll.
+                        status_track = Some((page, index));
                         continue;
                     }
                     if host.reincarnation_active() && value["type"] == "endingAction" && value["action"] == "choose"
-                        && let Some(choice @ 0..=1) = value["index"].as_u64()
+                        && matches!(value["index"].as_u64(), Some(0..=1))
                     {
-                        let poll = host.reincarnation_poll.get_or_insert_with(ReincarnationPoll::default);
-                        poll.choice.get_or_insert(choice as usize);
+                        host.reincarnation_poll = None;
+                        host.send(value);
+                        host.discard_next_frame = true;
+                        actions.0.clear();
+                        return;
                     } else if value["type"] == "rollDice" {
                         if value["value"].is_null() && host.queued_choice_precedes_random(&actions.0) {
                             continue;
@@ -2101,8 +1450,9 @@ pub fn apply_actions(
                     } else {
                         let tracking_choice = value["type"] == "minigameAction"
                             && value["action"] == "choose" && host.snapshot["pending"]["game"] == "tracking";
-                        if value["type"] == "chooseOption"
-                            && host.snapshot["nativeView"]["kind"] == "statShop"
+                        let stat_shop_choice = value["type"] == "chooseOption"
+                            && host.snapshot["nativeView"]["kind"] == "statShop";
+                        if stat_shop_choice
                             && let Some(index) = value["index"].as_i64().and_then(|i| i32::try_from(i).ok())
                         {
                             let host = &mut *host;
@@ -2118,40 +1468,21 @@ pub fn apply_actions(
                                 return;
                             }
                         }
-                        let select_offer = value["action"] == "selectOffer";
-                        let portrait_release = (value["type"] == "relationshipAction"
-                            && (select_offer || value["action"] == "releaseOffer")
-                            && host.snapshot["pending"]["state"]["phase"] == "meet")
-                            .then(|| {
-                                let mut snapshot = host.snapshot.clone();
-                                let house = &mut snapshot["pending"]["state"];
-                                if house["selectedPerson"].is_null()
-                                    && let Some(slot) = value[if select_offer { "index" } else { "hoverIndex" }].as_u64()
-                                    && let Some(person) = house["offers"][slot as usize].as_u64()
-                                {
-                                    house["message"] = house["people"][person as usize]["introduction"].clone();
-                                }
-                                snapshot
-                            });
-                        if value["type"] == "inventoryAction" && value["action"] == "use"
-                            && host.snapshot["pending"]["kind"] == "inventory"
-                        {
-                            // 00405028 draws the bar before 0040553F changes HP.
-                            host.ui.runtime.inventory_hp_before_use = host.snapshot["stats"]["hp"].as_i64();
-                        }
-                        let career_choice = value["type"] == "chooseOption" && host.snapshot["nativeView"]["kind"] == "career";
+                        let portrait_release = value["type"] == "relationshipAction"
+                            && matches!(value["action"].as_str(), Some("selectOffer" | "releaseOffer"))
+                            && host.snapshot["pending"]["state"]["phase"] == "meet";
+                        let leaves_controls = value["type"] == "chooseOption"
+                            && matches!(host.snapshot["nativeView"]["kind"].as_str(), Some("career" | "statShop" | "itemShop"));
                         host.send(value);
-                        if career_choice {
-                            // Leaving and reaching the last animation frame can arrive together.
+                        if leaves_controls {
+                            // These actions can leave the controls that issued them.
                             actions.0.clear();
                             return;
                         }
-                        if let Some(snapshot) = portrait_release
-                            && host.snapshot["pending"]["state"]["selectedPerson"].is_u64()
-                        {
-                            // 004392D2 still draws the ordinary portrait and
-                            // introduction on the release that selects the person.
-                            host.relationship_poll_front = Some(RelationshipPollFront { snapshot, row: 0, finish: None, pressed: None });
+                        if portrait_release && host.snapshot["pending"]["state"]["selectedPerson"].is_u64() {
+                            host.discard_next_frame = true;
+                            actions.0.clear();
+                            return;
                         }
                         if tracking_choice && host.snapshot["pending"]["state"]["choiceDrawPending"] == true {
                             // Submit the choice iteration before the feedback loop.
@@ -2161,6 +1492,8 @@ pub fn apply_actions(
                 }
             }
             Action::Ui(action) => {
+                let from = host.ui.screen;
+                let save_confirmation = host.ui.saves.confirm;
                 match action {
                     UiAction::ChooseDie { value, release } => {
                         if let Some(point) = release { host.stage_die_choice(value, point); }
@@ -2178,6 +1511,7 @@ pub fn apply_actions(
                         host.storage_request = None;
                         host.notice.clear();
                         let volume = host.ui.volume;
+                        let graphics_style = host.ui.graphics_style;
                         let length = host.ui.profile["_lengthPreset"].clone();
                         let fps = presentation::MAP_FPS_PROFILE_KEYS.into_iter()
                             .filter_map(|key| host.ui.profile.get(key).cloned().map(|value| (key, value)))
@@ -2194,6 +1528,7 @@ pub fn apply_actions(
                         ui_sounds.retain(|sound| sound.id.starts_with("ui-"));
                         host.ui = PresentationState::default();
                         host.ui.volume = volume;
+                        host.ui.graphics_style = graphics_style;
                         host.ui.profile["_lengthPreset"] = length;
                         host.return_screen = Screen::Menu;
                         host.set_screen(Screen::Profile);
@@ -2222,7 +1557,6 @@ pub fn apply_actions(
                             && host.ui.profile["_nativeError"].is_null()
                             && !host.snapshot["player"].is_null()
                         {
-                            presentation::prime_native_map_fps(&mut host.ui);
                             host.set_screen(Screen::Game);
                             if host.catalogs["manifest"]["resources"]
                                 .get("derived/proepi/aopen01.webm")
@@ -2252,31 +1586,24 @@ pub fn apply_actions(
                     UiAction::ConfirmSave => host.commit_slot(&mut requests),
                     UiAction::CancelSave => host.cancel_slot(),
                     UiAction::Options => {
-                        if host.stage_map_overlay(Screen::Options) {
-                            actions.0.clear();
-                            return;
-                        }
                         host.return_screen = host.ui.screen;
                         host.ui.profile["_optionsPage"] = json!("menu");
                         host.set_screen(Screen::Options);
                     }
                     UiAction::MapOverview => {
-                        if host.stage_map_overlay(Screen::MapOverview) {
-                            actions.0.clear();
-                            return;
-                        }
                         host.return_screen = host.ui.screen;
                         host.set_screen(Screen::MapOverview);
                     }
                     UiAction::Back => {
                         if host.ui.screen == Screen::Help && host.error.is_none() {
-                            host.stage_help_release(HelpChange::Close);
+                            host.return_to_previous_screen();
                             actions.0.clear();
                             return;
                         }
                         if host.ui.saves.confirm {
                             host.cancel_slot();
-                            continue;
+                            actions.0.clear();
+                            return;
                         }
                         if host.error.take().is_some() {
                             host.generation = host.generation.wrapping_add(1);
@@ -2287,21 +1614,12 @@ pub fn apply_actions(
                                 host.init_sent = false;
                             }
                         } else {
-                            if host.ui.screen == Screen::MapOverview
-                                || (host.ui.screen == Screen::Options
-                                    && host.return_screen == Screen::Game && host.idle_map_available())
-                            {
-                                let target = host.return_screen;
-                                host.stage_map_screen(target);
-                                actions.0.clear();
-                                return;
-                            }
                             host.return_to_previous_screen();
                         }
                     }
                     UiAction::SetField { field, value } => {
                         if field == "_help" && host.ui.screen == Screen::Help {
-                            host.stage_help_release(HelpChange::Page(value));
+                            host.ui.profile["_help"] = value;
                             actions.0.clear();
                             return;
                         }
@@ -2310,6 +1628,15 @@ pub fn apply_actions(
                         }
                         if field == "_nativePanel" {
                             host.ui.profile["_nativeError"] = Value::Null;
+                            if host.snapshot["nativeView"]["kind"] == "equipmentWorkshop"
+                                && value["phase"] == "cancelled"
+                                && host.ui.profile["_nativePanel"]["phase"] != "cancelled"
+                            {
+                                host.discard_next_frame = true;
+                            }
+                            if host.snapshot["nativeView"]["kind"] == "itemShop" && value["selection"] == -1 {
+                                host.ui.profile["_nativeHover"] = Value::Null;
+                            }
                         }
                         host.ui.profile[&field] = value;
                     }
@@ -2324,7 +1651,16 @@ pub fn apply_actions(
                     }
                     UiAction::ConfirmAllocation => {
                         let host = &mut *host;
-                        presentation::stage_allocation_confirmation(&host.snapshot, &mut host.ui);
+                        if host.loading || host.hidden || host.error.is_some() || presentation::sequence_active(&host.ui) {
+                            continue;
+                        }
+                        if presentation::confirm_allocation(&host.snapshot, &mut host.ui) {
+                            let allocations = host.ui.allocations.clone();
+                            host.send(json!({"type":"allocateStats","allocations":allocations}));
+                        }
+                        host.discard_next_frame = true;
+                        actions.0.clear();
+                        return;
                     }
                     UiAction::AutoAllocate => {
                         host.ui.allocations = host.snapshot["pending"]["defaults"].clone();
@@ -2337,6 +1673,7 @@ pub fn apply_actions(
                         host.set_screen(Screen::MainOptions);
                     }
                     UiAction::SetLengthPreset(length) => host.set_length_preset(length, &mut requests),
+                    UiAction::SetGraphicsStyle(style) => host.set_graphics_style(style, &mut requests),
                     UiAction::OpenManual => { host.request(&mut requests,"manual",json!({})); }
                     UiAction::OpenHelp => {
                         host.return_screen=host.ui.screen;
@@ -2403,8 +1740,29 @@ pub fn apply_actions(
                         }
                     }
                 }
+                if host.ui.screen != from
+                    && (matches!(from, Screen::Menu | Screen::Profile | Screen::MainOptions | Screen::ExitConfirm
+                        | Screen::Options | Screen::MapOverview | Screen::Saves)
+                        || from == Screen::Game && matches!(host.ui.screen, Screen::Options | Screen::MapOverview))
+                    || from == Screen::Saves && save_confirmation != host.ui.saves.confirm
+                {
+                    // The remaining inputs were resolved against the departing controls.
+                    actions.0.clear();
+                    return;
+                }
             }
         }
+    }
+    if host.snapshot["nativeView"]["kind"] == "equipmentWorkshop" {
+        // A confirmation in this poll can settle the transaction before the
+        // requested exit. Resolve both before drawing the next screen.
+        host.finish_native_panel_exit();
+    }
+    if let Some((page, index)) = status_track
+        && status_page(&host.snapshot) == Some(page)
+        && host.snapshot["pending"]["state"]["scroll"].as_u64() != Some(index)
+    {
+        host.send(json!({"type":"statusAction","action":"scroll","index":index}));
     }
 }
 
@@ -2432,16 +1790,6 @@ pub fn advance_game(
     if host.error.is_some() {
         host.save_completion = None;
     }
-    if (host.native_load_front.is_some() || host.loading && host.ui.runtime.reincarnation_map_fps)
-        && !discard && !host.hidden && host.error.is_none() && elapsed != 0
-    {
-        // GetTickCount continues while map resources load, without a redraw.
-        presentation::elapse_map_fps_sample(&mut host.ui, elapsed);
-    }
-    if host.loading && !discard && !host.hidden && host.error.is_none() {
-        let host = &mut *host;
-        presentation::update_hidden_status_cursor(&host.snapshot, &mut host.ui, elapsed, false);
-    }
     let mut resume_save_scene = false;
     if let Some(completion) = host.save_completion {
         host.frame_ms = 0;
@@ -2465,19 +1813,9 @@ pub fn advance_game(
         }
     }
     let frozen = discard || host.hidden || host.loading || host.error.is_some() || host.ui.screen == Screen::Exited
-        || host.die_choice_pending() || host.native_load_front.is_some()
-        || host.status_transition.is_some_and(|pending| matches!(pending.phase, StatusTransition::RestoreOverview));
+        || host.die_choice_pending() || host.native_load_front.is_some();
     host.frame_ms = if frozen || resume_save_scene { 0 } else { elapsed };
     let advancing = !frozen && (!host.test_clock || host.frame_ms != 0 || resume_save_scene);
-    let draw_frame = host.ui.runtime.frame_number + u64::from(advancing);
-    if let Some(toggle) = &mut host.ui.runtime.map_fps_toggle {
-        if toggle.through_frame.is_some_and(|frame| frame < draw_frame) {
-            host.ui.runtime.map_fps_toggle = None;
-        } else {
-            // 00415059 handles F only after this iteration's map is flipped.
-            toggle.through_frame.get_or_insert(draw_frame);
-        }
-    }
     let rank_submitted = !frozen && std::mem::take(&mut host.ui.runtime.competition_rank_submitted)
         && host.ui.screen == Screen::Game && host.snapshot["pending"]["kind"] == "competition"
         && host.snapshot["pending"]["state"]["phase"] == "rankPrize";
@@ -2486,7 +1824,8 @@ pub fn advance_game(
         // surface. Credit the prize before the cleared front or money draw.
         host.send(json!({"type":"competitionTick","elapsedMs":0}));
     }
-    if !frozen && host.status_preview_active() && !host.ui.runtime.status_preview_entry_poll {
+    let preview_entered = !frozen && std::mem::take(&mut host.ui.runtime.status_preview_entry_poll);
+    if !frozen && host.status_preview_active() && !preview_entered {
         let status = &host.snapshot["pending"]["state"];
         let raining = !status["transition"].is_null();
         let ready = !raining && status["openingMosaic"].is_null();
@@ -2501,28 +1840,17 @@ pub fn advance_game(
     }
     // A real visible frame still performs the original frame-based work when
     // the millisecond endpoint has not changed. Test clock 0 explicitly freezes.
-    if frozen || host.test_clock && host.frame_ms == 0 && !resume_save_scene {
+    if !advancing {
         if !frozen {
             // Screen changes still select their animation clock at the same timestamp.
             presentation::update_options_back(&mut host.ui, 0);
-        }
-        if !frozen && std::mem::take(&mut host.ui.runtime.status_preview_entry_poll) {
-            let host = &mut *host;
-            presentation::update_hidden_status_cursor(&host.snapshot, &mut host.ui, 0, true);
         }
         return;
     }
     host.ui.time_ms += u64::from(host.frame_ms);
     host.ui.scene_ms += u64::from(host.frame_ms);
-    if let Some(departure) = &host.shell_departure
-        && departure.from == Screen::Menu
-    {
-        // The sampled release still uses the pressed branch of the button loop.
-        host.ui.pressed = Some(departure.button.clone());
-    }
     if !rank_submitted && host.ui.screen == Screen::Game
-        && !host.ui.runtime.status_preview_entry_poll
-        && host.relationship_poll_front.is_none()
+        && !preview_entered
         && host.ui.runtime.motion.is_none()
         && !presentation::sequence_active(&host.ui)
     {
@@ -2554,17 +1882,7 @@ pub fn advance_game(
             if tick["type"] == "minigameTick" && let Some(buttons) = host.fire_buttons.take() {
                 tick["fireButtons"] = json!(buttons);
             }
-            let notice = &host.snapshot["pending"]["state"];
-            let now = (notice["clockMs"].as_u64().unwrap_or(0) as u32).wrapping_add(host.frame_ms);
-            let final_notice = host.relationship_notice_kind() == Some(2)
-                && now.wrapping_sub(notice["noticeAt"].as_u64().unwrap_or(0) as u32) >= 10_000;
-            let student_notice = notice["phase"] == "main"
-                && notice["state"]["stage"].as_i64().is_some_and(|stage| stage < 3) && now >= 10_000;
-            if tick["type"] == "relationshipTick" && (final_notice || student_notice) {
-                host.stage_relationship_exit(tick, final_notice);
-            } else {
-                host.send(tick);
-            }
+            host.send(tick);
         }
     }
     if !host.catalogs.is_null() {
@@ -2575,30 +1893,8 @@ pub fn advance_game(
             maps: &host.catalogs["maps"],
             rules: &host.catalogs["rules"],
         };
-        let snapshot = host.relationship_poll_front.as_ref().map_or(&host.snapshot, |poll| &poll.snapshot);
-        if !host.test_clock && snapshot["pending"]["kind"] == "relationship" {
-            host.ui.runtime.relationship_exit_samples.get_or_insert([None; 2]);
-        } else {
-            host.ui.runtime.relationship_exit_samples = None;
-        }
-        presentation::update_presentation(&content, snapshot, &mut host.ui, elapsed);
+        presentation::update_presentation(&content, &host.snapshot, &mut host.ui, elapsed);
     }
-}
-
-fn shell_departure_frame(content: &SceneContent<'_>, host: &GameHost, departure: &ShellDeparture) -> SceneFrame {
-    let mut ui = host.ui.clone();
-    ui.pointer = departure.point;
-    ui.hover = None;
-    ui.pressed = Some(departure.button.clone());
-    let mut frame = presentation::compose(content, &host.snapshot, &ui);
-    // 00459D80 advances the animation tracks before a release omits their draw.
-    match departure.from {
-        Screen::Profile => frame.sprites.retain(|sprite| !sprite.id.starts_with(&departure.button)),
-        Screen::MainOptions => frame.sprites.retain(|sprite| sprite.id != departure.button),
-        _ => {}
-    }
-    presentation::finish_terminal_frame(&mut frame, Some(departure.submission()));
-    frame
 }
 
 pub fn prepare_scene(
@@ -2616,22 +1912,13 @@ pub fn prepare_scene(
     }
     host.maybe_migrate(&mut requests);
     let host = &mut *host;
-    host.capture_save_confirmation();
-    if let Some(pending) = host.map_screen_transition.filter(|pending| pending.clearing) {
-        // A clear has its own submission and uses no scene or notice layers.
-        current.0 = SceneFrame {
-            submission: Some(pending.submission()),
-            ..Default::default()
-        };
-        return;
-    }
     if host.native_load_front.is_none()
         && host.video_resource.is_some()
         && host.ui.runtime.sequence.as_ref().and_then(|sequence| sequence.cues.front())
             .is_some_and(|cue| cue.kind == "light-enter" && cue.frame == 0)
     {
-        // The new-life movie also exits through the loader before the light.
-        host.native_load_front = Some(NativeLoadFront::ClearMap);
+        // New and restored lives share the same map and entry-light readiness.
+        host.native_load_front = Some(NativeLoadFront::AwaitingMap);
     }
     let content = SceneContent {
         manifest: &host.catalogs["manifest"],
@@ -2662,157 +1949,26 @@ pub fn prepare_scene(
             control.enabled = false;
         }
         frame
-    } else if let Some(poll) = &host.relationship_poll_front {
-        let mut ui = host.ui.clone();
-        ui.profile["_relationshipAnswer"] = json!(poll.row);
-        if let Some(pressed) = poll.pressed {
-            ui.pressed = Some(pressed.into());
-        }
-        let mut frame = presentation::compose(&content, &poll.snapshot, &ui);
-        if poll.finish.as_ref().is_some_and(|finish| finish["exitButtonReleased"] == true) {
-            // 00459DCA returns before either exit track is drawn.
-            frame.sprites.retain(|sprite| !RELATIONSHIP_EXIT_TRACKS.contains(&sprite.id.as_str()));
-        }
-        let closing = poll.finish.is_some();
-        frame.submission = Some(if closing { RELATIONSHIP_CLOSE_FRONT } else { RELATIONSHIP_POLL_FRONT });
-        frame.hold_while_loading = true;
-        if !closing && relationship_selection(&poll.snapshot).is_some() {
-            frame.controls = presentation::compose(&content, &host.snapshot, &host.ui).controls;
-        } else {
-            for control in &mut frame.controls {
-                control.enabled = false;
-            }
-        }
-        frame.tick = None;
-        if closing && poll.snapshot["pending"]["state"]["phase"] != "main"
-            && let Some(previous) = host.palette_front.as_ref().filter(|front| front.palette_exit == frame.palette_exit)
-        {
-            presentation::submit_relationship_return(&mut frame, previous);
-        }
-        frame
-    } else if let Some(departure) = &host.shell_departure {
-        shell_departure_frame(&content, host, departure)
-    } else if host.exit_dialog_frame.as_ref().is_some_and(|pending| pending.submission == ExitDialogSubmission::Outer)
-        && let Some(previous) = &host.main_menu_front
-    {
-        previous.clone()
-    } else if let Some(pending) = &host.exit_dialog_frame {
-        let mut ui = host.ui.clone();
-        ui.pointer = pending.pointer;
-        ui.hover.clone_from(&pending.hover);
-        ui.pressed.clone_from(&pending.pressed);
-        let mut frame = presentation::compose(&content, &host.snapshot, &ui);
-        frame.submission = Some(if ui.profile["_exitApplication"] == true {
-            MAIN_EXIT_CONFIRM_FRONT
-        } else {
-            GAME_EXIT_CONFIRM_FRONT
-        });
-        if pending.released_back {
-            frame.sprites.retain(|sprite| sprite.id != "options-back");
-        }
-        frame
-    } else if let Some(pending) = &host.pending_save_exit {
-        let mut ui = host.ui.clone();
-        ui.hover = pending.hover.clone();
-        ui.pressed = pending.pressed.clone();
-        let mut frame = presentation::compose(&content, &host.snapshot, &ui);
-        if pending.action == UiAction::Back {
-            // 00459D80 returns immediately on a release, before drawing its FLC.
-            frame.sprites.retain(|sprite| sprite.id != "save-back-icon");
-        }
-        frame
-    } else if let Some(scroll) = host.status_scroll
-        && status_scroll_index(&host.snapshot) != Some(scroll.previous_index)
-    {
-        let mut view = host.snapshot.clone();
-        view["pending"]["state"]["scroll"] = json!(scroll.previous_index);
-        presentation::compose(&content, &view, &host.ui)
     } else {
         presentation::compose(&content, &host.snapshot, &host.ui)
     };
-    let first_dialogue = frame.submission == Some(N1_DIALOGUE_FIRST_FRONT);
-    if (host.n1_dialogue_advance.is_some() || first_dialogue && host.n1_dialogue_input.confirmed())
-        && frame.sprites.iter().any(|sprite| sprite.id == "event-next")
-    {
-        if !first_dialogue {
-            frame.submission = Some(N1_DIALOGUE_CONFIRM_FRONT);
-        }
+    if frame.submission == Some(N1_DIALOGUE_FIRST_FRONT) && host.n1_dialogue_input.confirmed() {
         for control in &mut frame.controls {
             control.enabled = false;
         }
     }
-    if host.ui.screen == Screen::Game && current.0.submission == Some(SYSTEM_MENU_RETURN_CLEAR)
-        && !host.ui.runtime.mouse_left_down
-        && let Some(control) = crate::input::hit(&frame, host.ui.pointer, crate::input::HitMode::MouseHover)
-    {
-        // The input pass sampled the pointer against the clear frame, which had no map controls.
-        host.ui.hover = Some(control.id);
-        frame = presentation::compose(&content, &host.snapshot, &host.ui);
-    }
-    if let Some(pending) = &host.help_release_frame {
-        // Complete the current help page, including its release feedback.
-        frame.submission = Some(HELP_RELEASE_FRONT);
-        if let Some(id) = pending.pressed.as_deref()
-            && let Some(sprite) = frame.sprites.iter_mut().find(|sprite| sprite.id == id)
-        {
-            sprite.frame = 2;
-        }
-    }
-    match &host.inventory_departure {
-        Some(InventoryDeparture::Drawing { action, .. }) => {
-            frame = presentation::inventory_departure_frame(frame, action["tab"].as_str());
-        }
-        Some(InventoryDeparture::Loading) => frame.hold_while_loading = true,
-        None => {}
-    }
-    if frame.sprites.iter().any(|sprite| sprite.id == "inventory-confirmation")
-        && let Some(backdrop) = &host.inventory_confirm_backdrop
-    {
-        presentation::restore_inventory_confirmation(&mut frame, backdrop);
-    }
-    if let Some(returning) = &host.inventory_confirm_return {
-        frame.hold_while_loading = true;
-        frame.prior_frames.push(returning.modal.clone());
-        frame.submission = Some(INVENTORY_CONFIRM_RETURN_FRONT);
-    }
-    if let Some(pending) = host.status_transition {
-        frame = status_transition_frame(pending.phase, frame);
-    } else if let Some(returning) = &host.status_preview_return {
-        frame = status_transition_frame(StatusTransition::RestoreOverview, frame);
-        frame.prior_frames.extend(returning.preview.iter().cloned());
-        if returning.submit_black {
-            // 00402648 flips the cleared investment front before restoring the overview palette.
-            frame.prior_frames.push(SceneFrame::default());
-        }
-        for cursor in &mut frame.sprites {
-            let (x, y) = returning.pointer;
-            (cursor.x, cursor.y) = if (0..640).contains(&x) && (0..480).contains(&y) {
-                (x, y)
-            } else {
-                (-1000, -1000)
-            };
-        }
-    } else if let Some(scroll) = host.status_scroll {
-        for (released, id) in scroll.released_arrows.into_iter().zip(["parameters-scroll-0", "parameters-scroll-1"]) {
-            if released && let Some(arrow) = frame.sprites.iter_mut().find(|sprite| sprite.id == id) {
-                arrow.frame = 2;
+    let idle_map = host.ui.screen == Screen::Game && host.idle_map_available();
+    if idle_map {
+        if (current.0.key != frame.key || host.loading) && !host.ui.runtime.mouse_left_down {
+            // Recheck hover against the restored map before drawing its first frame.
+            let hover = crate::input::hit(&frame, host.ui.pointer, crate::input::HitMode::MouseHover)
+                .map(|control| control.id);
+            if host.ui.hover != hover {
+                host.ui.hover = hover;
+                frame = presentation::compose(&content, &host.snapshot, &host.ui);
             }
         }
-        frame.submission = Some(STATUS_SCROLL_FRONT);
-    }
-    if let Some(pending) = host.map_screen_transition {
-        frame.submission = Some(pending.submission());
         frame.hold_while_loading = true;
-        if pending.from == Screen::Game {
-            let id = if pending.to == Screen::MapOverview { "hud-2" } else { "hud-3" };
-            if let Some(button) = frame.sprites.iter_mut().find(|sprite| sprite.id == id) {
-                button.frame = 2;
-            }
-        } else if pending.from == Screen::Options {
-            // The return button's release skips drawing its animation on the outgoing poll.
-            frame.sprites.retain(|sprite| sprite.id != "options-back");
-        }
-        frame.controls.iter_mut().for_each(|control| control.enabled = false);
     }
     if host.reincarnation_active() && let Some(poll) = &host.reincarnation_poll {
         if let Some(button_frames) = poll.button_frames {
@@ -2822,46 +1978,14 @@ pub fn prepare_scene(
                 }
             }
         }
-        if poll.choice.is_some() {
-            // 0041C21B submits the complete choice screen before branching.
-            frame.submission = Some(1);
-        }
     }
-    if host.save_completion == Some(SaveCompletion::AwaitingFrame)
-        && let Some(sample) = host.save_pointer
-    {
-        // 00403AC0 and 00403AD0 reuse the mouse sample that closed the dialog.
-        use crate::input::{HitMode, contains};
-        let inside = |id, mode| {
-            frame.controls.iter().find(|control| control.id == id)
-                .is_some_and(|control| contains(control.bounds, sample.point, mode, true))
-        };
-        let hide_back = sample.released && inside("save-back", HitMode::MouseRelease);
-        let press_save = (sample.released && inside("save-selected", HitMode::MouseRelease))
-            || (sample.held && inside("save-selected", HitMode::MousePress));
-        let hover = ["save-back", "save-selected"].into_iter()
-            .find(|id| inside(*id, HitMode::MouseHover));
-        if hover.is_some() || press_save {
-            let mut ui = host.ui.clone();
-            ui.hover = hover.map(str::to_owned);
-            ui.pressed = press_save.then(|| "save-selected".into());
-            frame = presentation::compose(&content, &host.snapshot, &ui);
-        }
-        if hide_back {
-            frame.sprites.retain(|sprite| sprite.id != "save-back-icon");
-        }
-    }
-    if host.pending_save_exit.is_some() || host.save_completion.is_some() || host.native_load_front.is_some() {
+    if host.save_completion.is_some() || host.native_load_front.is_some() {
         frame.controls.iter_mut().for_each(|control| control.enabled = false);
     }
-    if matches!(host.native_load_front, Some(NativeLoadFront::ClearMap | NativeLoadFront::AwaitingMap)) {
+    if host.native_load_front == Some(NativeLoadFront::AwaitingMap) {
         presentation::defer_map_entry_light(&mut frame);
     }
     host.ui.runtime.n1_choice_arrow_row = None;
-    host.ui.runtime.stat_shop_release = None;
-    host.ui.runtime.inventory_action_release = None;
-    host.ui.runtime.inventory_hp_before_use = None;
-    host.inventory_confirm_release = None;
     if let Some(pending) = &host.pending_die_choice {
         for sprite in &mut frame.sprites {
             if let Some(index) = sprite.id.strip_prefix("dice-").and_then(|index| index.parse::<i32>().ok()) {
@@ -2877,51 +2001,40 @@ pub fn prepare_scene(
         frame.tick = None;
     }
 
-    if frame.submission == Some(HOUSING_SELECTION_FRONT)
-        && let Some(poll) = host.ui.runtime.housing_selection_front
-        && let Some(previous) = &host.palette_front
-    {
-        presentation::submit_housing_palette_writes(&mut frame, previous, &content, poll);
-    }
     let mut resources = HashSet::new();
-    let retained_inventory = host.inventory_confirm_return.as_ref().map(|returning| &returning.previous);
-    for submission in std::iter::once(&frame).chain(&frame.prior_frames).chain(retained_inventory) {
-        resources.extend(submission.required_resources.iter().map(|id| content.resolve(id)));
-        for sp in &submission.sprites {
-            let meta = content.media(&sp.resource_id);
-            let width = sp.width.unwrap_or(meta["width"].as_u64().unwrap_or(640) as u32);
-            let height = sp.height.unwrap_or(meta["height"].as_u64().unwrap_or(480) as u32);
-            if sp.x < 640 && sp.y < 480 && sp.x + width as i32 > 0 && sp.y + height as i32 > 0 {
-                resources.insert(content.resolve(&sp.resource_id));
-            }
-            if let Some(p) = &sp.palette {
-                resources.insert(content.resolve(p));
-            }
-            resources.extend(sp.palette_sections.iter().map(|(id, _, _)| content.resolve(id)));
-            if let Some(palette) = &sp.bitmap_palette {
-                resources.insert(content.resolve(&palette.base));
-                resources.extend(palette.sections.iter().map(|(id, _, _)| content.resolve(id)));
-                resources.extend(palette.overrides.iter().map(|over| content.resolve(&over.resource_id)));
-            }
+    resources.extend(frame.required_resources.iter().map(|id| content.resolve(id)));
+    for sp in &frame.sprites {
+        let meta = content.media(&sp.resource_id);
+        let width = sp.width.unwrap_or(meta["width"].as_u64().unwrap_or(640) as u32);
+        let height = sp.height.unwrap_or(meta["height"].as_u64().unwrap_or(480) as u32);
+        if sp.x < 640 && sp.y < 480 && sp.x + width as i32 > 0 && sp.y + height as i32 > 0 {
+            resources.insert(content.resolve(&sp.resource_id));
         }
-        for (p, _, _) in &submission.palette_sections {
+        if let Some(p) = &sp.palette {
             resources.insert(content.resolve(p));
         }
-        for over in &submission.palette_overrides {
-            resources.insert(content.resolve(&over.resource_id));
+        resources.extend(sp.palette_sections.iter().map(|(id, _, _)| content.resolve(id)));
+        if let Some(palette) = &sp.bitmap_palette {
+            resources.insert(content.resolve(&palette.base));
+            resources.extend(palette.sections.iter().map(|(id, _, _)| content.resolve(id)));
+            resources.extend(palette.overrides.iter().map(|over| content.resolve(&over.resource_id)));
         }
-        if let Some(p) = &submission.palette {
-            resources.insert(content.resolve(p));
-        }
-        if let Some(summary) = &submission.summary {
-            resources.insert(content.resolve(&summary.actor_resource));
-            resources.insert(content.resolve(&summary.portrait_resource));
-        }
+    }
+    for (p, _, _) in &frame.palette_sections {
+        resources.insert(content.resolve(p));
+    }
+    for over in &frame.palette_overrides {
+        resources.insert(content.resolve(&over.resource_id));
+    }
+    if let Some(p) = &frame.palette {
+        resources.insert(content.resolve(p));
+    }
+    if let Some(summary) = &frame.summary {
+        resources.insert(content.resolve(&summary.actor_resource));
+        resources.insert(content.resolve(&summary.portrait_resource));
     }
     resources.extend(frame.sounds.iter().map(|sound| content.resolve(&sound.resource_id)));
-    if !frame.texts.is_empty() || frame.prior_frames.iter().any(|prior| !prior.texts.is_empty())
-        || host.error.is_some()
-    {
+    if !frame.texts.is_empty() || host.error.is_some() {
         resources.insert("install/font/ascfont.16".into());
         resources.insert("install/font/stdfont.16".into());
         if bank.glyphs.is_some() {
@@ -3023,21 +2136,6 @@ pub fn prepare_scene(
             }
         }
     }
-    if let Some(front) = host.palette_front.as_ref().filter(|front| missing || front.palette_exit != frame.palette_exit) {
-        // The last front may use assets the next screen no longer needs.
-        let visual_resources = front.sprites.iter().flat_map(|sp| {
-            std::iter::once(&sp.resource_id)
-                .chain(sp.palette.iter())
-                .chain(sp.palette_sections.iter().map(|(id, _, _)| id))
-        })
-        .chain(front.texts.iter().filter_map(|text| text.palette.as_ref()))
-        .chain(front.fills.iter().filter_map(|fill| fill.palette.as_ref()))
-        .chain(front.palette.iter())
-        .chain(front.palette_sections.iter().map(|(id, _, _)| id))
-        .chain(front.palette_overrides.iter().map(|over| &over.resource_id))
-        .chain(front.summary.iter().flat_map(|s| [&s.actor_resource, &s.portrait_resource]));
-        resources.extend(visual_resources.cloned());
-    }
     if host.ui.screen == Screen::Options && host.ui.profile["_optionsPage"] == "menu" {
         host.saves_parent_resources.clone_from(&resources);
     } else if host.ui.screen == Screen::Saves
@@ -3049,66 +2147,21 @@ pub fn prepare_scene(
     } else {
         host.saves_parent_resources.clear();
     }
-    if host.map_screen_transition.is_some_and(|pending| pending.from == Screen::Game) {
-        // Both original panels keep their caller's map surfaces resident.
-        host.map_parent_resources.clone_from(&resources);
-    } else if matches!(host.ui.screen, Screen::MapOverview | Screen::Options)
-        || host.ui.screen == Screen::Saves && host.return_screen == Screen::Options
-    {
+    let uses_map_parent = matches!(host.ui.screen, Screen::MapOverview | Screen::Options)
+        || host.ui.screen == Screen::Saves && host.return_screen == Screen::Options;
+    if uses_map_parent {
         resources.extend(host.map_parent_resources.iter().cloned());
-    } else {
-        host.map_parent_resources.clear();
     }
     bank.retain_scene(&resources);
-    host.loading = missing;
-    if !missing && !host.hidden && host.error.is_none() && host.ui.screen == Screen::Menu
-        && frame.sprites.iter().any(|sprite| sprite.id == "menu-background")
-        && let Some(pointer) = host.shell_load_pointer.take()
-    {
-        // 00421208 reads the buffered device state before the first menu draw.
-        use crate::input::{HitMode, hit};
-        let release = pointer.released.then(|| hit(&frame, pointer.point, HitMode::MouseRelease)).flatten();
-        let open_exit = release.as_ref().is_some_and(|control| {
-            control.action == Action::Ui(UiAction::RequestExit { application: true })
-        });
-        host.ui.pointer = pointer.point;
-        host.ui.runtime.mouse_left_down = pointer.held;
-        host.ui.hover = hit(&frame, pointer.point, HitMode::MouseHover).map(|control| control.id);
-        host.ui.pressed = pointer.held.then(|| hit(&frame, pointer.point, HitMode::MousePress)).flatten()
-            .map(|control| control.id);
-        if let Some(control) = release {
-            if open_exit {
-                host.mark_ui_click(&control);
-                // The first menu iteration branches to 004212B8 before it flips.
-                host.open_exit_confirmation(true);
-                host.main_menu_front = Some(SceneFrame {
-                    // Cancelling returns to the already constructed menu even
-                    // when the previous visible surface was still black.
-                    required_resources: resources.into_iter().collect(),
-                    ..Default::default()
-                });
-                host.loading = true;
-            } else if host.stage_shell_departure(&control, pointer.point) {
-                host.ui.hover = None;
-                host.ui.pressed = Some(control.id);
-            }
-        }
-        let content = SceneContent {
-            manifest: &host.catalogs["manifest"],
-            maps: &host.catalogs["maps"],
-            rules: &host.catalogs["rules"],
-        };
-        frame = presentation::compose(&content, &host.snapshot, &host.ui);
-        if open_exit {
-            current.0 = frame;
-            return;
-        }
-        if host.shell_departure.is_some() {
-            presentation::finish_terminal_frame(&mut frame, Some(MAIN_MENU_FLIP));
-        }
+    if idle_map {
+        host.map_parent_resources = resources;
+    } else if !uses_map_parent {
+        host.map_parent_resources.clear();
     }
+    host.loading = missing;
     if !missing && !host.hidden && host.error.is_none()
         && let Some(background) = match host.ui.screen {
+            Screen::Menu => Some("menu-background"),
             Screen::Profile => Some("profile-background"),
             Screen::MainOptions => Some("main-options-background"),
             _ => None,
@@ -3116,16 +2169,13 @@ pub fn prepare_scene(
         && frame.sprites.iter().any(|sprite| sprite.id == background)
         && let Some(pointer) = host.shell_load_pointer.take()
     {
-        // 00422177 and 0042322F poll the mouse before the first complete draw.
         use crate::input::{HitMode, hit};
         host.ui.pointer = pointer.point;
         host.ui.runtime.mouse_left_down = pointer.held;
         host.ui.hover = hit(&frame, pointer.point, HitMode::MouseHover).map(|control| control.id);
         let pressed = pointer.held.then(|| hit(&frame, pointer.point, HitMode::MousePress)).flatten();
         host.ui.pressed = pressed.as_ref().map(|control| control.id.clone());
-        if host.ui.screen == Screen::MainOptions
-            && let Some(SceneControl { action: Action::Ui(UiAction::SetVolumeAt { level, pixel }), .. }) = pressed
-        {
+        if let Some(SceneControl { action: Action::Ui(UiAction::SetVolumeAt { level, pixel }), .. }) = pressed {
             host.set_volume(level, Some(pixel), &mut requests);
         }
         if pointer.released
@@ -3135,14 +2185,28 @@ pub fn prepare_scene(
                 Action::Ui(UiAction::SetField { .. }) => {
                     host.apply_profile_field_release(&frame, pointer.point, HitMode::MouseRelease);
                 }
-                Action::Ui(UiAction::SetLengthPreset(_)) => {
-                    host.stage_main_options_length_release(&frame, pointer.point, HitMode::MouseRelease);
+                Action::Ui(UiAction::SetLengthPreset(length)) => {
+                    host.set_length_preset(length, &mut requests);
+                }
+                Action::Ui(UiAction::SetGraphicsStyle(style)) => {
+                    host.set_graphics_style(style, &mut requests);
                 }
                 Action::Ui(UiAction::EditName) => {
                     host.mark_ui_click(&control);
                     host.begin_name(&mut requests);
                 }
-                _ => { host.stage_shell_departure(&control, pointer.point); }
+                Action::Ui(UiAction::NewProfile | UiAction::Load | UiAction::MainOptions
+                    | UiAction::RequestExit { .. } | UiAction::StartGame | UiAction::MainMenu | UiAction::Back) => {
+                    host.mark_ui_click(&control);
+                    actions.0.push_front(control.action);
+                    // The buffered action is applied on the next update. Keep the
+                    // current canvas and reject clicks on the departing controls.
+                    frame.hold_while_loading = true;
+                    host.loading = true;
+                    current.0 = frame;
+                    return;
+                }
+                _ => {}
             }
         }
         let content = SceneContent {
@@ -3151,19 +2215,7 @@ pub fn prepare_scene(
             rules: &host.catalogs["rules"],
         };
         presentation::update_presentation(&content, &host.snapshot, &mut host.ui, 0);
-        frame = if let Some(departure) = &host.shell_departure {
-            shell_departure_frame(&content, host, departure)
-        } else {
-            presentation::compose(&content, &host.snapshot, &host.ui)
-        };
-    }
-    if let Some(release) = &host.main_options_length_release {
-        frame.submission = Some(MAIN_OPTIONS_FLIP);
-        for sprite in &mut frame.sprites {
-            if release.buttons.contains(&sprite.id) {
-                sprite.frame = 2;
-            }
-        }
+        frame = presentation::compose(&content, &host.snapshot, &host.ui);
     }
     if mission_paper && !missing && !host.hidden && host.error.is_none() {
         let input = &host.ui.runtime.mission_input;
@@ -3209,16 +2261,8 @@ pub fn prepare_scene(
         };
         presentation::poll_housing_preview(&mut frame, &content, &host.snapshot, &mut host.ui);
     }
-    if !missing && matches!(host.inventory_departure, Some(InventoryDeparture::Loading)) {
-        host.inventory_departure = None;
-    }
     if !missing && !host.hidden && host.error.is_none() && host.snapshot["pending"]["kind"] == "inventory" {
-        let inventory = if frame.submission == Some(INVENTORY_DEPARTURE_FRONT) {
-            &mut frame.prior_frames[0]
-        } else {
-            &mut frame
-        };
-        if inventory.sprites.iter().any(|sprite| sprite.id == "inventory-background")
+        if frame.sprites.iter().any(|sprite| sprite.id == "inventory-background")
             && let Some(session) = host.session.as_mut()
             && session.poll_inventory_animations()
         {
@@ -3228,18 +2272,13 @@ pub fn prepare_scene(
                 maps: &host.catalogs["maps"],
                 rules: &host.catalogs["rules"],
             };
-            presentation::refresh_inventory_animations(inventory, &inventory_content, &host.snapshot);
+            presentation::refresh_inventory_animations(&mut frame, &inventory_content, &host.snapshot);
         }
-    }
-    if frame.submission == Some(INVENTORY_CONFIRM_RETURN_FRONT)
-        && let Some(returning) = &host.inventory_confirm_return
-    {
-        presentation::restore_inventory_after_confirmation(&mut frame, &returning.previous);
     }
     if missing {
         frame.description = "正在读取原版资源…".into();
     }
-    if !host.notice.is_empty() && host.save_completion.is_none() && host.status_transition.is_none()
+    if !host.notice.is_empty() && host.save_completion.is_none()
         && (host.migration_warning || matches!(
                 host.ui.screen,
                 Screen::Profile | Screen::Saves
@@ -3313,7 +2352,6 @@ pub fn prepare_scene(
         }
         host.ui.profile["_testControl"] = Value::Null;
     }
-    host.ui.runtime.profile_field_release.draw = false;
     current.0 = frame;
 }
 
@@ -3410,14 +2448,11 @@ impl SceneDiagnostics {
 }
 
 pub fn publish_scene(
-    mut host: ResMut<GameHost>,
+    host: ResMut<GameHost>,
     current: Res<CurrentScene>,
     mut requests: ResMut<PlatformRequests>,
     mut last: Local<PublishedSceneCache>,
 ) {
-    if let Some(release) = host.main_options_length_release.take_if(|release| release.submitted) {
-        host.set_length_preset(release.next, &mut requests);
-    }
     // The upstream systems also mutate animation/input fields that diagnostics
     // do not expose. Check this projection before allocating any JSON, even
     // when those writes mark the entire resources changed on a stable screen.

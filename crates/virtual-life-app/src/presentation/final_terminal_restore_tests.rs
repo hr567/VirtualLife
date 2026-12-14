@@ -421,7 +421,7 @@ fn final_unstarted_restore_retains_the_attack_release_in_the_last_back_buffer() 
 fn final_unstarted_restore_retains_the_held_terminal_cursor_after_live_input_is_cleared() {
     let Boundary { mut app, rng, expected_domain, .. } = boundary(2, false);
     let normal = crate::scene::Rect::new(0, 0, 24, 24);
-    let held = crate::scene::Rect::new(24, 0, 24, 24);
+    let held = crate::scene::Rect::new(0, 24, 24, 24);
     let front = scene(&app);
     assert_eq!(sprite(&front, "shell-cursor").source, Some(normal));
     assert_eq!((sprite(&front, "shell-cursor").x, sprite(&front, "shell-cursor").y), (40, 410));
@@ -469,7 +469,13 @@ fn final_unstarted_restore_retains_the_held_terminal_cursor_after_live_input_is_
         host.ui.hover = None;
     }
     tick(&mut app, 413);
-    roundtrip(&mut app, &expected_domain, &rng, "started held cursor at413ms");
+    let mut old_ui = app.world().resource::<GameHost>().ui.clone();
+    let back = old_ui.runtime.sequence.as_mut().unwrap().cues[0]
+        .final_ending.as_mut().unwrap().back.as_mut().unwrap();
+    back.sprites.iter_mut().find(|sprite| sprite.id == "shell-cursor").unwrap().source =
+        Some(crate::scene::Rect::new(24, 0, 24, 24));
+    load_presentation(&mut app, encoded(&expected_domain, &old_ui), true, "legacy held cursor at413ms");
+    barrier(&app, &expected_domain, &rng);
     assert_eq!(sprite(&scene(&app), "shell-cursor").source, Some(normal));
     tick(&mut app, 417);
     actor(&scene(&app), LOSS, 24);

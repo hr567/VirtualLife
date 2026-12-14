@@ -188,9 +188,9 @@ for (const overwrite of [false, true]) {
       expect(differingPixels(refreshed, confirmed)).toBeGreaterThan(0);
       if (!overwrite) expect(Buffer.from(row(refreshed)).equals(Buffer.from(row(previousList)))).toBe(false);
 
-      // The top border of the native Back animation is constant across its
-      // frames. BACKA.FLC uses red, and BACKB.FLC uses white.
-      const backColor = overwrite ? [255, 255, 255, 255] : [240, 20, 0, 255];
+      // The refreshed list is locked during success feedback. Its inactive
+      // Back animation uses BACKA.FLC's red border even under the pointer.
+      const backColor = [240, 20, 0, 255];
       for (let x = 541; x < 561; x++) {
         const at = (371 * 640 + x) * 4;
         expect([...refreshed.rgba.subarray(at, at + 4)]).toEqual(backColor);
@@ -382,7 +382,7 @@ test.describe('native read front buffer', () => {
   });
 
   for (const route of ['main', 'system'] as const) {
-    test(`native read from ${route} flips black and the complete map before the entry light`, async ({ page }, info) => {
+    test(`native read from ${route} keeps the confirmation until the complete map is ready`, async ({ page }, info) => {
       const errors = await open(page);
       await freeze(page);
       if (route === 'system') {
@@ -450,36 +450,31 @@ test.describe('native read front buffer', () => {
         return { frames, stop: () => { prototype.putImageData = submit; } };
       });
       const submissions = () => trace.evaluate(capture => capture.frames);
-      const blackCount = route === 'system' ? 2 : 1;
-      const firstMap = 2 + blackCount;
       const canvas = page.locator('#game-canvas');
       const advance = (frameMs: number) => page.evaluate(
         frameMs => window.__virtualLifeBevy!.input!({ frameMs }), frameMs);
       try {
         await page.mouse.up();
         await expect.poll(terrain.requested).toBe(1);
-        await expect.poll(submissions).toHaveLength(firstMap);
-        const start = await submissions();
-        expect(start[0]).toMatchObject({ confirmation: true });
-        expect(start[1]!.lit).toBeGreaterThan(10000);
-        expect(start[1]!.confirmation).toBe(false);
-        expect(start.slice(2).map(frame => frame.lit)).toEqual(Array(blackCount).fill(0));
+        expect(await submissions()).toEqual([]);
         expect(light.requested()).toBe(0);
         expect(await diagnostic(page)).toMatchObject({ screen: 'Game', loading: true });
 
         const before = (await inspectState(page)).presentation;
         await advance(37);
-        await expect.poll(async () => (await inspectState(page)).presentation.profile._fpsTime)
-          .toBe((before.profile._fpsTime ?? 0) + 37);
-        expect((await inspectState(page)).presentation.runtime.frame_number).toBe(0);
-        expect(await submissions()).toEqual(start);
-        await canvas.screenshot({ path: info.outputPath('native-read-black.png') });
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const waiting = (await inspectState(page)).presentation;
+        expect(waiting.profile._fpsTime).toBe(before.profile._fpsTime);
+        expect(waiting.runtime.frame_number).toBe(0);
+        expect(await submissions()).toEqual([]);
+        await canvas.screenshot({ path: info.outputPath('native-read-waiting.png') });
 
         terrain.release();
         await expect.poll(light.requested).toBe(1);
-        await expect.poll(submissions).toHaveLength(firstMap + 1);
-        const mapFront = (await submissions())[firstMap]!;
+        await expect.poll(submissions).toHaveLength(1);
+        const mapFront = (await submissions())[0]!;
         expect(mapFront.lit).toBeGreaterThan(100000);
+        expect(mapFront.confirmation).toBe(false);
         // The disk camera (-125,721) places SOCIAL.M20 at (125,239).
         const tile = readFileSync(asset(terrainId).path);
         const palette = readFileSync(asset('cd/data/map/social/social.m00').path);
@@ -492,12 +487,16 @@ test.describe('native read front buffer', () => {
         expect(mapFront.terrain).toEqual(expected);
         expect(await diagnostic(page)).toMatchObject({ screen: 'Game', loading: true,
           snapshot: { mapId: 'social', tileId: 97, turn: 57 } });
-        const bare = await canvas.screenshot({ path: info.outputPath('native-read-first-map.png') });
+        const captureMap = (name?: string) => canvas.screenshot({
+          path: name ? info.outputPath(name) : undefined,
+          style: '#loading-status { visibility: hidden; }',
+        });
+        const bare = await captureMap('native-read-first-map.png');
 
         light.release();
         await ready(page);
-        expect(await submissions()).toHaveLength(firstMap + 1);
-        expect(differingPixels(png(await canvas.screenshot()), png(bare))).toBe(0);
+        expect(await submissions()).toHaveLength(1);
+        expect(differingPixels(png(await captureMap()), png(bare))).toBe(0);
         const cue = async () => (await inspectState(page)).presentation.runtime.sequence?.cues[0];
         expect(await cue()).toMatchObject({ kind: 'light-enter', frame: 0 });
         for (let step = 0; step < 6 && (await cue()).frame === 0; step++) {
@@ -505,8 +504,8 @@ test.describe('native read front buffer', () => {
           await ready(page);
         }
         expect(await cue()).toMatchObject({ kind: 'light-enter', frame: 1 });
-        expect(await submissions()).toHaveLength(firstMap + 2);
-        const firstLight = await canvas.screenshot({ path: info.outputPath('native-read-first-light.png') });
+        expect(await submissions()).toHaveLength(2);
+        const firstLight = await captureMap('native-read-first-light.png');
         expect(differingPixels(png(firstLight), png(bare))).toBeGreaterThan(0);
         expect(Buffer.from((await records(page))['native-' + slot]!.payload, 'hex')).toEqual(record);
         expect(errors).toEqual([]);

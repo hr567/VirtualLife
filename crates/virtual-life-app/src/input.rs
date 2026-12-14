@@ -679,7 +679,7 @@ fn hammer_key_point(action: &Action) -> Option<(i32, i32)> {
 #[cfg(feature = "web-client")]
 mod web {
     use super::*;
-    use crate::runtime::{Actions, CurrentScene, DialogPointerSample, ExitDialogFrame, ExitDialogSubmission, GameHost};
+    use crate::runtime::{Actions, CurrentScene, DialogPointerSample, GameHost};
     use bevy::{
         input::{
             ButtonState, InputSystems,
@@ -787,8 +787,7 @@ mod web {
     fn blocked(host: &GameHost, _inputs: &ActiveInputs) -> bool {
         // IME owns keyboard text, while canvas buttons remain clickable. A load
         // error replaces the busy overlay with controls that must accept retry.
-        host.hidden || host.die_choice_pending() || host.pending_save_exit.is_some()
-            || host.exit_dialog_frame.is_some() || host.shell_departure.is_some()
+        host.hidden || host.die_choice_pending()
             || host.mission_map_poll_pending()
             || host.save_completion.is_some()
             || host.error.is_none()
@@ -848,17 +847,12 @@ mod web {
             host.ui.runtime.new_game_guide_input = Default::default();
             inputs.exit_key = None;
             inputs.exit_mouse_release = None;
-            if host.exit_dialog_frame.as_ref().is_some_and(|frame| frame.submission == ExitDialogSubmission::Response) {
-                host.exit_dialog_frame = None;
-            }
             inputs.ending_key = None;
             host.status_preview_input = Default::default();
             inputs.ending_speed_during_load = false;
             inputs.reincarnation_mouse_release = None;
             host.quiz_welcome_mouse_release = false;
-            if host.reincarnation_poll.as_ref().is_some_and(|poll| !poll.rendered) {
-                host.reincarnation_poll = None;
-            }
+            host.reincarnation_poll = None;
         }
         if changed || blocked(host, inputs) {
             release_capture_edges(host, inputs);
@@ -909,18 +903,13 @@ mod web {
                 host.ui.pressed = None;
                 host.ui.hover = None;
             }
-            if host.exit_dialog_frame.as_ref().is_some_and(|frame| frame.submission == ExitDialogSubmission::Response) {
-                host.exit_dialog_frame = None;
-            }
             inputs.ending_key = None;
             inputs.reward_key = None;
             host.status_preview_input = Default::default();
             inputs.ending_speed_during_load = false;
             inputs.reincarnation_mouse_release = None;
             host.quiz_welcome_mouse_release = false;
-            if host.reincarnation_poll.as_ref().is_some_and(|poll| !poll.rendered) {
-                host.reincarnation_poll = None;
-            }
+            host.reincarnation_poll = None;
         }
         reconcile(&mut host, &mut inputs);
     }
@@ -1005,11 +994,6 @@ mod web {
         if map_active(host) {
             if !repeat {
                 if names[0] == "KeyF" {
-                    let previous = crate::presentation::map_fps_visible(&host.ui);
-                    host.ui.runtime.map_fps_toggle = Some(crate::scene::MapFpsToggle {
-                        previous,
-                        through_frame: None,
-                    });
                     let value = !host.ui.profile["_showFps"].as_bool().unwrap_or(false);
                     host.ui.profile["_showFps"] = json!(value);
                 }
@@ -1459,24 +1443,6 @@ mod web {
             emit(actions, edge);
         }
         if let Some(control) = released.control {
-            if matches!(source, Source::Touch(_)) && host.ui.screen == Screen::ExitConfirm
-                && let Action::Ui(action @ (UiAction::ConfirmExit | UiAction::CancelExit)) = &control.action
-            {
-                host.exit_dialog_frame = Some(ExitDialogFrame {
-                    action: action.clone(),
-                    pointer: point,
-                    hover: host.ui.hover.clone(),
-                    pressed: Some(control.id.clone()),
-                    released_back: control.id == "options-back",
-                    submission: ExitDialogSubmission::Response,
-                });
-                return activated;
-            }
-            if matches!(source, Source::Touch(_)) && host.ui.screen == Screen::Saves && !host.ui.saves.confirm
-                && matches!(control.id.as_str(), "save-selected" | "load-selected")
-            {
-                host.ui.saves.activation_released = true;
-            }
             if matches!(source, Source::Mouse)
                 && matches!(&control.action, Action::Ui(UiAction::RelationshipAnswerClick { .. }))
             {
@@ -1500,19 +1466,11 @@ mod web {
                 }
             } else if released.double_click {
                 activate_double_click(control, host, actions);
-            } else if host.ui.screen == Screen::MainOptions
-                && matches!(control.action, Action::Ui(UiAction::SetLengthPreset(_)))
-            {
-                let mode = if matches!(source, Source::Mouse) { HitMode::MouseRelease } else { HitMode::Touch };
-                host.stage_main_options_length_release(scene, point, mode);
             } else if !matches!(control.action, Action::Ui(UiAction::SetField { .. }))
                 || !host.apply_profile_field_release(scene, point, if matches!(source, Source::Mouse) {
                     HitMode::MouseRelease
                 } else { HitMode::Touch })
             {
-                if host.stage_shell_departure(&control, point) {
-                    return activated;
-                }
                 host.mark_ui_click(&control);
                 let mouse = matches!(source, Source::Mouse);
                 if mouse && matches!(control.action, Action::Ui(UiAction::OpenMission)) {
@@ -1538,16 +1496,14 @@ mod web {
                 } else if mouse && control.id.starts_with("native-stat-")
                     && host.snapshot["nativeView"]["kind"] == "statShop"
                 {
-                    // 0042C270 draws the inclusive release before checking the strict hover.
-                    host.ui.runtime.stat_shop_release = Some(control.id.clone());
+                    // Product selection uses the strict hover bounds.
                     if contains(control.bounds, point, HitMode::MouseHover, true) {
                         control.action
                     } else {
                         Action::Noop
                     }
                 } else if mouse && matches!(control.action, Action::Ui(UiAction::AdjustAllocation { .. })) {
-                    // 0045A186 draws the release crop but retains the held bit
-                    // from the preceding allocation poll.
+                    // The final step belongs to the preceding held sample.
                     let held = host.ui.runtime.allocation_held.as_deref() == Some(control.id.as_str());
                     host.ui.runtime.allocation_release = Some(control.id.clone());
                     if held { control.action } else { Action::Noop }
@@ -1569,11 +1525,6 @@ mod web {
                 }
                 if mouse && host.ui.runtime.mission_input.return_poll && map_active(host) {
                     host.ui.runtime.mission_input.released_control = Some(control.id);
-                } else if host.ui.screen == Screen::Help
-                    && (matches!(action, Action::Ui(UiAction::Back))
-                        || matches!(&action, Action::Ui(UiAction::SetField { field, .. }) if field == "_help"))
-                {
-                    host.help_released_control = Some(control.id);
                 }
                 emit(actions, action);
             }
@@ -1673,10 +1624,9 @@ mod web {
         mouse: Option<DialogPointerSample>,
         mouse_record: Option<bool>,
         key: Option<KeySample>,
+        actions: &mut Actions,
     ) {
-        if !inputs.focused || host.hidden || editing(host)
-            || host.exit_dialog_frame.as_ref().is_some_and(|frame| frame.submission != ExitDialogSubmission::Response)
-        {
+        if !inputs.focused || host.hidden || editing(host) {
             return;
         }
         // Keep the final record from each device while the parent frame is held.
@@ -1702,22 +1652,12 @@ mod web {
         let confirms = |control: &&SceneControl| control.action == Action::Ui(UiAction::ConfirmExit);
         let selected = released.as_ref().filter(confirms).or_else(|| keyboard.as_ref().filter(confirms))
             .or(released.as_ref()).or(keyboard.as_ref());
-        host.exit_dialog_frame = selected.and_then(|control| {
-            let Action::Ui(action @ (UiAction::ConfirmExit | UiAction::CancelExit)) = &control.action else {
-                return None;
-            };
-            Some(ExitDialogFrame {
-                action: action.clone(),
-                pointer: host.ui.pointer,
-                hover: host.ui.hover.clone(),
-                pressed: host.ui.pressed.clone(),
-                released_back: released.as_ref().is_some_and(|control| control.id == "options-back"),
-                submission: ExitDialogSubmission::Response,
-            })
-        });
         if !host.loading {
             inputs.exit_key = None;
             inputs.exit_mouse_release = None;
+            if let Some(control) = selected {
+                emit(actions, control.action.clone());
+            }
         }
     }
 
@@ -1731,9 +1671,7 @@ mod web {
         left_held: bool,
     ) {
         use crate::{runtime::ReincarnationPoll, scene::REINCARNATION_BUTTONS};
-        if host.hidden || !inputs.focused || editing(host)
-            || host.reincarnation_poll.as_ref().is_some_and(|poll| poll.rendered)
-        {
+        if host.hidden || !inputs.focused || editing(host) {
             return;
         }
         if !touch_captured {
@@ -1757,12 +1695,12 @@ mod web {
         });
         let button_frames = if touch_captured { None } else {
             let hover = inside(HitMode::MouseHover);
-            let pressed = release.or_else(|| left_held.then(|| inside(HitMode::MousePress)).flatten());
+            let pressed = left_held.then(|| inside(HitMode::MousePress)).flatten();
             Some([0, 1].map(|i| if pressed == Some(i) { 2 } else { u32::from(hover == Some(i)) }))
         };
         // 0041C23E..0041C263 gives No the final word for both devices.
         let choice = if release == Some(1) || key == Some(1) { Some(1) } else { release.or(key) };
-        host.reincarnation_poll = Some(ReincarnationPoll { button_frames, choice, rendered: false });
+        host.reincarnation_poll = Some(ReincarnationPoll { button_frames, choice });
         if !host.loading {
             inputs.ending_key = None;
             inputs.reincarnation_mouse_release = None;
@@ -1855,7 +1793,7 @@ mod web {
                 released: record.or(inputs.exit_mouse_release) == Some(true),
                 held: buttons.pressed(MouseButton::Left),
             });
-            poll_exit_dialog(&mut host, &mut inputs, &scene.0, mouse, record, sample);
+            poll_exit_dialog(&mut host, &mut inputs, &scene.0, mouse, record, sample, &mut actions);
             return;
         }
         if host.error.is_none() && crate::presentation::new_game_guide_active(&host.ui) {
@@ -2046,7 +1984,7 @@ mod web {
             if enter || escape {
                 // Exit is latched for this iteration, including mouse samples it still consumes.
                 sample = None;
-                let action = crate::presentation::equipment_keyboard_exit(&host.snapshot, &host.ui, enter);
+                let action = crate::presentation::equipment_keyboard_exit(&host.snapshot);
                 emit(&mut actions, action);
             }
         }
@@ -2087,10 +2025,28 @@ mod web {
             return;
         }
         let last_button = edges.iter().rposition(|event| event.window == window_entity);
+        let relationship_question = host.relationship_question_key().is_some();
+        let mut answer_releases = 0;
         let native_mouse = if !touch_captured
             && (sampled_release || native_choice || native_dialogue)
         {
-            last_native_mouse_record(pointer_records, window_entity, &edges, MouseButton::Left)
+            let records = pointer_records.inspect(|record| {
+                if !relationship_question { return; }
+                match record {
+                    WindowEvent::MouseButtonInput(event) if event.window == window_entity => {
+                        if event.button == MouseButton::Left {
+                            answer_releases += usize::from(event.state == ButtonState::Released);
+                        } else {
+                            answer_releases = 0;
+                        }
+                    }
+                    WindowEvent::CursorMoved(event) if event.window == window_entity
+                        && event.delta.is_some_and(|delta| delta != Vec2::ZERO) => answer_releases = 0,
+                    WindowEvent::MouseWheel(event) if event.window == window_entity => answer_releases = 0,
+                    _ => {}
+                }
+            });
+            last_native_mouse_record(records, window_entity, &edges, MouseButton::Left)
         } else {
             None
         };
@@ -2108,7 +2064,7 @@ mod web {
                     && hit(&scene.0, point, HitMode::MouseRelease)
                         .is_some_and(|control| matches!(control.id.as_str(), "native-yes" | "native-no"));
                 if !repolled {
-                    emit(&mut actions, crate::presentation::request_stat_shop_exit(&host.snapshot, false));
+                    emit(&mut actions, crate::presentation::request_stat_shop_exit(&host.snapshot));
                 }
             }
         }
@@ -2132,16 +2088,6 @@ mod web {
             // can begin. Disabled controls still show the sampled release.
             host.ui.runtime.battle_button_release_frame =
                 Some(host.ui.runtime.frame_number.saturating_add(1));
-        }
-        if native_release && host.snapshot["pending"]["kind"] == "inventory"
-            && host.snapshot["pending"]["state"]["confirmDrop"] != true
-        {
-            // The button draws its release crop before the item-count check.
-            host.ui.runtime.inventory_action_release = scene.0.controls.iter().find(|control| {
-                (matches!(control.id.as_str(), "inventory-use" | "inventory-action-wear" | "inventory-action-unequip")
-                    || !control.enabled && matches!(control.id.as_str(), "inventory-drop" | "inventory-action-drop"))
-                    && contains(control.bounds, point, HitMode::MouseRelease, true)
-            }).map(|control| control.id.clone());
         }
         if native_choice || native_dialogue {
             let key = sample.as_ref()
@@ -2173,7 +2119,7 @@ mod web {
             apply_sampled_key(sample, &scene.0, &mut host, &mut inputs, &mut actions);
             return;
         }
-        let relationship_poll = host.relationship_question_key().is_some() || host.relationship_notice_kind().is_some()
+        let relationship_poll = relationship_question || host.relationship_notice_kind().is_some()
             || host.relationship_selection_active();
         if relationship_poll && sample.as_ref().is_some_and(|key| key.key != "Escape" || key.down) {
             // 00438DF9..00438E74 checks answer keys before the mouse rows.
@@ -2252,11 +2198,6 @@ mod web {
         let release_hit = if (saves || inventory_confirm) && native_release {
             hit(&scene.0, point, HitMode::MouseRelease)
         } else { None };
-        if saves && !save_confirmation && release_hit.as_ref().is_some_and(|control|
-            matches!(control.id.as_str(), "save-selected" | "load-selected"))
-        {
-            host.ui.saves.activation_released = true;
-        }
         let mut activated = false;
         if crate::presentation::housing_selection_active(&host.snapshot, &host.ui) {
             let direction = sample.as_ref().filter(|key| !key.down).and_then(|key| match key.key.as_str() {
@@ -2277,13 +2218,11 @@ mod web {
                     rules: &host.catalogs["rules"],
                 };
                 activated = crate::presentation::poll_housing_selection(
-                    &content, &host.snapshot, &mut host.ui, point, native_release,
-                    buttons.pressed(MouseButton::Left), direction,
+                    &content, &host.snapshot, &mut host.ui, point, native_release, direction,
                 );
             }
         }
         if inventory_confirm {
-            host.inventory_confirm_release = release_hit.as_ref().map(|control| control.id.clone());
             if let Some(key) = sample.take() {
                 // 004251E0 tests Yes click, Y, No click, then N.
                 let pointer_first = release_hit.as_ref().is_some_and(|control|
@@ -2325,6 +2264,14 @@ mod web {
             activated = true;
         }
         let release_consumed = activated;
+        if answer_releases > usize::from(native_release) && !release_consumed
+            && hit(&scene.0, point, HitMode::DoubleClick).is_some_and(|control|
+                matches!(control.action, Action::Ui(UiAction::RelationshipAnswerClick { .. })))
+        {
+            // A later press can hide a release from this poll's action. Keep
+            // its time so the second click can still submit the answer.
+            inputs.last_mouse_release = Some(host.ui.time_ms);
+        }
         if buffered_mission_release && !release_consumed {
             activated |= release(&Source::Mouse, point, false, &scene.0, &mut host, &mut inputs, &mut actions);
         }
@@ -2371,30 +2318,6 @@ mod web {
             // Keep the sampled button art and pointer together until 00414F92's
             // first interactive map has reached the canvas.
             host.stage_mission_map_poll(&mut actions);
-        }
-        let back_release = release_hit.as_ref().is_some_and(|control| control.id == "save-back");
-        if saves && let Some(exit) = actions.0.iter().find_map(|action| match action {
-            Action::Ui(action @ (UiAction::ConfirmSave | UiAction::CancelSave)) if save_confirmation => Some(action.clone()),
-            Action::Ui(UiAction::Back) if back_release && !save_confirmation => Some(UiAction::Back),
-            _ => None,
-        }) {
-            // 004251E0 draws the sampled pointer state even if the keyboard
-            // chooses the opposite button. The caller submits before exiting.
-            let pressed = release_hit.or_else(|| {
-                if !touch_captured && buttons.pressed(MouseButton::Left) {
-                    hit(&scene.0, point, HitMode::MousePress)
-                } else {
-                    None
-                }
-            });
-            if exit == UiAction::ConfirmSave {
-                host.save_pointer = Some(DialogPointerSample {
-                    point,
-                    released: native_release,
-                    held: buttons.pressed(MouseButton::Left),
-                });
-            }
-            host.stage_save_exit(exit, target.map(|control| control.id), pressed.map(|control| control.id));
         }
     }
     fn wheel_input(

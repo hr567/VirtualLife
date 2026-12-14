@@ -3,54 +3,6 @@ import { webcrypto } from 'node:crypto';
 import test from 'node:test';
 import { testInspectionView, waitForVideoFrame, createPlatform } from '../../../web/platform.js';
 import { SaveStorage, sha256, validateSave, VerifiedAssets, LEGACY_CONTENT_IDS, SAVE_SLOTS, nativeBytes, installAudioContextTracking } from '../../../web/platform.js';
-import { presentDarken2d } from '../../../web/display.js';
-
-test('the Canvas darken keeps every native palette step, protected pixel and alpha byte', () => {
-  const bytes = new Uint8Array(640 * 480 * 4);
-  const protectedPixels = new Uint8Array(640 * 480);
-  for (let pixel = 0; pixel < 512; pixel++) {
-    const value = pixel % 256;
-    bytes.set([value, value * 13 % 256, 255 - value, value], pixel * 4);
-    protectedPixels[pixel] = Number(pixel >= 256);
-  }
-  const original = bytes.slice();
-  const expected = bytes.slice(0, 512 * 4);
-  let submissions = 0;
-  const context = {
-    fillRect() {}, drawImage() {},
-    putImageData({ data }) {
-      submissions++;
-      for (let offset = 0; offset < 256 * 4; offset += 4) {
-        for (let channel = offset; channel < offset + 3; channel++) {
-          expected[channel] = expected[channel] >= 6 ? expected[channel] - 3 : 0;
-        }
-      }
-      assert.deepEqual(new Uint8Array(data.subarray(0, expected.length)), expected, `palette write ${submissions}`);
-    },
-  };
-  const canvas = { getContext: () => context, getBoundingClientRect: () => ({ width: 640, height: 480 }) };
-  const globals = {
-    document: { querySelector: () => canvas, createElement: () => ({ getContext: () => context }) },
-    devicePixelRatio: 1,
-    ResizeObserver: class { observe() {} },
-    MutationObserver: class { observe() {} },
-    ImageData: class { constructor(data) { this.data = data; } },
-  };
-  const previous = Object.getOwnPropertyDescriptors(globalThis);
-  try {
-    Object.assign(globalThis, globals);
-    presentDarken2d(bytes, protectedPixels, 0);
-    assert.equal(submissions, 0);
-    presentDarken2d(bytes, protectedPixels, 83);
-    assert.equal(submissions, 83);
-    assert.deepEqual(bytes, original);
-  } finally {
-    for (const key of Object.keys(globals)) {
-      if (previous[key]) Object.defineProperty(globalThis, key, previous[key]);
-      else delete globalThis[key];
-    }
-  }
-});
 
 test('read-only inspection preserves u64 sentinels and requires an exact JSON copy for reimport', () => {
   const presentationJson='{"runtime":{"map":{"decorations":[{"interval":18446744073709551615,"delay":9007199254740993}],"clock":12}},"ratio":1.5,"zero":-0,"label":"18446744073709551615"}';

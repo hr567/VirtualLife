@@ -12,7 +12,8 @@ pub(super) fn compose(
         "inventory" => inventory(f, c, snapshot, ui),
         "status" => status(f, c, snapshot, ui),
         "relationship" => {
-            f.palette_exit = Some(RELATIONSHIP_PALETTE_EXIT);
+            f.hold_on_exit = true;
+            f.hold_while_loading = true;
             relationship(f, c, snapshot, ui);
         }
         _ => {}
@@ -82,12 +83,7 @@ fn inventory_action_button(
 ) {
     let Some(sprite) = button_art(f, id, meta, 6, ui) else { return };
     let bounds = Rect::new(sprite.x, sprite.y, sprite.width.unwrap_or(82), sprite.height.unwrap_or(26));
-    let released = ui.runtime.inventory_action_release.as_deref() == Some(id);
-    if released {
-        sprite.frame = 2;
-        // Submit the release iteration even when its crop matches the last held frame.
-        f.submission = Some(0x0045a186);
-    } else if empty {
+    if empty {
         let inside = contains(bounds, ui.pointer, HitMode::MouseHover, true);
         sprite.frame = if inside && ui.runtime.mouse_left_down { 2 } else { u32::from(inside) };
     }
@@ -217,7 +213,7 @@ fn inventory(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Pr
     if tab == "ordinary" {
         image(f, "inventory-hp-label", &r["hpLabel"], 2);
         image(f, "inventory-hp-frame", &r["hpFrame"], 2);
-        let hp = ui.runtime.inventory_hp_before_use.unwrap_or_else(|| n(snapshot, "/stats/hp") as i64);
+        let hp = n(snapshot, "/stats/hp") as i64;
         let width = (hp * 260 / i64::from(n(snapshot, "/stats/maxHp").max(1))).clamp(0, 260);
         if width > 0 {
             if let Some(i) = image(f, "inventory-hp-fill", &r["hpFill"], 3) {
@@ -446,74 +442,6 @@ pub(crate) fn refresh_inventory_animations(f: &mut SceneFrame, c: &SceneContent<
     }
 }
 
-pub(crate) fn inventory_departure_frame(mut first: SceneFrame, destination: Option<&str>) -> SceneFrame {
-    if let Some(tab) = destination {
-        let id = format!("inventory-tab-{tab}");
-        if let Some(button) = first.sprites.iter_mut().find(|sprite| sprite.id == id) {
-            button.frame = 2;
-        }
-    } else {
-        // 00459DB8 returns on the release without drawing either Back track.
-        first.sprites.retain(|sprite| sprite.id != "panel-back");
-    }
-
-    // 00405ABF and the other two exit paths redraw just the old base and tabs.
-    let sprites = first.sprites.iter().filter(|sprite| {
-        sprite.id == "inventory-background" || sprite.id.starts_with("inventory-tab-")
-    }).cloned().collect();
-    SceneFrame {
-        key: std::mem::take(&mut first.key),
-        sprites,
-        sounds: std::mem::take(&mut first.sounds),
-        requests: std::mem::take(&mut first.requests),
-        description: std::mem::take(&mut first.description),
-        palette: first.palette.clone(),
-        palette_sections: first.palette_sections.clone(),
-        hold_while_loading: true,
-        submission: Some(crate::runtime::INVENTORY_DEPARTURE_FRONT),
-        prior_frames: vec![first],
-        ..Default::default()
-    }
-}
-
-pub(crate) fn restore_inventory_confirmation(frame: &mut SceneFrame, backdrop: &SceneFrame) {
-    frame.sprites.retain(|sprite| {
-        matches!(sprite.id.as_str(), "inventory-confirmation" | "inventory-confirm-yes"
-            | "inventory-confirm-no" | "shell-cursor")
-    });
-    frame.sprites.splice(0..0, backdrop.sprites.iter().filter(|sprite| sprite.id != "shell-cursor").cloned());
-    frame.texts.clone_from(&backdrop.texts);
-    frame.fills.clone_from(&backdrop.fills);
-    frame.palette.clone_from(&backdrop.palette);
-    frame.palette_sections.clone_from(&backdrop.palette_sections);
-}
-
-pub(crate) fn restore_inventory_after_confirmation(frame: &mut SceneFrame, previous: &SceneFrame) {
-    // The modal flip returns the previously displayed surface as the back
-    // buffer. The caller repaints the list, preview, return button and cursor.
-    const REDRAW_Z: i32 = 20_000;
-    frame.sprites.retain(|sprite| {
-        matches!(sprite.id.as_str(), "inventory-preview" | "panel-back" | "shell-cursor")
-            || sprite.id.starts_with("inventory-row-")
-    });
-    for sprite in &mut frame.sprites {
-        sprite.z += REDRAW_Z;
-    }
-    for text in &mut frame.texts {
-        text.z += REDRAW_Z;
-    }
-    frame.sprites.splice(0..0, previous.sprites.iter().cloned());
-    frame.texts.splice(0..0, previous.texts.iter().cloned());
-    frame.fills.clone_from(&previous.fills);
-    frame.palette.clone_from(&previous.palette);
-    frame.palette_sections.clone_from(&previous.palette_sections);
-}
-
-pub(super) fn status_palette_variant(rules: &Value, snapshot: &Value) -> usize {
-    let portrait = n(snapshot, "/statusOverview/portraitIndex").max(0) as usize;
-    n(&rules["statusRendering"]["hpGdi"]["portraitVariants"][portrait], "").max(0) as usize
-}
-
 fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &PresentationState) {
     let st = &snapshot["pending"]["state"];
     let r = &c.rules["statusRendering"];
@@ -527,8 +455,7 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
     };
     let housing = &snapshot["pending"]["housing"];
     let transition = &st["transition"];
-    let opening_mosaic = &st["openingMosaic"];
-    let mosaic_opening = !opening_mosaic.is_null();
+    let mosaic_opening = !st["openingMosaic"].is_null();
     let background = if page == "house" {
         &r["house"]["styles"][n(housing, "/style").max(0) as usize]["layers"][0]
     } else if page == "investment" {
@@ -544,17 +471,7 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
         image(f, "parameters-background", background, 0);
     }
     if page == "investment" && mosaic_opening {
-        // 0042A4F5 flips the background before 0042A540 copies the completed back buffer.
-        f.prior_frames.push(SceneFrame {
-            palette: f.palette.clone(),
-            sprites: f.sprites.clone(),
-            ..Default::default()
-        });
         f.submission = Some(crate::runtime::STATUS_INVESTMENT_MOSAIC);
-    }
-    if mosaic_opening {
-        f.mosaic_tiles = serde_json::from_value(opening_mosaic["order"].clone())
-            .expect("Native transition tile order serializes");
     }
     if page == "overview" {
         let overview = &snapshot["statusOverview"];
@@ -562,12 +479,10 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
         image(f, "parameters-portrait", portrait, 2);
         f.palette_sections
             .push((s(portrait, "/resource").into(), 202, 221));
-        let variant = status_palette_variant(c.rules, snapshot);
         for kind in ["hpLabel", "hpFrame", "hpFill"] {
             if kind == "hpFill" && n(overview, "/hpWidth") <= 0 {
                 continue;
             }
-            let rule = &r["hpGdi"]["variants"][variant]["images"][kind];
             if let Some(i) = image(
                 f,
                 &format!("parameters-{kind}"),
@@ -575,10 +490,7 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
                 if kind == "hpFill" { 3 } else { 2 },
             ) {
                 let sp = &mut f.sprites[i];
-                sp.index_map = a(rule, "/indexMap")
-                    .iter()
-                    .map(|v| [n(v, "/0") as u8, n(v, "/1") as u8])
-                    .collect();
+                sp.palette = Some(sp.resource_id.clone());
                 if kind == "hpFill" {
                     let width = n(overview, "/hpWidth").max(0) as u32;
                     sp.width = Some(width);
@@ -724,14 +636,6 @@ fn status(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value, ui: &Prese
                 image(f, &format!("house-layer-{i}"), layer, i as i32 + 1);
             }
             if mosaic_opening {
-                // Finish the rain front before 0043B528 copies the newest layer onto it.
-                let mut rain_front = f.sprites.clone();
-                rain_front.pop();
-                f.prior_frames.push(SceneFrame {
-                    palette: f.palette.clone(),
-                    sprites: rain_front,
-                    ..Default::default()
-                });
                 f.submission = Some(crate::runtime::STATUS_HOUSE_MOSAIC);
                 f.hold_while_loading = true;
             }
@@ -1035,28 +939,6 @@ fn relationship_answer_cursor(f: &mut SceneFrame, c: &SceneContent<'_>, y: i32) 
     });
 }
 
-pub(crate) fn submit_relationship_return(frame: &mut SceneFrame, previous: &SceneFrame) {
-    // After the question loop flips, 004388E1 only puts the text and cursor
-    // onto the former front surface. Return to that surface before fading.
-    let question = frame.clone();
-    frame.sprites.clone_from(&previous.sprites);
-    frame.texts.clone_from(&previous.texts);
-    frame.fills.clone_from(&previous.fills);
-    frame.texts.extend(question.texts.iter().filter(|text|
-        text.id == "relationship-message" || text.id.starts_with("relationship-question-")
-            || text.id.starts_with("relationship-answer-")
-    ).cloned().map(|mut text| {
-        text.z = 12001;
-        text
-    }));
-    frame.sprites.extend(question.sprites.iter().find(|sprite| sprite.id == "shell-cursor").cloned()
-        .map(|mut cursor| {
-            cursor.z = 12002;
-            cursor
-        }));
-    frame.prior_frames.push(question);
-}
-
 fn relationship(
     f: &mut SceneFrame,
     c: &SceneContent<'_>,
@@ -1147,19 +1029,13 @@ fn relationship(
         4,
     );
     const EXIT: &str = "install/public/button/exita.flc";
-    let hovered = ui.hover.as_deref() == Some("relationship-exit");
-    for (track, id) in RELATIONSHIP_EXIT_TRACKS.iter().enumerate() {
-        let exit = sprite(f, id, EXIT, 519, 292, 50);
-        f.sprites[exit].playback = Some(Playback {
-            interval_ms: n(&c.media(EXIT), "/frameDelayMs").max(1) as u32,
-            once: false,
-            max_advances: 1,
-            immediate: false,
-        });
-        if track != usize::from(hovered) {
-            f.sprites[exit].clip = Some(Rect::new(0, 0, 0, 0));
-        }
-    }
+    let exit = sprite(f, "relationship-exit", EXIT, 519, 292, 50);
+    f.sprites[exit].playback = Some(Playback {
+        interval_ms: n(&c.media(EXIT), "/frameDelayMs").max(1) as u32,
+        once: false,
+        max_advances: 1,
+        immediate: false,
+    });
     control(
         f,
         "relationship-exit",

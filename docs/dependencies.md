@@ -36,6 +36,12 @@
 | @types/node | 26.6.6 |
 | typescript | 7.0.2 |
 | vite | 8.3.5 |
+| three | 0.187.0 |
+| sharp | 0.35.6 |
+| cf | 1.1.0 |
+| @cloudflare/vite-plugin | 2.0.3 |
+
+2026-12-13 增加了画质包与预览构建依赖。`sharp` 在构建时切分插画，`three` 同时用于导出模型和按需加载 WebGL 2。Cloudflare 工具只用于独立预览构建。Bevy 的依赖特性保持原样。
 
 npm 版本与官方 registry 的 `latest` 标签核对；Node 类型声明包的版本独立于 Node.js 可执行文件的版本。
 

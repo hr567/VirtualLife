@@ -103,33 +103,31 @@ fn assert_pixels(label: &str, actual: &[u8], expected: &[u8]) {
     assert!(differences.is_empty(), "{label}: {} pixels differ from original offscreen GDI; first {first:?}", differences.len());
 }
 
-fn close_doors(game: &mut BattleGame, rng: &mut ReplayRng) {
+fn approach_closed_doors(game: &mut BattleGame, rng: &mut ReplayRng) {
     let before = rng.clone();
     assert_eq!(game.phase, BattlePhase::Opening);
-    for _ in 0..26 { game.tick(16, rng); }
-    assert_eq!(game.phase, BattlePhase::Intro);
+    for _ in 0..25 { game.tick(16, rng); }
+    assert_eq!(game.phase, BattlePhase::Opening);
     assert!(game.show_opening);
-    assert_eq!((game.opening_left_x, game.opening_right_x), (0, 228));
+    assert_eq!((game.opening_left_x, game.opening_right_x), (-12, 240));
     assert_eq!(*rng, before, "VS movement does not consume gameplay randomness");
 }
 
 #[test]
-fn saved_battle_final_versus_frame_matches_original_gdi_pixels() {
+fn the_approaching_doors_carry_original_portraits_until_the_intro_is_ready() {
     let saved = &catalogs().4["state"];
     let mut game: BattleGame = serde_json::from_value(saved["pending"]["state"].clone()).unwrap();
     let mut rng: ReplayRng = serde_json::from_value(saved["rng"].clone()).unwrap();
-    close_doors(&mut game, &mut rng);
-    let mut handoff = compose_game(&game);
-    assert_eq!(handoff.prior_frames.len(), 2);
-    let frame = handoff.prior_frames.remove(0);
+    approach_closed_doors(&mut game, &mut rng);
+    let frame = compose_game(&game);
     assert_eq!(frame.palette.as_deref(), Some(s(fixture(), "/palette/resource")));
     assert!(frame.palette_sections.is_empty());
     assert_eq!(frame.sprites.len(), 4);
     let expected_layers = [
-        ("versus-door-0", s(fixture(), "/selection/doors/0"), 0, 0),
-        ("versus-door-1", s(fixture(), "/selection/doors/1"), 228, 0),
-        ("versus-enemy", s(fixture(), "/fixtureCase/resources/0"), 23, 24),
-        ("versus-player", s(fixture(), "/fixtureCase/resources/1"), 523, 347),
+        ("versus-door-0", s(fixture(), "/selection/doors/0"), -12, 0),
+        ("versus-door-1", s(fixture(), "/selection/doors/1"), 240, 0),
+        ("versus-enemy", s(fixture(), "/fixtureCase/resources/0"), 11, 24),
+        ("versus-player", s(fixture(), "/fixtureCase/resources/1"), 535, 347),
     ];
     let mut expected = blank();
     for (id, resource, x, y) in expected_layers {
@@ -138,10 +136,11 @@ fn saved_battle_final_versus_frame_matches_original_gdi_pixels() {
         original_blit(&mut expected, resource, x, y);
     }
     assert_pixels("saved battle final VS frame", &rendered(frame), &expected);
-    // The closing flip, clear, and successor belong to one iteration.
+    game.tick(16, &mut rng);
+    assert_eq!(game.phase, BattlePhase::Intro);
+    assert!(compose_game(&game).sprites.iter().all(|sprite| !sprite.id.starts_with("versus-")));
     game.tick(16, &mut rng);
     assert!(!game.show_opening);
-    assert!(compose_game(&game).sprites.iter().all(|sprite| !sprite.id.starts_with("versus-")));
 }
 
 #[test]
@@ -177,9 +176,8 @@ fn all_original_versus_table_resources_match_complete_gdi_bitmaps() {
         input.mission_target = enemy + 2;
         let mut rng = ReplayRng::new(42);
         let mut game = BattleGame::new(input, template.persistent.clone(), &template.rules, &mut rng).unwrap();
-        close_doors(&mut game, &mut rng);
-        let mut handoff = compose_game(&game);
-        let mut frame = handoff.prior_frames.remove(0);
+        approach_closed_doors(&mut game, &mut rng);
+        let mut frame = compose_game(&game);
         let mut sprite = frame.sprites.iter().find(|sprite| sprite.id == id).unwrap().clone();
         assert_eq!(sprite.resource_id, resource, "actual VS resource selection");
         // Isolate the complete selected bitmap, including pixels normally

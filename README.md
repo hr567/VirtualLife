@@ -2,9 +2,15 @@
 
 从 1999 年《虚拟人生》原光盘恢复的浏览器版本。Bevy 应用编译为 WebAssembly，统一管理游戏调度、原版界面、输入、像素合成、音频和资源生命周期，由 Canvas 2D 呈现原版 640×480 画面。游戏状态、随机数和存档在设备本地运行，网站只分发静态文件。
 
-[在线试玩](https://hr567.github.io/VirtualLife/) · [项目仓库](https://github.com/hr567/VirtualLife)。GitHub Pages 发布路径为 `/VirtualLife/`；仓库内实现和线上已部署版本可能不同。
+[在线试玩](https://virtual-life.app/) · [旧版站点与存档导出](https://hr567.github.io/VirtualLife/) · [项目仓库](https://github.com/hr567/VirtualLife)。两个站点的存档独立保存在浏览器内。老玩家可在旧站导出进度，再到新站导入。
 
 已实现建角、人生阶段、事件与职业、六种小游戏、学生大赛、普通与最终战斗、物品装备、房产关系、参数页、结局和轮回。还原依据及原程序未定义行为见 [保真边界](docs/fidelity.md)。机器码样本、原素材像素检查和浏览器流程测试各自覆盖不同范围，不代表已完成原 Windows 游戏全部 GUI、所有分支和设备的对照验收。
+
+## 游戏风格
+
+在「主菜单 → 游戏选项」或「系统操作 → 游戏选项」中选择 **2D 原版**、**2DHD 高清** 或 **3D 像素立体**。在含有画风选择器的页面也可以按数字键 1、2、3。默认使用 2D，浏览器会单独记住偏好。现有存档可以跨画风使用。
+
+2DHD 结合分层图像增强、新绘插画和高清文字。3D 使用立体场景和原有多朝向角色帧。原版过场影片保留。已完成的插画、模型、回退规则和验证方法见[画面说明](docs/graphics.md)。
 
 ## 本地构建
 
@@ -27,7 +33,7 @@ pnpm preview
 
 打开 `http://127.0.0.1:4173/VirtualLife/`。开发模式使用 `pnpm dev`；修改 Rust 后需要重新生成 WASM。构建与调试步骤见 [开发说明](docs/development.md)。
 
-目标客户端是网页，需在 HTTPS 或 localhost 环境中打开。显示统一使用 Canvas 2D，直接呈现 Rust 合成的 RGBA 像素；Bevy 继续负责游戏调度、窗口输入和音频。手机以横屏操作为宜。玩家无需安装 Rust 或 Bevy。
+请在 HTTPS 或 localhost 环境中打开。所有画风使用同一个可见画布，只有 3D 启用离屏 WebGL 2。Bevy 继续负责游戏调度、窗口输入和音频。手机以横屏操作为宜。
 
 正常构建使用仓库中保存的原始素材、规则目录、影片衍生文件和固定字形图集，不需要光盘、原 EXE、Windows 字体、Ghidra、Python 或 FFmpeg。素材使用 Git LFS，部署产物包含实际文件，浏览器不调用 Git LFS 接口。
 
@@ -56,9 +62,9 @@ pnpm build
 pnpm verify:dist
 ```
 
-测试站点位于 `output/test-site/`，独立编译确定性输入和时间接口；生产站点位于 `dist/`，不启用测试输入接口。浏览器测试统一执行 Canvas 2D，核对原素材像素、真实交互、音频和存档。`display.spec.ts` 另覆盖禁用图形加速的启动、静止画面缩放与高分屏重绘；显示不依赖显卡适配器探测或后端切换。
+测试站点位于 `output/test-site/`，独立编译确定性输入和时间接口。生产站点位于 `dist/`，不启用测试输入接口。`pnpm test:graphics` 复核原版像素、显示缩放、风格切换、存档恢复和降级。
 
-`main` 的 GitHub Actions 在资源、Rust、平台、浏览器及静态产物检查通过后发布 Pages，产物上限为 1,000,000,000 字节。生成的 WASM 绑定、`dist/`、测试报告和研究数据库不提交。验收层次与复核方法见 [验证说明](docs/validation.md)。
+原 Pages 站点保留用于旧存档导出。CI 对推送与拉取请求运行验证。仅从 `main` 手动选择预览并通过全部检查时，才上传到独立预览 Worker。没有自动发布正式域名的步骤。生成的 WASM 绑定、`dist/`、测试报告和研究数据库不提交。验收层次与复核方法见 [验证说明](docs/validation.md)。
 
 更多细节：[运行架构](docs/architecture.md) · [资源格式与提取](docs/resources.md) · [依赖冻结](docs/dependencies.md) · [音频时钟](docs/audio.md) · [保真边界](docs/fidelity.md)。
 

@@ -114,6 +114,17 @@ fn relationship_answer_priority_stops_at_unrelated_actions_and_cannot_reach_ques
 }
 
 #[test]
+fn relationship_answer_and_exit_settle_in_one_input_poll() {
+    let mut app = app();
+    let before = snapshot(&app);
+    let exit = Action::Game(json!({"type":"relationshipAction","action":"close"}));
+    dispatch(&mut app, [answer(0), exit]);
+    let after = snapshot(&app);
+    assert_ne!(after["pending"]["kind"], "relationship");
+    assert_eq!(after["lastSeq"].as_u64(), before["lastSeq"].as_u64().map(|seq| seq + 2));
+}
+
+#[test]
 fn relationship_stale_rows_do_not_act_after_a_screen_boundary_or_while_blocked() {
     for blocked in [false, true] {
         let mut app = app();

@@ -38,6 +38,7 @@ impl GameHost {
         // Original 0x40f330 leaves the FPS switch intact. The web length preset
         // likewise remains the user's next-game preference across either format.
         presentation.volume = self.ui.volume;
+        presentation.graphics_style = self.ui.graphics_style;
         for key in ["_lengthPreset", "_showFps"] {
             presentation.profile[key] = self.ui.profile[key].clone();
         }
@@ -46,7 +47,6 @@ impl GameHost {
         presentation.runtime.device_audio = self.ui.runtime.device_audio;
         presentation.runtime.audio_disabled = self.ui.runtime.audio_disabled;
         self.audio_epoch = self.audio_epoch.wrapping_add(1);
-        self.palette_front = None;
         self.ui = presentation;
     }
     fn content_id(&self) -> &str {
@@ -89,28 +89,10 @@ impl GameHost {
     }
     fn confirm_or_commit(&mut self, requests: &mut PlatformRequests, operation: &'static str, slot: usize, payload: Value) {
         self.notice.clear();
-        self.save_pointer = None;
-        // The original captures the already highlighted list under the dialog.
         self.pending_write = Some(PendingWrite { operation, slot, payload });
         if operation == "save" || operation == "load" || self.ui.saves.slots[slot]["occupied"] == true {
-            self.ui.saves.confirmation_backdrop = None;
             self.ui.saves.confirm = true;
         } else { self.commit_slot(requests); }
-    }
-    pub(super) fn capture_save_confirmation(&mut self) {
-        let menu = &mut self.ui.saves;
-        let released = std::mem::take(&mut menu.activation_released);
-        if !menu.confirm {
-            menu.confirmation_backdrop = None;
-        } else if menu.confirmation_backdrop.is_none() {
-            let id = if menu.mode == NativeSaveMode::Save { "save-selected" } else { "load-selected" };
-            let pressed = released || self.ui.pressed.as_deref() == Some(id);
-            let hovered = self.ui.hover.as_deref() == Some(id);
-            menu.confirmation_backdrop = Some(SaveConfirmationBackdrop {
-                back_hover: self.ui.hover.as_deref() == Some("save-back"),
-                activation_frame: if pressed { 2 } else { u32::from(hovered) },
-            });
-        }
     }
     fn native_payload(&self, slot: usize, expected: Value) -> Result<Value,String> {
         if !self.native_save_ready() { return Err("须在没有待处理事件、移动或演出的稳定地图上保存。".into()); }
@@ -146,23 +128,14 @@ impl GameHost {
         if let Some(write)=self.pending_write.take() {
             self.ui.saves.selected = write.slot;
             if write.operation == "load" {
-                self.ui.saves.busy = true;
-                self.pending_write = Some(write);
-                self.native_load_front = Some(NativeLoadFront::SlotList);
-                return;
-            }
-            if write.operation == "save"
+                self.native_load_front = Some(NativeLoadFront::Reading);
+            } else if write.operation == "save"
                 && self.return_screen == Screen::Options
                 && self.ui.saves.parent_return == Screen::Game
             {
                 self.save_completion = Some(SaveCompletion::Writing);
             }
             self.slot_request(requests,write.operation,write.payload,write.slot);
-        }
-    }
-    pub(super) fn request_native_read(&mut self, requests: &mut PlatformRequests) {
-        if let Some(write) = self.pending_write.take() {
-            self.slot_request(requests, write.operation, write.payload, write.slot);
         }
     }
     pub(super) fn cancel_slot(&mut self) {
@@ -339,12 +312,11 @@ impl GameHost {
                                     }
                                 }
                                 self.restore_game_presentation(presentation);
-                                presentation::prime_native_map_fps(&mut self.ui);
                                 // Original 0040f330 rebuilds even the same map's
                                 // music, plays 00419fa0, and only then enables it.
                                 self.ui.runtime.map_music_generation = map_music_generation;
                                 presentation::start_native_load(&mut self.ui, &self.snapshot);
-                                self.native_load_front = Some(NativeLoadFront::ClearMap);
+                                self.native_load_front = Some(NativeLoadFront::AwaitingMap);
                                 self.migration=None;self.migration_warning=false;self.discard_next_frame=true;self.notice="已读取进度。".into();
                             }
                         }
@@ -396,10 +368,10 @@ mod tests {
         host.commit_slot(&mut requests);
         assert!(!host.ui.saves.confirm);
         assert_eq!(host.ui.saves.selected, 1);
-        assert!(host.native_load_front == Some(NativeLoadFront::SlotList));
-        assert!(requests.0.is_empty());
-        host.native_load_front = Some(NativeLoadFront::Reading);
-        host.request_native_read(&mut requests);
+        assert!(host.native_load_front == Some(NativeLoadFront::Reading));
+        assert!(host.ui.saves.busy);
+        host.commit_slot(&mut requests);
+        assert_eq!(requests.0.len(), 1);
         let request = requests.0.pop_front().unwrap();
         assert_eq!(request.operation, "load");
         assert_eq!(request.payload["slot"], "native-1");

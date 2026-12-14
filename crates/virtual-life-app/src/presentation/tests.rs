@@ -598,7 +598,7 @@ fn every_native_game_phase_and_panel_tab_keeps_valid_original_assets_and_command
         (
             "gas",
             &[
-                "ready", "help", "playing", "hit", "miss", "won", "wonWait", "lost", "lostFall",
+                "ready", "help", "playing", "hit", "miss", "won", "wonWait", "lost", "lostFall", "lostShake",
                 "reward",
             ],
         ),
@@ -1311,7 +1311,7 @@ fn native_cursors_leave_no_partial_bitmap_at_negative_pointer_sentinels() {
 }
 
 #[test]
-fn overview_marker_and_border_pixels_use_hud_colours_without_changing_other_indices() {
+fn overview_markers_and_fixed_outline_use_hud_colours() {
     let c = content();
     let read = |id: &str| {
         let hash = s(&c.manifest["resources"][id], "/sha256");
@@ -1332,29 +1332,6 @@ fn overview_marker_and_border_pixels_use_hud_colours_without_changing_other_indi
     };
     let hud_id = "install/bmp/pm06a010.bmp";
     let hud = original_palette(hud_id);
-    let terrain_id = s(&c.rules["mapOverview"]["maps"][0]["tiles"][0], "/resource");
-    let terrain = original_palette(terrain_id);
-    let gdi: Value = serde_json::from_slice(
-        &std::fs::read(root().join("tests/fixtures/original-native-overview-gdi.json")).unwrap(),
-    )
-    .unwrap();
-    let original_context = &gdi["maps"]["park"]["characters"][0];
-    let shared: Vec<[u8; 4]> = a(
-        &gdi["palettes"][n(original_context, "/palette") as usize],
-        "/rgba",
-    )
-    .chunks_exact(4)
-    .map(|color| std::array::from_fn(|i| color[i].as_u64().unwrap() as u8))
-    .collect();
-    assert_eq!(shared.len(), 256);
-    assert_ne!(hud[242..247], terrain[242..247]);
-    assert_eq!(
-        hud[242..247]
-            .iter()
-            .collect::<std::collections::HashSet<_>>()
-            .len(),
-        5
-    );
     let snapshot = json!({
         "mapId":"park", "tileId":0, "phase":"playing",
         "life":{"stage":0,"traveling":false},
@@ -1371,7 +1348,6 @@ fn overview_marker_and_border_pixels_use_hud_colours_without_changing_other_indi
     };
     let mut bank = crate::pixels::ImageBank::default();
     bank.insert(hud_id.into(), read(hud_id));
-    bank.insert(terrain_id.into(), read(terrain_id));
     let palette_frame = compose(&c, &snapshot, &ui);
     for id in palette_frame
         .palette
@@ -1439,56 +1415,20 @@ fn overview_marker_and_border_pixels_use_hud_colours_without_changing_other_indi
         }
     }
     assert!(colored_pixels.into_iter().all(|count| count > 0));
-    for color in 0..5 {
-        ui.runtime.overview_color = color;
-        let mut frame = compose(&c, &snapshot, &ui);
-        frame.sprites.clear();
-        frame.texts.clear();
-        assert_eq!(frame.fills.len(), 4);
-        let mut canvas = crate::pixels::PixelCanvas::default();
-        canvas.compose(&frame, &mut bank);
-        for edge in &frame.fills {
-            assert_eq!(edge.palette_index, Some(242 + color));
-            for y in edge.bounds.y..edge.bounds.y + edge.bounds.height as i32 {
-                for x in edge.bounds.x..edge.bounds.x + edge.bounds.width as i32 {
-                    assert!((0..640).contains(&x) && (0..480).contains(&y));
-                    let at = (y as usize * 640 + x as usize) * 4;
-                    assert_eq!(&canvas.rgba[at..at + 4], &hud[242 + color as usize]);
-                }
-            }
-        }
-    }
-    // Probe all 256 entries against the independently recorded shared palette,
-    // including both actor/portrait boundaries and the reserved 0, 1 and 255.
-    let mut probe = vec![0u8; 1078 + 256];
-    probe[..2].copy_from_slice(b"BM");
-    probe[2..6].copy_from_slice(&1334u32.to_le_bytes());
-    probe[10..14].copy_from_slice(&1078u32.to_le_bytes());
-    probe[14..18].copy_from_slice(&40u32.to_le_bytes());
-    probe[18..22].copy_from_slice(&256u32.to_le_bytes());
-    probe[22..26].copy_from_slice(&1u32.to_le_bytes());
-    probe[26..28].copy_from_slice(&1u16.to_le_bytes());
-    probe[28..30].copy_from_slice(&8u16.to_le_bytes());
-    probe[46..50].copy_from_slice(&256u32.to_le_bytes());
-    for index in 0..256 {
-        probe[1078 + index] = index as u8;
-    }
-    bank.insert("overview-palette-boundaries".into(), probe);
     let mut frame = compose(&c, &snapshot, &ui);
-    frame.sprites = vec![SceneSprite {
-        resource_id: "overview-palette-boundaries".into(),
-        transparent: Transparency::Opaque,
-        ..Default::default()
-    }];
-    frame.fills.clear();
+    frame.sprites.clear();
     frame.texts.clear();
+    assert_eq!(frame.fills.len(), 4);
     let mut canvas = crate::pixels::PixelCanvas::default();
     canvas.compose(&frame, &mut bank);
-    for index in 0..256 {
-        assert_eq!(
-            &canvas.rgba[index * 4..index * 4 + 4],
-            &shared[index],
-            "overview palette index {index}"
-        );
+    for edge in &frame.fills {
+        assert_eq!(edge.palette_index, Some(242));
+        for y in edge.bounds.y..edge.bounds.y + edge.bounds.height as i32 {
+            for x in edge.bounds.x..edge.bounds.x + edge.bounds.width as i32 {
+                assert!((0..640).contains(&x) && (0..480).contains(&y));
+                let at = (y as usize * 640 + x as usize) * 4;
+                assert_eq!(&canvas.rgba[at..at + 4], &hud[242]);
+            }
+        }
     }
 }

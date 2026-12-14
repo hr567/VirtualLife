@@ -14,5 +14,5 @@
     "noEmit": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["web", "vite.config.ts", "playwright.config.ts", "tests/bevy-web"]
+  "include": ["web", "vite*.config.ts", "cloudflare.config.ts", "playwright.config.ts", "tests/bevy-web"]
 }

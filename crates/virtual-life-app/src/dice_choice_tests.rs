@@ -142,7 +142,10 @@ fn dice_release_missing_or_invalid_choices_preserve_the_same_frame_random_enter(
 fn dice_release_priority_does_not_cross_other_ui_or_explicit_roll_commands() {
     for options_first in [false, true] {
         let mut app = app();
-        let sequence = app.world().resource::<GameHost>().snapshot["lastSeq"].as_u64().unwrap();
+        let host = app.world().resource::<GameHost>();
+        let sequence = host.snapshot["lastSeq"].as_u64().unwrap();
+        let map_resources = host.map_parent_resources.clone();
+        assert!(!map_resources.is_empty());
         let random = Action::Game(json!({"type":"rollDice"}));
         let options = Action::Ui(UiAction::Options);
         app.world_mut().resource_mut::<Actions>().0.extend(if options_first {
@@ -152,24 +155,12 @@ fn dice_release_priority_does_not_cross_other_ui_or_explicit_roll_commands() {
         });
         release(&mut app, 8, (502, 438));
         app.update();
-        if options_first {
-            let host = app.world().resource::<GameHost>();
-            assert_eq!(host.ui.screen, Screen::Game);
-            assert!(host.map_screen_transition.is_some_and(|pending| pending.submitted));
-            assert!(app.world().resource::<CurrentScene>().0.sprites.iter()
-                .any(|sprite| sprite.id == "hud-3" && sprite.frame == 2));
-            app.update();
-            let host = app.world().resource::<GameHost>();
-            assert_eq!(host.ui.screen, Screen::Game);
-            assert!(host.map_screen_transition.is_some_and(|pending| pending.clearing && pending.submitted));
-            assert!(app.world().resource::<PixelCanvas>().rgba.chunks_exact(4)
-                .all(|pixel| pixel == [0, 0, 0, 255]));
-            app.update();
-        }
         let host = app.world().resource::<GameHost>();
         assert_eq!(host.ui.screen, Screen::Options);
         assert!(!host.die_choice_pending());
         assert_eq!(host.snapshot["lastSeq"], sequence + u64::from(!options_first));
+        let images = app.world().resource::<ImageBank>();
+        assert!(map_resources.iter().all(|id| images.has(id)));
     }
     for explicit_first in [false, true] {
         let mut app = app();

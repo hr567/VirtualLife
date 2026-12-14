@@ -445,7 +445,6 @@ fn arrival_polls_map_decorations_once_per_balloon_frame_and_keeps_the_cannon() {
     let mut ui = PresentationState { screen: Screen::Game, ..Default::default() };
     clocks::initialize_map(&content, &snapshot, &mut ui);
     ui.runtime.map.cannon_frame = 5;
-    ui.runtime.map.cannon_visible = true;
     ui.runtime.map.cannon_animating = true;
     let frame = SceneFrame { tick: Some(json!({"type":"competitionTick"})), ..Default::default() };
 
@@ -609,7 +608,7 @@ fn compose_round(
     {
         f.submission = Some(RANK_END_SUBMISSION);
         if n(state, "/prize") > 0 {
-            f.palette_exit = Some(COMPETITION_RANK_PALETTE_EXIT);
+            f.hold_on_exit = true;
         }
     }
     if phase == "menu" {
@@ -653,7 +652,7 @@ fn compose_round(
     }
     if phase == "moneyPrize" {
         if n(state, "/prize") > 0 {
-            f.palette_exit = Some(COMPETITION_AWARD_PALETTE_EXIT);
+            f.hold_on_exit = true;
         }
         let mut opening = rules["openingAnimation"].clone();
         opening["frame"] = json!((n(&opening, "/frameCount") - 1).max(0));

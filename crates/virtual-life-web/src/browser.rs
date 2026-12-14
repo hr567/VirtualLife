@@ -17,12 +17,8 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(js_name = presentCanvas2d, catch)]
     fn present_canvas_2d(bytes: &[u8]) -> Result<(), JsValue>;
-    #[wasm_bindgen(js_name = presentMosaic2d, catch)]
-    fn present_mosaic_2d(bytes: &[u8], tiles: &[u16]) -> Result<(), JsValue>;
-    #[wasm_bindgen(js_name = presentPalette2d, catch)]
-    fn present_palette_2d(x: i32, y: i32, width: u32, height: u32, indices: &[u8], palettes: &[u8]) -> Result<(), JsValue>;
-    #[wasm_bindgen(js_name = presentDarken2d, catch)]
-    fn present_darken_2d(rgba: &[u8], protected_pixels: &[u8], writes: u8) -> Result<(), JsValue>;
+    #[wasm_bindgen(js_name = presentStyled, catch)]
+    fn present_styled(bytes: &[u8], style: &str, descriptors: &str, layers: &[u8]) -> Result<(), JsValue>;
     #[wasm_bindgen(js_name = refreshCanvas2d, catch)]
     fn refresh_canvas_2d() -> Result<(), JsValue>;
 }
@@ -150,30 +146,20 @@ fn present_canvas(
     mut host: ResMut<virtual_life_app::runtime::GameHost>,
     mut requests: ResMut<PlatformRequests>,
 ) {
-    use virtual_life_app::pixels::CanvasSubmission;
     if *display_failed {
         return;
     }
     let result = if *last_revision == Some(pixels.revision) {
         refresh_canvas_2d()
+    } else if pixels.style != virtual_life_app::scene::GraphicsStyle::Original {
+        let style = if pixels.style == virtual_life_app::scene::GraphicsStyle::Hd { "2dhd" } else { "3d" };
+        match &pixels.projection {
+            Some(frame) => present_styled(&pixels.rgba, style,
+                &serde_json::to_string(frame).expect("serializable visual frame"), &frame.bytes),
+            None => present_styled(&pixels.rgba, style, "", &[]),
+        }
     } else {
-        pixels.prior_submissions.iter()
-            .try_for_each(|front| match front {
-                CanvasSubmission::Full(rgba) => present_canvas_2d(rgba),
-                CanvasSubmission::Palette { bounds, indices, palettes } => {
-                    present_palette_2d(bounds.x, bounds.y, bounds.width, bounds.height, indices, palettes)
-                }
-                CanvasSubmission::Darken { rgba, protected_pixels, writes } => {
-                    present_darken_2d(rgba, protected_pixels, *writes)
-                }
-            })
-            .and_then(|()| {
-                if pixels.mosaic_tiles.is_empty() {
-                    present_canvas_2d(&pixels.rgba)
-                } else {
-                    present_mosaic_2d(&pixels.rgba, &pixels.mosaic_tiles)
-                }
-            })
+        present_canvas_2d(&pixels.rgba)
     };
     match result {
         Ok(()) => *last_revision = Some(pixels.revision),

@@ -28,7 +28,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return;
   if (url.pathname.endsWith('/sw.js') || url.pathname.endsWith('/shell-files.json')) return;
-  const isDiscObject = url.pathname.includes('/assets/game/objects/');
+  const isDiscObject = url.pathname.includes('/assets/game/objects/') || url.pathname.includes('/assets/styles/objects/');
   event.respondWith((async () => {
     const gameEntry = url.pathname === base.pathname || url.pathname === new URL('index.html', base).pathname;
     const key = event.request.mode === 'navigate' && gameEntry ? new URL('index.html', base).href : event.request;

@@ -937,7 +937,6 @@ fn update_front(c: &SceneContent<'_>, ui: &mut PresentationState, dt: u32) -> bo
         cue.elapsed_ms = cue.elapsed_ms.saturating_add(u64::from(dt));
     }
     let mut done = false;
-    let mut dice_finished = false;
     match cue.kind.as_str() {
         "final-battle-ending" => done = super::final_ending::advance(cue, first),
         super::competition::ARRIVAL_MAP => done = b(&cue.data, "/submitted"),
@@ -950,10 +949,7 @@ fn update_front(c: &SceneContent<'_>, ui: &mut PresentationState, dt: u32) -> bo
         "motion" => {
             if let Some(motion) = &mut cue.motion {
                 if !first {
-                    let was_dice = motion.frames.get(motion.cursor).is_some_and(|pose| pose.die.is_some());
                     motion.cursor += 1;
-                    dice_finished = was_dice && !motion.frames.get(motion.cursor)
-                        .is_some_and(|pose| pose.die.is_some());
                 }
                 motion.started = true;
                 done = motion.cursor >= motion.frames.len();
@@ -1066,10 +1062,6 @@ fn update_front(c: &SceneContent<'_>, ui: &mut PresentationState, dt: u32) -> bo
     let map_snapshot = (!done)
         .then(|| map_redraw(c, cue, &sequence.snapshot, first || cue.frame != previous_frame, camera_anchor))
         .flatten();
-    if dice_finished {
-        ui.runtime.map.cannon_counter_reset = true;
-        ui.runtime.map.cannon_visible = true;
-    }
     if done {
         if let Some(anchor) = camera_anchor
             && let Some(motion) = &cue.motion
@@ -1510,7 +1502,6 @@ pub fn compose(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationState)
                     time_ms: cue.elapsed_ms,
                     fps,
                     bounds: Rect::new(0, 60, 640, 360),
-                    scanlines: true,
                 });
                 let audio = if cue.kind == "opening" {
                     s(r, "/openingAudio")
@@ -1769,7 +1760,6 @@ mod tests {
         let mut f = SceneFrame::default();
         compose(&mut f, &c, &ui);
         assert_eq!(f.video.as_ref().unwrap().fps, 15);
-        assert!(f.video.unwrap().scanlines);
         advance(&mut ui);
         assert!(!blocking(&ui));
         start_movie(&mut ui, "prologue", Value::Null);

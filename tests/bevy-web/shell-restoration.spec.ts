@@ -7,7 +7,7 @@ import {bmp} from './images';
 test.describe('system menu frame transitions', () => {
   test.use({ serviceWorkers: 'block' });
 
-  test('submits the outgoing scene and a clean clear before displaying the destination', async ({ page }) => {
+  test('holds the map while options load and returns without an intermediate clear', async ({ page }) => {
     const errors = await open(page);
     await freeze(page);
     await importScenario(page, 'map-seed-1');
@@ -15,7 +15,6 @@ test.describe('system menu frame transitions', () => {
     const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8'));
     const hash = manifest.resources['install/bmp/pm06e01.bmp'].sha256;
     const background = bmp(readFileSync(`assets/game/objects/${hash.slice(0, 2)}/${hash}.bmp`));
-    // The top of the button is outside the cursor at the center of the click.
     const back = { x: 543, y: 383, width: 62, height: 22 };
     const expectedBack = Buffer.concat(Array.from({ length: back.height }, (_, row) => {
       const start = ((back.y + row) * background.width + back.x) * 4;
@@ -29,76 +28,66 @@ test.describe('system menu frame transitions', () => {
       await held;
       await route.continue();
     });
-    const submissions = await page.evaluateHandle(back => {
+
+    const canvas = page.locator('#game-canvas');
+    const snapshot = () => canvas.evaluate(element => (element as HTMLCanvasElement).toDataURL());
+    const submissions = await page.evaluateHandle(() => {
       const prototype = CanvasRenderingContext2D.prototype;
       const put = prototype.putImageData;
-      const pixelCount = (image: ImageData) => {
-        let nonblack = 0;
-        for (let i = 0; i < image.data.length; i += 4) {
-          if (image.data[i] || image.data[i + 1] || image.data[i + 2] || image.data[i + 3] !== 255) nonblack++;
-        }
-        return nonblack;
-      };
       const frames: number[] = [];
-      let firstBack: number[] = [];
       prototype.putImageData = function (image: ImageData, ...args: number[]) {
         if (image.width === 640 && image.height === 480 && args.length === 2) {
-          if (!frames.length) {
-            firstBack = [];
-            for (let row = 0; row < back.height; row++) {
-              const start = ((back.y + row) * image.width + back.x) * 4;
-              firstBack.push(...image.data.subarray(start, start + back.width * 4));
-            }
-          }
-          frames.push(pixelCount(image));
+          const pixels = new Uint32Array(image.data.buffer, image.data.byteOffset, 640 * 480);
+          let nonblack = 0;
+          for (const pixel of pixels) if (pixel !== 0xff000000) nonblack++;
+          frames.push(nonblack);
         }
         Reflect.apply(put, this, [image, ...args]);
       };
-      return { frames, firstBack: () => firstBack, stop: () => { prototype.putImageData = put; } };
-    }, back);
-    const clickAndTraceRelease = async (id: string) => {
+      return { frames, stop: () => { prototype.putImageData = put; } };
+    });
+    const press = async (id: string) => {
       const button = (await diagnostic(page)).controls.find(control => control.id === id && control.enabled);
       expect(button).toBeDefined();
-      const canvas = (await page.locator('#game-canvas').boundingBox())!;
+      const bounds = (await canvas.boundingBox())!;
       const { x, y, width, height } = button!.bounds;
-      await page.mouse.move(canvas.x + (x + width / 2) * canvas.width / 640, canvas.y + (y + height / 2) * canvas.height / 480);
+      await page.mouse.move(bounds.x + (x + width / 2) * bounds.width / 640, bounds.y + (y + height / 2) * bounds.height / 480);
       await page.mouse.down();
       await ready(page);
       await submissions.evaluate(trace => { trace.frames.length = 0; });
-      await page.mouse.up();
     };
 
     try {
       try {
-        await clickAndTraceRelease('hud-3');
+        await press('hud-3');
+        const lastMap = await snapshot();
+        await page.mouse.up();
         await expect.poll(async () => {
           const { screen, loading } = await diagnostic(page);
           return [requested, screen, loading];
         }).toEqual([true, 'Options', true]);
-        const frames = await submissions.evaluate(trace => trace.frames);
-        expect(frames).toEqual([expect.any(Number), 0]);
-        expect(frames[0]).toBeGreaterThan(250_000);
-        await submissions.evaluate(trace => { trace.frames.length = 0; });
+        expect(await submissions.evaluate(trace => trace.frames)).toEqual([]);
+        expect(await snapshot()).toBe(lastMap);
       } finally {
         release();
       }
       await ready(page);
-      const menu = await submissions.evaluate(trace => trace.frames);
-      expect(menu.length).toBeGreaterThan(0);
-      expect(menu.every(count => count > 250_000)).toBe(true);
-      const buttonPainted = Buffer.from(await submissions.evaluate(trace => trace.firstBack()));
-      expect(buttonPainted.equals(expectedBack)).toBe(false);
+      const menuFrames = await submissions.evaluate(trace => trace.frames);
+      expect(menuFrames.length).toBeGreaterThan(0);
+      expect(menuFrames.every(count => count > 250_000)).toBe(true);
+      const backPixels = await canvas.evaluate((element, rect) =>
+        Array.from((element as HTMLCanvasElement).getContext('2d')!.getImageData(rect.x, rect.y, rect.width, rect.height).data), back);
+      expect(Buffer.from(backPixels).equals(expectedBack)).toBe(false);
 
-      await clickAndTraceRelease('options-back');
+      await press('options-back');
+      const lastMenu = await snapshot();
+      await page.mouse.up();
       await expect.poll(async () => (await diagnostic(page)).screen).toBe('Game');
       await ready(page);
-      const frames = await submissions.evaluate(trace => trace.frames);
-      expect(frames[0]).toBeGreaterThan(250_000);
-      expect(frames[1]).toBe(0);
-      expect(frames.length).toBeGreaterThanOrEqual(3);
-      expect(frames.slice(2).every(count => count > 250_000)).toBe(true);
-      const buttonReleased = Buffer.from(await submissions.evaluate(trace => trace.firstBack()));
-      expect(buttonReleased.equals(expectedBack)).toBe(true);
+      const mapFrames = await submissions.evaluate(trace => trace.frames);
+      expect(mapFrames.length).toBeGreaterThan(0);
+      expect(mapFrames.every(count => count > 250_000)).toBe(true);
+      expect(await snapshot()).not.toBe(lastMenu);
       expect((await inspectState(page)).state).toEqual(before);
       expect(errors).toEqual([]);
     } finally {
@@ -107,44 +96,31 @@ test.describe('system menu frame transitions', () => {
     }
   });
 
-  test('the first map submission shows the hover sampled after the system menu clears', async ({ page }) => {
+  test('samples the map hover on the first frame after returning from options', async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 480 });
     const errors = await open(page);
     await freeze(page);
     await importScenario(page, 'map-seed-1');
+    const before = (await inspectState(page)).state;
     await control(page, '系统操作');
+    await page.mouse.move(585, 414);
+    await page.mouse.down();
+    await ready(page);
 
     const trace = await page.evaluateHandle(() => {
       const prototype = CanvasRenderingContext2D.prototype;
       const submit = prototype.putImageData;
       const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
-      const bounds = canvas.getBoundingClientRect();
-      const hud = { x: 480, y: 247, width: 130, height: 30 };
-      let cleared = false;
+      const hud = { x: 540, y: 389, width: 100, height: 91 };
       let first: number[] | undefined;
       prototype.putImageData = function (image: ImageData, ...args: number[]) {
         Reflect.apply(submit, this, [image, ...args]);
         if (image.width !== 640 || image.height !== 480 || args.length !== 2 || first) return;
-        if (cleared) {
-          first = [];
-          for (let y = hud.y; y < hud.y + hud.height; y++) {
-            const start = (y * 640 + hud.x) * 4;
-            first.push(...image.data.subarray(start, start + hud.width * 4));
-          }
-          return;
+        first = [];
+        for (let y = hud.y; y < hud.y + hud.height; y++) {
+          const start = (y * 640 + hud.x) * 4;
+          first.push(...image.data.subarray(start, start + hud.width * 4));
         }
-        if (image.data.some((byte, index) => index % 4 !== 3 && byte !== 0)) return;
-        cleared = true;
-        queueMicrotask(() => {
-          const move = new PointerEvent('pointermove', {
-            clientX: bounds.left + 588, clientY: bounds.top + 263,
-            pointerId: 1, pointerType: 'mouse', isPrimary: true,
-            button: -1, buttons: 0, bubbles: true, cancelable: true,
-          });
-          // Winit reads the coalesced list for synthetic pointer moves as well.
-          Object.defineProperty(move, 'getCoalescedEvents', { value: () => [move] });
-          canvas.dispatchEvent(move);
-        });
       };
       return {
         sample: () => ({
@@ -155,11 +131,14 @@ test.describe('system menu frame transitions', () => {
       };
     });
     try {
-      await control(page, '返回');
-      await expect.poll(async () => (await inspectState(page)).presentation.hover).toBe('hud-0');
+      await page.mouse.up();
+      await expect.poll(async () => (await diagnostic(page)).screen).toBe('Game');
+      await ready(page);
+      const after = await inspectState(page);
+      expect(after.presentation.hover).toBe('roll');
+      expect(after.state).toEqual(before);
       const { first, settled } = await trace.evaluate(({ sample }) => sample());
-      expect(first).toBeDefined();
-      expect(settled.filter((channel, index) => channel !== first![index])).toHaveLength(0);
+      expect(first).toEqual(settled);
       expect(errors).toEqual([]);
     } finally {
       await trace.evaluate(({ stop }) => stop());
@@ -364,17 +343,17 @@ test('HUD opens all six original help categories and the separate disc manual wi
   const errors=await open(page);await freeze(page);await importScenario(page,'map-seed-1');
   const before=(await diagnostic(page)).snapshot;
   await control(page,'综合帮助');expect((await diagnostic(page)).screen).toBe('Help');
-  const nextHelpPoll = async () => {
-    await page.evaluate(() => window.__virtualLifeBevy!.input!({ frameMs: 1 }));
-    await ready(page);
-  };
+  const frame = (await inspectState(page)).presentation.runtime.frame_number;
   for(const category of [2,3,4,5,6,1]){
-    await control(page,'帮助分类 '+category);await nextHelpPoll();
-    expect((await inspectState(page)).presentation.profile._help.category).toBe(category-1);
+    await control(page,'帮助分类 '+category);
+    const { presentation } = await inspectState(page);
+    expect(presentation.profile._help.category).toBe(category-1);
+    expect(presentation.runtime.frame_number).toBe(frame);
     expect((await diagnostic(page)).snapshot).toEqual(before);
   }
-  await control(page,'帮助分类 5');await nextHelpPoll();
-  await control(page,'下一页图示');await nextHelpPoll();
+  await control(page,'帮助分类 5');
+  await control(page,'下一页图示');
+  expect((await inspectState(page)).presentation.profile._help.picturePage).toBe(1);
   await page.screenshot({path:info.outputPath('original-comprehensive-help.png')});
   const opening=page.context().waitForEvent('page');await control(page,'光盘手册');
   const manual=await opening;await manual.waitForLoadState();

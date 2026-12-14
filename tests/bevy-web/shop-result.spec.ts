@@ -37,6 +37,54 @@ async function movePoint(page: Page, x: number, y: number): Promise<void> {
 async function clickPoint(page: Page, x: number, y: number): Promise<void> {
   await movePoint(page, x, y); await page.mouse.down(); await ready(page); await page.mouse.up(); await ready(page);
 }
+async function firstPaint(
+  page: Page,
+  action: () => Promise<void>,
+  tab?: { x: number; y: number; width: number; height: number },
+) {
+  const paint = await page.evaluateHandle(tab => {
+    const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
+    const proto = CanvasRenderingContext2D.prototype;
+    const put = proto.putImageData;
+    let first: Uint8ClampedArray | undefined;
+    proto.putImageData = function (image, ...args: number[]) {
+      if (image.width === 640 && image.height === 480) {
+        first ??= image.data.slice();
+      }
+      Reflect.apply(put, this, [image, ...args]);
+    };
+    return {
+      painted: () => first !== undefined,
+      compare: () => {
+        const current = canvas.getContext('2d')!.getImageData(0, 0, 640, 480).data;
+        const firstTab: number[] = [];
+        let changedOutsideTab = 0;
+        for (let y = 0; y < 480; y++) {
+          for (let x = 0; x < 640; x++) {
+            const offset = (y * 640 + x) * 4;
+            if (tab && x >= tab.x && x < tab.x + tab.width && y >= tab.y && y < tab.y + tab.height) {
+              firstTab.push(...first!.subarray(offset, offset + 4));
+            } else if (first![offset] !== current[offset] || first![offset + 1] !== current[offset + 1]
+              || first![offset + 2] !== current[offset + 2]) {
+              changedOutsideTab++;
+            }
+          }
+        }
+        return { changedOutsideTab, firstTab };
+      },
+      stop: () => { proto.putImageData = put; },
+    };
+  }, tab);
+  try {
+    await action();
+    await ready(page);
+    await expect.poll(() => paint.evaluate(trace => trace.painted())).toBe(true);
+    return await paint.evaluate(trace => trace.compare());
+  } finally {
+    await paint.evaluate(trace => trace.stop());
+    await paint.dispose();
+  }
+}
 async function openShop(page: Page): Promise<string[]> {
   const errors = await open(page);
   page.on('console', message => { if (message.type() === 'error' || message.type() === 'warning') errors.push(message.text()); });
@@ -78,6 +126,47 @@ test('item-shop selection polls a held pointer and ignores release without a hel
   expect(await snapshot(page)).toEqual(before);
   expect(errors).toEqual([]);
 });
+
+test('item-shop category and cancel releases draw the complete shelf first', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 480 });
+  const errors = await open(page);
+  await freeze(page);
+  await importScenario(page, 'activity-native-item-shop-browse');
+  await step(page, 1);
+  expect((await panel(page)).phase).toBe('greeting');
+  const before = await snapshot(page);
+
+  const releaseToShelf = async (id: string, compareTab = false) => {
+    const target = (await diagnostic(page)).controls.find(control => control.id === id && control.enabled)!;
+    expect(target, id).toBeDefined();
+    await movePoint(page, target.bounds.x + target.bounds.width / 2, target.bounds.y + target.bounds.height / 2);
+    await page.mouse.down();
+    await ready(page);
+    const { changedOutsideTab, firstTab } = await firstPaint(page, async () => {
+      await page.mouse.up();
+      await expect.poll(() => panel(page)).toMatchObject({ tab: 2, selection: -1, phase: 'menu' });
+    }, compareTab ? target.bounds : undefined);
+    expect(changedOutsideTab).toBe(0);
+    if (compareTab) {
+      const { x, y, width, height } = target.bounds;
+      await page.mouse.down();
+      await ready(page);
+      const heldTab = await canvasCrop(page, x, y, width, height);
+      expect(firstTab).not.toEqual(heldTab);
+      await page.mouse.up();
+      await ready(page);
+    }
+  };
+
+  await releaseToShelf('native-category-2', true);
+  const first = (await diagnostic(page)).controls.find(control => /^native-item-\d+$/.test(control.id) && control.enabled)!;
+  await clickId(page, first.id);
+  await expect.poll(async () => (await diagnostic(page)).controls.some(control => control.id === 'native-yes' && control.enabled)).toBe(true);
+  await releaseToShelf('native-no');
+  expect((await diagnostic(page)).controls.some(control => control.id === first.id && control.enabled)).toBe(true);
+  expect(await snapshot(page)).toEqual(before);
+  expect(errors).toEqual([]);
+});
 async function purchase(page: Page, price: number, checkSelection?: () => Promise<void>): Promise<Offer> {
   const offer = (await snapshot(page)).nativeView.offers.find((offer: Offer) => !offer.purchased && offer.price === price) as Offer;
   expect(offer, `Public shop offer priced ${price}`).toBeDefined();
@@ -108,6 +197,7 @@ async function deadline(page: Page): Promise<void> {
 }
 
 test('item-shop results wait strictly over two seconds and relay category and exit releases', async ({ page }, info) => {
+  await page.setViewportSize({ width: 640, height: 480 });
   const errors = await openShop(page);
   const initial = await snapshot(page);
   const first = await purchase(page, 500);
@@ -131,28 +221,11 @@ test('item-shop results wait strictly over two seconds and relay category and ex
   const beforeExit = (await inspectState(page)).state;
   await movePoint(page, 550, 303);
   await page.mouse.down(); await ready(page);
-  const submissions = await page.evaluateHandle(() => {
-    const prototype = CanvasRenderingContext2D.prototype;
-    const put = prototype.putImageData;
-    const values: number[] = [];
-    prototype.putImageData = function (image: ImageData, ...args: number[]) {
-      if (image.width === 640 && image.height === 480) {
-        values.push(image.data[(21 * 640 + 595) * 4]!);
-      }
-      Reflect.apply(put, this, [image, ...args]);
-    };
-    return { values, stop: () => { prototype.putImageData = put; } };
+  const { changedOutsideTab } = await firstPaint(page, async () => {
+    await page.mouse.up();
+    await expect.poll(async () => (await snapshot(page)).nativeView?.kind).not.toBe('itemShop');
   });
-  await page.mouse.up(); await ready(page);
-  await expect.poll(async () => (await snapshot(page)).nativeView?.kind).not.toBe('itemShop');
-  const expected = [
-    255, 255, // The result close and the outer shop's final full-color frame.
-    ...Array.from({ length: 83 }, (_, i) => 252 - i * 3),
-    0,
-  ];
-  await expect.poll(() => submissions.evaluate((log, count) => log.values.slice(0, count), expected.length))
-    .toEqual(expected);
-  await submissions.evaluate(log => log.stop());
+  expect(changedOutsideTab).toBe(0);
   const afterExit = (await inspectState(page)).state;
   expect((await snapshot(page)).stats.money).toBe(third.stats.money);
   expect(afterExit.inventory).toEqual(beforeExit.inventory);
@@ -176,7 +249,6 @@ test('item-shop waits with a clear product area and forwards a sold-out shelf to
   expect(noHouse).not.toEqual(categoryPrompt);
   expect(noEquipment).not.toEqual(categoryPrompt);
   expect(noEquipment).not.toEqual(noHouse);
-  let lastResult: number[] = [];
   for (const price of [500, 1200, 4500]) {
     await purchase(page, price, price === 500 ? async () => {
       await step(page, 17);
@@ -187,14 +259,11 @@ test('item-shop waits with a clear product area and forwards a sold-out shelf to
     if (price === 500) {
       await page.locator('#game-canvas').screenshot({ path: info.outputPath('shop-result.png') });
     }
-    if (price === 4500) lastResult = await canvasCrop(page, 128, 371, 400, 49);
     await clickPoint(page, 24, 260);
   }
   expect((await snapshot(page)).stats.money).toBe(3800);
-  expect(await panel(page)).toMatchObject({ tab: -1, selection: -1, phase: 'item-shop-sold-out-return' });
-  expect(await canvasCrop(page, 128, 371, 400, 49)).toEqual(lastResult);
-  await step(page, 17);
-  expect(await panel(page)).toMatchObject({ tab: -1, selection: -1, phase: 'menu' });
+  await expect.poll(() => panel(page)).toMatchObject({ tab: -1, selection: -1, phase: 'menu' });
+  await ready(page);
   expect(await canvasCrop(page, 128, 371, 400, 49)).toEqual(categoryPrompt);
   await clickId(page, 'native-category-2');
   expect((await diagnostic(page)).controls.some(control => /^native-item-\d+$/.test(control.id))).toBe(false);

@@ -88,45 +88,38 @@ pub(crate) fn poll_housing_selection(
     ui: &mut PresentationState,
     point: (i32, i32),
     released: bool,
-    held: bool,
     key_direction: Option<i32>,
 ) -> bool {
-    if (!released && key_direction.is_none()) || ui.runtime.housing_selection_front.is_some() {
+    if !released && key_direction.is_none() {
         return false;
     }
     let mut state = panel(snapshot, ui);
-    let initial = n(&state, "/selection").clamp(0, 3);
-    let mut selection = initial;
-    let mut arrows = [None; 2];
-    let mut palettes = [None; 2];
-    let mut writes = palettes.iter_mut();
+    let mut selection = n(&state, "/selection").clamp(0, 3);
+    let mut moved = false;
     let mut clicked = false;
     let meta = c.native_housing();
     // 0042B0FE and 0042B17E each check a button, then its direction key.
     // The left branch can change whether the right branch runs.
-    for (index, (delta, limit, name)) in [(-1, 0, "previous"), (1, 3, "next")].into_iter().enumerate() {
+    for (delta, limit, name) in [(-1, 0, "previous"), (1, 3, "next")] {
         if selection == limit {
             continue;
         }
         let bounds = rect(&meta[name]);
         let mouse = released && contains(bounds, point, HitMode::MouseRelease, true);
-        let hover = contains(bounds, point, HitMode::MouseHover, true);
-        arrows[index] = Some(if mouse || hover && held { 2 } else { u32::from(hover) });
         if mouse {
             selection += delta;
             clicked = true;
-            *writes.next().unwrap() = Some(selection as usize);
+            moved = true;
         }
         if key_direction == Some(delta) && selection != limit {
             selection += delta;
-            *writes.next().unwrap() = Some(selection as usize);
+            moved = true;
         }
     }
-    if palettes[0].is_some() {
+    if moved {
         state["selection"] = json!(selection);
         state["elapsed"] = json!(0);
         ui.profile["_nativePanel"] = state;
-        ui.runtime.housing_selection_front = Some(HousingSelectionFront { description: initial as usize, arrows, palettes });
     }
     clicked
 }
@@ -185,32 +178,6 @@ pub(crate) fn poll_housing_preview(
     sprite.frame = clock.unwrap().frame % frame_count;
 }
 
-pub(crate) fn submit_housing_palette_writes(
-    frame: &mut SceneFrame,
-    previous: &SceneFrame,
-    c: &SceneContent<'_>,
-    poll: HousingSelectionFront,
-) {
-    if frame.palette_exit != previous.palette_exit
-        || !previous.sprites.iter().any(|sprite| sprite.id == PREVIEW_ID && sprite.playback.is_none())
-    {
-        return;
-    }
-    let meta = c.native_housing();
-    let first = n(meta, "/previewPalette/first") as u8;
-    let last = n(meta, "/previewPalette/last") as u8;
-    for style in poll.palettes.into_iter().flatten() {
-        // 00456EB0 installs the active display palette without flipping.
-        // Both writes recolor the existing front, including the final write.
-        let mut recolored = previous.clone();
-        if let Some(section) = recolored.palette_sections.iter_mut()
-            .find(|(_, from, to)| (*from, *to) == (first, last))
-        {
-            section.0 = s(&meta["houses"][style], "/resource").into();
-            frame.prior_frames.push(recolored);
-        }
-    }
-}
 fn moving(f: &mut SceneFrame, id: &str, v: &Value, z: i32, once: bool) {
     if let Some(i) = image(f, id, v, z) {
         let sp = &mut f.sprites[i];
@@ -490,11 +457,12 @@ pub(super) fn compose(
     if s(snap, "/nativeView/kind") != "housing" {
         return false;
     }
-    palette_exit(f, 0x0042B282, true);
+    f.hold_on_exit = true;
     let meta = c.native_housing();
     let view = &snap["nativeView"];
     let state = panel(snap, ui);
     let stage = n(view, "/housing/investmentStage");
+    f.hold_while_loading = stage == 0;
     let selection = n(&state, "/selection").clamp(0, 3) as usize;
     let phase = s(&state, "/phase");
     f.key = format!(
@@ -617,9 +585,7 @@ pub(super) fn compose(
         });
     } else if stage == 0 {
         f.sampled_mouse_release = true;
-        let selection_front = ui.runtime.housing_selection_front;
-        let description = selection_front.map_or(selection, |front| front.description);
-        body(f, meta, s(&meta["houses"][description], "/description"));
+        body(f, meta, s(&meta["houses"][selection], "/description"));
         control(
             f,
             &format!("native-housing-style-{selection}"),
@@ -651,22 +617,6 @@ pub(super) fn compose(
                 true,
                 &["ArrowRight:up"],
             );
-        }
-        if let Some(front) = selection_front {
-            // The description and arrows are drawn before the final preview is selected.
-            f.sprites.retain(|sprite| !matches!(sprite.id.as_str(), "native-housing-prev" | "native-housing-next"));
-            for ((id, asset), crop) in [("native-housing-prev", "previous"), ("native-housing-next", "next")]
-                .into_iter().zip(front.arrows)
-            {
-                if let Some(crop) = crop
-                    && let Some(index) = image(f, id, &meta[asset], 50)
-                {
-                    f.sprites[index].frame_count = Some(3);
-                    f.sprites[index].height = Some(n(&meta[asset], "/frameHeight").max(1) as u32);
-                    f.sprites[index].frame = crop;
-                }
-            }
-            f.submission = Some(HOUSING_SELECTION_FRONT);
         }
         strip(
             f,

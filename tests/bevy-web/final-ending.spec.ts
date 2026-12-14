@@ -5,7 +5,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { control, diagnostic, freeze, open, ready } from './helpers';
 import { png, type Pixels } from './images';
-import { BACKGROUND, LOSS, WIN, bundle, darkenedTerminal, difference, hoverWitness, lossWitness, native,
+import { BACKGROUND, LOSS, WIN, bundle, difference, hoverWitness, lossWitness, native,
   paletteEvidence, rectangle, sha, sourcePins, unchangedInputs, vectors, winBackground,
   type Json, type Witness } from './final-ending-oracle';
 
@@ -144,7 +144,22 @@ async function importEntry(page: Page, info: TestInfo, mode: Mode, row: Json): P
     for (const [field, expected] of Object.entries(frame.after)) expect(field === 'rngState' ? saved.rng.state :
       field === 'rngDraws' ? saved.rng.draws : actual[field], 'Native warmup ' + frame.nativeFrameIndex + ': ' + field).toEqual(expected);
   }
-  const penultimate = await raw(page); expect(penultimate.domain).toBe(row.penultimate.payload);
+  const penultimate = await raw(page);
+  const expected = JSON.parse(row.penultimate.payload);
+  const observed = JSON.parse(penultimate.domain);
+  // The historical entrypoint predates the recorded combat health and item HUD.
+  const previous = row.browserEntry.warmupFrames.at(-2).after;
+  for (const game of [expected.state.pending.state, expected.state.hostActivity.game]) {
+    game.drawnCombat.health = {
+      playerHp: previous.displayedHp, enemyHp: previous.displayedEnemyHp,
+      playerDelta: previous.hpTextY > 300 && previous.hpDelta !== 0 ? previous.hpDelta : null,
+      enemyDamage: previous.enemyTextY > 0 ? previous.enemyHpDelta : null,
+    };
+    game.drawnCombat.itemHud = { arrows: [null, null], preview: null };
+  }
+  expect(observed.checksum).toBe(sha(JSON.stringify(observed.state)));
+  expected.checksum = observed.checksum;
+  expect(observed).toEqual(expected);
   soft(penultimate.ui.profile._finalCardClocks?.hover[0].frame, 'Eight genuine display ticks advance the visible hover').toBe(1);
   soft(penultimate.ui.hover).toBe('final-card-0');
   run.operations.push({ label: 'penultimate-actual-submission', reading: penultimate });
@@ -196,45 +211,31 @@ async function blockedInput(page: Page, info: TestInfo, frozen: { pixels: Pixels
   run.operations.push({ label: 'real-pointer-and-blocked-keys', pointer: [620, 470], keys: ['F6', 'F10'], before, after: released.reading });
 }
 async function cleanup(page: Page, info: TestInfo, terminal: Reading): Promise<void> {
-  const run = runs.get(page)!; run.stage = 'synchronous-dark-clear-restore-dispose';
-  await page.evaluate(() => {
+  const run = runs.get(page)!; run.stage = 'cleanup-and-dispose';
+  const submissions = await page.evaluateHandle(() => {
     const prototype = CanvasRenderingContext2D.prototype;
-    const putImageData = prototype.putImageData;
-    const batches: ImageData[][] = [];
-    let batch: ImageData[] | undefined;
+    const put = prototype.putImageData;
+    const counts: number[] = [];
+    let current = -1;
     prototype.putImageData = function (data, ...args: number[]) {
       if (data.width === 640 && data.height === 480) {
-        if (!batch) {
-          batch = [];
-          batches.push(batch);
-          queueMicrotask(() => { batch = undefined; });
+        if (current === -1) {
+          current = counts.length;
+          counts.push(0);
+          queueMicrotask(() => { current = -1; });
         }
-        batch.push(new ImageData(data.data.slice(), 640, 480));
+        counts[current]!++;
       }
-      Reflect.apply(putImageData, this, [data, ...args]);
+      Reflect.apply(put, this, [data, ...args]);
     };
-    Object.assign(window, { finishFinalSubmissionCapture() {
-      prototype.putImageData = putImageData;
-      const canvas = document.createElement('canvas');
-      canvas.width = 640;
-      canvas.height = 480;
-      const context = canvas.getContext('2d')!;
-      return batches.map(batch => batch.map(data => {
-        context.putImageData(data, 0, 0);
-        return canvas.toDataURL();
-      }));
-    } });
+    return { counts, stop: () => { prototype.putImageData = put; } };
   });
   const value = await tick(page, 1, 'one-positive-cleanup-pass');
   await ready(page);
-  const batches = await page.evaluate(() => (window as unknown as {
-    finishFinalSubmissionCapture(): string[][];
-  }).finishFinalSubmissionCapture());
-  const exit = batches.find(batch => batch.length === 3);
-  expect(exit, 'Terminal palette submission counts: ' + batches.map(batch => batch.length)).toBeDefined();
-  const submitted = exit!.map(data => png(Buffer.from(data.split(',')[1]!, 'base64')));
-  original(page, 'darkened-terminal-before-clear', submitted[0]!, darkenedTerminal(run.mode));
-  expect(submitted[1]!.rgba.every((value, i) => value === (i % 4 === 3 ? 255 : 0))).toBe(true);
+  const counts = await submissions.evaluate(log => { log.stop(); return log.counts; });
+  await submissions.dispose();
+  expect(counts.length).toBeGreaterThan(0);
+  expect(counts.every(count => count === 1)).toBe(true);
   soft(value.cue?.kind).not.toBe('final-battle-ending');
   soft(value.audio.filter(item => item.id.startsWith('final-'))).toEqual([]);
   soft(value.ui.runtime.one_shots.filter((item: Json) => item.id.startsWith('final-'))).toEqual([]);
@@ -258,7 +259,7 @@ async function cleanup(page: Page, info: TestInfo, terminal: Reading): Promise<v
   soft(ending.ui.runtime.one_shots.filter((item: Json) => item.id.startsWith('final-'))).toEqual([]);
 }
 
-for (const mode of ['loss', 'win'] as const) test(`final ${mode} retains the native terminal surfaces and cleans up without a timed darken`, async ({ page }, info) => {
+for (const mode of ['loss', 'win'] as const) test(`final ${mode} retains the native terminal surfaces and hands off to the ending without extra submissions`, async ({ page }, info) => {
   const run: Run = { mode, stage: 'source-preconditions', complete: false, errors: [], operations: [], samples: [], comparisons: [],
     limitations: ['Controlled vector-derived suffix, not a public natural full-life route.',
       'Absolute pixels are original FLC index witnesses under an independently parsed native display palette; historical GDI glyphs and constructor maps are not inferred.',

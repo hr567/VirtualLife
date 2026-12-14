@@ -82,9 +82,6 @@ pub struct SceneSprite {
     #[serde(default)]
     pub palette_effect: Option<PaletteEffect>,
     pub repeat: bool,
-    /// Use the observed DirectDraw shrink for overview terrain or mission paper.
-    #[serde(default)]
-    pub direct_draw_sampling: bool,
     /// Original GDI DIB-to-display-palette index mapping, if present.
     pub index_map: Vec<[u8; 2]>,
     /// Indexed destination palette when the bitmap was constructed by GDI.
@@ -118,44 +115,13 @@ pub struct BitmapPalette {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum NativePaletteOp {
     Toward { target: [u8; 3], steps: u8 },
+    // Accepted in older presentation snapshots. Both decorative operations
+    // are ignored by the current renderer.
     Darken,
     Restore,
 }
 
-/// A native caller that changes the palette of the last submitted surface
-/// before handing video memory back to its caller.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct NativePaletteExit {
-    pub call: u32,
-    pub clears_front: bool,
-}
-
-pub(crate) const END_IMAGE_PALETTE_EXIT: NativePaletteExit = NativePaletteExit {
-    call: 0x00452D9F,
-    clears_front: true,
-};
-pub(crate) const ITEM_SHOP_PALETTE_EXIT: NativePaletteExit = NativePaletteExit {
-    call: 0x0043BEFD,
-    clears_front: true,
-};
-pub(crate) const RELATIONSHIP_PALETTE_EXIT: NativePaletteExit = NativePaletteExit {
-    call: 0x00438953,
-    clears_front: true,
-};
-pub(crate) const RELATIONSHIP_EXIT_TRACKS: [&str; 2] = ["relationship-exit-a", "relationship-exit-b"];
 pub(crate) const RELATIONSHIP_EXIT_BOUNDS: Rect = Rect { x: 519, y: 292, width: 62, height: 62 };
-pub(crate) const REINCARNATION_PALETTE_EXIT: NativePaletteExit = NativePaletteExit {
-    call: 0x0041C285,
-    clears_front: true,
-};
-pub(crate) const COMPETITION_AWARD_PALETTE_EXIT: NativePaletteExit = NativePaletteExit {
-    call: 0x0044C7D7,
-    clears_front: true,
-};
-pub(crate) const COMPETITION_RANK_PALETTE_EXIT: NativePaletteExit = NativePaletteExit {
-    call: 0x0044C5FE,
-    clears_front: true,
-};
 pub(crate) const REINCARNATION_BUTTONS: [&str; 2] = ["ending-choice-0", "ending-choice-1"];
 pub(crate) const REINCARNATION_CURSOR: &str = "ending-cursor";
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -211,6 +177,18 @@ pub struct SceneText {
     pub edge_palette: bool,
 }
 
+/// Device preference. Never part of a player, a native save or a command.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GraphicsStyle {
+    #[default]
+    #[serde(rename = "2d")]
+    Original,
+    #[serde(rename = "2dhd")]
+    Hd,
+    #[serde(rename = "3d")]
+    Diorama,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum UiAction {
     MainMenu,
@@ -230,6 +208,7 @@ pub enum UiAction {
     Options,
     MainOptions,
     SetLengthPreset(u16),
+    SetGraphicsStyle(GraphicsStyle),
     OpenHelp,
     OpenManual,
     OpenMission,
@@ -329,7 +308,6 @@ pub struct SceneVideo {
     pub time_ms: u64,
     pub fps: u32,
     pub bounds: Rect,
-    pub scanlines: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SceneSummary {
@@ -385,12 +363,6 @@ pub struct SceneFrame {
     /// Distinguish consecutive display submissions with identical pixels.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub submission: Option<u32>,
-    /// Earlier flips from the same iteration, identified by `submission`.
-    #[serde(skip)]
-    pub prior_frames: Vec<SceneFrame>,
-    /// Ordered 16×16 copies from the composed back buffer to the submitted front.
-    #[serde(skip)]
-    pub mosaic_tiles: Vec<u16>,
     pub palette: Option<String>,
     pub fills: Vec<SceneFill>,
     pub color_scale: Option<([u8; 2], [f32; 3])>,
@@ -402,12 +374,10 @@ pub struct SceneFrame {
     /// Ordered native updates, applied to resolved indexed colours before blending.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub palette_ops: Vec<NativePaletteOp>,
+    /// Keeps these pixels visible while loading the next complete scene.
     #[serde(skip)]
-    pub palette_exit: Option<NativePaletteExit>,
-    /// Retained staff text submitted just before the palette changes.
-    #[serde(skip)]
-    pub credits_before_rotation: Option<Vec<SceneText>>,
-    /// Stretch the completed frame, including text and fills, with original integer rectangles.
+    pub hold_on_exit: bool,
+    /// Stretch the completed frame, including text and fills.
     #[serde(default)]
     pub transform: Option<FrameTransform>,
 }
@@ -415,8 +385,6 @@ pub struct SceneFrame {
 pub struct FrameTransform {
     pub source: Rect,
     pub destination: Rect,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub direct_draw_sampling: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -444,6 +412,8 @@ pub(crate) struct SuspendedSystemBack {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PresentationState {
     #[serde(skip)]
+    pub graphics_style: GraphicsStyle,
+    #[serde(skip)]
     pub saves: SaveMenuState,
     pub screen: Screen,
     pub time_ms: u64,
@@ -460,6 +430,7 @@ pub struct PresentationState {
 impl Default for PresentationState {
     fn default() -> Self {
         Self {
+            graphics_style: GraphicsStyle::Original,
             saves: SaveMenuState::default(),
             screen: Screen::Menu,
             time_ms: 0,
@@ -487,13 +458,6 @@ pub struct SaveMenuState {
     pub mode: NativeSaveMode,
     pub legacy: Value,
     pub legacy_autosave: Value,
-    pub(crate) activation_released: bool,
-    pub(crate) confirmation_backdrop: Option<SaveConfirmationBackdrop>,
-}
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct SaveConfirmationBackdrop {
-    pub(crate) back_hover: bool,
-    pub(crate) activation_frame: u32,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum NativeSaveMode {
@@ -514,8 +478,6 @@ impl Default for SaveMenuState {
             mode: NativeSaveMode::Load,
             legacy: Value::Null,
             legacy_autosave: Value::Null,
-            activation_released: false,
-            confirmation_backdrop: None,
         }
     }
 }
@@ -537,12 +499,6 @@ pub(crate) struct MainMenuHoverAudio {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct ProfileFieldRelease {
-    pub(crate) buttons: Vec<String>,
-    pub(crate) draw: bool,
-}
-
-#[derive(Clone, Debug, Default)]
 pub(crate) struct NewGameGuideInput {
     pub(crate) key_confirm: bool,
     pub(crate) mouse_release: bool,
@@ -558,12 +514,6 @@ pub(crate) struct MapHudInput {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct PresentationRuntime {
     pub frame_number: u64,
-    #[serde(skip)]
-    pub(crate) map_fps_toggle: Option<MapFpsToggle>,
-    #[serde(skip)]
-    pub(crate) reincarnation_map_fps: bool,
-    #[serde(skip)]
-    pub(crate) profile_name_return: Option<ProfileNameReturn>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub travel_return_camera: Option<(i32, i32)>,
     /// N1 draws the old selection before polling directions and flipping.
@@ -585,7 +535,7 @@ pub struct PresentationRuntime {
     #[serde(skip)]
     pub(crate) profile_hover_audio: std::collections::BTreeMap<String, bool>,
     #[serde(skip)]
-    pub(crate) profile_field_release: ProfileFieldRelease,
+    pub(crate) profile_field_buttons: Vec<String>,
     #[serde(skip)]
     pub(crate) new_game_guide_input: NewGameGuideInput,
     #[serde(skip)]
@@ -596,22 +546,12 @@ pub struct PresentationRuntime {
     pub(crate) mission_input: MissionInput,
     #[serde(skip)]
     pub(crate) mission_open_release: bool,
-    #[serde(skip)]
-    pub stat_shop_release: Option<String>,
-    #[serde(skip)]
-    pub(crate) inventory_action_release: Option<String>,
-    #[serde(skip)]
-    pub(crate) inventory_hp_before_use: Option<i64>,
-    #[serde(skip)]
-    pub(crate) housing_selection_front: Option<HousingSelectionFront>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) housing_preview_tracks: Option<HousingPreviewTracks>,
     #[serde(skip)]
     pub(crate) allocation_held: Option<String>,
     #[serde(skip)]
     pub(crate) allocation_release: Option<String>,
-    #[serde(skip)]
-    pub(crate) allocation_confirmation: Option<AllocationConfirmation>,
     #[serde(skip)]
     pub(crate) stat_shop_growth: Option<StatShopGrowth>,
     #[serde(skip)]
@@ -629,12 +569,10 @@ pub struct PresentationRuntime {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) spirit_slot_palette: Option<BitmapPalette>,
     pub animations: std::collections::BTreeMap<String, AnimationClock>,
-    #[serde(skip)]
-    pub(crate) relationship_exit_samples: Option<[Option<u64>; 2]>,
     /// The shop's previous shelf poll records a slot, shared by all categories.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) item_shop_hover_x: Option<i32>,
-    /// The parameters mouse poll precedes the property preview's first blocking draw.
+    /// Keep the property preview from ticking on its entry frame.
     #[serde(skip)]
     pub(crate) status_preview_entry_poll: bool,
     /// 00427550 constructs fifty actor instances and two shared reveal objects.
@@ -686,14 +624,9 @@ pub struct PresentationRuntime {
     pub volume_thumb_pixel: Option<i32>,
     pub overview_elapsed: u64,
     pub overview_frame: u32,
-    pub overview_color: u8,
     #[serde(default)]
     pub overview_first: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub overview_pending_color: Option<u8>,
     pub pattern: PatternAnimationState,
-    pub gas_shake_scene: Option<Value>,
-    pub relationship_question: String,
     pub preload_key: String,
     pub preload_resources: Vec<String>,
     #[serde(default)]
@@ -842,10 +775,7 @@ pub struct AnimationClock {
     pub initial: bool,
     pub finished: bool,
 }
-pub(crate) const PROFILE_NAME_RETURN_FRONT: u32 = 0x00422551;
-pub(crate) const HOUSING_SELECTION_FRONT: u32 = 0x0042b21d;
 pub(crate) const N1_DIALOGUE_FIRST_FRONT: u32 = 0x0040b55e;
-pub(crate) const N1_DIALOGUE_CONFIRM_FRONT: u32 = 0x0040b602;
 pub(crate) const N1_CHOICE_FIRST_FRONT: u32 = 0x0040b8ea;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -858,13 +788,6 @@ pub(crate) struct CompetitionPointerSample {
 pub(crate) enum CompetitionMapDraw {
     Entry(u64),
     Balloon(u64),
-}
-
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct HousingSelectionFront {
-    pub description: usize,
-    pub arrows: [Option<u32>; 2],
-    pub palettes: [Option<usize>; 2],
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -880,17 +803,6 @@ pub(crate) struct HousingPreviewTracks {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct ProfileNameReturn {
-    pub caption: String,
-    pub submitted: bool,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum AllocationConfirmation {
-    Preview,
-    Allocation,
-    Submitted,
-}
-#[derive(Clone, Debug)]
 pub(crate) struct StatShopGrowth {
     pub index: i32,
     pub group: usize,
@@ -905,8 +817,7 @@ pub(crate) enum StatShopGrowthStep {
     Effect { frame: u32, elapsed_ms: u64 },
     Overlap,
     Flight { digit: usize, x: i32, y: i32 },
-    FirstClear,
-    LastClear,
+    Complete,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TrackingActorFrame {
@@ -928,8 +839,6 @@ pub struct MapAnimationState {
     #[serde(deserialize_with = "deserialize_map_decorations")]
     pub decorations: Vec<MapDecoration>,
     pub cycles: Vec<PaletteCycle>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) dice_palette_before_cycle: Vec<PaletteOverride>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) spirit_animations: Option<[[MapSpiritAnimation; 4]; 5]>,
     /// Shared animation counters retained for older browser saves.
@@ -940,17 +849,6 @@ pub struct MapAnimationState {
     pub cannon_frame: u32,
     pub cannon_elapsed: u64,
     pub cannon_animating: bool,
-    pub cannon_wrapped: bool,
-    pub cannon_visible: bool,
-    /// 00414E99 resets the counter, leaving the cannon object's image decoded.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub cannon_counter_reset: bool,
-}
-
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct MapFpsToggle {
-    pub previous: bool,
-    pub through_frame: Option<u64>,
 }
 
 impl MapAnimationState {

@@ -1,10 +1,15 @@
-name: Verify and publish Virtual Life
+name: Verify Virtual Life and stage previews
 
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      preview:
+        type: boolean
+        description: Upload the verified build to the Cloudflare preview Worker
+        default: false
 
 permissions:
   contents: read
@@ -65,6 +70,7 @@ jobs:
           node tools/export-native-ui.mjs --check
           node tools/export-native-school.mjs --check
           pnpm test:platform
+          pnpm test:edge
           cargo test --locked --workspace --all-targets
           cargo run --locked --release -p virtual-life-core --example validate_assets -- assets/game/objects
       - name: Build deterministic browser test site
@@ -73,8 +79,8 @@ jobs:
           pnpm build:test
       - name: Build production site without test input support
         run: |
-          pnpm build
-          pnpm verify:dist
+          pnpm build:cloud
+          pnpm audit:graphics
       - name: Package shared browser inputs and full test list
         run: |
           mkdir -p .cache/ci
@@ -97,11 +103,14 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
-      - name: Package actual static files for Pages
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v5.0.0
+      - name: Stage the production client for a requested preview
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.preview
+        uses: actions/upload-artifact@v7.0.2
         with:
+          name: preview-client
           path: dist
+          if-no-files-found: error
+          retention-days: 1
 
   browser:
     needs: prepare
@@ -135,10 +144,10 @@ jobs:
           tar --zstd -xf .cache/ci/browser-inputs.tar.zst
           cp -R output/test-site/assets/game/. assets/game/
           pnpm verify:assets
-          node tools/verify-assets.mjs --root output/test-site --dist
+          node tools/verify-assets.mjs --root output/test-site --dist --cloud
       - name: Install browser dependencies
         run: pnpm exec playwright install --with-deps chromium
-      - name: Test Canvas 2D, game flows, local saves and offline behavior
+      - name: Test all three styles, game flows, local saves and offline behavior
         env:
           PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/virtual-life-web-qa
           PLAYWRIGHT_BLOB_OUTPUT_DIR: output/browser-reports/blob
@@ -224,18 +233,34 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+  preview:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.preview
     needs: build
     runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    environment: cloudflare-preview
     steps:
-      - uses: actions/configure-pages@v6.0.0
-      - name: Publish verified static artifact
-        id: deployment
-        uses: actions/deploy-pages@v5.0.1
+      - uses: actions/checkout@v7.0.1
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: '.node-version'
+      - uses: pnpm/action-setup@v6.1.0
+        with:
+          version: 12.16.1
+          run_install: false
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: preview-client
+          path: dist
+      - name: Recheck bytes and build the preview-only Worker
+        run: |
+          node tools/pack-edge.mjs
+          pnpm exec vite build --config vite.edge.config.ts --mode preview
+      - name: Publish preview after all checks
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node tools/upload-edge.mjs

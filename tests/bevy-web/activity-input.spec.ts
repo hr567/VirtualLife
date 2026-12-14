@@ -51,6 +51,7 @@ async function equipmentConfirmation(page: Page): Promise<void> {
 }
 
 test('housing arrows and Back act on key release without buying a house', async ({ page }, info) => {
+  await page.setViewportSize({ width: 640, height: 480 });
   const errors = await openActivity(page); await freeze(page);
   await importScenario(page, 'activity-native-housing-purchase');
   await click(page, 'native-housing-intro');
@@ -60,7 +61,37 @@ test('housing arrows and Back act on key release without buying a house', async 
     const old = (await panel(page)).selection;
     await page.keyboard.down(key); await ready(page);
     expect((await panel(page)).selection).toBe(old);
-    await page.keyboard.up(key); await ready(page);
+    if (old === 0) {
+      const submissions = await page.evaluateHandle(() => {
+        const proto = CanvasRenderingContext2D.prototype;
+        const put = proto.putImageData;
+        const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
+        const hash = (image: ImageData) => image.data.reduce((value, byte) =>
+          Math.imul(value ^ byte, 16777619), 2166136261);
+        let first: number | undefined;
+        proto.putImageData = function (image, ...args: number[]) {
+          if (image.width === 640 && image.height === 480) first ??= hash(image);
+          Reflect.apply(put, this, [image, ...args]);
+        };
+        return {
+          first: () => first,
+          current: () => hash(canvas.getContext('2d')!.getImageData(0, 0, 640, 480)),
+          stop: () => { proto.putImageData = put; },
+        };
+      });
+      try {
+        await page.keyboard.up(key);
+        await expect.poll(async () => (await panel(page)).selection).toBe(selected);
+        await ready(page);
+        const result = await submissions.evaluate(trace => ({ first: trace.first(), current: trace.current() }));
+        expect(result.first, 'the new preview and both available arrows are drawn together').toBe(result.current);
+      } finally {
+        await submissions.evaluate(trace => trace.stop());
+        await submissions.dispose();
+      }
+    } else {
+      await page.keyboard.up(key); await ready(page);
+    }
     expect((await panel(page)).selection).toBe(selected);
   }
   expect((await inspectState(page)).state).toEqual(before);
@@ -102,6 +133,37 @@ test('equipment purchase results accept a full screen release and ignore Space',
   expect(await kind(page)).toBe('equipmentWorkshop');
   await page.mouse.up(); await ready(page);
   await expect.poll(() => kind(page)).not.toBe('equipmentWorkshop');
+  expect(errors).toEqual([]);
+});
+
+test('equipment confirmation settles before Enter exits in the same input poll', async ({ page }) => {
+  const errors = await openActivity(page); await freeze(page); await equipmentConfirmation(page);
+  const before = (await inspectState(page)).state;
+  const { workshop, definitions } = before.hostActivity;
+  const offer = definitions.find((item: { id: number }) => item.id === workshop.offeredId);
+  expect(before.stats.money).toBeGreaterThanOrEqual(offer.price);
+  const yes = (await diagnostic(page)).controls.find(control => control.id === 'native-yes' && control.enabled)!;
+  const { bounds } = yes;
+  const point = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  await move(page, point.x, point.y);
+  await page.mouse.down();
+  await ready(page);
+  await page.locator('#game-canvas').evaluate((canvas, { x, y }) => {
+    const rect = canvas.getBoundingClientRect();
+    canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', {
+      clientX: rect.x + x * rect.width / 640, clientY: rect.y + y * rect.height / 480,
+      pointerType: 'mouse', pointerId: 1, isPrimary: true, button: 0, buttons: 0, bubbles: true,
+    }));
+    window.__virtualLifeBevy!.input!({ frameMs: 1 });
+  }, point);
+  await expect.poll(() => kind(page)).not.toBe('equipmentWorkshop');
+  await ready(page);
+  const after = (await inspectState(page)).state;
+  expect(after.knownEquipment[offer.id].learned).toBe(true);
+  expect(after.stats.money).toBe(before.stats.money - offer.price);
+  expect(after.lastSeq).toBe(before.lastSeq + 2);
+  expect(after.rng).toEqual(before.rng);
   expect(errors).toEqual([]);
 });
 

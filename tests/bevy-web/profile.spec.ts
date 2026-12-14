@@ -152,7 +152,9 @@ test.describe('creator asset loading', () => {
       await expect.poll(() => requested).toBe(true);
       expect((await diagnostic(page)).loading).toBe(true);
 
-      const waiting = await canvas(page);
+      const waiting = png(await page.locator('#game-canvas').screenshot({
+        style: '#loading-status { visibility: hidden; }',
+      }));
       expect(waiting.rgba.some((component, index) => index % 4 !== 3 && component !== 0)).toBe(false);
 
       release();
@@ -167,18 +169,21 @@ test.describe('creator asset loading', () => {
   });
 });
 
-test('name dialog keeps the character still and resumes the elapsed animation on the next frame', async ({ page }, info) => {
+test('name dialog pauses the character animation until editing is complete', async ({ page }, info) => {
   await page.setViewportSize({ width: 640, height: 480 });
   const errors = await open(page); await creator(page);
   const actor = async () => region(await canvas(page), 15, 151, 159, 200);
   await advance(page, 1);
   const beforeDialog = await actor();
+  const clock = async () => (await inspectState(page)).presentation.runtime.animations['profile-actor-0'];
+  const beforeClock = await clock();
   await control(page, '姓名');
   const input = page.getByRole('textbox', { name: '角色姓名' });
   await expect(input).toBeFocused();
   await input.fill('复核姓名');
   for (let iteration = 0; iteration < 3; iteration++) {
     await advance(page, 201);
+    expect(await clock()).toEqual(beforeClock);
     expect(differingPixels(await actor(), beforeDialog)).toBe(0);
   }
   await page.locator('#game-canvas').screenshot({ path: info.outputPath('paused-name-dialog.png') });
@@ -186,13 +191,9 @@ test('name dialog keeps the character still and resumes the elapsed animation on
   await input.press('Enter');
   await expect(input).toHaveCount(0);
   expect(differingPixels(await actor(), beforeDialog)).toBe(0);
-  await advance(page, 1);
+  expect(await clock()).toEqual(beforeClock);
+  await advance(page, 101);
   expect(differingPixels(await actor(), beforeDialog)).toBeGreaterThan(0);
-  const firstAfterDialog = await actor();
-  await advance(page, 100);
-  expect(differingPixels(await actor(), firstAfterDialog)).toBe(0);
-  await advance(page, 1);
-  expect(differingPixels(await actor(), firstAfterDialog)).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 
@@ -263,8 +264,6 @@ test('original creator BMP palette, button states, zodiac, blood image and bitma
   await expect(input).toHaveValue(''); await input.fill('原版回归'); await input.press('Enter');
   await expect(input).toHaveCount(0);
   await page.mouse.move(5.5, 5.5); await frames(page);
-  expect(differingPixels(region(await canvas(page), 92, 128, 88, 16), region(reference, 92, 128, 88, 16))).toBe(0);
-  await advance(page, 1);
   expect(differingPixels(region(await canvas(page), 92, 128, 88, 16), region(expected('原版回归'), 92, 128, 88, 16))).toBe(0);
   await page.locator('#game-canvas').screenshot({ path: info.outputPath('original-creator-bmp-font-and-controls.png') });
   expect(errors).toEqual([]);
@@ -295,7 +294,7 @@ test('original creator calendar wraps, keeps February 31, cycles A AB B O, accep
   expect(errors).toEqual([]);
 });
 
-test('creator field release draws the pressed artwork with the newly selected value', async ({ page }) => {
+test('creator field release shows the current selection and new value on its first frame', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 480 });
   const errors = await open(page);
   await creator(page);
@@ -327,8 +326,9 @@ test('creator field release draws the pressed artwork with the newly selected va
     await frames(page);
     const oldActor = sexChange ? region(await canvas(page), 15, 151, 159, 197) : undefined;
     const samples = await captureProfileRegions(page, regions, () => page.mouse.up());
-    const art = expected(metadata.defaultName, sexChange ? { male: 2, female: 2 } : { [profile.sex]: 2, [id]: 2 },
-      profile.bloodType, 9, profile.birthMonth, profile.birthDay);
+    const buttonFrames: Record<string, number> = { male: 0, female: 0, [profile.sex]: 2 };
+    if (!sexChange) buttonFrames[id] = 1;
+    const art = expected(metadata.defaultName, buttonFrames, profile.bloodType, 9, profile.birthMonth, profile.birthDay);
     for (const [index, rect] of regions.entries()) {
       const actual = samples[index]!;
       if (sexChange && index === regions.length - 1) {
@@ -443,12 +443,15 @@ test.describe('creator date arrow shared edge', () => {
       await page.mouse.move(354.5, y + 0.5);
       await page.mouse.down();
       await frames(page);
-      const samples = await captureProfileRegions(page, regions, () => page.mouse.up());
+      await page.mouse.up();
+      await ready(page);
+      const rendered = await canvas(page);
       const month = invalidDay ? 2 : 1;
       const day = invalidDay ? 29 : 1;
-      const art = expected(metadata.defaultName, { [`${part}-next`]: 2, [`${part}-previous`]: 2 }, 'A', 9, month, day);
-      for (const [index, rect] of regions.entries()) {
-        expect(differencesOutsideCursor(samples[index]!, art, rect, 354, y)).toBe(0);
+      const art = expected(metadata.defaultName, {}, 'A', 9, month, day);
+      for (const rect of regions) {
+        const actual = region(rendered, rect.x, rect.y, rect.width, rect.height);
+        expect(differencesOutsideCursor(actual, art, rect, 354, y)).toBe(0);
       }
       await advance(page, 1);
       const after = await inspectState(page);
@@ -499,28 +502,30 @@ test.describe('creator first buffered mouse poll', () => {
           await page.mouse.move(x + 0.5, y + 0.5);
           await frames(page);
         }
-        const terminal = kind === 'confirm' || kind === 'return';
+        if (kind === 'confirm' || kind === 'return') {
+          allow();
+          await expect.poll(async () => (await diagnostic(page)).screen).toBe(kind === 'confirm' ? 'Game' : 'Menu');
+          await ready(page);
+          if (kind === 'confirm') expect((await diagnostic(page)).snapshot.player).toMatchObject({ name: '丁马克' });
+          expect(errors).toEqual([]);
+          return;
+        }
         const regions = female ? [{ x: 120, y: 351, width: 41, height: 82 }]
           : kind === 'name' ? [{ x: 139, y: 91, width: 82, height: 26 }]
-          : terminal ? [{ x: kind === 'confirm' ? 480 : 545, y: 416, width: 62, height: 62 }]
           : [{ x: 344, y: 125, width: 21, height: 18 }, { x: 296, y: 135, width: 16, height: 16 }];
         const samples = await captureProfileRegions(page, regions, async () => {
           allow();
           await ready(page);
         }, true);
         const month = kind === 'month' ? 2 : 1;
-        const pressed: Record<string, number> = female ? { male: 2, female: 2 }
-          : kind === 'name' ? { name: 2 } : { 'month-next': kind === 'replaced release' ? 1 : 2 };
-        const art = expected(metadata.defaultName, pressed, 'A', 9, month);
+        const buttonFrames: Record<string, number> = female ? { male: 0, female: 2 }
+          : kind === 'name' ? { name: 2 } : { 'month-next': kind === 'held' ? 2 : 1 };
+        const art = expected(metadata.defaultName, buttonFrames, 'A', 9, month);
         for (const [index, rect] of regions.entries()) {
           expect(differencesOutsideCursor(samples[index]!, art, rect, x, y)).toBe(0);
         }
-        if (terminal) {
-          await expect.poll(async () => (await diagnostic(page)).screen).toBe(kind === 'confirm' ? 'Game' : 'Menu');
-        } else {
-          const { presentation } = await inspectState(page);
-          expect(presentation.profile).toMatchObject({ sex: female ? 'female' : 'male', birthMonth: month });
-        }
+        const { presentation } = await inspectState(page);
+        expect(presentation.profile).toMatchObject({ sex: female ? 'female' : 'male', birthMonth: month });
         if (kind === 'name') await expect(page.getByRole('textbox', { name: '角色姓名' })).toBeFocused();
         if (kind === 'held') {
           await page.mouse.move(530, 355);

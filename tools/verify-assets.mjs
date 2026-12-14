@@ -46,7 +46,58 @@ async function walk(root, relative = '') {
   return files;
 }
 
-export async function verifyAssets(root, { published = false } = {}) {
+export async function verifyStyles(root) {
+  const read = async relative => JSON.parse(await readFile(localPath(root,relative),'utf8'));
+  const styles=await read('assets/styles/manifest.json');
+  if(styles.version!==1 || !styles.resources || !Array.isArray(styles.objects)) throw new Error('Unsupported style catalog');
+  const byHash=new Map();
+  for(const object of styles.objects) {
+    const {sha256,bytes,path:relative}=object;
+    if(!/^[a-f0-9]{64}$/.test(sha256) || byHash.has(sha256)
+      || !relative.startsWith('assets/styles/objects/'+sha256.slice(0,2)+'/'+sha256+'.')
+      || !/\.(json|glb|webp)$/.test(relative)) throw new Error('Invalid style address '+relative);
+    const file=localPath(root,relative);
+    if(!bytes || (await fileInfo(file)).size!==bytes || await hashFile(file)!==sha256) {
+      throw new Error('Invalid style bytes '+relative);
+    }
+    byHash.set(sha256,relative);
+  }
+  const resolve=(id,extension)=>{
+    const item=byHash.get(styles.resources[id]?.sha256);
+    if(!item?.endsWith('.'+extension)) throw new Error('Missing '+extension+' for '+id);
+    return item;
+  };
+  const kit=await readFile(localPath(root,resolve('kit','glb')));
+  if(kit.toString('ascii',0,4)!=='glTF' || kit.readUInt32LE(8)!==kit.length) throw new Error('Bad model kit');
+  const names=new Set(JSON.parse(kit.toString('utf8',20,20+kit.readUInt32LE(12))).nodes.map(node=>node.name));
+  const maps=(await read('assets/catalog/maps.json')).maps;
+  if(maps.length!==8 || !names.has('paving')) throw new Error('Missing world geometry');
+  for(const map of maps) {
+    for(const tile of map.backgroundTiles){
+      const [id,x,y]=styles.tiles[tile.resourceId]??[];
+      if(id!==map.id || x!==tile.x || y!==tile.y) throw new Error('Invalid tile anchor '+tile.resourceId);
+    }
+    const layout=await read(resolve('map/'+map.id,'json'));
+    if(layout.id!==map.id || layout.ground.length*8!==map.dimensions.height
+      || layout.ground.some(row=>row.length*8!==map.dimensions.width || /[^ ~.#]/.test(row))
+      || layout.props.some(([name])=>!names.has(name))
+      || layout.cells.length!==map.chips.length || map.chips.some(({row,column,eventId},i)=>{
+        const [x,y,id]=layout.cells[i];
+        return x!==map.chipOrigin.x+Math.floor(map.chipSize.width*(column+1)/2)-Math.floor((column+1)/2)
+          || y!==map.chipOrigin.y+Math.floor(map.chipSize.height*(row+1)/2) || id!==eventId;
+      })) throw new Error('Invalid model or event position on '+map.id);
+  }
+  const stages=(await read('assets/catalog/rules.json')).battle.rendering.backgrounds;
+  for(const id of ['install/bmp/pm0201.bmp',...maps.find(m=>m.id==='park').backgroundTiles.map(t=>t.resourceId),
+    'install/gbs/gbs01.bmp','install/fistgame/back.bmp','install/gas/gas01.bmp','install/fire/yao4.bmp',
+    ...stages.map(s=>s.resource)]) for(const scale of [2,4]) resolve(id+'/'+scale,'webp');
+  for(const id of Object.keys(styles.resources)) {
+    if(!byHash.has(styles.resources[id].sha256)) throw new Error('Unresolved style resource '+id);
+  }
+  return {objects:byHash.size,maps:maps.length,models:names.size,events:maps.reduce((n,m)=>n+m.chips.length,0)};
+}
+
+export async function verifyAssets(root, { published = false, cloud = false } = {}) {
   root = path.resolve(root);
   await fileInfo(localPath(root, 'assets/manifest.json'));
   const manifest = JSON.parse(await readFile(localPath(root, 'assets/manifest.json'), 'utf8'));
@@ -88,6 +139,7 @@ export async function verifyAssets(root, { published = false } = {}) {
   }
   let totalBytes = storedBytes;
   let fileCount = byHash.size;
+  let styles;
   if (published) {
     const files = await walk(root);
     totalBytes = 0;
@@ -99,16 +151,17 @@ export async function verifyAssets(root, { published = false } = {}) {
     const shell = JSON.parse(await readFile(localPath(root, 'shell-files.json'), 'utf8'));
     if (!Array.isArray(shell) || !shell.includes('index.html') || !shell.some(file => file.endsWith('.wasm'))) throw new Error('Application shell is missing index.html or WebAssembly');
     for (const relative of shell) await fileInfo(localPath(root, relative));
+    if (cloud || files.includes('assets/styles/manifest.json')) styles=await verifyStyles(root);
     const serviceWorker = await readFile(localPath(root, 'sw.js'), 'utf8');
     if (serviceWorker.includes('__BUILD_ID__')) throw new Error('Service Worker build version was not injected');
   }
-  if (totalBytes >= LIMIT) throw new Error(`Pages artifact exceeds budget: ${totalBytes} >= ${LIMIT}`);
-  return { root, resources: Object.keys(manifest.resources).length, objects: byHash.size, storedBytes, fileCount, totalBytes, budgetBytes: LIMIT, published };
+  if (!cloud && totalBytes >= LIMIT) throw new Error(`Pages artifact exceeds budget: ${totalBytes} >= ${LIMIT}`);
+  return { root, resources: Object.keys(manifest.resources).length, objects: byHash.size, storedBytes, fileCount, totalBytes, budgetBytes: cloud?null:LIMIT, published,styles };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const published = process.argv.includes('--dist');
   const rootFlag = process.argv.indexOf('--root');
   const root = rootFlag === -1 ? (published ? 'dist' : '.') : process.argv[rootFlag + 1];
-  verifyAssets(root, { published }).then(result => console.log(JSON.stringify(result, null, 2))).catch(error => { console.error(error.message); process.exitCode = 1; });
+  verifyAssets(root, { published,cloud:process.argv.includes('--cloud') }).then(result => console.log(JSON.stringify(result, null, 2))).catch(error => { console.error(error.message); process.exitCode = 1; });
 }

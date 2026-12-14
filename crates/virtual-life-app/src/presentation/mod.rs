@@ -28,7 +28,7 @@ mod preload;
 mod shell;
 #[cfg(feature = "web-client")]
 pub(crate) use native_housing::{housing_selection_active, poll_housing_selection};
-pub(crate) use native_housing::{poll_housing_preview, submit_housing_palette_writes};
+pub(crate) use native_housing::poll_housing_preview;
 pub(crate) use competition::{BEAUTY_PODIUM_END_SUBMISSION, CLEAR_RANK_ENTRY_SUBMISSION, CLEAR_RETURN_SUBMISSION, MONEY_END_SUBMISSION, OPENING_END_SUBMISSION, QUIZ_EXIT_SUBMISSION, QUIZ_SUBMISSION, RANK_END_SUBMISSION, RETURN_MAP_SUBMISSION, RUNNING_PODIUM_END_SUBMISSION,
     choose_answer, finish_terminal_frame, mark_competition_frame_submitted, poll_arrival_map, prepare_arrival_pointer,
     submit_answer};
@@ -71,10 +71,7 @@ mod fist_retained_draws_tests;
 pub use clocks::accept_response;
 pub(crate) use shell::profile_button_action;
 pub(crate) use clocks::update_options_back;
-pub(crate) use panels::{
-    inventory_departure_frame, refresh_inventory_animations, relationship_offer_at,
-    restore_inventory_after_confirmation, restore_inventory_confirmation, submit_relationship_return,
-};
+pub(crate) use panels::{refresh_inventory_animations, relationship_offer_at};
 #[cfg(feature = "web-client")]
 pub(crate) use panels::relationship_offer_release_at;
 pub(crate) use events::valid_sequence;
@@ -96,15 +93,14 @@ pub(crate) use native_interstitial::{MISSION_MAP_RETURN, MISSION_PAPER_END, defe
     finish_mission_submission, mission_input_phase, finish_new_game_guide_submission,
     new_game_guide_active, NEW_GAME_GUIDE_END, NEW_GAME_MAP_FRONT};
 pub(crate) use native_panels::{
-    accept_stat_shop_rejection, begin_stat_shop_growth, completed_stat_shop_growth,
+    accept_item_shop_result, accept_stat_shop_rejection, begin_stat_shop_growth, completed_stat_shop_growth,
     finish_native_panel_submission, retain_stat_shop_description, take_native_panel_exit,
 };
 #[cfg(feature = "web-client")]
 pub(crate) use native_panels::{equipment_keyboard_exit, purchase_description_release, request_stat_shop_exit};
 pub(crate) use map::travel_departure_camera;
 pub(crate) use native_allocation::{
-    adjust_allocation, finish_allocation_submission, stage_allocation_confirmation,
-    take_allocation_confirmation,
+    adjust_allocation, confirm_allocation,
 };
 #[cfg(feature = "web-client")]
 pub(crate) use map::{event_choice_selection, event_choice_value, n1_choice_options};
@@ -120,23 +116,9 @@ pub(crate) fn motion_active(ui: &PresentationState) -> bool {
 fn native_result(snapshot: &Value, ui: &PresentationState) -> bool {
     native_fortune::owns_result(snapshot, ui) || native_school::owns_result(snapshot, ui)
 }
-pub(crate) fn elapse_map_fps_sample(ui: &mut PresentationState, elapsed_ms: u32) {
-    ui.profile["_fpsTime"] = json!(
-        ui.profile["_fpsTime"].as_u64().unwrap_or(0).saturating_add(u64::from(elapsed_ms))
-    );
-}
-
 pub(crate) const MAP_FPS_PROFILE_KEYS: [&str; 4] = ["_showFps", "_fps", "_fpsFrames", "_fpsTime"];
 
-pub(crate) fn prime_native_map_fps(ui: &mut PresentationState) {
-    if ui.profile["_fps"].is_null() && ui.profile["_fpsFrames"].is_null() {
-        // The EXE starts with a zero window origin against an already running
-        // system clock. Its first ordinary map redraw can publish immediately.
-        ui.profile["_fpsTime"] = json!(ui.profile["_fpsTime"].as_u64().unwrap_or(0).max(1000));
-    }
-}
-
-pub(crate) fn sample_map_fps(profile: &mut Value) {
+fn sample_map_fps(profile: &mut Value) {
     let frames = n(profile, "/_fpsFrames").max(0) + 1;
     if profile["_fpsTime"].as_u64().unwrap_or(0) >= 1000 {
         profile["_fps"] = json!(frames);
@@ -147,32 +129,19 @@ pub(crate) fn sample_map_fps(profile: &mut Value) {
     }
 }
 
-pub(crate) fn map_fps_visible(ui: &PresentationState) -> bool {
-    ui.runtime.map_fps_toggle
-        .filter(|toggle| toggle.through_frame.is_none_or(|frame| ui.runtime.frame_number <= frame))
-        .map_or_else(|| b(&ui.profile, "/_showFps"), |toggle| toggle.previous)
-}
-
-pub(crate) use map::paint_map_fps;
-
 pub(crate) fn reset_overview_clock(ui: &mut PresentationState) {
     ui.runtime.overview_elapsed = 0;
     ui.runtime.overview_frame = 0;
-    ui.runtime.overview_color = 0;
     ui.runtime.overview_first = true;
-    ui.runtime.overview_pending_color = None;
 }
 
 pub(crate) fn finish_overview_submission(ui: &mut PresentationState) {
     if ui.screen == Screen::MapOverview && ui.runtime.overview_first {
-        // 00402D11 first draws border colour zero. The marker also starts at
-        // frame zero, even if acquiring the terrain took more than 100ms.
+        // The marker starts at frame zero even if the terrain took time to load.
         ui.runtime.overview_first = false;
-        ui.runtime.overview_pending_color = Some(1);
     }
 }
 
-pub(crate) use native_shell::update_hidden_status_cursor;
 
 pub fn update_presentation(
     c: &SceneContent<'_>,
@@ -184,7 +153,9 @@ pub fn update_presentation(
     native_terrain::prepare(c, snapshot, ui);
     native_map_events::advance_spirit_audio(c, snapshot, ui, elapsed_ms);
     ui.runtime.frame_number += 1;
-    elapse_map_fps_sample(ui, elapsed_ms);
+    ui.profile["_fpsTime"] = json!(
+        ui.profile["_fpsTime"].as_u64().unwrap_or(0).saturating_add(u64::from(elapsed_ms))
+    );
     if events::blocking(ui)
         && (motion_active(ui) || !native_result(snapshot, ui))
         && matches!(ui.screen, Screen::Game | Screen::Menu)
@@ -269,7 +240,6 @@ pub fn compose(content: &SceneContent<'_>, snapshot: &Value, ui: &PresentationSt
             }
         }
     }
-    native_panels::submit_item_shop_result_before_exit(&mut frame, ui);
     frame.sounds.extend(ui.runtime.one_shots.iter().cloned().map(|mut sound| {
         // Native buffers outlive their trigger frame. Their saved position is
         // only an initial seek, not a clock for Rodio's prefetched sample cursor.
@@ -289,14 +259,6 @@ pub fn compose(content: &SceneContent<'_>, snapshot: &Value, ui: &PresentationSt
         } else {
             s(snapshot, "/message").to_owned()
         };
-    }
-    let before_cycle = &ui.runtime.map.dice_palette_before_cycle;
-    if frame.key == "map-motion" && !before_cycle.is_empty() && *before_cycle != frame.palette_overrides {
-        // The map flips with its current palette, then the palette device recolors that front.
-        let mut before = frame.clone();
-        before.palette_overrides.clone_from(before_cycle);
-        frame.submission = Some(ui.runtime.frame_number as u32);
-        frame.prior_frames.push(before);
     }
     frame
 }
@@ -394,10 +356,6 @@ pub(super) fn n(v: &Value, path: &str) -> i32 {
 }
 pub(super) fn b(v: &Value, path: &str) -> bool {
     v.pointer(path).and_then(Value::as_bool).unwrap_or(false)
-}
-
-fn palette_exit(f: &mut SceneFrame, call: u32, clears_front: bool) {
-    f.palette_exit = Some(NativePaletteExit { call, clears_front });
 }
 
 pub(crate) fn native_event_dialogue(snapshot: &Value) -> bool {

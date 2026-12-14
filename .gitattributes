@@ -1,3 +1,4 @@
 * text=auto
 assets/game/** filter=lfs diff=lfs merge=lfs -text
+artwork/**/*.png filter=lfs diff=lfs merge=lfs -text
 

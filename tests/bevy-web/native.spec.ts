@@ -2,7 +2,7 @@
 // picker, canvas controls and keyboard; the test API only supplies frame time.
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { control, noMidSave, diagnostic, freeze, importScenario, open, ready, scenario, type Control } from './helpers';
+import { control, noMidSave, diagnostic, freeze, importScenario, inspectState, open, ready, scenario, type Control } from './helpers';
 
 interface Choice { index: number; text: string; disabled?: boolean }
 interface Offer { index: number; name?: string; description?: string; category?: number; price: number; bought?: boolean; purchased?: boolean; disabled?: boolean }
@@ -110,10 +110,6 @@ async function reachableControls(page: Page, filter: (control: Control) => boole
   expect(controls.length).toBeGreaterThan(0);
   for (const control of controls) {
     const b = control.bounds;
-    if (control.id === 'native-item-shop-escape') {
-      expect(b).toEqual({ x: 0, y: 0, width: 0, height: 0 });
-      continue;
-    }
     expect(b.width, control.id).toBeGreaterThan(0);
     expect(b.height, control.id).toBeGreaterThan(0);
     expect(b.x, control.id).toBeGreaterThanOrEqual(0);
@@ -152,12 +148,17 @@ for (const [kind, fixture] of nativeScenes) {
   });
 }
 
-test('the eight stat-shop slots retain selection and elapsed time, then buy their real index', async ({ page }, info) => {
+test('the eight stat-shop slots support repeat purchases and the final goodbye wait', async ({ page }, info) => {
+  test.setTimeout(180_000);
   const errors = await open(page); await freeze(page); await importScenario(page, 'activity-native-stat-shop-browse');
   const before = await snapshot(page), offers = (await native(page)).offers!;
   expect(await reachableControls(page, control => /^native-stat-\d+$/.test(control.id))).toHaveLength(8);
-  const offer = [...offers].reverse().find(offer => !offer.disabled && offer.price <= before.stats.money)!;
+  const offer = [...offers].reverse().find(offer => !offer.disabled && 3 * offer.price <= before.stats.money)!;
   expect(offer).toBeDefined();
+  await clickId(page, `native-stat-${offer.index}`);
+  await clickId(page, 'native-no');
+  expect((await diagnostic(page)).controls.some(control => control.id === 'native-yes')).toBe(false);
+  expect(await snapshot(page)).toEqual(before);
   await clickId(page, `native-stat-${offer.index}`);
   expect((await snapshot(page)).lastSeq).toBe(before.lastSeq);
   await clock(page, 450);
@@ -168,15 +169,26 @@ test('the eight stat-shop slots retain selection and elapsed time, then buy thei
   const savedAgain = await inspectAfterShortcuts(page);
   expect(savedAgain.presentation!.profile._nativePanel).toEqual(selected);
   await page.keyboard.press('F6'); await expect.poll(async () => (await diagnostic(page)).screen).toBe('Game');
-  await clickId(page, 'native-yes');
-  for (let frame = 0; frame < 75 && !(await native(page)).offers![offer.index]!.bought; frame++) {
-    await clock(page, 115);
+  for (let purchases = 1; purchases <= 3; purchases++) {
+    if (purchases > 1) await clickId(page, `native-stat-${offer.index}`);
+    await clickId(page, 'native-yes');
+    for (let frame = 0; frame < 75 && (await native(page)).purchases !== purchases; frame++) {
+      await clock(page, 115);
+    }
+    expect((await native(page)).purchases).toBe(purchases);
+    expect((await native(page)).offers!.filter(offer => offer.bought).map(offer => offer.index)).toEqual([offer.index]);
+    expect((await snapshot(page)).stats.money).toBe(before.stats.money - purchases * offer.price);
+    expect((await snapshot(page)).lastSeq).toBe(before.lastSeq + purchases);
+    await ready(page);
+    expect((await diagnostic(page)).controls.some(control => control.id === 'native-yes')).toBe(false);
   }
-  await expect.poll(async () => (await native(page)).offers![offer.index]!.bought).toBe(true);
-  expect((await native(page)).purchases).toBe(1);
-  expect((await snapshot(page)).stats.money).toBe(before.stats.money - offer.price);
-  expect((await snapshot(page)).lastSeq).toBe(before.lastSeq + 1);
-  expect((await native(page)).offers!.filter(offer => offer.bought)).toHaveLength(1);
+  expect((await diagnostic(page)).controls.some(control => /^native-stat-\d+$/.test(control.id))).toBe(false);
+  expect((await inspectState(page)).presentation.profile._nativePanel.elapsed).toBe(0);
+  await clock(page, 1999);
+  expect((await snapshot(page)).nativeView?.kind).toBe('statShop');
+  await clock(page, 1);
+  await expect.poll(async () => (await snapshot(page)).nativeView?.kind).not.toBe('statShop');
+  expect((await snapshot(page)).lastSeq).toBe(before.lastSeq + 4);
   expect(errors).toEqual([]);
 });
 

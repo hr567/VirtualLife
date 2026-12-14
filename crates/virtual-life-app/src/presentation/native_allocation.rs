@@ -1,10 +1,7 @@
 //! Original 00420840 reward preview and 00420250 button/bitmap-font allocation.
 use super::*;
-use crate::scene::AllocationConfirmation;
 
 const FIELDS: [&str; 4] = ["intelligence", "morality", "charm", "stamina"];
-const PREVIEW_RELEASE: &str = "allocation-preview-release";
-const ALLOCATION_RELEASE: &str = "allocation-confirm-release";
 
 fn state(snapshot: &Value, ui: &PresentationState) -> Value {
     let scope = format!(
@@ -32,45 +29,30 @@ pub(crate) fn adjust_allocation(snapshot: &Value, ui: &mut PresentationState, fi
     }
 }
 
-pub(crate) fn stage_allocation_confirmation(snapshot: &Value, ui: &mut PresentationState) {
-    if ui.screen != Screen::Game || s(snapshot, "/pending/kind") != "allocation"
-        || ui.runtime.allocation_confirmation.is_some()
-    {
-        return;
+fn prepare_state(snapshot: &Value, ui: &mut PresentationState) -> Value {
+    let current = state(snapshot, ui);
+    if ui.profile["_allocation"]["scope"] != current["scope"] {
+        ui.allocations = json!({"intelligence":0,"morality":0,"charm":0,"stamina":0});
     }
-    ui.runtime.allocation_confirmation = match s(&state(snapshot, ui), "/phase") {
-        "preview" => Some(AllocationConfirmation::Preview),
-        "allocate" if remaining(snapshot, ui) <= 0 => Some(AllocationConfirmation::Allocation),
-        _ => None,
-    };
+    current
 }
 
-pub(crate) fn finish_allocation_submission(frame: &SceneFrame, snapshot: &Value, ui: &mut PresentationState) {
-    match (frame.key.as_str(), ui.runtime.allocation_confirmation) {
-        (PREVIEW_RELEASE, Some(AllocationConfirmation::Preview)) => {
-            let mut current = state(snapshot, ui);
-            current["phase"] = json!("allocate");
-            current["elapsed"] = json!(0);
-            ui.profile["_allocation"] = current;
-            ui.runtime.allocation_confirmation = None;
-        }
-        (ALLOCATION_RELEASE, Some(AllocationConfirmation::Allocation)) => {
-            ui.runtime.allocation_confirmation = Some(AllocationConfirmation::Submitted);
-        }
-        _ => {}
-    }
+fn enter_allocation(current: &mut Value) {
+    current["phase"] = json!("allocate");
+    current["elapsed"] = json!(0);
 }
 
-pub(crate) fn take_allocation_confirmation(snapshot: &Value, ui: &mut PresentationState) -> bool {
-    if s(snapshot, "/pending/kind") != "allocation" {
-        ui.runtime.allocation_confirmation = None;
+pub(crate) fn confirm_allocation(snapshot: &Value, ui: &mut PresentationState) -> bool {
+    if ui.screen != Screen::Game || s(snapshot, "/pending/kind") != "allocation" {
         return false;
     }
-    if ui.runtime.allocation_confirmation == Some(AllocationConfirmation::Submitted) {
-        ui.runtime.allocation_confirmation = None;
-        return true;
+    let mut current = prepare_state(snapshot, ui);
+    if s(&current, "/phase") == "preview" {
+        enter_allocation(&mut current);
+        ui.profile["_allocation"] = current;
+        return false;
     }
-    false
+    s(&current, "/phase") == "allocate" && remaining(snapshot, ui) <= 0
 }
 pub(super) fn update(
     _c: &SceneContent<'_>,
@@ -82,16 +64,10 @@ pub(super) fn update(
         ui.runtime.allocation_held = None;
         return;
     }
-    let mut current = state(snapshot, ui);
-    if s(&ui.profile, "/_allocation/scope") != s(&current, "/scope") {
-        ui.allocations = json!({"intelligence":0,"morality":0,"charm":0,"stamina":0});
-    }
+    let mut current = prepare_state(snapshot, ui);
     current["elapsed"] = json!(current["elapsed"].as_u64().unwrap_or(0) + u64::from(elapsed));
-    if s(&current, "/phase") == "preview" && n(&current, "/elapsed") >= 5001
-        && ui.runtime.allocation_confirmation.is_none()
-    {
-        current["phase"] = json!("allocate");
-        current["elapsed"] = json!(0);
+    if s(&current, "/phase") == "preview" && n(&current, "/elapsed") >= 5001 {
+        enter_allocation(&mut current);
     }
     if ui.runtime.allocation_release.is_none() {
         ui.runtime.allocation_held = None;
@@ -146,7 +122,7 @@ fn ok(
             f,
             &format!("allocation-confirm-{phase}-{index}"),
             resource,
-            if index == hovered && ui.runtime.allocation_confirmation.is_none() { n(meta, "/x") } else { -1000 },
+            if index == hovered { n(meta, "/x") } else { -1000 },
             n(meta, "/y"),
             505,
         );
@@ -186,9 +162,7 @@ pub(super) fn compose(
         return;
     }
     f.sampled_mouse_release = true;
-    if !preview || ui.runtime.allocation_confirmation.is_some() {
-        f.hold_while_loading = true;
-    }
+    f.hold_while_loading |= !preview;
     let x = n(meta, "/x");
     let y = n(meta, "/y");
     let i = sprite(f, "allocation-panel", resource, x, y, 500);
@@ -272,11 +246,6 @@ pub(super) fn compose(
             if let Some(control) = f.controls.last_mut() {
                 control.z = 504;
             }
-            if ui.runtime.allocation_release.as_deref() == Some(&id)
-                && let Some(sprite) = f.sprites.last_mut().filter(|sprite| sprite.id == id)
-            {
-                sprite.frame = 2;
-            }
         }
         ok(
             f,
@@ -286,15 +255,6 @@ pub(super) fn compose(
             ui,
             "allocate",
         );
-    }
-    if ui.runtime.allocation_confirmation.is_some() {
-        // 00459DC1 accepts the release without drawing either FLC, then the
-        // preview or allocation loop submits its old panel before proceeding.
-        f.key = if preview { PREVIEW_RELEASE } else { ALLOCATION_RELEASE }.into();
-        f.submission = Some(if preview { 10 } else { 11 });
-        for control in &mut f.controls {
-            control.enabled = false;
-        }
     }
 }
 
@@ -445,5 +405,21 @@ mod tests {
         update(&c, &snapshot, &mut ui, 16);
         update(&c, &snapshot, &mut ui, 16);
         assert_eq!(ui.allocations["intelligence"], 2);
+    }
+
+    #[test]
+    fn confirming_the_preview_opens_an_empty_allocation_before_any_commit() {
+        let snapshot = snapshot();
+        let mut ui = PresentationState {
+            screen: Screen::Game,
+            allocations: snapshot["pending"]["defaults"].clone(),
+            ..Default::default()
+        };
+        assert!(!confirm_allocation(&snapshot, &mut ui));
+        assert_eq!(ui.profile["_allocation"]["phase"], "allocate");
+        assert_eq!(remaining(&snapshot, &ui), 1000);
+        assert!(!confirm_allocation(&snapshot, &mut ui));
+        ui.allocations = snapshot["pending"]["defaults"].clone();
+        assert!(confirm_allocation(&snapshot, &mut ui));
     }
 }

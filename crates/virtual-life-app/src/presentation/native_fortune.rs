@@ -149,7 +149,7 @@ pub(super) fn compose(
     if !active && !["settling", "result"].contains(&s(&ui.profile[FIELD], "/phase")) {
         return false;
     }
-    palette_exit(f, 0x004372B9, true);
+    f.hold_on_exit = true;
     let meta = c.native_fortune();
     let state = state(snapshot, ui);
     let phase = s(&state, "/phase");

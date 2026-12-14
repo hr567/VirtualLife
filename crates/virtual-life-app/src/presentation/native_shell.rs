@@ -39,52 +39,8 @@ pub(super) fn surfaces(f: &mut SceneFrame, ui: &PresentationState) {
             n(section, "/last") as u8,
         ));
     }
-    for sprite in &mut f.sprites {
-        let maps = if sprite.id.ends_with("cursor")
-            && ["options", "volume", "save", "load", "exit"].contains(&context)
-        {
-            // The system cursor is constructed once on entry, before a
-            // save/load confirmation adds its palette section.
-            &data()["gdi"]["options"]["indexMaps"]
-        } else {
-            &r["indexMaps"]
-        };
-        if let Some(rows) = maps[&sprite.resource_id].as_array() {
-            sprite.index_map = rows
-                .iter()
-                .filter_map(|v| Some([v[0].as_u64()? as u8, v[1].as_u64()? as u8]))
-                .collect();
-        }
-    }
 }
 const CURSOR_INTERVAL_MS: u32 = 250;
-
-pub(crate) fn update_hidden_status_cursor(
-    snapshot: &Value,
-    ui: &mut PresentationState,
-    elapsed_ms: u32,
-    polled: bool,
-) -> bool {
-    if ui.screen != Screen::Game
-        || s(snapshot, "/pending/kind") != "status"
-        || s(snapshot, "/pending/returnTo") != "overview"
-        || !matches!(s(snapshot, "/pending/state/page"), "house" | "investment")
-    {
-        return false;
-    }
-    if let Some(clock) = ui.runtime.animations.get_mut("shell-cursor") {
-        // 004597A0 still advances the retained cursor, except while the entrance sleeps.
-        clock.elapsed_ms = clock.elapsed_ms.saturating_add(u64::from(elapsed_ms));
-        if polled && (clock.initial || clock.elapsed_ms > u64::from(CURSOR_INTERVAL_MS)) {
-            if !clock.initial {
-                clock.frame = (clock.frame + 1) % 2;
-            }
-            clock.initial = false;
-            clock.elapsed_ms = 0;
-        }
-    }
-    true
-}
 
 pub(super) fn cursor(
     f: &mut SceneFrame,
@@ -107,14 +63,10 @@ pub(super) fn cursor(
     let cursors = &data()["cursors"];
     let kind = s(snapshot, "/pending/kind");
     let status_page = s(snapshot, "/pending/state/page");
-    let status_map_cursor = ui.screen == Screen::Game && kind == "status" && status_page == "overview"
-        && b(snapshot, "/pending/state/usesMapCursor");
     let game = s(snapshot, "/pending/game");
     let native = s(snapshot, "/nativeView/kind");
     let phase = s(snapshot, "/pending/state/phase");
     let quiz_feedback = kind == "competition" && phase == "quizFeedback";
-    let quiz_palette = !quiz_exit && (quiz_submission || kind == "competition"
-        && matches!(phase, "quizIntro" | "quizQuestion" | "quizFeedback" | "quizResult"));
     let final_battle = ui.screen == Screen::Game && game == "final";
     let final_combat = final_battle && ["playing", "finished"].contains(&phase);
     let shop_farewell = final_battle && phase == "opening"
@@ -129,8 +81,7 @@ pub(super) fn cursor(
         Screen::Help | Screen::MapOverview => &cursors["map"],
         Screen::Game if quiz_submission || quiz_exit => &cursors["competition"],
         Screen::Game => {
-            if (f.controls.is_empty() && !shop_farewell && !quiz_feedback && !quiz_submission
-                && !super::native_panels::stat_shop_payment_front(&f.key))
+            if (f.controls.is_empty() && !shop_farewell && !quiz_feedback && !quiz_submission)
                 || motion_active(ui)
             {
                 return;
@@ -140,7 +91,6 @@ pub(super) fn cursor(
             } else {
                 match kind {
                     "status" if matches!(status_page, "skills" | "careerHistory") => &cursors["history"],
-                    "status" if status_map_cursor => &cursors["map"],
                     "status" => &cursors["status"],
                     "inventory" => &cursors["inventory"],
                     "relationship" => &cursors["relationship"],
@@ -153,7 +103,6 @@ pub(super) fn cursor(
                     }
                     "battle" if final_combat => {
                         // 004445E9 loads public\\e2mouse.bmp from00497F30.
-                        // 00445319..31 uses the same normal/held24px rectangles.
                         static FINAL_CURSOR: OnceLock<Value> = OnceLock::new();
                         FINAL_CURSOR.get_or_init(|| json!({"resource":"install/public/e2mouse.bmp",
                             "width":24,"height":24,"transparent":1,"static":true}))
@@ -175,54 +124,11 @@ pub(super) fn cursor(
         sp.x = sample.point.0;
         sp.y = sample.point.1;
         sp.transparent = Transparency::Index(1);
-        if quiz_palette || quiz_exit || kind == "competition" && phase == "menu" {
-            let rules = &c.rules["competition"];
-            let rendering = &rules["rendering"];
-            // 0044C0FA maps the cursor red to index 136 at construction.
-            // Quiz entry replaces that index, and quiz exit restores it.
-            sp.index_map = vec![[224, 136]];
-            sp.palette = Some(s(rendering, "/background/resource").into());
-            let red = if quiz_palette { s(rendering, "/quizPaletteSource") }
-                else { s(rules, "/openingAnimation/resource") };
-            sp.palette_sections.push((red.into(), 136, 136));
-        }
-        if kind == "relationship" {
+        if matches!(kind, "competition" | "relationship") || kind == "status" && status_page == "overview" {
             sp.palette = Some(sp.resource_id.clone());
         }
-        if status_map_cursor {
-            static CURSOR_GDI: OnceLock<Value> = OnceLock::new();
-            let catalog = CURSOR_GDI.get_or_init(|| serde_json::from_str(include_str!(
-                "../../../../assets/catalog/status-map-cursor-gdi.json"
-            )).unwrap());
-            let variant = panels::status_palette_variant(c.rules, snapshot);
-            let map = n(&catalog["paletteVariants"][variant], "").max(0) as usize;
-            sp.index_map = a(&catalog["indexMaps"][map], "")
-                .iter()
-                .map(|pair| [n(pair, "/0") as u8, n(pair, "/1") as u8])
-                .collect();
-        }
         if b(record, "/static") {
-            // 004596e0 receives these original source rectangles, including
-            // the native held-frame rectangle beyond a 24px-wide BMP.
-            let uses_mouse_sample = final_combat
-                || final_intro
-                || quiz_palette || quiz_exit
-                || ui.screen == Screen::Game
-                    && (matches!(native, "career" | "itemShop" | "statShop" | "equipmentWorkshop")
-                        || kind == "relationship"
-                        || game == "ordinary" && phase == "playing");
-            let held = if uses_mouse_sample {
-                let (x, y) = sample.point;
-                sample.held && (1..640).contains(&x) && (1..480).contains(&y)
-            } else {
-                ui.pressed.is_some()
-            };
-            sp.source = Some(Rect::new(
-                if held { 24 } else { 0 },
-                0,
-                24,
-                24,
-            ));
+            sp.source = Some(Rect::new(0, if sample.held { 24 } else { 0 }, 24, 24));
             sp.width = Some(24);
             sp.height = Some(24);
         } else {
@@ -298,7 +204,7 @@ pub(super) fn main_options(f: &mut SceneFrame, ui: &PresentationState) {
     image(f, "main-options-background", &r["background"], 0);
     f.palette = r["background"]["resource"].as_str().map(str::to_owned);
     let chosen = ui.profile["_lengthPreset"].as_u64().unwrap_or(150);
-    for v in a(r, "/buttons") {
+    for (index, v) in a(r, "/buttons").iter().enumerate() {
         let id = format!("length-{}", n(v, "/length"));
         button(
             f,
@@ -309,8 +215,12 @@ pub(super) fn main_options(f: &mut SceneFrame, ui: &PresentationState) {
             1,
             ui,
         );
+        let control = f.controls.last_mut().unwrap();
+        // On a shared release edge, the first enabled option wins.
+        control.z = -(index as i32);
         if n(v, "/length") as u64 == chosen {
             f.sprites.last_mut().unwrap().frame = 2;
+            control.enabled = false;
         }
     }
     image(f, "main-volume-track", &r["track"], 1);
@@ -333,6 +243,7 @@ pub(super) fn main_options(f: &mut SceneFrame, ui: &PresentationState) {
         );
         f.controls.last_mut().unwrap().on_press = Some(f.controls.last().unwrap().action.clone());
     }
+    shell::graphics_selector(f, ui, 204, 205);
     back(f, ui, r, "main-options-back");
 }
 fn back(f: &mut SceneFrame, ui: &PresentationState, r: &Value, id: &str) {
@@ -659,10 +570,6 @@ mod help_tests {
                     sprites: vec![SceneSprite {
                         resource_id: id.clone(),
                         transparent: Transparency::Index(1),
-                        index_map: serde_json::from_value(
-                            data()["gdi"][kind]["indexMaps"][id].clone(),
-                        )
-                        .unwrap(),
                         ..Default::default()
                     }],
                     ..Default::default()

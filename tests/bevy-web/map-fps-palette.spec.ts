@@ -77,7 +77,7 @@ function compare(before: Pixels, enabled: Pixels, digits: string, source: Return
 }
 
 for (const mapId of ['park', 'study']) {
-  test(`${mapId} F counter uses original shared palette index 1 for every original glyph pixel`, async ({ page }, info) => {
+  test(`${mapId} F toggles the readable map counter without advancing the game`, async ({ page }, info) => {
     const consoleErrors: string[] = [];
     page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
     const errors = await open(page); await freeze(page);
@@ -98,9 +98,6 @@ for (const mapId of ['park', 'study']) {
     const hidden = await capture(page, info, `${mapId}-fps-hidden`);
 
     await setMapFps(page, true);
-    const toggleOn = await capture(page, info, `${mapId}-fps-toggle-on`);
-    expect(compare(hidden, toggleOn, '', source).mismatches).toBe(0);
-    await advancePresentationFrame(page, 1);
     const enabledState = await inspectState(page);
     expect(enabledState.presentation.profile._showFps).toBe(true);
     const digits = String(enabledState.presentation.profile._fps ?? 0);
@@ -116,9 +113,6 @@ for (const mapId of ['park', 'study']) {
 
     await setMapFps(page, false);
     expect((await inspectState(page)).presentation.profile._showFps).toBe(false);
-    const toggleOff = await capture(page, info, `${mapId}-fps-toggle-off`);
-    expect(compare(enabled, toggleOff, '', source).mismatches).toBe(0);
-    await advancePresentationFrame(page, 1);
     const disabled = await capture(page, info, `${mapId}-fps-disabled`);
     let restoredDifferences = 0;
     for (let y = bounds.y; y < bounds.y + bounds.height; y++) for (let x = bounds.x; x < bounds.x + bounds.width; x++) {
@@ -131,7 +125,7 @@ for (const mapId of ['park', 'study']) {
   });
 }
 
-test('native in-game reload keeps the map FPS through the old sampling boundary', async ({ page }, info) => {
+test('native in-game reload retains the FPS setting and resumes sampling on the map', async ({ page }, info) => {
   const errors = await open(page);
   await freeze(page);
   const fixture = JSON.parse(readFileSync('tests/fixtures/original-save.json', 'utf8')).cases
@@ -178,46 +172,26 @@ test('native in-game reload keeps the map FPS through the old sampling boundary'
     expect((await inspectState(page)).presentation.runtime.sequence).toBeFalsy();
   };
 
-  // Establish a native slot and a known sample without injecting a counter.
   await beginRead();
   await finishLight();
-  expect(await counter()).toMatchObject({ value: 1, frames: 0, elapsed: 0 });
   await setMapFps(page, true);
   await step(1000);
-  for (let i = 0; i < 16; i++) await step(60);
-  await step(40);
-  expect(await counter()).toEqual({ value: 17, frames: 0, elapsed: 0, visible: true });
-  await checkGlyphs('fps-17-before-reload', '17');
-  for (let i = 0; i < 4; i++) await step(50);
-  expect(await counter()).toEqual({ value: 17, frames: 4, elapsed: 200, visible: true });
+  for (let i = 0; i < 10; i++) await step(100);
+  expect(await counter()).toEqual({ value: 10, frames: 0, elapsed: 0, visible: true });
+  await checkGlyphs('fps-10-before-reload', '10');
 
   await beginRead();
-  expect(await counter()).toEqual({ value: 17, frames: 4, elapsed: 200, visible: true });
   await checkGlyphs('fps-hidden-during-native-light', '');
   await finishLight();
-  expect(await counter()).toEqual({ value: 17, frames: 5, elapsed: 334, visible: true });
-  await checkGlyphs('fps-17-first-complete-map', '17');
-  await step(1);
-  expect(await counter()).toEqual({ value: 17, frames: 6, elapsed: 335, visible: true });
-  await step(665);
-  expect(await counter()).toEqual({ value: 7, frames: 0, elapsed: 0, visible: true });
-  await checkGlyphs('fps-7-at-original-boundary', '7');
+  expect(await counter()).toMatchObject({ value: 10, visible: true });
+  await checkGlyphs('fps-10-on-returning-map', '10');
 
-  // The list moves the sampling deadline without adding map redraws. The F
-  // switch only controls the glyphs and the clock keeps running with F off.
-  await step(80);
+  await step(1000);
+  for (let i = 0; i < 5; i++) await step(200);
+  expect(await counter()).toEqual({ value: 5, frames: 0, elapsed: 0, visible: true });
+  await checkGlyphs('fps-5-after-resampling', '5');
   await setMapFps(page, false);
-  await openSaves(page, 'load');
-  await step(786);
-  expect(await counter()).toEqual({ value: 7, frames: 1, elapsed: 866, visible: false });
-  await beginRead();
-  await finishLight();
-  expect(await counter()).toEqual({ value: 2, frames: 0, elapsed: 0, visible: false });
-  await checkGlyphs('fps-hidden-at-original-boundary', '');
-  await setMapFps(page, true);
-  await checkGlyphs('fps-hidden-on-enable-frame', '');
-  await step(1);
-  await checkGlyphs('fps-2-after-enabling-display', '2');
+  await checkGlyphs('fps-off-after-reload', '');
   expect((await diagnostic(page)).snapshot).toMatchObject({ mapId: 'social', tileId: 97, turn: 57 });
   expect(errors).toEqual([]);
 });

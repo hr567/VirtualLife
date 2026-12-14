@@ -210,7 +210,7 @@ fn final_cursor_raw_left_hold_survives_disabled_card_and_empty_screen_hits() {
                 assert!(app.world().resource::<GameHost>().ui.pressed.is_none(),
                     "{label} cannot acquire an actionable control");
                 observed.push((state, label, held, rect));
-                expected.push((state, label, held, Rect::new(if held { 24 } else { 0 }, 0, 24, 24)));
+                expected.push((state, label, held, Rect::new(0, if held { 24 } else { 0 }, 24, 24)));
             }
         }
     }
@@ -220,13 +220,12 @@ fn final_cursor_raw_left_hold_survives_disabled_card_and_empty_screen_hits() {
 }
 
 #[test]
-fn final_cursor_left_hold_uses_the_original_strict_screen_interior() {
+fn final_cursor_keeps_the_pressed_cel_at_the_canvas_edges() {
     let (mut app, window) = app(12);
     let points = [Some((0.0, 100.0)), Some((100.0, 0.0)), Some((640.0, 100.0)),
         Some((100.0, 480.0)), Some((641.0, 479.0)), Some((-1.0, 100.0)), None];
     for point in points {
-        assert_eq!(sample(&mut app, window, point, true), Rect::new(0, 0, 24, 24),
-            "left/top/right/bottom edges and off-canvas samples do not select the held source");
+        assert_eq!(sample(&mut app, window, point, true), Rect::new(0, 24, 24, 24));
     }
     assert_eq!(sample(&mut app, window, Some((40.0, 410.0)), false), Rect::new(0, 0, 24, 24),
         "a real release restores the normal source independently of control eligibility");

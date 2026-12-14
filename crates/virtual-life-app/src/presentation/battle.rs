@@ -355,11 +355,10 @@ pub(super) fn compose(
 ) {
     let state = &snapshot["pending"]["state"];
     f.tick = Some(json!({ "type": "battleTick" }));
+    f.hold_on_exit = true;
     if s(snapshot, "/pending/game") == "final" {
-        palette_exit(f, 0x00445355, true);
         final_battle(f, c, snapshot, state, ui);
     } else {
-        palette_exit(f, 0x00434763, true);
         let first_sprite = f.sprites.len();
         let first_control = f.controls.len();
         ordinary(f, c, snapshot, state, ui);
@@ -370,21 +369,12 @@ pub(super) fn compose(
         }
         let context = [n(state, "/background"), n(state, "/input/sex"),
             n(state, "/playerClass"), n(state, "/enemy")].map(|value| value.max(0) as usize);
-        let apply_retained = |sprite: &mut SceneSprite| {
-            // versus_at already supplies the VS-specific maps.
-            if let Some(mapping) = retained_index_map(context, &sprite.resource_id) {
+        for sprite in &mut f.sprites[first_sprite..] {
+            if !sprite.id.starts_with("versus-")
+                && let Some(mapping) = retained_index_map(context, &sprite.resource_id)
+            {
                 sprite.index_map = mapping;
             }
-        };
-        if !b(state, "/showOpening") || !f.prior_frames.is_empty() {
-            f.sprites[first_sprite..].iter_mut().for_each(apply_retained);
-        }
-        for frame in &mut f.prior_frames {
-            frame.sprites.iter_mut().filter(|sprite| !sprite.id.starts_with("versus-")).for_each(apply_retained);
-        }
-        if !f.prior_frames.is_empty() {
-            f.submission = Some(ui.runtime.frame_number as u32);
-            f.hold_while_loading = true;
         }
     }
 }
@@ -414,77 +404,63 @@ fn ordinary_versus(
 ) {
     let r = &rules["rendering"];
     f.palette = Some(s(&r["versusDoors"][0], "/resource").into());
-    for side in 0..2 {
-        versus_at(
-            f,
-            &format!("versus-door-{side}"),
-            &r["versusDoors"][side],
-            n(
-                st,
-                if side == 0 {
-                    "/openingLeftX"
-                } else {
-                    "/openingRightX"
-                },
-            ),
-            0,
-            1,
-        );
+    let left = n(st, "/openingLeftX");
+    let right = n(st, "/openingRightX") - 228;
+    for (side, x) in [left, 228 + right].into_iter().enumerate() {
+        versus_at(f, &format!("versus-door-{side}"), &r["versusDoors"][side], x, 0, 1);
     }
-    if n(st, "/openingLeftX") == 0 && n(st, "/openingRightX") == 228 {
-        let portrait = ordinary_versus_portrait(st);
-        versus_at(
-            f,
-            "versus-enemy",
-            &r["versusEnemyPortraits"][enemy],
-            23,
-            24,
+    let portrait = ordinary_versus_portrait(st);
+    versus_at(
+        f,
+        "versus-enemy",
+        &r["versusEnemyPortraits"][enemy],
+        23 + left,
+        24,
+        2,
+    );
+    versus_at(
+        f,
+        "versus-player",
+        &r["versusPlayerPortraits"][sex][portrait],
+        523 + right,
+        347,
+        2,
+    );
+    let rank = n(&st["persistent"]["enemies"][enemy], "/rank");
+    for (i, value, x, y) in [
+        (0, s(&rules["enemyNames"][enemy], "").to_owned(), 34, 161),
+        (1, (rank + 1).to_string(), 34, 213),
+        (
             2,
-        );
-        versus_at(
+            s(&rules["enemyDescriptions"][enemy], "").to_owned(),
+            34,
+            267,
+        ),
+        (
+            3,
+            if rank == 9 {
+                "0".into()
+            } else {
+                n(st, "/enemyHp").to_string()
+            },
+            34,
+            322,
+        ),
+        (4, s(snapshot, "/player/name").to_owned(), 526, 137),
+        (5, n(st, "/input/lifeLevel").to_string(), 556, 189),
+        (6, s(&r["classNames"][sex][class], "").to_owned(), 526, 243),
+        (7, n(st, "/hp").to_string(), 504, 298),
+    ] {
+        label(
             f,
-            "versus-player",
-            &r["versusPlayerPortraits"][sex][portrait],
-            523,
-            347,
-            2,
+            &format!("versus-label-{i}"),
+            value,
+            x + if i < 4 { left } else { right },
+            y,
+            16,
+            WHITE,
+            false,
         );
-        let rank = n(&st["persistent"]["enemies"][enemy], "/rank");
-        for (i, value, x, y) in [
-            (0, s(&rules["enemyNames"][enemy], "").to_owned(), 34, 161),
-            (1, (rank + 1).to_string(), 34, 213),
-            (
-                2,
-                s(&rules["enemyDescriptions"][enemy], "").to_owned(),
-                34,
-                267,
-            ),
-            (
-                3,
-                if rank == 9 {
-                    "0".into()
-                } else {
-                    n(st, "/enemyHp").to_string()
-                },
-                34,
-                322,
-            ),
-            (4, s(snapshot, "/player/name").to_owned(), 526, 137),
-            (5, n(st, "/input/lifeLevel").to_string(), 556, 189),
-            (6, s(&r["classNames"][sex][class], "").to_owned(), 526, 243),
-            (7, n(st, "/hp").to_string(), 504, 298),
-        ] {
-            label(
-                f,
-                &format!("versus-label-{i}"),
-                value,
-                x,
-                y,
-                16,
-                WHITE,
-                false,
-            );
-        }
     }
 }
 
@@ -545,14 +521,10 @@ fn ordinary(
         f.required_resources.extend(["install/font/ascfont.16", "install/font/stdfont.16", crate::font::UI_FONT_RESOURCE]
             .map(str::to_owned));
         let handoff = phase == "intro" && (intro_drawn || st["drawnHelp"].is_object());
-        let mut versus = SceneFrame::default();
-        let front = if handoff { &mut versus } else { &mut *f };
-        ordinary_versus(front, rules, snapshot, st, [enemy, sex, class]);
         if !handoff {
+            ordinary_versus(f, rules, snapshot, st, [enemy, sex, class]);
             return;
         }
-        // 00434E8A flips the closed doors. 00433752..6B clear both surfaces.
-        f.prior_frames.extend([versus, SceneFrame::default()]);
     }
     image(f, "battle-background", &r["backgrounds"][background], 0);
     f.palette = Some(s(&r["backgrounds"][background], "/resource").into());
@@ -584,11 +556,6 @@ fn ordinary(
     }
     // The intro, help, and combat loops all query 00459A20.
     f.sampled_mouse_release = true;
-    if returning_to_intro {
-        let mut last_help = f.clone();
-        ordinary_help_image(&mut last_help, r, st, background);
-        f.prior_frames.push(last_help);
-    }
     if help {
         // 00432DE0 polls mouse input without blitting a cursor.
         f.requests.push(SceneRequest::CursorHidden(true));
@@ -1290,7 +1257,6 @@ fn final_battle(
             time_ms: time,
             fps: 24,
             bounds: Rect::new(0, 60, 640, 360),
-            scanlines: true,
         });
         sound(f, "final-opening", s(rules, "/openingAudio"), false, 0);
         f.sounds.last_mut().unwrap().position_ms = Some(time);

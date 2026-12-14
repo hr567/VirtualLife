@@ -141,9 +141,6 @@ pub(super) fn profile(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
         .position(|v| s(v, "/bloodType") == blood)
         .unwrap_or(0);
     let female = s(&ui.profile, "/sex") == "female";
-    let release = &ui.runtime.profile_field_release;
-    let released = |id: &str| release.draw && release.buttons.iter().any(|button| button == id);
-    let switched_sex = released("profile-male") || released("profile-female");
     f.palette = Some(s(r, "/background/resource").into());
     bitmap(f, r, "profile-background", &r["background"], 0);
     for v in a(r, "/buttons") {
@@ -155,13 +152,8 @@ pub(super) fn profile(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
         sp.height = Some(n(v, "/frameHeight") as u32);
         sp.frame_count = Some(3);
         let latched = (native_id == "female" && female) || (native_id == "male" && !female);
-        let name_release_visible = native_id == "name" && (b(&ui.profile, "/_nameDialog")
-            || ui.runtime.profile_name_return.as_ref().is_some_and(|returning| !returning.submitted));
-        // Static strips are drawn before the loop changes the selection.
-        // The old sex button was locked and the new one received the release.
-        sp.frame = if latched || (switched_sex && matches!(native_id, "male" | "female"))
-            || released(&id) || name_release_visible || ui.pressed.as_deref() == Some(&id)
-        {
+        let editing_name = native_id == "name" && b(&ui.profile, "/_nameDialog");
+        sp.frame = if latched || editing_name || ui.pressed.as_deref() == Some(&id) {
             2
         } else if ui.hover.as_deref() == Some(&id) {
             1
@@ -239,17 +231,10 @@ pub(super) fn profile(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
             &[],
         );
     }
-    let name = if let Some(returning) = &ui.runtime.profile_name_return {
-        f.submission = Some(crate::scene::PROFILE_NAME_RETURN_FRONT);
-        f.hold_while_loading = true;
-        &returning.caption
-    } else {
-        s(&ui.profile, "/name")
-    };
     for (key, value) in [
         ("month", month.to_string()),
         ("day", day.to_string()),
-        ("name", name.to_owned()),
+        ("name", s(&ui.profile, "/name").to_owned()),
     ] {
         let v = &r["text"][key];
         let width = if key == "name" {
@@ -426,6 +411,41 @@ mod profile_tests {
         assert_eq!(ui.runtime.animations["profile-actor-0"].frame, 2);
     }
 }
+/// Use the gap between the baked-in headings. The original sliders, length
+/// buttons and Back artwork keep their exact positions and hit rectangles.
+pub(super) fn graphics_selector(f: &mut SceneFrame, ui: &PresentationState, x: i32, y: i32) {
+    let label = |f: &mut SceneFrame, id: &str, rect: Rect, value: &str, color| {
+        f.texts.push(SceneText {
+            id: id.into(), text: value.into(), bounds: rect, color, centered: true,
+            z: 10, font: TextFont::Gdi { size: 14, bold: false }, line_height: 15, ..Default::default()
+        });
+    };
+    label(f, "graphics-label", Rect::new(x, y + 7, 59, 17), "游戏风格", [255, 242, 201, 255]);
+    for (i, (style, code, title)) in [
+        (GraphicsStyle::Original, "2D", "2D 原版"),
+        (GraphicsStyle::Hd, "2DHD", "2DHD 高清"),
+        (GraphicsStyle::Diorama, "3D", "3D 像素立体"),
+    ].into_iter().enumerate() {
+        let left = x + 64 + i as i32 * 55;
+        let id = format!("graphics-{code}");
+        let selected = style == ui.graphics_style;
+        let hot = ui.hover.as_deref() == Some(&id) || ui.pressed.as_deref() == Some(&id);
+        let bounds = Rect::new(left, y, 51, 28);
+        let gold = [255, 204, 100, 255];
+        let ink = [19, 32, 62, 255];
+        for (z, rect, color) in [
+            (8, bounds, if selected || hot {gold} else {[140, 157, 184, 255]}),
+            (9, Rect::new(left + 1, y + 1, 49, 26), if selected {gold} else if hot {[50, 80, 130, 255]} else {ink}),
+        ] {
+            f.fills.push(SceneFill { id: format!("{id}-{z}"), bounds: rect, color, z, ..Default::default() });
+        }
+        label(f, &id, Rect::new(left, y + 7, 51, 17), code, if selected {ink} else {[255; 4]});
+        control(f, &id, title, bounds, Action::Ui(UiAction::SetGraphicsStyle(style)),
+            &[["Digit1", "Digit2", "Digit3"][i]]);
+        f.controls.last_mut().unwrap().enabled = !selected;
+    }
+}
+
 pub(super) fn options(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationState) {
     f.hold_while_loading = true;
     f.sampled_mouse_release = true;
@@ -449,6 +469,7 @@ pub(super) fn options(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
         .as_str()
         .map(str::to_owned);
     if page == "volume" {
+        graphics_selector(f, ui, 192, 263);
         image(f, "volume-track", &r["volume"]["track"], 1);
         let mut thumb = r["volume"]["thumb"].clone();
         let track = &r["volume"]["track"];
@@ -625,8 +646,7 @@ pub(super) fn saves(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationS
     f.sampled_mouse_double_click = true;
     let menu = &ui.saves;
     let main = menu.parent_return == Screen::Menu;
-    f.blank_while_loading = main;
-    f.hold_while_loading = menu.confirm;
+    f.hold_while_loading = true;
     let saving = menu.mode == NativeSaveMode::Save;
     let native = if main {
         &native_shell::data()["mainLoad"]
@@ -735,18 +755,13 @@ pub(super) fn saves(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationS
             2,
             ui,
         );
-        if let Some(backdrop) = menu.confirmation_backdrop
-            && let Some(sprite) = f.sprites.last_mut().filter(|sprite| sprite.id == id)
-        {
-            sprite.frame = backdrop.activation_frame;
+        if menu.confirm && let Some(sprite) = f.sprites.last_mut().filter(|sprite| sprite.id == id) {
+            sprite.frame = 0;
         }
         f.controls.last_mut().unwrap().keys.push("Enter".into());
     }
     f.controls.last_mut().unwrap().enabled = can_activate;
-    let hover = usize::from(menu.confirmation_backdrop.map_or(
-        ui.hover.as_deref() == Some("save-back"),
-        |backdrop| backdrop.back_hover,
-    ));
+    let hover = usize::from(!menu.confirm && ui.hover.as_deref() == Some("save-back"));
     let mut back = native["back"][hover].clone();
     back["frame"] = json!(ui.runtime.options_frames[hover]);
     animation(f, "save-back-icon", &back, 4);

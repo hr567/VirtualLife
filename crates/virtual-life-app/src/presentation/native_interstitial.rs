@@ -299,7 +299,6 @@ pub(super) fn compose(
                     (480 - y * 2).max(0) as u32,
                 ),
                 destination: Rect::new(0, 0, 640, 480),
-                direct_draw_sampling: true,
             });
         }
         "light-enter" | "light-leave" => {
@@ -468,7 +467,6 @@ pub(super) fn compose(
                 f.sprites[i].source = Some(Rect::new(0, 0, 256, 171));
                 f.sprites[i].width = Some(w.max(0) as u32);
                 f.sprites[i].height = Some(h.max(0) as u32);
-                f.sprites[i].direct_draw_sampling = true;
                 image(f, "mission-letter", &r["letter"], 201);
             }
         }

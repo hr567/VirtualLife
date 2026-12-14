@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#graphics": "./web/graphics.js"
+  },
   "scripts": {
     "wasm": "node tools/build-wasm.mjs",
     "predev": "pnpm wasm",
@@ -10,6 +13,14 @@
     "check": "tsc --noEmit",
     "build": "pnpm wasm && pnpm check && vite build",
     "build:test": "node tools/build-test-site.mjs",
+    "build:cloud": "node tools/build-cloud.mjs",
+    "build:release": "node tools/build-cloud.mjs --release",
+    "preview:cloud": "pnpm build:cloud && node tools/upload-edge.mjs",
+    "deploy:release": "pnpm build:release && node tools/upload-edge.mjs --release",
+    "test:graphics": "playwright test graphics-style.spec.ts display.spec.ts",
+    "test:edge": "node --test tools/edge.test.mjs tools/illustration.test.mjs",
+    "audit:graphics": "node tools/audit-graphics.mjs",
+    "review:graphics": "node tools/review-graphics.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test:web": "playwright test",
     "test:core": "cargo test --locked --workspace --all-targets",
@@ -24,11 +35,17 @@
     "verify:dist": "node tools/verify-assets.mjs --dist"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.3",
     "@playwright/test": "1.64.1",
     "@types/node": "26.6.6",
+    "cf": "1.1.0",
+    "sharp": "0.35.6",
+    "three": "0.187.0",
     "typescript": "7.0.2",
     "vite": "8.3.5"
   },
   "packageManager": "pnpm@12.16.1",
-  "engines": { "node": ">=26.13.0 <27" }
+  "engines": {
+    "node": ">=26.13.0 <27"
+  }
 }

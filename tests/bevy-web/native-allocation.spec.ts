@@ -175,7 +175,7 @@ test('allocation arrows repeat from sampled holds and ignore a tap between polls
 test.describe('allocation background loading', () => {
   test.use({ serviceWorkers: 'block' });
 
-  test('allocation keeps the submitted preview until the new panel is ready', async ({ page }, info) => {
+  test('allocation keeps the complete preview until the new panel is ready', async ({ page }, info) => {
     const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8')) as {
       resources: Record<string, { sha256: string }>;
       objects: { sha256: string; path: string }[];
@@ -197,13 +197,21 @@ test.describe('allocation background loading', () => {
       const canvas = page.locator('#game-canvas');
       const panelPixel = () => canvas.evaluate((element: HTMLCanvasElement) =>
         Array.from(element.getContext('2d')!.getImageData(199, 100, 1, 1).data).slice(0, 3));
+      const confirm = (await diagnostic(page)).controls.find(control => control.id === 'allocation-confirm')!;
+      const { x, y, width, height } = confirm.bounds;
+      const buttonEdge = async () => Buffer.from(await canvas.evaluate((element: HTMLCanvasElement, { x, y, height }) =>
+        Array.from(element.getContext('2d')!.getImageData(x, y, 20, height).data), { x, y, height }));
       const before = (await inspectState(page)).state;
       expect(await panelPixel()).toEqual([222, 107, 41]);
+      await page.mouse.move(x + width / 2, y + height / 2);
+      await ready(page);
+      const beforeButton = await buttonEdge();
       await control(page, '确定', false);
       await expect.poll(() => requested).toBe(true);
       await expect.poll(async () => (await diagnostic(page)).loading).toBe(true);
       await expect.poll(async () => (await inspectState(page)).presentation.profile._allocation.phase).toBe('allocate');
       const waiting = await panelPixel();
+      expect((await buttonEdge()).equals(beforeButton)).toBe(true);
       await canvas.screenshot({ path: info.outputPath('allocation-waiting.png') });
 
       release();
@@ -215,7 +223,7 @@ test.describe('allocation background loading', () => {
       expect(errors).toEqual([]);
     } finally {
       release();
-      await page.unroute(match);
+      await page.unrouteAll({ behavior: 'wait' });
     }
   });
 });

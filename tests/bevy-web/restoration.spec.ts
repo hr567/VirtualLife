@@ -127,7 +127,7 @@ for(const id of ['payday-promotion','payday-demotion','payday-mastery'])test(`re
   expect(logs).toEqual([]);
 });
 
-test('restored startup and new-life movies decode, keep scanlines and skip through original Escape input',async({page},info)=>{
+test('restored startup and new-life movies decode and skip through original Escape input',async({page},info)=>{
   const logs=consoleErrors(page);
   const requests:string[]=[];page.on('request',request=>requests.push(request.url()));
   test.setTimeout(180_000);const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));

@@ -50,14 +50,9 @@ pub(super) fn compose(
     if matches!(phase, "summary" | "movie" | "credits" | "endImage") {
         f.requests.push(SceneRequest::CursorHidden(true));
     }
-    if st["credits"]["beforeRotation"].is_object() {
-        let mut old = SceneFrame::default();
-        draw_credit_text(&mut old, &st["credits"]["beforeRotation"], &rules["credits"]);
-        f.credits_before_rotation = Some(old.texts);
-    }
     match phase {
         "summary" => {
-            palette_exit(f, 0x0044E7C6, true);
+            f.hold_on_exit = true;
             summary(f, &st["summary"], &c.rules["endingSummary"]);
             control(
                 f,
@@ -100,8 +95,8 @@ pub(super) fn compose(
                 f.sprites[index].y = (480 - n(image_meta, "/height")) / 2;
                 f.sprites[index].transparent = Transparency::Opaque;
                 f.palette = Some(f.sprites[index].resource_id.clone());
-                f.palette_ops.extend([NativePaletteOp::Darken, NativePaletteOp::Restore]);
-                f.palette_exit = Some(END_IMAGE_PALETTE_EXIT);
+                f.hold_on_exit = true;
+                f.hold_while_loading = true;
             }
             control(
                 f,
@@ -231,7 +226,6 @@ pub(super) fn movie(f: &mut SceneFrame, st: &Value, rules: &Value) {
             n(video, "/width").max(0) as u32,
             n(video, "/height").max(0) as u32,
         ),
-        scanlines: b(video, "/scanlines"),
     });
     if phase == "subtitles" {
         if let Some(index) = movie["displayedSubtitle"].as_u64() {
@@ -334,7 +328,8 @@ fn draw_credit_text(f: &mut SceneFrame, st: &Value, credits: &Value) {
 }
 
 fn reincarnation(f: &mut SceneFrame, rules: &Value, ui: &PresentationState) {
-    f.palette_exit = Some(REINCARNATION_PALETTE_EXIT);
+    f.hold_on_exit = true;
+    f.hold_while_loading = true;
     // 0041c040 constructs end_mouse before entering its input loop. Keep it
     // resident even before the first mouse move places the cursor on screen;
     // loading it during that press would clear the captured choice input.
@@ -506,7 +501,7 @@ mod tests {
         );
     }
     #[test]
-    fn movie_frame_uses_saved_display_time_and_native_scanlines() {
+    fn movie_frame_uses_saved_display_time_and_bounds() {
         let mut frame = SceneFrame::default();
         let rules = json!({"movie":"movie.webm","outro":"outro.webm","lossOutro":"loss.webm","music":"music.wav","video":{"x":0,"y":60,"width":640,"height":360,"scanlines":true}});
         let state = json!({"phase":"movie","victory":true,"movie":{"phase":"outro","clockMs":4000,"displayedVideoTimeMs":1234}});
@@ -515,7 +510,6 @@ mod tests {
         assert_eq!(video.resource_id, "outro.webm");
         assert_eq!(video.time_ms, 1234);
         assert_eq!(video.bounds, Rect::new(0, 60, 640, 360));
-        assert!(video.scanlines);
         let mut loss = state.clone();
         loss["victory"] = json!(false);
         let mut frame = SceneFrame::default();

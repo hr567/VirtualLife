@@ -46,7 +46,39 @@ test('a relationship answer release on the shared edge checks both rows in order
   await page.mouse.move(312, b.bounds.y);
   await ready(page);
   await page.mouse.down(); await ready(page);
-  await page.mouse.up(); await ready(page);
+  const prompts = await page.evaluateHandle(() => {
+    const context = document.querySelector<HTMLCanvasElement>('#game-canvas')!.getContext('2d')!;
+    const hashPrompt = (image: ImageData) => {
+      let hash = 2166136261;
+      for (let y = 371; y < 403; y++) {
+        for (let x = 112 * 4; x < 522 * 4; x++) {
+          hash = Math.imul(hash ^ image.data[y * 640 * 4 + x]!, 16777619);
+        }
+      }
+      return hash >>> 0;
+    };
+    const proto = CanvasRenderingContext2D.prototype;
+    const put = proto.putImageData;
+    const initial = hashPrompt(context.getImageData(0, 0, 640, 480));
+    let first: number | undefined;
+    proto.putImageData = function (image, ...args: number[]) {
+      if (image.width === 640 && image.height === 480) first ??= hashPrompt(image);
+      Reflect.apply(put, this, [image, ...args]);
+    };
+    return { initial, first: () => first, current: () => hashPrompt(context.getImageData(0, 0, 640, 480)),
+      stop: () => { proto.putImageData = put; } };
+  });
+  try {
+    await page.mouse.up(); await ready(page);
+    const submitted = await prompts.evaluate(trace => ({
+      initial: trace.initial, first: trace.first(), current: trace.current(),
+    }));
+    expect(submitted.current).not.toBe(submitted.initial);
+    expect(submitted.first).toBe(submitted.current);
+  } finally {
+    await prompts.evaluate(trace => trace.stop());
+    await prompts.dispose();
+  }
   const after = await inspectState(page);
   expect(after.state.pending.state.questionIndex).toBe(1);
   expect(after.state.pending.state.correct).toBe(Number(before.state.pending.state.answerPositions[0] === 0));
@@ -115,9 +147,11 @@ for (const row of cases) {
 type MouseEdge = { mouse: 'down' | 'up' };
 type MixedEvent = KeyEvent | MouseEdge;
 const click: MixedEvent[] = [{ mouse: 'down' }, { mouse: 'up' }];
-const pointerCases: Array<{ name: string; selected: number; events: MixedEvent[]; answer: number }> = [
+const pointerCases: Array<{ name: string; selected: number; events: MixedEvent[]; answer: number; splitAfter?: number }> = [
   { name: 'one selected-row release reaches the production pointer reader', selected: 1, events: click, answer: 1 },
   { name: 'two releases on a selected row submit only the first question', selected: 1, events: [...click, ...click], answer: 1 },
+  { name: 'two releases on an unselected row submit it in the same poll', selected: 0, events: [...click, ...click], answer: 1 },
+  { name: 'a second press in the first poll still allows the next release to submit', selected: 0, events: [...click, ...click], answer: 1, splitAfter: 3 },
   { name: 'a selected correct row overrides a simultaneous wrong key', selected: 1, events: [down('KeyA', 'a'), ...click], answer: 1 },
   { name: 'mouse priority also holds when its DOM events precede the wrong key', selected: 1, events: [...click, down('KeyA', 'a')], answer: 1 },
   { name: 'navigation then the matching row release submits after keyboard selection', selected: 0, events: [down('ArrowDown', 'ArrowDown'), ...click], answer: 1 },
@@ -127,8 +161,7 @@ const pointerCases: Array<{ name: string; selected: number; events: MixedEvent[]
 for (const row of pointerCases) {
   test(`relationship pointer batch: ${row.name}`, async ({ page }, info) => {
     const errors = await open(page); await freeze(page); await firstQuestion(page);
-    // Initialize the newly entered question before selecting a row. Its first
-    // visible clock update resets the original cursor to row zero.
+    // Expire earlier releases before selecting the row for this batch.
     await page.evaluate(() => window.__virtualLifeBevy!.input!({ frameMs: 600 }));
     await ready(page);
     const initial = await inspectState(page);
@@ -155,7 +188,7 @@ for (const row of pointerCases) {
     const point = { x: canvas.x + answer.bounds.x + 200, y: canvas.y + answer.bounds.y + 8 };
     await page.mouse.move(point.x, point.y); await ready(page);
     const before = await inspectState(page);
-    const events = await page.evaluate(({ events, point }) => {
+    const events = await page.evaluate(async ({ events, point, splitAfter }) => {
       const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
       const observed: Array<{ type: string; code?: string; button?: number; isTrusted: boolean; sequence: unknown }> = [];
       const observe = (event: Event) => observed.push({ type: event.type,
@@ -166,7 +199,7 @@ for (const row of pointerCases) {
       for (const type of types) canvas.addEventListener(type, observe, { capture: true });
       // winit's web backend registers pointerdown/up, not mousedown/up.
       // Both DOM event families are synthetic and share this single JS task.
-      for (const event of events) {
+      for (const [index, event] of events.entries()) {
         if ('mouse' in event) canvas.dispatchEvent(new PointerEvent(`pointer${event.mouse}`, {
           pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0,
           buttons: event.mouse === 'down' ? 1 : 0, clientX: point.x, clientY: point.y,
@@ -175,10 +208,13 @@ for (const row of pointerCases) {
         else canvas.dispatchEvent(new KeyboardEvent(event.down ? 'keydown' : 'keyup', {
           code: event.code, key: event.key, bubbles: true, cancelable: true, composed: true, repeat: false,
         }));
+        if (index + 1 === splitAfter) {
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        }
       }
       for (const type of types) canvas.removeEventListener(type, observe, { capture: true });
       return observed;
-    }, { events: inputs, point });
+    }, { events: inputs, point, splitAfter: row.splitAfter });
     await ready(page);
     const after = await inspectState(page);
     await info.attach('relationship-pointer-batch.json', {

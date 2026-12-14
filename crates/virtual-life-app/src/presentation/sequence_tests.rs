@@ -395,7 +395,7 @@ fn clock_fixture() -> (Value, Value, Value) {
 }
 
 #[test]
-fn rolling_into_an_event_updates_map_effects_and_submits_before_rotating_the_palette() {
+fn rolling_into_an_event_keeps_decoration_and_palette_cycle_timing() {
     let (mut manifest, maps, snapshot) = clock_fixture();
     manifest["resources"]["install/ani/pm06a15.flc"] = json!({"sha256":"dice"});
     manifest["objects"].as_array_mut().unwrap().push(json!({"sha256":"dice","media":{"frames":5}}));
@@ -410,7 +410,6 @@ fn rolling_into_an_event_updates_map_effects_and_submits_before_rotating_the_pal
 
     update_presentation(&c, &event, &mut ui, 100);
     let boundary = compose(&c, &event, &ui);
-    assert!(boundary.prior_frames.is_empty());
     assert_eq!(boundary.palette_overrides, idle.palette_overrides);
     assert_eq!(ui.runtime.map.decorations[0].displayed_frame, 0);
 
@@ -418,13 +417,9 @@ fn rolling_into_an_event_updates_map_effects_and_submits_before_rotating_the_pal
     let rotated = compose(&c, &event, &ui);
     assert_eq!(ui.runtime.map.decorations[0].displayed_frame, 1);
     assert_ne!(rotated.palette_overrides, idle.palette_overrides);
-    assert_eq!(rotated.prior_frames.len(), 1);
-    assert_eq!(rotated.prior_frames[0].palette_overrides, idle.palette_overrides);
-    assert_eq!(rotated.prior_frames[0].sprites, rotated.sprites);
 
     update_presentation(&c, &event, &mut ui, 1);
     let following = compose(&c, &event, &ui);
-    assert!(following.prior_frames.is_empty());
     assert_eq!(following.palette_overrides, rotated.palette_overrides);
 }
 
@@ -596,7 +591,7 @@ fn fps_uses_original_map_digits_and_stays_out_of_unrelated_screens() {
         assert_eq!(fps.text, "42");
         assert_eq!(fps.bounds, Rect::new(501, 26, 80, 16));
         assert!(matches!(fps.font, TextFont::Original));
-        assert_eq!(fps.palette_index, Some(1));
+        assert_eq!(fps.color, [255, 0, 127, 255]);
     }
     for screen in [Screen::Menu, Screen::Profile, Screen::Options, Screen::MapOverview] {
         ui.screen = screen;

@@ -489,11 +489,7 @@ pub(super) fn compose(
     if show_cannon {
         let cannon = sprite(f, "dice-cannon", "install/ani/pm06a14.flc", 544, 373, 105);
         f.sprites[cannon].transparent = Transparency::FirstPixel;
-        f.sprites[cannon].frame = if ui.runtime.map.cannon_wrapped {
-            n(&c.media("install/ani/pm06a14.flc"), "/frameCount").max(1) as u32 - 1
-        } else {
-            ui.runtime.map.cannon_frame
-        };
+        f.sprites[cannon].frame = ui.runtime.map.cannon_frame;
     }
     let controlled = b(snapshot, "/canChooseDie");
     // 00408cfd draws all eight choices whenever workstar or the native spirit
@@ -537,12 +533,18 @@ pub(super) fn compose(
     );
     f.controls.last_mut().unwrap().enabled =
         s(snapshot, "/phase") == "playing" && snapshot["pending"].is_null();
-    // 00410030 draws only the integer counter through 0040e660/0040e580,
-    // at (501,26), using the map's current palette index 1. Keeping this in
-    // map composition also preserves it inside captured zoom frames, while
-    // menus, N1 pages and the bare light/transformation captures omit it.
-    let show_fps = matches!(ui.screen, Screen::Game | Screen::Help) && super::map_fps_visible(ui);
-    paint_map_fps(f, &ui.profile, show_fps);
+    if matches!(ui.screen, Screen::Game | Screen::Help) && b(&ui.profile, "/_showFps") {
+        text(
+            f,
+            "frame-rate",
+            n(&ui.profile, "/_fps").to_string(),
+            Rect::new(501, 26, 80, 16),
+            [255, 0, 127, 255],
+        );
+        let fps = f.texts.last_mut().unwrap();
+        fps.font = TextFont::Original;
+        fps.z = 110;
+    }
     music(f, c, snapshot);
     if s(snapshot, "/pending/kind") == "allocation" {
         super::native_allocation::compose(f, c, snapshot, ui);
@@ -564,18 +566,6 @@ pub(super) fn compose(
         );
     }
 }
-pub(crate) fn paint_map_fps(f: &mut SceneFrame, profile: &Value, visible: bool) {
-    f.texts.retain(|text| text.id != "frame-rate");
-    if visible {
-        text(f, "frame-rate", n(profile, "/_fps").to_string(),
-            Rect::new(501, 26, 80, 16), [0, 0, 0, 255]);
-        let fps = f.texts.last_mut().unwrap();
-        fps.font = TextFont::Original;
-        fps.palette_index = Some(1);
-        fps.z = 110;
-    }
-}
-
 pub(super) fn music(f: &mut SceneFrame, c: &SceneContent<'_>, snapshot: &Value) {
     // 004159a0 loads the travel map's own music from 004771d4. The map
     // snapshot also keeps transitions and system pages on the visible track.
@@ -637,7 +627,7 @@ pub(super) fn event(
     let background_effect = super::n1_palette::background_effect(n(scene, "/backgroundMode"), ui.runtime.background.frame);
     let pattern = c.resolve(s(scene, "/patternResource"));
     if pattern == "install/bmp/missionbg.bmp" {
-        palette_exit(f, 0x004190B2, true);
+        f.hold_on_exit = true;
     }
     if !pattern.is_empty() {
         let media = c.media(&pattern);
@@ -964,14 +954,14 @@ pub(super) fn overview(
             && (special || n(v, "/index") == stage)
     });
     if let Some(meta) = meta {
-        let index_map = native_overview::configure(f, snapshot, meta);
+        f.palette = Some("install/bmp/empty.bmp".into());
+        f.palette_sections.push(("install/bmp/pm06a010.bmp".into(), 222, 254));
         for (i, tile) in a(meta, "/tiles").iter().enumerate() {
             if let Some(index) = image(f, &format!("overview-{i}"), tile, 0) {
                 f.sprites[index].width = Some(n(meta, "/tileWidth") as u32);
                 f.sprites[index].height = Some(n(meta, "/tileHeight") as u32);
                 f.sprites[index].transparent = Transparency::Opaque;
-                f.sprites[index].direct_draw_sampling = true;
-                f.sprites[index].index_map = index_map.clone();
+                f.sprites[index].palette = Some(f.sprites[index].resource_id.clone());
             }
         }
         let cols = n(meta, "/columns").max(1);
@@ -986,7 +976,7 @@ pub(super) fn overview(
         let y = camera.1 / rows;
         let width = n(meta, "/tileWidth");
         let height = n(meta, "/tileHeight");
-        native_overview::draw_border(f, x, y, width, height, 242 + ui.runtime.overview_color);
+        native_overview::draw_border(f, x, y, width, height);
         let markers = &c.rules["mapOverview"]["markers"];
         let player = (x + width / 2 - 24, y + height / 2 - 48);
         let mut marker = markers[0].clone();

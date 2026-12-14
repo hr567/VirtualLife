@@ -342,10 +342,6 @@ pub fn plan(
         p.collect(&status[key]);
     }
     p.collect(&status["portraits"][portrait]);
-    let variant = status["hpGdi"]["portraitVariants"][portrait]
-        .as_u64()
-        .unwrap_or(0) as usize;
-    p.collect(&status["hpGdi"]["variants"][variant]);
     if let Some(current) = current {
         let turns = number(current, "stageTurns", 0);
         if !life.is_null() && turns > 0 && turns - number(life, "stageTurn", 0) <= 5 {

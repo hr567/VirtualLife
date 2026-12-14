@@ -2,26 +2,23 @@
 //! final-battle timing. End-to-end native fixtures cover the caller's schedule.
 use super::*;
 
-// Closed-form distance to the snap band; deliberately no per-step loop or LUT.
 fn expected_channel(value: u8, target: u8, steps: u8) -> u8 {
-    let distance = i16::from(target) - i16::from(value);
-    let approach_steps = ((distance.abs() - 5).max(0) + 2) / 3;
-    if i16::from(steps) <= approach_steps {
-        (i16::from(value) + distance.signum() * 3 * i16::from(steps)) as u8
-    } else {
-        target
-    }
+    (0..steps).fold(value, |color, _| {
+        match i16::from(color) - i16::from(target) {
+            difference if difference > 5 => color - 3,
+            difference if difference < -5 => color + 3,
+            _ => target,
+        }
+    })
 }
 
 fn expected_color(mut color: [u8; 4], index: u8, ops: &[NativePaletteOp]) -> [u8; 4] {
     if index != 0 {
-        let source = color;
         for &op in ops {
             for channel in 0..3 {
                 let (target, steps) = match op {
                     NativePaletteOp::Toward { target, steps } => (target[channel], steps),
-                    NativePaletteOp::Darken => (0, 83),
-                    NativePaletteOp::Restore => (source[channel], 83),
+                    NativePaletteOp::Darken | NativePaletteOp::Restore => continue,
                 };
                 color[channel] = expected_channel(color[channel], target, steps);
             }
@@ -72,24 +69,11 @@ fn native_palette_channels_match_closed_form_for_every_byte_and_native_step() {
         target: [255, 0, 0], steps: 83,
     }]);
     assert_eq!(indexed_palette_color([0, 255, 255, 17], Some(1), Some(&red)), [249, 6, 6, 17]);
-    let ordered = [
-        NativePaletteOp::Toward { target: [255, 0, 0], steps: 83 },
-        NativePaletteOp::Darken,
-    ];
-    assert_eq!(indexed_palette_color([252, 252, 252, 255], Some(255),
-        Some(&NativePaletteLookup::new(&ordered))), [6, 0, 0, 255]);
-    assert_eq!(indexed_palette_color([252, 252, 252, 255], Some(255),
-        Some(&NativePaletteLookup::new(&[ordered[1], ordered[0]]))), [252, 0, 0, 255]);
-
-    let dark = NativePaletteLookup::new(&[NativePaletteOp::Darken]);
-    let restored = NativePaletteLookup::new(&[NativePaletteOp::Darken, NativePaletteOp::Restore]);
-    for value in 0..=255_u8 {
-        let input = [value, 255 - value, value, 17];
-        assert_eq!(indexed_palette_color(input, Some(0), Some(&dark)), input);
-        assert_eq!(indexed_palette_color(input, Some(1), Some(&dark)),
-            expected_color(input, 1, &[NativePaletteOp::Darken]));
-        assert_eq!(indexed_palette_color(input, Some(1), Some(&restored)), input);
-    }
+    let mut stored = serde_json::to_value(SceneFrame::default()).unwrap();
+    stored["palette_ops"] = serde_json::json!(["Darken", "Restore"]);
+    let stored: SceneFrame = serde_json::from_value(stored).unwrap();
+    let lookup = NativePaletteLookup::new(&stored.palette_ops);
+    assert_eq!(indexed_palette_color([252, 12, 38, 255], Some(1), Some(&lookup)), [252, 12, 38, 255]);
 }
 
 #[test]
@@ -143,17 +127,6 @@ fn native_palette_uses_all_destination_indices_and_never_infers_rgba_provenance(
     canvas.compose(&scene, &mut bank);
     assert_eq!(pixel(&canvas, 0, 0), palette[0]);
     assert_eq!(pixel(&canvas, 1, 0), palette[1]);
-    let CanvasSubmission::Darken { rgba, protected_pixels, writes } =
-        CanvasSubmission::darken_front(&mut bank, &scene)
-    else {
-        panic!("expected a front-surface darken submission");
-    };
-    assert_eq!(writes, 83);
-    assert_eq!(rgba, canvas.rgba);
-    assert_eq!(&protected_pixels[..2], &[1, 0]);
-    assert_eq!(protected_pixels[256], 1);
-    assert_eq!(protected_pixels[(3 * WIDTH) as usize], 0);
-    assert_eq!(protected_pixels[(4 * WIDTH) as usize], 0);
 }
 
 #[test]
@@ -268,7 +241,6 @@ fn native_palette_reaches_indexed_fills_text_edges_and_only_once_before_frame_st
     scene.transform = Some(FrameTransform {
         source: Rect::new(0, 0, 4, 1),
         destination: Rect::new(20, 20, 8, 2),
-        direct_draw_sampling: false,
     });
     canvas.compose(&scene, &mut bank);
     assert_eq!(pixel(&canvas, 20, 20), [40, 50, 60, 255]);

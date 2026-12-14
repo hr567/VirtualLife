@@ -90,22 +90,12 @@ pub(super) fn compose(
 ) {
     let state = &snapshot["pending"]["state"];
     let name = s(snapshot, "/pending/game");
-    let exit = match name {
-        "gas" => Some((0x00427406, true)),
-        "tracking" => Some((0x0042965F, true)),
-        "firebee" => Some((0x00446CB7, true)),
-        "fire" => Some((0x0044FC0E, false)),
-        "hammer" => Some((0x00455E8F, false)),
-        _ => None,
-    };
-    if let Some((call, clears_front)) = exit {
-        palette_exit(f, call, clears_front);
-    }
+    f.hold_on_exit |= matches!(name, "gas" | "tracking" | "firebee" | "fire" | "hammer");
     match name {
         "tracking" => tracking(f, c, state, ui),
         "hammer" => hammer(f, state, ui),
         "fist" => fist(f, state),
-        "gas" => gas(f, state, ui),
+        "gas" => gas(f, state),
         "fire" => fire(f, state),
         "firebee" => firebee(f, state),
         "spiritSlots" => {
@@ -300,12 +290,7 @@ fn tracking(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value, ui: &Presentat
             let y = st["drawnSummaryY"].as_i64().map_or_else(|| n(st, "/summaryY"), |y| y as i32);
             bmp(f, "tracking-loss", "gbs", "gas04", 149, y, 30, None);
         }
-        if phase == "summaryShake" {
-            let offsets = [15, -15, 10, -10, 7, -7, 5, -5, 3, -3, 2, -2, 1, -1, 0, 0];
-            if !b(st, "/shakeEntry") {
-                f.offset = (0, 15 + offsets.get(n(st, "/shakeFrame").max(0) as usize).copied().unwrap_or(0));
-            }
-        } else {
+        if phase != "summaryShake" {
             action(f, "tracking-summary", "完成五物追踪", Rect::new(0, 0, 0, 0), "finishSummary", None, &["Enter"]);
         }
         return;
@@ -746,28 +731,6 @@ fn fist(f: &mut SceneFrame, st: &Value) {
             None,
         );
     }
-    if phase == "lostShake" {
-        let mut offsets = vec![];
-        for bounce in 0..8 {
-            offsets.push(0);
-            let mut y = 12 - bounce * 12 / 8;
-            let mut velocity = y - 2;
-            while y > 0 {
-                offsets.push(-y);
-                y += velocity;
-                velocity -= 2;
-            }
-        }
-        f.offset = (
-            0,
-            offsets
-                .get(n(st, "/lossShakeFrame").max(0) as usize)
-                .copied()
-                .unwrap_or(-2),
-        );
-    } else if phase == "lostWait" {
-        f.offset = (0, -2);
-    }
     if phase == "playing" {
         let first = f.controls.len();
         held(
@@ -816,22 +779,11 @@ fn fist(f: &mut SceneFrame, st: &Value) {
         sound(f, "fist-music", "install/fistgame/gbsf11.wav", true, 0);
     }
 }
-fn gas(f: &mut SceneFrame, st: &Value, ui: &PresentationState) {
-    let phase = s(st, "/phase");
-    if phase == "lostShake" {
-        if let Some(old) = &ui.runtime.gas_shake_scene {
-            gas(f, old, ui);
-        }
-        let shake = [15, -15, 10, -10, 7, -7, 5, -5, 3, -3, 2, -2, 1, -1, 0, 0];
-        f.offset = (
-            0,
-            15 + shake
-                .get(n(st, "/shakeFrame").max(0) as usize)
-                .copied()
-                .unwrap_or(0),
-        );
-        return;
-    }
+fn gas(f: &mut SceneFrame, st: &Value) {
+    let phase = match s(st, "/phase") {
+        "lostShake" => "lostFall",
+        phase => phase,
+    };
     if phase == "ready" {
         sound(f, "gas-ready", "install/sound/gb/gbsa03.wav", true, 0);
     } else {
@@ -1768,11 +1720,12 @@ mod original_input_tests {
             assert_eq!(game.phase, if correct == 0 { TrackingPhase::Finished } else { TrackingPhase::Reward });
         }
         game.phase = TrackingPhase::SummaryShake; game.correct = 0; game.summary_y = 200;
-        for (shake, offset) in [30, 0, 25, 5, 22, 8, 20, 10, 18, 12, 17, 13, 16, 14, 15, 15].into_iter().enumerate() {
+        for shake in [0, 8, 15] {
             game.shake_frame = shake;
-            let shake_frame = frame("tracking", serde_json::to_value(&game).unwrap());
-            assert_eq!(shake_frame.offset, (0, offset));
-            assert!(shake_frame.controls.is_empty(), "the original blocking shake never samples input");
+            let result = frame("tracking", serde_json::to_value(&game).unwrap());
+            assert_eq!(result.offset, (0, 0));
+            assert!(result.sprites.iter().any(|sprite| sprite.id == "tracking-loss"));
+            assert!(result.controls.is_empty());
         }
     }
 

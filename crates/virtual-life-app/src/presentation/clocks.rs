@@ -63,8 +63,8 @@ pub(crate) fn update_options_back(ui: &mut PresentationState, elapsed_ms: u32) {
         return;
     }
     ui.runtime.options_elapsed += elapsed;
-    if ui.screen == Screen::Saves && ui.saves.confirm && ui.saves.confirmation_backdrop.is_some() {
-        // Uptime continues while the confirmation displays the captured list.
+    if ui.screen == Screen::Saves && ui.saves.confirm {
+        // Pause the decorative Back animation behind the modal.
         return;
     }
     if ui.runtime.options_elapsed > 114 {
@@ -93,16 +93,10 @@ pub fn update_presentation(
     super::preload::update(c, snapshot, ui);
     update_options_back(ui, elapsed_ms);
     if ui.screen == Screen::MapOverview && !ui.runtime.overview_first {
-        if let Some(color) = ui.runtime.overview_pending_color.take() {
-            ui.runtime.overview_color = color;
-        }
         ui.runtime.overview_elapsed += u64::from(elapsed_ms);
         if ui.runtime.overview_elapsed > 100 {
             ui.runtime.overview_elapsed = 0;
             ui.runtime.overview_frame += 1;
-            // The border advances after drawing, while the marker's new
-            // frame is used by the current iteration.
-            ui.runtime.overview_pending_color = Some((ui.runtime.overview_color + 1) % 5);
         }
     }
     if ui.screen == Screen::Game && ["dialogue", "choice"].contains(&s(snapshot, "/pending/kind")) {
@@ -114,27 +108,6 @@ pub fn update_presentation(
         };
     }
     let round = n(snapshot, "/pending/state/round");
-    if s(snapshot, "/pending/kind") == "relationship"
-        && s(snapshot, "/pending/state/phase") == "question"
-    {
-        let key = format!(
-            "{}:{}",
-            snapshot["pending"]["state"]["selectedPerson"],
-            snapshot["pending"]["state"]["questionIndex"]
-        );
-        if ui.runtime.relationship_question != key {
-            ui.runtime.relationship_question = key;
-            ui.profile["_relationshipAnswer"] = json!(0);
-        }
-    } else {
-        ui.runtime.relationship_question.clear();
-    }
-    if s(snapshot, "/pending/game") == "gas"
-        && s(snapshot, "/pending/state/phase") == "lostShake"
-        && s(&ui.runtime.previous_snapshot, "/pending/state/phase") != "lostShake"
-    {
-        ui.runtime.gas_shake_scene = Some(ui.runtime.previous_snapshot["pending"]["state"].clone());
-    }
     if s(snapshot, "/pending/game") == "tracking" && ui.runtime.tracking_round != round {
         ui.runtime.tracking_round = round;
         ui.runtime.tracking_transformed = false;
@@ -169,35 +142,30 @@ mod map_snapshot_tests {
     use super::*;
 
     #[test]
-    fn overview_draws_before_colour_update_but_after_marker_update() {
-        let source: Value = serde_json::from_str(include_str!(
-            "../../../../tests/fixtures/original-map-lifecycle.json"
-        )).unwrap();
-        let loop_rows = source["overviewTiming"]["drawLoop"].as_array().unwrap();
-        assert!(loop_rows.iter().any(|row| row["address"] == "00402D11" && row["instruction"] == "call 00458DB0"));
-        assert!(loop_rows.iter().any(|row| row["address"] == "00402D34" && row["instruction"] == "jbe 00402D4C"));
+    fn overview_marker_waits_for_first_draw_and_reads_legacy_border_fields() {
         let c = SceneContent { manifest: &Value::Null, maps: &Value::Null, rules: &Value::Null };
         let mut ui = PresentationState { screen: Screen::MapOverview, ..Default::default() };
         crate::presentation::reset_overview_clock(&mut ui);
-        for (elapsed, color, frame) in [(5000,0,0),(0,1,0),(100,1,0),(1,1,1),(0,2,1),(5000,2,2),(0,3,2)] {
+        for (elapsed, frame) in [(5000, 0), (0, 0), (100, 0), (1, 1), (0, 1), (5000, 2)] {
             update_presentation(&c, &Value::Null, &mut ui, elapsed);
-            assert_eq!((ui.runtime.overview_color, ui.runtime.overview_frame), (color, frame));
+            assert_eq!(ui.runtime.overview_frame, frame);
             crate::presentation::finish_overview_submission(&mut ui);
             let mut restored: PresentationState = serde_json::from_value(json!(&ui)).unwrap();
             update_presentation(&c, &Value::Null, &mut restored, 1);
             let mut uninterrupted = ui.clone();
             update_presentation(&c, &Value::Null, &mut uninterrupted, 1);
-            assert_eq!(json!(restored), json!(uninterrupted), "pending colour survives a presentation round trip");
+            assert_eq!(json!(restored), json!(uninterrupted), "the marker clock survives a presentation round trip");
         }
         ui.screen = Screen::Game;
         update_presentation(&c, &Value::Null, &mut ui, 1);
         ui.screen = Screen::MapOverview;
         crate::presentation::reset_overview_clock(&mut ui);
         update_presentation(&c, &Value::Null, &mut ui, 1000);
-        assert_eq!((ui.runtime.overview_color, ui.runtime.overview_frame), (0, 0));
+        assert_eq!(ui.runtime.overview_frame, 0);
         let mut legacy = json!(&ui);
         legacy["runtime"].as_object_mut().unwrap().remove("overview_first");
-        legacy["runtime"].as_object_mut().unwrap().remove("overview_pending_color");
+        legacy["runtime"]["overview_color"] = json!(4);
+        legacy["runtime"]["overview_pending_color"] = json!(0);
         assert!(serde_json::from_value::<PresentationState>(legacy).is_ok());
     }
 
@@ -256,9 +224,14 @@ mod map_snapshot_tests {
             maps: &maps,
             rules: &Value::Null,
         };
-        let snapshot = json!({"mapId":"test","tileId":0,"pending":null,"mapDecorations":{"loadSerial":1,"delaysMs":[5000]},
+        let snapshot = json!({"mapId":"test","tileId":0,"phase":"playing","pending":null,"mapDecorations":{"loadSerial":1,"delaysMs":[5000]},
             "spirits":{"active":0,"positions":[{"row":0,"column":0}]}});
         let original = snapshot.clone();
+        let cannon_frame = |ui: &PresentationState| {
+            let mut frame = crate::scene::SceneFrame::default();
+            super::super::map::compose(&mut frame, &c, &snapshot, ui);
+            frame.sprites.iter().find(|sprite| sprite.id == "dice-cannon").map(|sprite| sprite.frame)
+        };
         let mut ui = PresentationState {
             screen: Screen::Game,
             ..Default::default()
@@ -267,7 +240,7 @@ mod map_snapshot_tests {
         update_presentation(&c, &snapshot, &mut ui, 101);
         assert_eq!(ui.runtime.map.decorations[0].displayed_frame, 1);
         assert_eq!(ui.runtime.map.spirit_frame(0, 0), 1);
-        assert!(ui.runtime.map.cannon_visible);
+        assert_eq!(cannon_frame(&ui), Some(0));
         ui.runtime.map.cannon_frame = 6;
         ui.runtime.map.cannon_animating = true;
 
@@ -295,20 +268,18 @@ mod map_snapshot_tests {
         update_presentation(&c, &snapshot, &mut ui, 101);
         assert_eq!(ui.runtime.map.decorations[0].displayed_frame, 2);
         assert_eq!(ui.runtime.map.spirit_frame(0, 0), 2);
-        assert!(!ui.runtime.map.cannon_visible);
+        assert_eq!(cannon_frame(&ui), None);
         update_presentation(&c, &snapshot, &mut ui, 101);
         assert_eq!(ui.runtime.map.decorations[0].displayed_frame, 2);
         assert_eq!(ui.runtime.map.spirit_frame(0, 0), 3);
-        assert!(ui.runtime.map.cannon_visible);
-        assert_eq!(ui.runtime.map.cannon_frame, 6);
-        assert!(ui.runtime.map.cannon_counter_reset);
+        assert_eq!(cannon_frame(&ui), Some(6));
         update_presentation(&c, &snapshot, &mut ui, 101);
         assert_eq!(ui.runtime.map.decorations[0].displayed_frame, 3);
         assert_eq!(ui.runtime.map.spirit_frame(0, 0), 4);
         assert_eq!(super::super::motion(&ui).unwrap().snapshot, original);
         update_presentation(&c, &snapshot, &mut ui, 101);
         assert!(!super::super::motion_active(&ui));
-        assert!(ui.runtime.map.cannon_visible);
+        assert_eq!(cannon_frame(&ui), Some(0));
         assert_eq!(ui.runtime.map.decorations[0].displayed_frame, 4);
         assert_eq!(ui.runtime.map.spirit_frame(0, 0), 5);
         assert_eq!(snapshot, original);
@@ -648,8 +619,6 @@ fn update_map_frame(
         return;
     };
     let motion = super::motion(ui);
-    let displaying_die = motion.and_then(|motion| motion.frames.get(motion.cursor))
-        .is_some_and(|pose| pose.die.is_some());
     let lottery = s(snapshot, "/pending/game") == "spiritSlots";
     // 00410030 still redraws the map on the final slowdown iteration.
     // The following Sleep(1000) keeps the submitted map and slot indices.
@@ -663,7 +632,7 @@ fn update_map_frame(
         let actor = super::map::actor_position(map, snapshot);
         super::map::camera_for_snapshot(ui, snapshot, actor)
     });
-    if map_active && !ui.runtime.reincarnation_map_fps {
+    if map_active {
         super::sample_map_fps(&mut ui.profile);
     }
     let state = &mut ui.runtime.map;
@@ -671,18 +640,10 @@ fn update_map_frame(
     // already account for the preceding map clock; only new time may advance.
     state.last_draw_clock.get_or_insert(state.clock);
     state.clock = state.clock.saturating_add(u64::from(dt));
-    let Some((cx, cy)) = viewport else {
-        if !super::competition::is_arrival(snapshot) {
-            state.cannon_visible = false;
-        }
-        return;
-    };
+    let Some((cx, cy)) = viewport else { return; };
     let previous_draw = state.last_draw_clock.unwrap_or(0);
     let draw_dt = state.clock.saturating_sub(previous_draw);
     state.last_draw_clock = Some(state.clock);
-    if !arrival_redraw {
-        state.cannon_visible = !displaying_die && !lottery;
-    }
     let clock = state.clock;
     for item in &mut state.decorations {
         if item.foreground {
@@ -721,10 +682,6 @@ fn update_map_frame(
             item.last_tick = Some(clock);
             item.playing = true;
         }
-    }
-    state.dice_palette_before_cycle.clear();
-    if displaying_die && state.cycles.iter().any(|cycle| cycle.due(clock)) {
-        state.dice_palette_before_cycle = super::map::cycle_overrides(map, &state.cycles).collect();
     }
     for cycle in &mut state.cycles {
         if cycle.due(clock) {
@@ -765,17 +722,10 @@ fn update_map_frame(
             state.cannon_animating = true;
         } else {
             let frames = n(&c.media("install/ani/pm06a14.flc"), "/frameCount").max(1) as u32;
-            state.cannon_frame = if std::mem::take(&mut state.cannon_counter_reset) {
-                1
-            } else {
-                state.cannon_frame + 1
-            };
-            if state.cannon_frame == frames {
+            state.cannon_frame = state.cannon_frame.saturating_add(1);
+            if state.cannon_frame >= frames {
                 state.cannon_frame = 0;
                 state.cannon_animating = false;
-                state.cannon_wrapped = true;
-            } else {
-                state.cannon_wrapped = false;
             }
         }
     }
@@ -865,7 +815,7 @@ fn profile_hover_play(ui: &mut PresentationState, released: Option<&str>, button
         _ if s(&ui.profile, "/sex") == "female" => "profile-female",
         _ => "profile-male",
     };
-    let fields = &ui.runtime.profile_field_release.buttons;
+    let fields = &ui.runtime.profile_field_buttons;
     let field_release = released.is_some_and(|id| fields.iter().any(|field| field == id));
     let pressed = |id: &str| {
         Some(id) == released.or(ui.pressed.as_deref())
@@ -1078,7 +1028,7 @@ fn update_sounds(
     if s(snapshot, "/nativeView/kind") == "statShop"
         && s(previous, "/nativeView/kind") == "statShop"
         && n(snapshot, "/nativeView/purchases") > n(previous, "/nativeView/purchases")
-        && s(&ui.profile, "/_nativePanel/phase") != super::native_panels::STAT_SHOP_PAYMENT_FRONT
+        && ui.runtime.stat_shop_growth.is_none()
     {
         add(
             "native-stat-buy",
@@ -1124,7 +1074,7 @@ fn update_sounds(
                 .to_owned(),
             );
         }
-        if school_phase == "resultBlank" {
+        if school_phase == "resultOpening" && old_school != "resultBlank" {
             add(
                 "school-result",
                 s(
@@ -1768,17 +1718,8 @@ pub(super) fn update_animations(
     ui: &mut PresentationState,
     elapsed_ms: u32,
 ) {
-    if ui.screen == Screen::Profile {
-        let returning = ui.runtime.profile_name_return.as_ref();
-        if b(&ui.profile, "/_nameDialog") || returning.is_some_and(|front| !front.submitted) {
-            // Creator objects keep their GetTickCount deadlines while the
-            // dialog and its return iteration display the old frames.
-            for clock in ui.runtime.animations.values_mut() {
-                clock.elapsed_ms = clock.elapsed_ms.saturating_add(u64::from(elapsed_ms));
-            }
-            return;
-        }
-        ui.runtime.profile_name_return = None;
+    if ui.screen == Screen::Profile && b(&ui.profile, "/_nameDialog") {
+        return;
     }
     super::native_tracking::begin_clock_update(c, snapshot, ui, elapsed_ms);
     if s(snapshot, "/pending/game") == "tracking"
@@ -1803,8 +1744,6 @@ pub(super) fn update_animations(
         None
     };
     let mut alive = std::collections::BTreeSet::new();
-    let relationship_poll_start = ui.runtime.relationship_exit_samples.as_ref()
-        .map(|_| bevy::platform::time::Instant::now());
     let n1_indicator = super::map::n1_indicator(snapshot).map(|(id, _)| id);
     for sprite in frame.sprites {
         let Some(playback) = sprite.playback.as_ref() else {
@@ -1825,7 +1764,6 @@ pub(super) fn update_animations(
         }
         let bonus = sprite.id == "bonus-animation" || sprite.id.starts_with("battle-bonus-animation-");
         let shelf_item = shelf && sprite.id.starts_with("native-item-");
-        let exit_track = RELATIONSHIP_EXIT_TRACKS.iter().position(|id| *id == sprite.id);
         let clock = ui.runtime.animations.entry(sprite.id).or_default();
         let new_resource = clock.resource != sprite.resource_id;
         if new_resource {
@@ -1853,17 +1791,6 @@ pub(super) fn update_animations(
         if clock.finished {
             continue;
         }
-        let elapsed_ms = if let Some(track) = exit_track
-            && let Some(start) = relationship_poll_start
-            && let Some(samples) = &mut ui.runtime.relationship_exit_samples
-        {
-            // 00459D92 and 00459D9A take separate millisecond samples.
-            let now = ui.time_ms.saturating_add(start.elapsed().as_millis() as u64);
-            samples[track].replace(now).map_or(elapsed_ms, |previous|
-                now.saturating_sub(previous).min(u64::from(u32::MAX)) as u32)
-        } else {
-            elapsed_ms
-        };
         clock.elapsed_ms = clock.elapsed_ms.saturating_add(u64::from(elapsed_ms));
         if sprite.playback_paused {
             continue;
@@ -1897,7 +1824,7 @@ pub(super) fn update_animations(
             ui.runtime.tracking_transformed = true;
         }
     }
-    if ui.runtime.stat_shop_growth.is_some() || s(&ui.profile, "/_nativePanel/phase") == super::native_panels::STAT_SHOP_PAYMENT_FRONT {
+    if ui.runtime.stat_shop_growth.is_some() {
         // The blocking growth loop does not update either Back animation.
         for (id, clock) in &mut ui.runtime.animations {
             if id.starts_with("native-back-") {
@@ -1905,12 +1832,6 @@ pub(super) fn update_animations(
                 alive.insert(id.clone());
             }
         }
-    }
-    let status = &snapshot["pending"]["state"];
-    let preview_polled = std::mem::take(&mut ui.runtime.status_preview_entry_poll)
-        || status["transition"].is_null() && status["openingMosaic"].is_null();
-    if super::update_hidden_status_cursor(snapshot, ui, elapsed_ms, preview_polled) {
-        alive.insert("shell-cursor".into());
     }
     if shelf || !item_shop {
         ui.runtime.item_shop_hover_x = shelf_hover;

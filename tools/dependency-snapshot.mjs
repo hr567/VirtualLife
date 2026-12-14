@@ -34,7 +34,7 @@ async function crate(name) {
   const latest = releases.sort((a, b) => compare(a.vers, b.vers)).at(-1);
   return { ecosystem: 'cargo', name, version: latest.vers, rustVersion: latest.rust_version, checksum: latest.cksum };
 }
-const tasks = ['@playwright/test', '@types/node', 'typescript', 'vite', 'pnpm'].map(name => () => npm(name));
+const tasks = ['@playwright/test', '@types/node', 'typescript', 'vite', 'pnpm', 'three', 'sharp', 'cf', '@cloudflare/vite-plugin'].map(name => () => npm(name));
 tasks.push(...['bevy', 'serde', 'serde_json', 'sha2', 'encoding_rs', 'wasm-bindgen', 'wasm-bindgen-futures', 'serde-wasm-bindgen', 'js-sys', 'web-sys'].map(name => () => crate(name)));
 const results = [];
 let cursor = 0;

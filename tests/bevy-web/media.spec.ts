@@ -362,10 +362,19 @@ test('defeat selects its original 280-frame outro and finishes at its own final 
 });
 
 async function platformVideoProbe(page: Page) {
-  await page.route('**/__video-frame-probe__', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Video frame readiness</title>' }));
-  await page.route('**/__platform-video-source__.js', route => route.fulfill({ contentType: 'text/javascript', body: readFileSync('web/platform.js') }));
+  // This page imports unbundled source. Give the browser the same package
+  // aliases as Vite and keep relative imports beside their original modules.
+  const { imports } = JSON.parse(readFileSync('package.json', 'utf8')) as { imports: Record<string, string> };
+  await page.route('**/__video-frame-probe__', route => route.fulfill({
+    contentType: 'text/html',
+    body: `<!doctype html><title>Video frame readiness</title><script type="importmap">${JSON.stringify({ imports })}</script>`,
+  }));
   await page.goto('./__video-frame-probe__');
-  const moduleUrl = new URL('./__platform-video-source__.js', page.url()).href;
+  const platform = './web/platform.js';
+  for (const path of [platform, ...Object.values(imports)]) {
+    await page.route(new URL(path, page.url()).href, route => route.fulfill({ contentType: 'text/javascript', path }));
+  }
+  const moduleUrl = new URL(platform, page.url()).href;
   return page.evaluateHandle(async moduleUrl => {
     const { createPlatform } = await import(moduleUrl);
     interface Response { id: number; error: string | null; bytes: Uint8Array }

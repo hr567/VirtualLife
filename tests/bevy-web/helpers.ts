@@ -209,7 +209,7 @@ export async function noMidSave(page:Page):Promise<{state:Record<string,any>;pre
   expect(after.state).toEqual(before.state);
   return after;
 }
-export async function importScenario(page: Page, name: string, slot=1): Promise<void> {
+export async function selectScenarioFile(page: Page, name: string, slot=1): Promise<void> {
   const screen=(await diagnostic(page)).screen;
   if(screen!=='Menu'&&screen!=='Saves') { await page.reload();await ready(page);await freeze(page); }
   if((await diagnostic(page)).screen!=='Saves')await control(page,'继续游戏');
@@ -218,6 +218,9 @@ export async function importScenario(page: Page, name: string, slot=1): Promise<
   const picking = page.waitForEvent('filechooser');
   await control(page, '导入 .n2');
   await (await picking).setFiles(scenario(name));
+}
+export async function importScenario(page: Page, name: string, slot=1): Promise<void> {
+  await selectScenarioFile(page, name, slot);
   // Legacy activities resume unchanged, then convert at the first legal save point.
   await expect.poll(async()=>(await diagnostic(page)).screen,{timeout:30_000}).toBe('Game');
   await ready(page);

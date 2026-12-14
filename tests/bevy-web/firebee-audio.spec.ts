@@ -4,7 +4,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
-import { diagnostic, importScenario, open, ready, scenario } from './helpers';
+import { diagnostic, open, scenario, selectScenarioFile } from './helpers';
 
 const resource = 'install/sound/gb/gbsg04.wav';
 const scenarioName = 'activity-minigame-firebee-playing';
@@ -20,7 +20,7 @@ interface DeviceClock { index: number; state: AudioContextState; timeMs: number 
 interface Sample {
   requestedAt: number; completedAt: number; requestedStage: string; completedStage: string;
   revision: number | null; domainClockMs: number | null; appTimeMs: number; game: string | null; phase: string | null;
-  sceneKeyDerived: string; domainSounds: number[]; loading: boolean;
+  sceneKeyDerived: string; domainSounds: number[]; loading: boolean; failed: boolean;
   audio: Track[]; queue: unknown[]; contexts: DeviceClock[];
 }
 interface InputMark {
@@ -91,6 +91,7 @@ async function observe(page: Page): Promise<void> {
             appTimeMs: ui.time_ms, game: pending?.game ?? null, phase: pending?.state?.phase ?? null,
             sceneKeyDerived: `${ui.screen}:${pending?.kind ?? ''}:${pending?.game ?? ''}:${pending?.state?.phase ?? ''}`,
             domainSounds: pending?.game === 'firebee' ? pending.state.sounds : [],
+            failed: pending?.state?.failed === true,
             loading: window.__virtualLifeBevy!.diagnostics.loading,
             audio: inspected.audio,
             queue: ui.runtime.one_shots.filter((sound: { resource_id: string }) => sound.resource_id === 'install/sound/gb/gbsg04.wav'),
@@ -107,6 +108,13 @@ async function observe(page: Page): Promise<void> {
 }
 
 async function space(page: Page, label: string): Promise<void> {
+  // The import file chooser can leave focus outside the Bevy canvas. Check
+  // the live input gate, not just a previously completed inspector sample.
+  await page.waitForFunction(() => {
+    const state = window.__virtualLifeBevy!.diagnostics;
+    return document.activeElement === document.querySelector('#game-canvas') &&
+      !state.loading && state.controls.some(control => control.id === 'firebee-fire' && control.enabled);
+  });
   await page.evaluate(label => {
     const data = window.__firebeeAudioObservation!;
     const key = (track: Pick<Track, 'resource' | 'id' | 'entity' | 'serial' | 'originMs'>): string =>
@@ -121,9 +129,17 @@ async function space(page: Page, label: string): Promise<void> {
   }, label);
   await page.keyboard.down('Space');
   try {
-    // One real key edge creates one Firebee fire pulse. Keep it across rendered
-    // frames; this does not advance or replace the application's normal clock.
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    // Firebee polls only the last key edge per tick. Browser animation frames
+    // can run while the game is loading, so wait for a fresh game tick before
+    // releasing Space. Keep the device clock and the audio assertions independent.
+    const pressedAt = await page.evaluate(() => performance.now());
+    await page.waitForFunction(pressedAt => {
+      const { samples, error } = window.__firebeeAudioObservation!;
+      if (error) throw new Error(error);
+      const prior = samples.at(-2), last = samples.at(-1);
+      return prior && last && prior.requestedAt >= pressedAt && !last.loading &&
+        last.game === 'firebee' && last.phase === 'playing' && last.domainClockMs !== prior.domainClockMs;
+    }, pressedAt, { timeout: 10_000 });
   } finally {
     await page.keyboard.up('Space');
   }
@@ -165,18 +181,20 @@ test('Firebee keeps its shooting buffer across empty event ticks and repeated re
   errorsByPage.set(page, errors);
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
-  // A fresh Menu avoids importScenario's reload/freeze branch. The existing
+  // A fresh Menu avoids the scenario helper's reload/freeze branch. The existing
   // saved scenario is imported byte-for-byte through the real file chooser.
   expect((await diagnostic(page)).screen).toBe('Menu');
   await observe(page);
-  await importScenario(page, scenarioName);
-  await ready(page);
-  await expect.poll(async () => (await diagnostic(page)).controls.some(control => control.id === 'firebee-fire' && control.enabled)).toBe(true);
-  await expect.poll(() => page.evaluate(() => {
+  // The ordinary import helper polls with increasing delays. On a real clock
+  // the player can already be in the loss animation while phase is still
+  // "playing". Observe readiness every frame from the moment the file is selected.
+  await selectScenarioFile(page, scenarioName);
+  await page.locator('#game-canvas').focus();
+  await page.waitForFunction(() => {
     const last = window.__firebeeAudioObservation!.samples.at(-1);
-    return last?.game === 'firebee' && last.phase === 'playing' &&
+    return last?.game === 'firebee' && last.phase === 'playing' && !last.failed &&
       last.contexts.length > 0 && last.contexts.every(context => context.state === 'running');
-  })).toBe(true);
+  }, undefined, { timeout: 30_000 });
 
   await space(page, 'first-shot');
   await deviceWindow(page, 'first-shot', 250);
@@ -187,7 +205,6 @@ test('Firebee keeps its shooting buffer across empty event ticks and repeated re
   // A cold first shot may never obtain a sink. Preserve that result and allow
   // one additional real shot; warming is not a prerequisite of this test.
   if (!firstShot.hasSink) {
-    await ready(page);
     await space(page, 'optional-followup-after-no-sink');
     await deviceWindow(page, 'optional-followup-after-no-sink', 250);
     data = await page.evaluate(() => window.__firebeeAudioObservation!);

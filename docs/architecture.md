@@ -1,6 +1,6 @@
 # 运行架构
 
-客户端是单个完整 Bevy 应用，编译为 WASM 后由 GitHub Pages 分发。运行时没有业务服务器、账号或远程存档接口。所有可见游戏内容和交互由 Rust 应用管理。
+客户端是单个完整 Bevy 应用，编译为 WASM 后由 Cloudflare Workers 和 R2 分发。运行时没有业务服务器、账号或远程存档接口。所有可见游戏内容和交互由 Rust 应用管理。
 
 ```mermaid
 flowchart LR

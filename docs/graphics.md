@@ -54,4 +54,4 @@ pnpm audit:graphics
 
 正式站点使用 `virtual-life.app`、`virtual-life` Worker 和私有 `virtual-life-assets` 桶。先将对应提交推送到 GitHub。`pnpm build:release` 只做构建、校验和部署演练。`pnpm deploy:release` 会重新构建，校验并上传正式资源包，再切换 Worker。对已演练的同一份构建，也可以直接执行 `node tools/upload-edge.mjs --release`。发布会核对域名、Worker 和 R2 绑定。旧包保留以便回滚。GitHub Actions 不自动发布正式版。
 
-旧 GitHub Pages 站点保留用于存档导出。切换域名后浏览器本地数据不会共享，可先在旧站导出，再在新站导入。
+浏览器按站点分别保存进度。`virtual-life.app` 无法自动读取其他域名下的本地存档。已有导出文件的玩家可按[存档说明](storage.md)导入。

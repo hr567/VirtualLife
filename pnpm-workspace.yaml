@@ -1,6 +1,7 @@
 verifyDepsBeforeRun: false
 allowBuilds:
   esbuild: true
+  workerd@1.20261208.1: true
 minimumReleaseAgeExclude:
   - '@types/node@26.6.6'
 patchedDependencies:

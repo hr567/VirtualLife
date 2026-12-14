@@ -1,6 +1,8 @@
 * text=auto
 *.rs text eol=lf
 assets/manifest.json text eol=lf
+# The original GB2312 manual's recorded byte lengths and hashes include CRLF.
+public/manual/*.htm text eol=crlf
 tests/fixtures/*.json text eol=lf
 tests/fixtures/public-captures/*.state.json text eol=lf
 assets/game/** filter=lfs diff=lfs merge=lfs -text

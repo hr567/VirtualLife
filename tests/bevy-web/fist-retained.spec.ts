@@ -56,8 +56,8 @@ test('second fist hit retains the decoded target until its next timer update', a
     await page.locator('#game-canvas').focus();
     const entry = await record('unchanged-public-entry');
     const original = JSON.parse(JSON.parse(readFileSync(scenario('activity-minigame-fist-playing'), 'utf8')).payload).state.pending.state;
-    const { targetFrames: _cache, ...legacyFields } = game(entry);
-    expect(legacyFields).toEqual(original);
+    expect(original).toMatchObject({ targetFrames: [0, 0, 0, 0], strikeSurfaceFrame: 0 });
+    expect(game(entry)).toEqual(original);
     for (let i = 0; i < 49; i++) await tick(51, `approach-${i}`);
     let value = await space('first-Space'); expect(game(value).strikeFrame).toBe(0);
     for (let i = 1; i <= 7; i++) value = await tick(151, `first-strike-${i}`);

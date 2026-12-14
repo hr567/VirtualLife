@@ -61,16 +61,25 @@ test('main-menu load waits for its background before drawing the slot list', asy
   try {
     const errors = await open(page);
     await freeze(page);
-    await control(page, '继续游戏', false);
+    const load = (await diagnostic(page)).controls.find(c => c.label === '继续游戏' && c.enabled)!;
+    const canvas = (await page.locator('#game-canvas').boundingBox())!;
+    await page.mouse.move(canvas.x + (load.bounds.x + load.bounds.width / 2) * canvas.width / 640,
+      canvas.y + (load.bounds.y + load.bounds.height / 2) * canvas.height / 480);
+    await page.mouse.down();
+    await ready(page);
+    const menu = await canvasHash(page);
+    await page.mouse.up();
     await expect.poll(async () => (await diagnostic(page)).screen).toBe('Saves');
     expect((await diagnostic(page)).loading).toBe(true);
     await frame(page, 1);
-    expect(await canvasIsBlack(page)).toBe(true);
+    // The menu stays on the front surface until the whole list is ready.
+    expect(await canvasHash(page)).toBe(menu);
     release();
     await ready(page);
     await expect.poll(async () => (await diagnostic(page)).controls.some(
       control => control.id === 'save-slot-0' && control.enabled,
     )).toBe(true);
+    expect(await canvasHash(page)).not.toBe(menu);
     expect(await canvasIsBlack(page)).toBe(false);
     expect(errors).toEqual([]);
   } finally {

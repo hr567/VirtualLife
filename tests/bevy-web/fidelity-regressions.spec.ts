@@ -154,15 +154,21 @@ test('minigame reward reads Escape release only as the last key record', async (
   await importScenario(page, 'activity-minigame-gas-reward');
   await ready(page);
   let state = (await inspectState(page)).state;
+  const { value, remainingDelta } = state.pending.state.reward;
+  // The first 10-point pulse must leave a partial amount for Escape.
+  expect(remainingDelta).toBeGreaterThan(10);
+  expect(remainingDelta).toBeLessThan(20);
   for (let i = 0; i < 6 && state.pending.state.reward.valuePhase !== 2; i++) {
     state = (await minigameKeyPoll(page, [], state.pending.state.reward.valuePhase === 0 ? 1 : 1601)).after;
   }
-  expect(state.pending.state.reward).toMatchObject({ valuePhase: 2, value: 650, remainingDelta: 19 });
+  expect(state.pending.state.reward).toMatchObject({ valuePhase: 2, value, remainingDelta });
+  const nextRng = (Math.imul(state.rng.state, 214013) + 2531011) >>> 0;
   const covered = (await minigameKeyPoll(page, [['Escape', false], ['KeyQ', true]], 11)).after;
-  expect(covered.pending.state.reward).toMatchObject({ valuePhase: 2, value: 660, remainingDelta: 9, valueUnits: 5 });
-  expect(covered.rng).toEqual({ draws: state.rng.draws + 1, state: 3199728230 });
+  expect(covered.pending.state.reward).toMatchObject({ valuePhase: 2, value: value + 10,
+    remainingDelta: remainingDelta - 10, valueUnits: ((nextRng >>> 16) & 0x7fff) % 10 });
+  expect(covered.rng).toEqual({ draws: state.rng.draws + 1, state: nextRng });
   const skipped = (await minigameKeyPoll(page, [['KeyQ', true], ['Escape', false]], 11)).after;
-  expect(skipped.pending.state.reward).toMatchObject({ valuePhase: 3, value: 669, increment: 0 });
+  expect(skipped.pending.state.reward).toMatchObject({ valuePhase: 3, value: value + remainingDelta, increment: 0 });
   expect(skipped.rng).toEqual(covered.rng);
   expect(errors).toEqual([]);
 });

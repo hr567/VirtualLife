@@ -6,7 +6,7 @@ import { createReadStream, readFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { openSaves, loadSelected, control, diagnostic, freeze, importScenario, open, ready, saveSelected } from './helpers';
+import { openSaves, loadSelected, control, diagnostic, freeze, importScenario, open, ready, saveSelected, waitForSaveReturn } from './helpers';
 
 interface SaveRecord { format: string; version: number; contentId: string; payload: string; checksum: string; savedAt: string }
 interface WorkerState { scope: string | null; active: string | null; waiting: string | null; installing: string | null; caches: string[]; controller: boolean }
@@ -98,7 +98,7 @@ async function saveCurrent(page: Page): Promise<void> {
   await saveSelected(page);
   await expect.poll(async () => (await record(page))?.savedAt).not.toBe(previous);
   await expect.poll(async () => (await diagnostic(page)).notice).toContain('进度已保存');
-  await control(page,'返回');await control(page,'返回');
+  await waitForSaveReturn(page); await control(page, '返回');
   await expect.poll(async () => (await diagnostic(page)).screen).toBe('Game');
   await ready(page);
 }

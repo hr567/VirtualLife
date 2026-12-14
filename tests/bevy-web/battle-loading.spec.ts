@@ -89,6 +89,9 @@ test('an Enter pressed during dialogue loading and the first F1 each take effect
   expect(hash(JSON.stringify(save.state))).toBe(save.checksum);
   for (const state of [save.state.hostActivity.game, save.state.pending.state]) {
     state.help = false; state.showOpening = false; state.helpPage = 9;
+    // This controlled import starts on dialogue, after the guide has closed.
+    // Keeping its last submitted page would restore the guide over the panel.
+    delete state.drawnHelp;
   }
   save.checksum = hash(JSON.stringify(save.state));
   envelope.payload = JSON.stringify(save);

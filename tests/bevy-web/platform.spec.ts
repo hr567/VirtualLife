@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createHash } from 'node:crypto';
-import { openSaves, loadSelected, control, create, diagnostic, freeze, importScenario, open, ready, scenario, saveSelected } from './helpers';
+import { openSaves, loadSelected, control, create, diagnostic, freeze, importScenario, open, ready, scenario, saveSelected, waitForSaveReturn } from './helpers';
 import { png } from './images';
 
 interface SaveRecord { slot: string; format: string; version: number; savedAt: string; contentId: string; payload: string; checksum: string }
@@ -84,7 +84,7 @@ test('cached menu and map reload offline without changing the saved player', asy
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await ready(page);await saves(page);await saveSelected(page);
   await expect.poll(async()=>(await diagnostic(page)).notice).toContain('进度已保存');
-  await control(page,'返回');await control(page,'返回');await ready(page);
+  await waitForSaveReturn(page); await control(page, '返回'); await ready(page);
   // Saving and loading use distinct original confirmation bitmaps. Visit the
   // complete native load path online before claiming that path is cached;
   // importing a legacy scenario bypasses the native read confirmation.
@@ -212,7 +212,7 @@ test('a runtime failure preserves an exportable save and a manual reload restore
   await create(page); await freeze(page);
   await saves(page); await saveSelected(page);
   await expect.poll(async () => (await diagnostic(page)).notice).toContain('进度已保存');
-  await control(page, '返回');await control(page,'返回');
+  await waitForSaveReturn(page); await control(page, '返回');
   const before = (await records(page))['native-0']!;
   const beforePayload=checkedSave(before);
   const beforeSnapshot=(await diagnostic(page)).snapshot;

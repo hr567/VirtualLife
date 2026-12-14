@@ -371,7 +371,9 @@ test('fortune saves the chosen real answer and explanation timer, then shows a s
     await ready(page);
   }
   await assertSpaceKeeps('fortune-intro');
-  await clickId(page, 'fortune-intro');
+  // Keep each press through a sampled frame, including on a slow renderer.
+  await control(page, '继续');
+  await expect.poll(async () => (await diagnostic(page)).controls.some(c => c.id === 'fortune-answer')).toBe(true);
   const before = await snapshot(page), view = await native(page);
   // This saved-result path requires a final type-one question. Validate that
   // actual public fixture rather than assuming a particular record number.
@@ -383,13 +385,13 @@ test('fortune saves the chosen real answer and explanation timer, then shows a s
   for (const option of answers) expect(controls).toContainEqual(expect.objectContaining({ id: `fortune-option-${option.index}`, label: option.text, enabled: true }));
   const answer = answers.find(option => option.index !== 0)!;
   expect(answer, 'The public final-question fixture must have a selectable answer different from the initial cursor').toBeDefined();
-  await clickId(page, `fortune-option-${answer.index}`);
+  await control(page, answer.text);
   expect(await snapshot(page)).toEqual(before);
   await clock(page, 350);
   const selected = await inspectPresentation(page, info, 'fortune-selected-answer');
   expect(selected.presentation!.profile._nativeFortune).toMatchObject({ phase: 'question', selection: answer.index, elapsed: 350 });
   expect(selected.state).toEqual(original.state);
-  await clickId(page, `fortune-option-${answer.index}`); // The original second click confirms.
+  await control(page, answer.text); // The original second click confirms.
   await expect.poll(async () => (await native(page)).phase).toBe('explanation');
   expect((await native(page)).selectedAnswer).toBe(answer.index);
   expect((await native(page)).answers).toEqual([...(view.answers ?? []), answer.index]);

@@ -102,6 +102,14 @@ test('final battle opening holds the preceding image through an empty AVI sample
   const errors = await open(page);
   await freeze(page);
   await importScenario(page, 'activity-battle-final-opening');
+  // This public capture still displays the shopkeeper's last line. The
+  // first opening tick dismisses it and establishes video time zero.
+  const opening = async () => (await inspectState(page)).state.pending.state;
+  expect((await opening()).shopFarewell).toBeTruthy();
+  await clock(page, 1);
+  const started = await opening();
+  expect(started.shopFarewell).toBeFalsy();
+  expect(started.clockMs).toBe(started.openingStartedMs);
   const held = await videoImage(page);
   await clock(page, 42);
   expect(await videoImage(page)).toBe(held);
@@ -660,11 +668,13 @@ test('new-game entry submits a complete bare map before waiting for the light', 
       // 0045B4C0's four source rectangles at (960, 582), with the
       // original-map-gdi fixture's initial remap and entry palette.
       const complete = 893406505;
-      await page.keyboard.press('Escape');
+      await page.keyboard.down('Escape');
+      await frames(page);
+      await page.keyboard.up('Escape');
       await expect.poll(tileGate.requested).toBe(true);
+      await expect.poll(cue).toMatchObject({ kind: 'light-enter', frame: 0 });
       expect(await submissions()).toEqual([]);
       expect(lightGate.requested()).toBe(false);
-      expect(await cue()).toMatchObject({ kind: 'light-enter', frame: 0 });
 
       tileGate.release();
       await expect.poll(lightGate.requested).toBe(true);

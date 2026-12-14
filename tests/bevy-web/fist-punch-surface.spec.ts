@@ -56,8 +56,8 @@ test('fast second punch retains its decoded frame seven until the strict deadlin
     await page.locator('#game-canvas').focus();
     const entry = await record('unchanged-public-entry');
     const original = JSON.parse(JSON.parse(readFileSync(scenario('activity-minigame-fist-playing'), 'utf8')).payload).state.pending.state;
-    const { targetFrames: _cache, strikeSurfaceFrame: _punchCache, ...legacyFields } = game(entry);
-    expect(legacyFields).toEqual(original);
+    expect(original).toMatchObject({ targetFrames: [0, 0, 0, 0], strikeSurfaceFrame: 0 });
+    expect(game(entry)).toEqual(original);
 
     let value=await space('first-punch',151);expect(game(value).strikeFrame).toBe(0);await image('first-punch-0',value,0);
     for(let i=1;i<=7;i++)value=await tick(151,'first-strike-'+i);

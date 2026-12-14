@@ -54,7 +54,7 @@ interface Cue {
 }
 interface Sample {
   requestedAt: number; completedAt: number; requestedStage: string; completedStage: string;
-  appTimeMs: number; frameNumber: number; loading: boolean; screen: string;
+  appTimeMs: number; frameNumber: number; loadingAtRequest: boolean; loading: boolean; screen: string;
   revision: number; lastSeq: number; turn: number; mapId: string; tileId: number;
   phase: string; hostActivity: string | null; pendingKind: string | null;
   domainStage: 'imported' | 'afterWorkstar' | 'afterRoll' | 'unexpected';
@@ -281,6 +281,9 @@ async function observe(page: Page, source: Source, mode: Mode): Promise<void> {
       try {
         while (data.running) {
           const requestedAt = performance.now(), requestedStage = data.stage;
+          // inspect() returns the preceding PostUpdate sink snapshot. A short
+          // load can start and end between successive completed inspections.
+          const loadingAtRequest = window.__virtualLifeBevy!.diagnostics.loading;
           const inspected = await window.__virtualLifeBevy!.inspect!() as unknown as {
             domain: string; presentationJson: string; audio: Track[]; audioStops: Stop[];
           };
@@ -306,7 +309,7 @@ async function observe(page: Page, source: Source, mode: Mode): Promise<void> {
             const key = JSON.stringify(stop);
             if (!seenStops.has(key)) { seenStops.add(key); data.stopJournal.push({ firstObservedAt: completedAt, stop }); }
           }
-          const sample: Sample = { requestedAt, completedAt, requestedStage, completedStage: data.stage,
+          const sample: Sample = { requestedAt, completedAt, requestedStage, completedStage: data.stage, loadingAtRequest,
             appTimeMs: ui.time_ms, frameNumber: ui.runtime.frame_number, loading: diagnostic.loading, screen: diagnostic.screen,
             revision: state.revision, lastSeq: state.lastSeq, turn: state.turn, mapId: state.mapId, tileId: state.tileId, phase: state.phase,
             hostActivity: state.hostActivity?.kind ?? null, pendingKind: state.pending?.kind ?? null,
@@ -555,18 +558,19 @@ for (const mode of ['frozen-exit', 'early-resume'] as const) test(`public payday
       ? sample.audio.filter(track => relevant(track) && track.positionMs !== null).map(track => ({ sample, track, index })) : []);
     soft(numeric.length).toBeGreaterThan(1);
     soft(numeric.every(({ track }) => track.positionMs === 0)).toBe(true);
-    const stableReady = numeric.filter(({ sample, track }) => !sample.loading && track.paused === false);
+    const stableReady = numeric.filter(({ sample, track }) => !sample.loadingAtRequest && !sample.loading && track.paused === false);
     stableReadyCount = stableReady.length;
     soft(stableReady.length).toBeGreaterThan(1);
     soft(stableReady.length > 1 ? stableReady.at(-1)!.sample.appTimeMs - stableReady[0]!.sample.appTimeMs : 0,
       'Actual unpaused ready sink observations span longer than the original money PCM').toBeGreaterThan(decoderDurationMs);
     pausedFrozenSamples = numeric.filter(({ track }) => track.paused === true).map(({ sample, track, index }) => {
       const previous = final.samples[index - 1];
-      const loadingBoundary = !sample.loading && !!previous && previous.loading && previous.appTimeMs === sample.appTimeMs &&
+      const sameLoadingFrame = !!previous && previous.loading && previous.appTimeMs === sample.appTimeMs &&
         previous.frameNumber === sample.frameNumber && previous.cue?.frame === sample.cue?.frame &&
         previous.audio.some(value => identity(value) === identity(track) && value.paused === true && value.positionMs === 0);
+      const loadingBoundary = !sample.loading && (sample.loadingAtRequest || sameLoadingFrame);
       return { index, appTimeMs: sample.appTimeMs, frameNumber: sample.frameNumber, cueFrame: sample.cue?.frame,
-        loading: sample.loading, loadingBoundary, positionMs: track.positionMs, identity: identity(track) };
+        loadingAtRequest: sample.loadingAtRequest, loading: sample.loading, loadingBoundary, positionMs: track.positionMs, identity: identity(track) };
     });
     soft(pausedFrozenSamples.every(sample => sample.loading || sample.loadingBoundary), 'Only loading or a documented exact loading boundary can explain a paused ready snapshot').toBe(true);
     soft(ended.appTimeMs - first.appTimeMs).toBeGreaterThan(decoderDurationMs);

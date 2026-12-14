@@ -66,6 +66,10 @@ test('a held hammer strike shows its impact and keeps other input from moving it
   expect(rgb(await picture(page, info, 'competing-input'), x + 20, y + 18)).toEqual([0, 0, 0]);
   await page.mouse.up();
   await page.keyboard.up('Numpad2');
+  // Sample competing releases while Numpad1 still owns the strike. If all
+  // releases share a frame, the mouse can legitimately move the idle hammer.
+  await ready(page);
+  expect(await hammerPoint()).toEqual([x, y]);
   await page.keyboard.up('Numpad1');
   await ready(page);
   expect(rgb(await picture(page, info, 'released-keyboard-strike'), x + 20, y + 18)).toEqual([179, 63, 11]);
@@ -395,13 +399,19 @@ test('travel recovery shows the restored life and expense before returning home'
     state.legacyPlayer.memory[hp] = 0;
     state.legacyPlayer.memory[hp + 1] = 0;
   });
+  // The public walk can arrive with a different purse. Recovery leaves the
+  // integer half behind, so an odd balance costs one more than it retains.
+  const { stats } = (await inspectState(page)).state;
+  expect(stats).toMatchObject({ hp: 0, maxHp: 100 });
+  expect(stats.money).toBeGreaterThan(0);
+  const balance = Math.trunc(stats.money / 2), cost = stats.money - balance;
   await rollOne(page);
   const cue = async () => (await inspectState(page)).presentation.runtime.sequence?.cues[0];
   for (let i = 0; i < 140 && (await cue())?.kind !== 'health-recovery'; i++) await advancePresentationFrame(page, 50);
   expect(await cue()).toMatchObject({ kind: 'health-recovery', data: {
-    recoveryCost: 2825, snapshot: { mapId: 'desert', stats: { hp: 100, money: 2825 } },
+    recoveryCost: cost, snapshot: { mapId: 'desert', stats: { hp: 100, money: balance } },
   } });
-  await expect(page.locator('#game-canvas')).toHaveAttribute('aria-label', /生命恢复，支付 2825 元/);
+  await expect(page.locator('#game-canvas')).toHaveAttribute('aria-label', new RegExp(`生命恢复，支付 ${cost} 元`));
   await picture(page, info, 'travel-recovered-before-return');
   await advancePresentationFrame(page, 851);
   expect((await cue())?.kind).not.toBe('health-recovery');

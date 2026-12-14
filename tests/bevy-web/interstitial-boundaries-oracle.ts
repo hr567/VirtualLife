@@ -71,6 +71,16 @@ export function zhan(frame: 0 | 9): Witness {
 export function envelope(frame: 0 | 1 | 10): Witness {
   return witness('install/ani/letter.flc', frame, 5, 405, () => true);
 }
+export function missionButton(frame: 0 | 2): Witness {
+  // 00410030(0, 1) retains the release record. The BMP stacks three 36x24
+  // frames vertically, so place the final strip at the HUD origin (7,449).
+  const top = frame * 24;
+  return witness('install/bmp/pm06a13.bmp', frame, 7, 449 - top, (_x, y) => y >= top && y < top + 24);
+}
+export function levelCursor(frame: 0 | 1): Witness {
+  const top = frame * 24;
+  return witness('install/bmp/mouse00.bmp', frame, 320, 240 - top, (_x, y) => y >= top && y < top + 24);
+}
 export function rectangle(x: number, y: number, width: number, height: number): Uint8Array {
   const mask = new Uint8Array(640 * 480);
   for (let row = y; row < y + height; row++) for (let col = x; col < x + width; col++) mask[row * 640 + col] = 1;

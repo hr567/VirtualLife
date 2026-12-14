@@ -25,12 +25,12 @@ const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8'));
 const rules = JSON.parse(readFileSync('assets/catalog/rules.json', 'utf8')).battle;
 const objects = new Map<string, { path: string }>(manifest.objects.map((row: { sha256: string; path: string }) => [row.sha256, row]));
 const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
-const captureName = 'activity-battle-ordinary-playing';
+const captureName = 'recorded-battle-ordinary-playing';
 
 function publicCaptureEvidence(): { source: string; sourceSha256: string; exportedSha256: string } {
   const catalog = JSON.parse(readFileSync('output/bevy-scenarios/manifest.json', 'utf8'));
   const entry = catalog.scenarios.find((row: { id: string }) => row.id === captureName);
-  expect(entry.source).toBe('output/life-probes/activities/battle-ordinary-playing.state.json');
+  expect(entry.source).toBe('tests/fixtures/public-captures/battle-ordinary-playing.state.json');
   const sourceBytes = readFileSync(entry.source), exported = readFileSync(scenario(captureName));
   expect(sha256(sourceBytes)).toBe(entry.sourceSha256);
   expect(JSON.parse(exported.toString('utf8')).payload).toBe(sourceBytes.toString('utf8'));

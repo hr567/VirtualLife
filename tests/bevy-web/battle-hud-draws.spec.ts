@@ -8,8 +8,8 @@ import { png } from './images';
 
 test.use({ viewport: { width: 640, height: 480 } });
 const sha256 = (bytes: Uint8Array | string): string => createHash('sha256').update(bytes).digest('hex');
-const captureName = 'activity-battle-ordinary-playing';
-const captureSource = 'output/life-probes/activities/battle-ordinary-playing.state.json';
+const captureName = 'recorded-battle-ordinary-playing';
+const captureSource = 'tests/fixtures/public-captures/battle-ordinary-playing.state.json';
 const captureSha256 = 'f4e491728a4c30e949779b177622c2e2b4a900e8ffbbf0818110f82e6f18eb33';
 const nativePath = 'tests/fixtures/original-battle-hud-draws.json';
 const gdiPath = 'tests/fixtures/original-battle-retained-gdi.json';
@@ -427,7 +427,7 @@ test('public ordinary battle retains the released button image when attack guard
     expect(released.presentation.time_ms).toBe(initialTime);
     expect(released.presentation.hover).toBe('battle-attack');
 
-    async function pixels(phase: string, nativeFrame: 1 | 2, elapsedFrames: number): Promise<void> {
+    async function pixels(phase: string, nativeFrame: 0 | 1 | 2, elapsedFrames: number): Promise<void> {
       await ready(page);
       const inspected = await inspectState(page), current = inspected.state.pending.state;
       expect(inspected.presentation.runtime.frame_number).toBe(initialFrame + elapsedFrames);
@@ -471,10 +471,10 @@ test('public ordinary battle retains the released button image when attack guard
       expect.soft(differences, `${name}/${phase}: all original button pixels match native frame ${nativeFrame}`).toBe(0);
     }
 
-    // Real input is handled before advance_game/update_presentation. Keeping
-    // the manual clock frozen holds pending release N for observation; the
-    // first explicit tick produces release frame N+1, and only N+2 is hover.
-    await pixels('pending-release', 2, 0);
+    // Moving and releasing the pointer at frozen N leaves the last submitted
+    // idle bitmap intact. The native release and hover draws occur on the
+    // next two logical frames, even when the attack itself is rejected.
+    await pixels('pending-release', 0, 0);
     await step(page, 1); await pixels('release-frame', 2, 1);
     await step(page, 1); await pixels('next-hover', 1, 2);
   }

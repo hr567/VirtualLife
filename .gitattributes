@@ -1,6 +1,7 @@
 * text=auto
 assets/manifest.json text eol=lf
 tests/fixtures/*.json text eol=lf
+tests/fixtures/public-captures/*.state.json text eol=lf
 assets/game/** filter=lfs diff=lfs merge=lfs -text
 artwork/**/*.png filter=lfs diff=lfs merge=lfs -text
 

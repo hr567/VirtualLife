@@ -23,7 +23,7 @@ const sources = {
     payloadSha256: '801cb771e1b8661decee2584995ec70e82cde5756e6026241f56d06a9be95159',
     scenarioSha256: 'a01bd4d6b8de47d0afff235176d1b6f4051b99022bc9a2abc51d01b8cab32153',
     background: 'install/pm0e/pm0e01d.bmp', foreground: 'install/pm0e/pm0e01d1.bmp' },
-  result: { scenario: 'activity-battle-ordinary-result', context: '6:1:27:0', text: resultText,
+  result: { scenario: 'recorded-battle-ordinary-result', context: '6:1:27:0', text: resultText,
     payloadSha256: '975c1fe68054c3211dd69f1667b3a76a4709863d8211f5656618efa616f08960',
     scenarioSha256: 'd69b3d357d5c5125b14fc2ab97572d32022100700f54f65178846149ece4b951',
     background: 'install/pm0e/pm0e01f.bmp', foreground: null },
@@ -55,7 +55,7 @@ function sourceEvidence(kind: Kind): { state: Record<string, any>; evidence: unk
     }
     provenance = { path, sha256: sha256(routeBytes), replayedPublicPrefix: 13233, routeCommands: 13353 };
   } else {
-    const path = 'output/life-probes/activities/battle-ordinary-result.state.json', raw = readFileSync(path);
+    const path = 'tests/fixtures/public-captures/battle-ordinary-result.state.json', raw = readFileSync(path);
     expect(sha256(raw)).toBe(source.payloadSha256); expect(raw.toString('utf8')).toBe(envelope.payload);
     provenance = { path, sha256: sha256(raw), method: 'Unmodified naturally reached life-probe activity checkpoint' };
   }

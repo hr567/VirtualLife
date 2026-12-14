@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { control, diagnostic, importScenario, open, ready, scenario } from './helpers';
 
-const sourceName = 'activity-event-choice';
+const sourceName = 'recorded-event-choice';
 const sourceHash = 'fb46188810698d5f0bd3b1d3bd6f513f875f06855c10d69b1c347f204dddb64c';
 const domainHash = '7936afca27694d9e7e2c4cacb39ab21e0ddc9d17cfbe3fecaa173eee32f31035';
 const ids = ['spirit-appearance', 'spirit-description'];

@@ -153,10 +153,20 @@ export function terrainWitness(): { mask: Uint8Array; pixels: Pixels; context: J
   const context = (response.events as Json[]).find(row => row.type === 'payday')!.afterContext;
   const map = maps.find(row => row.id === context.mapId)!; expect([context.mapId, context.tileId]).toEqual(['social', 120]);
   expect(Object.keys(map.legacySections).some(key => key.startsWith('PalCycling_'))).toBe(false);
-  const chip = map.chips[context.tileId], camera = [map.chipOrigin.x + Math.floor(map.chipSize.width * (chip.column + 1) / 2) - Math.floor((chip.column + 1) / 2) - 320,
-    map.chipOrigin.y + Math.floor(map.chipSize.height * (chip.row + 1) / 2) - 245];
+  // Payroll retains the last walking pose. The six north-east steps advance
+  // 68 pixels each, while projecting the destination chip rounds alternate
+  // columns down. Reconstruct the camera from the recorded public walk.
+  const walk = (response.events as Json[]).find(row => row.type === 'moved')!;
+  expect(walk).toMatchObject({ fromTileId: 142, tiles: [139, 136, 133, 129, 124, 120], facing: 2 });
+  const origin = map.chips[walk.fromTileId], chip = map.chips[context.tileId];
+  const camera = [
+    map.chipOrigin.x + Math.floor(map.chipSize.width * (origin.column + 1) / 2)
+      - Math.floor((origin.column + 1) / 2) + walk.tiles.length * (map.chipSize.width / 2) - 320,
+    map.chipOrigin.y + Math.floor(map.chipSize.height * (origin.row + 1) / 2)
+      - walk.tiles.length * (map.chipSize.height / 2) - 245,
+  ];
   const character = (context.player.sex === 'female' ? 31 : 0) + context.life.stage + Math.max(0, context.life.profession);
-  expect(camera).toEqual([2244, 1436]); expect(character).toBe(41);
+  expect(camera).toEqual([2247, 1436]); expect(character).toBe(41);
   const exclusions: Json[] = [{ id: 'native-hud-top', rect: [0, 0, 640, 30] }, { id: 'native-hud-right', rect: [512, 0, 128, 480] },
     { id: 'native-hud-left', rect: [0, 0, 4, 480] }, { id: 'native-hud-bottom', rect: [0, 476, 640, 4] }, { id: 'chosen-dice-strip', rect: [120, 407, 408, 63] }];
   const add = (id: string, x: number, y: number): void => { const row = object(id); exclusions.push({ id: row.id, rect: [x, y, row.media.width, row.media.height], sourceSha256: row.sha256 }); };
@@ -193,6 +203,6 @@ export function terrainWitness(): { mask: Uint8Array; pixels: Pixels; context: J
     mask[y * 640 + x] = 1; rgba.set(expected, (y * 640 + x) * 4);
   }
   expect(countMask(mask)).toBe(15988); expect(sha(mask)).toBe('f632c89d5d3342598f9dab870e39f4512cd1c0a7cbafa6be8c13eb7018a49574');
-  expect(sha(rgba)).toBe('5873ce5fe201a76d4594a4bd250c348169af40f015acccef1f08f70f5dc1c374');
+  expect(sha(rgba)).toBe('bf9c3dc4604cd705ae7c52bf9c3ba931b644f01e5a9ae5ff091d09273d1f469c');
   return { mask, pixels: { width: 640, height: 480, rgba }, context, camera, exclusions };
 }

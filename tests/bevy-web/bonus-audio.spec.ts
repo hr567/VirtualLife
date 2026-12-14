@@ -16,11 +16,11 @@ const waveHash = '43dcbdcb99d80b5a75acdd9edbf3227831899de5a50b83249ba2ffb56ba510
 const nativePath = 'tests/fixtures/original-bonus-audio.json';
 const nativeHash = '7c6fcf4cb697dec89ac9ee7ec6243b1dd2b9f5ca3ffbbf76d3c0a411acd872ee';
 const sources = {
-  ordinary: { scenario: 'activity-battle-ordinary-reward', raw: 'output/life-probes/activities/battle-ordinary-reward.state.json',
+  ordinary: { scenario: 'recorded-battle-ordinary-reward', raw: 'tests/fixtures/public-captures/battle-ordinary-reward.state.json',
     payloadHash: '4f982b806703b29ee2dabc07317c305646bfba98bb7825c1da9eaae4496215b3',
     scenarioHash: 'cc0bc0f75520787655e1c8f34700930090efb1cda0c28c674d41dd353adf7037',
     clock: 90738, field: 'bonus', skip: 'pendingSkip', cue: 'battle-bonus-count' },
-  tracking: { scenario: 'activity-minigame-tracking-reward', raw: 'output/life-probes/activities/minigame-tracking-reward.state.json',
+  tracking: { scenario: 'recorded-minigame-tracking-reward', raw: 'tests/fixtures/public-captures/minigame-tracking-reward.state.json',
     payloadHash: '6002d44bd0450807fb148f412b6cccc34d7512898693bc1fc8f5a32e9a1f632d',
     scenarioHash: '84ba9b60238ef36a866adcb2bec0b5f89c1bd2e12b8d1affa8a51463243e089f',
     clock: 108488, field: 'reward', skip: 'rewardSkip', cue: 'bonus-counter' },
@@ -198,6 +198,7 @@ class Driver {
   private buffer: { position: number; pulseLabel: string } | null = null;
   private pulseTrack: Track | undefined;
   private lastObservedTrack: Track | undefined;
+  private escapeQueued = false;
   constructor(readonly page: Page, readonly kind: Kind, source: Record<string, any>, readonly native: ReturnType<typeof nativeEvidence>) {
     this.expected = structuredClone(source);
   }
@@ -259,7 +260,18 @@ class Driver {
   }
   async tick(label: string, dt: number): Promise<void> {
     expect(dt).toBeGreaterThan(0);
-    const before = structuredClone(this.expected), result = expectedTick(this.expected, this.kind, dt);
+    const before = structuredClone(this.expected);
+    // 00453B6E polls the buffered release during the first active counting
+    // frame. The skip command and the tick both run before the next draw.
+    if (this.escapeQueued) {
+      const spec = sources[this.kind], game = this.expected.hostActivity.game;
+      expect(game[spec.field].valuePhase).toBe(2);
+      expect(game[spec.field].remainingDelta).not.toBe(0);
+      game[spec.skip] = true;
+      this.expected.lastSeq++; this.expected.revision++;
+      this.escapeQueued = false;
+    }
+    const result = expectedTick(this.expected, this.kind, dt);
     if (this.buffer) {
       this.buffer.position += dt;
       if (this.buffer.position >= this.native.durationCeilMs) this.buffer = null;
@@ -273,16 +285,12 @@ class Driver {
     await this.sample(label, result.pulse);
   }
   async escape(label: string): Promise<void> {
-    const spec = sources[this.kind];
-    this.expected.hostActivity.game[spec.skip] = true;
-    this.expected.pending.state = structuredClone(this.expected.hostActivity.game);
-    this.expected.lastSeq++; this.expected.revision++;
     await this.page.keyboard.down('Escape');
     await this.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await this.page.keyboard.up('Escape');
-    await expect.poll(async () => ((await diagnostic(this.page)).snapshot.pending as any)?.state?.[spec.skip]).toBe(true);
+    this.escapeQueued = true;
     this.trace.push({ command: 'actual Escape down/up', label, clockUnchanged: this.expected.pending.state.clockMs,
-      afterSeq: this.expected.lastSeq, pendingFlag: spec.skip });
+      unchangedSeq: this.expected.lastSeq, bufferedUntilNextTick: true });
     await this.sample(label);
   }
 }

@@ -49,7 +49,7 @@ fn public_firebee_exit_releases_pending_device_audio_before_the_real_zoom_leave_
     // Exact production-format checkpoint exported by the existing public life
     // probe. Source SHA256 f78cc513eb1ebd4db841a61ad5cc9a14b9d60d5ee485913438e1b55945ca6c3f.
     let payload = std::fs::read_to_string(
-        root.join("output/life-probes/activities/minigame-firebee-playing.state.json"),
+        root.join("tests/fixtures/public-captures/minigame-firebee-playing.state.json"),
     )
     .unwrap();
     let envelope: Value = serde_json::from_str(&payload).unwrap();

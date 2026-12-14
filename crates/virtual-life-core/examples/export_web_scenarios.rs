@@ -778,6 +778,32 @@ fn run() -> Result<(), String> {
             Some(source_hash),
         )?);
     }
+    // Frame and audio oracles pin exact public checkpoints. Keep them separate
+    // from the current walkthrough, which can reach the same activity on a
+    // different turn with different cards, RNG and presentation state.
+    for id in [
+        "battle-ordinary-playing",
+        "battle-ordinary-result",
+        "battle-ordinary-reward",
+        "event-choice",
+        "minigame-firebee-playing",
+        "minigame-tracking-reward",
+        "native-fortune-question",
+    ] {
+        let source = format!("tests/fixtures/public-captures/{id}.state.json");
+        let payload = fs::read_to_string(root.join(&source))
+            .map_err(|error| format!("{source}: {error}"))?;
+        let hash = sha256(payload.as_bytes());
+        let mut session = GameSession::from_content(content.clone())?;
+        summaries.push(write_scenario(
+            &directory,
+            &format!("recorded-{id}"),
+            &mut session,
+            payload,
+            &source,
+            Some(hash),
+        )?);
+    }
     // Public-command seeds provide basic map entry independent of converted evidence.
     for seed in [1, 4] {
         let mut session = GameSession::from_content(content.clone())?;

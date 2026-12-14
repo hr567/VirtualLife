@@ -245,8 +245,9 @@ for (const mode of [0, 1, 2]) test(`payroll visual ${names[mode]} retains origin
       // A zero saved camera requests the actor-derived viewport; compose does
       // not write that derived position back into PresentationState.camera.
       const savedCamera = transitioned.reading.ui.camera as number[];
+      const [actorX, actorY] = transitioned.reading.cue!.data.snapshot._actorPosition;
       const effectiveCamera = savedCamera.every(value => value === 0) && !transitioned.reading.ui.profile._cameraManual
-        ? witness!.camera : savedCamera;
+        ? [actorX - 320, actorY - 245] : savedCamera;
       soft(effectiveCamera).toEqual(witness!.camera);
       compare(run, 'opening-panel-distinguishes-independent-terrain', panel!.pixels, witness!.pixels, witness!.mask, false);
       compare(run, 'salary-animation0-exposes-independent-terrain', transitioned.pixels, witness!.pixels, witness!.mask);

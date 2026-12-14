@@ -8,8 +8,8 @@ import { png } from './images';
 
 test.use({ viewport: { width: 640, height: 480 } });
 
-const captureName = 'activity-battle-ordinary-playing';
-const captureSource = 'output/life-probes/activities/battle-ordinary-playing.state.json';
+const captureName = 'recorded-battle-ordinary-playing';
+const captureSource = 'tests/fixtures/public-captures/battle-ordinary-playing.state.json';
 const captureSha256 = 'f4e491728a4c30e949779b177622c2e2b4a900e8ffbbf0818110f82e6f18eb33';
 const backgroundResource = 'install/pm0e/pm0e01f.bmp';
 const backgroundSha256 = 'f4d55171385dfa54984b7ba4389c62abe1f40e333536b7f6bf08c430bcedc2a9';

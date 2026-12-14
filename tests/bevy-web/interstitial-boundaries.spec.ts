@@ -6,7 +6,7 @@ import { writeFile } from 'node:fs/promises';
 import { control, diagnostic, freeze, open, ready } from './helpers';
 import { png, type Pixels } from './images';
 import { bottomRows, bundle, countMask, difference, effectBoundary, envelope, paletteEvidence,
-  rectangle, retainedScreen, sha, sourcePins, unchangedInputs, zhan, type Json, type Witness } from './interstitial-boundaries-oracle';
+  levelCursor, missionButton, rectangle, retainedScreen, sha, sourcePins, unchangedInputs, zhan, type Json, type Witness } from './interstitial-boundaries-oracle';
 
 const soft = expect.configure({ soft: true });
 interface Reading { domain: string; presentationJson: string; ui: Json; cue: Json | null }
@@ -97,7 +97,7 @@ async function prime(page: Page, kind: string): Promise<Reading> {
 function sourceChecks(): void {
   expect(bundle.format).toBe('virtual-life-interstitial-boundary-entrypoints');
   expect(bundle.expectedEffects).toEqual(['spiritEncounterFinished', 'missionAccepted', 'experienceLevelChanged']);
-  expect(sourcePins['tests/fixtures/interstitial-boundary-entrypoints.json']!.bytes).toBe(16624);
+  expect(sourcePins['tests/fixtures/interstitial-boundary-entrypoints.json']!.bytes).toBe(16504);
   const base = JSON.parse(JSON.parse(bundle.source.envelope).payload).state;
   const changed = JSON.parse(JSON.parse(bundle.controlled.envelope).payload).state;
   expect(bundle.controlled.changes.map((entry: Json) => entry.path)).toEqual([
@@ -150,7 +150,14 @@ async function review(page: Page, info: TestInfo): Promise<void> {
   await clickId(page, 'hud-mission'); await prime(page, 'mission-open');
   run.stage = 'review-first-map-and-envelope';
   const map = await capture(page, info, 'review-first-map');
-  const envelopeRect = rectangle(5, 405, 81, 67);
+  expect(map.reading.cue?.data.releasedHud).toBe(true);
+  const envelopeRect = rectangle(5, 405, 81, 67), idle = missionButton(0), released = missionButton(2);
+  original(page, 'idle-mission-button', baseline.pixels, idle);
+  original(page, 'released-mission-button', map.pixels, released);
+  compare(page, 'release-changes-button', map.pixels, baseline.pixels, released.mask, false);
+  // The two silhouettes differ. Compare the background everywhere visible
+  // in both frames, including holes in the button artwork.
+  for (let i = 0; i < released.mask.length; i++) if (idle.mask[i] || released.mask[i]) envelopeRect[i] = 0;
   compare(page, 'first-map-retains-actual-map-pixels', map.pixels, baseline.pixels, envelopeRect);
   state(await tick(page, 4, 'review-first-map-plus4'), 'mission-open', 0);
   const held = await capture(page, info, 'review-first-map-plus4');
@@ -175,8 +182,7 @@ async function review(page: Page, info: TestInfo): Promise<void> {
   await capture(page, info, 'review-paper-input'); await clickId(page, 'mission-continue'); await prime(page, 'mission-close');
   for (let frame = 1; frame < 6; frame++) state(await tick(page, 5, `review-close-paper${frame}`), 'mission-close', frame);
   for (let frame = 0; frame < 5; frame++) state(await tick(page, frame === 0 ? 5 : 10, `review-close-envelope${frame}`), 'mission-close', frame + 6);
-  // With no queued successor, the outer map is itself the closing submit.
-  // Only the chained route below must retain close11 before the next cue.
+  // With no queued successor, submitting the closing map empties the queue.
   soft((await tick(page, 10, 'review-closing-map')).cue).toBeNull();
   await capture(page, info, 'review-closing-map');
   soft((await diagnostic(page)).controls.some(row => row.id === 'hud-mission' && row.enabled)).toBe(true);
@@ -210,10 +216,15 @@ async function chain(page: Page, info: TestInfo): Promise<void> {
   run.stage = 'mission-close-before-level'; await capture(page, info, 'accepted-close-paper0');
   for (let frame = 1; frame < 6; frame++) state(await tick(page, 5, `accepted-close-paper${frame}`), 'mission-close', frame);
   for (let frame = 0; frame < 5; frame++) state(await tick(page, frame === 0 ? 5 : 10, `accepted-close-envelope${frame}`), 'mission-close', frame + 6);
-  state(await tick(page, 10, 'accepted-closing-map'), 'mission-close', 11);
+  // finish_mission_submission consumes close11 at the map Flip (0041AD51).
+  // The front surface still holds the map and the next cue has not started.
+  const submitted = await tick(page, 10, 'accepted-closing-map');
+  expect(submitted.cue).toMatchObject({ kind: 'level-change', frame: 0, started: false });
   const closing = await capture(page, info, 'accepted-closing-map');
-  soft(closing.reading.ui.runtime.sequence.cues[1].started).toBe(false);
-  state(await tick(page, 1, 'closing-map-zero-Sleep-level-crop0'), 'level-change', 0);
+  expect(closing.reading.ui.runtime.sequence.cues).toHaveLength(1);
+  expect(closing.reading.cue?.started).toBe(false);
+  const started = await tick(page, 1, 'closing-map-zero-Sleep-level-crop0');
+  expect(started.cue).toMatchObject({ kind: 'level-change', frame: 0, started: true });
   const crop0 = await capture(page, info, 'level-crop0');
   compare(page, 'closing-map-before-zero-height-level-crop', crop0.pixels, closing.pixels, rectangle(155, 463, 330, 2));
   run.stage = 'level-full-panel-before-effect';
@@ -234,8 +245,18 @@ async function chain(page: Page, info: TestInfo): Promise<void> {
     [999, 'effect13-plus1009', 24, false], [1, 'effect13-plus1010-input', 25, true],
     [4999, 'input-plus4999', 25, true], [1, 'input-equals5000', 25, true],
   ] as const) {
-    state(await tick(page, dt, label), 'level-change', frame); const value = await capture(page, info, label);
-    compare(page, label + '-retained-front-surface', value.pixels, finalEffect.pixels, retainedScreen());
+    state(await tick(page, dt, label), 'level-change', frame);
+    const value = await capture(page, info, label);
+    const retained = retainedScreen();
+    if (enabled) {
+      // The full-screen continue control restores the map cursor at center.
+      // The long step advances its two-frame animation once, without catch-up.
+      expect(value.reading.ui.pointer).toEqual([320, 240]);
+      const cursor = levelCursor(label === 'effect13-plus1010-input' ? 0 : 1);
+      original(page, label + '-map-cursor', value.pixels, cursor);
+      for (let i = 0; i < cursor.mask.length; i++) if (cursor.mask[i]) retained[i] = 0;
+    }
+    compare(page, label + '-retained-front-surface', value.pixels, finalEffect.pixels, retained);
     soft(mapDisplay(value.reading), label + ': no map submission').toEqual(mapDisplay(finalEffect.reading));
     soft((await diagnostic(page)).controls.some(row => row.id === 'level-continue' && row.enabled)).toBe(enabled);
   }
@@ -248,9 +269,9 @@ test('interstitial original submissions retain map, stationery, full level panel
   test.setTimeout(360_000);
   const run: Run = { stage: 'frozen-input-preconditions', complete: false, errors: [], console: [], sources: [], operations: [], samples: [], comparisons: [], limitations: [
     'Manual visual clock and two imported domain entrypoints; controlled chain is not a naturally played route or original GUI run.',
-    'Envelope0 opaque pixels equal the normal/hover map task button exactly. Its extra overlay is pixel-indistinguishable; first-map PNG retention is combined with the 5ms cue boundary and later visible envelope frames.',
+    'The first map retains the released HUD button until envelope0. Its pixels are checked separately against the original three-frame bitmap.',
     'Source indices use the fixed original shared ready palette. This does not infer unrecorded BMP GDI mappings or original font/waveform fidelity.',
-    'Only the cursor hotspot (639,479) is excluded from retained-screen comparisons; screenshot geometry is exactly 640x480 DPR1.',
+    'Retained-screen comparisons exclude the parked hotspot (639,479). During level input, visible cursor pixels are checked separately against mouse00.bmp at 640x480 DPR1.',
     'Audio device timing and physical sound are outside this visual regression.',
   ] }; runs.set(page, run);
   page.on('pageerror', error => run.errors.push(error.message));

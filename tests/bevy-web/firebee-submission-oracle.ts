@@ -106,7 +106,7 @@ function deathFrames(): Indexed[] {
 }
 
 export function sourceProof(scenarioFile: string): Json {
-  const path = 'output/life-probes/activities/minigame-firebee-playing.state.json', domain = bytes(path).toString('utf8');
+  const path = 'tests/fixtures/public-captures/minigame-firebee-playing.state.json', domain = bytes(path).toString('utf8');
   expect([Buffer.byteLength(domain), sha(domain)]).toEqual([23062, 'f78cc513eb1ebd4db841a61ad5cc9a14b9d60d5ee485913438e1b55945ca6c3f']);
   const envelopeJson = bytes(scenarioFile).toString('utf8'), envelope = JSON.parse(envelopeJson), parsed = JSON.parse(domain);
   expect([Buffer.byteLength(envelopeJson), sha(envelopeJson)]).toEqual([26957, 'baeaa504dab556ca7b8c15fe5278de9ba07e8518ee893152ed08bb3d1fbe5cf4']);
@@ -118,8 +118,8 @@ export function sourceProof(scenarioFile: string): Json {
     pending: { kind: 'minigame', game: 'firebee', state: { phase: 'playing', clockMs: 142, score: 0,
       playerX: 285, playerState: 0, wave: 6, playerShots: [], enemyShots: [], failed: false } } });
   expect(parsed.presentation).toBeUndefined(); expect(parsed.state.presentation).toBeUndefined();
-  const index = json('output/bevy-scenarios/manifest.json'), row = (index.scenarios as Json[]).find(value => value.id === 'activity-minigame-firebee-playing');
-  expect(row).toMatchObject({ source: path, sourceSha256: sha(domain), file: 'activity-minigame-firebee-playing.json', lastSeq: 22516, statePhase: 'playing' });
+  const index = json('output/bevy-scenarios/manifest.json'), row = (index.scenarios as Json[]).find(value => value.id === 'recorded-minigame-firebee-playing');
+  expect(row).toMatchObject({ source: path, sourceSha256: sha(domain), file: 'recorded-minigame-firebee-playing.json', lastSeq: 22516, statePhase: 'playing' });
   bytes('crates/virtual-life-core/examples/export_web_scenarios.rs');
   return { envelopeJson, envelopeSha256: sha(envelopeJson), domain, domainSha256: sha(domain), source: path,
     sourceManifestRow: row, unchangedEntireDomain: true,

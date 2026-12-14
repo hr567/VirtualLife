@@ -29,7 +29,7 @@ fn session() -> GameSession {
 }
 fn public_session() -> GameSession {
     let payload = std::fs::read_to_string(root().join(
-        "output/life-probes/activities/minigame-firebee-playing.state.json"
+        "tests/fixtures/public-captures/minigame-firebee-playing.state.json"
     )).unwrap();
     let envelope: Value = serde_json::from_str(&payload).unwrap();
     assert_eq!(envelope["checksum"], "0bea8f08b6d76143ae8ebe24d18f97252675a8e715a1bb075fdecbea5a5e28d0");

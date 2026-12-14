@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { diagnostic, importScenario, open, scenario } from './helpers';
 
-const sourceName = 'activity-native-fortune-question';
+const sourceName = 'recorded-native-fortune-question';
 const sourceSha256 = '221be6971a5a6d210fb3024cf66f943a589b36eca8cd99b1d0964c17ba095bde';
 const resource = 'install/wav/yy18.wav';
 const targetId = 'birthday-sound';

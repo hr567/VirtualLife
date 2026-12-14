@@ -8,7 +8,7 @@ import { difference, mediaWitnesses, originalSubmissionProof, pixelRecords, rect
   sourceProof, unchangedInputs, type Json, type Witness } from './firebee-submission-oracle';
 
 const soft = expect.configure({ soft: true });
-const scenarioName = 'activity-minigame-firebee-playing', terminalKind = 'firebee-gameplay-frame';
+const scenarioName = 'recorded-minigame-firebee-playing', terminalKind = 'firebee-gameplay-frame';
 interface Reading { domain: string; presentationJson: string; ui: Json; cue: Json | null; snapshot: Json;
   controls: Json[]; audio: Json[]; audioStops: Json[]; contexts: Json[] }
 interface Run { stage: string; complete: boolean; source?: Json; native?: Json; media?: Json; errors: string[]; console: Json[];

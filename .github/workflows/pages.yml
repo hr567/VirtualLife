@@ -71,12 +71,14 @@ jobs:
           node tools/export-native-school.mjs --check
           pnpm test:platform
           pnpm test:edge
+      - name: Generate shared game states for native and browser tests
+        run: pnpm test:fixtures
+      - name: Verify native gameplay and asset loading
+        run: |
           cargo test --locked --workspace --all-targets
           cargo run --locked --release -p virtual-life-core --example validate_assets -- assets/game/objects
       - name: Build deterministic browser test site
-        run: |
-          pnpm test:fixtures
-          pnpm build:test
+        run: pnpm build:test
       - name: Build production site without test input support
         run: |
           pnpm build:cloud

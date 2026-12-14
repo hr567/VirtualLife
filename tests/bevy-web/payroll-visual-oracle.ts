@@ -17,7 +17,7 @@ function json(name: string, hash?: string): Json {
 export function unchangedInputs(): void {
   for (const [name, pin] of Object.entries(sourcePins)) expect(sha(readFileSync(name)), name).toBe(pin.sha256);
 }
-const manifest = json('assets/manifest.json', '48b612582a918cb4e9962fed9a419e0c80d0ecec115ae344588a06d381da34a5');
+const manifest = json('assets/manifest.json', 'b33c39ac1d58cc66f1b0a3d8d15167c3844d5ce8af03a41ca7f031d8129e441a');
 const maps = json('assets/catalog/maps.json').maps as Json[];
 const rules = json('assets/catalog/rules.json');
 const mapGdi = json('tests/fixtures/original-map-gdi.json');

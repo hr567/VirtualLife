@@ -1,8 +1,39 @@
 use serde_json::Value;
 use virtual_life_core::{final_battle::{FinalBattleGame, FinalBattleInput, FinalBattlePhase, FinalBattleRules}, rng::ReplayRng};
 
+// docs/web-experience.md: the web shop shows the current inventory and keeps
+// the last page full after a sale. Use the recorded inventory, never the
+// implementation under test, to derive the three affected display fields.
+fn web_shop_frame(input: &Value, previous: &Value, offset: &mut usize) -> Value {
+    const SLOTS: usize = 10;
+    let mut expected = input["after"].clone();
+    let items = expected["items"].as_array().unwrap();
+    let count = items.len();
+    // The original draws its count before applying the transaction.
+    assert_eq!(expected["shopDisplayedItemCount"], previous["items"].as_array().unwrap().len());
+    let original = expected["itemScroll"].as_u64().unwrap() as usize;
+    let last = count.saturating_sub(SLOTS);
+    // Subsequent inputs start on the adjusted page. A purchase animation
+    // can also move to a new page without a scroll command.
+    *offset = match input["action"].as_str() {
+        Some("scrollLeft") => offset.saturating_sub(1),
+        Some("scrollRight") => *offset + 1,
+        _ if previous["itemScroll"] == expected["itemScroll"] => *offset,
+        _ => original,
+    }.min(last);
+    let visible = &items[*offset..(*offset + SLOTS).min(count)];
+    let visible = serde_json::to_value(visible).unwrap();
+    if *offset == original {
+        assert_eq!(expected["shopVisibleItems"], visible);
+    }
+    expected["shopVisibleItems"] = visible;
+    expected["shopDisplayedItemCount"] = count.into();
+    expected["itemScroll"] = (*offset).into();
+    expected
+}
+
 #[test]
-fn final_intro_and_shop_frames_match_original_x86() {
+fn final_intro_and_shop_frames_match_original_x86_with_web_inventory_display() {
     let catalog: Value = serde_json::from_str(include_str!("../../../assets/catalog/rules.json")).unwrap();
     let rules: FinalBattleRules = serde_json::from_value(catalog["finalBattle"].clone()).unwrap();
     let fixture: Value = serde_json::from_str(include_str!("../../../tests/fixtures/original-final-intro-shop.json")).unwrap();
@@ -21,6 +52,8 @@ fn final_intro_and_shop_frames_match_original_x86() {
                 if let Some(track) = row.get("introTrack") { game.intro_tracks[1] = serde_json::from_value(track.clone()).unwrap(); }
             }
             let mut rng = ReplayRng::new(42);
+            let mut previous = row;
+            let mut offset = game.item_scroll;
             for (frame, input) in row["frames"].as_array().unwrap().iter().enumerate() {
                 if let Some(action) = input["action"].as_str() {
                     game.action(action, input["index"].as_u64().map(|id| id as usize), &rules)
@@ -33,7 +66,13 @@ fn final_intro_and_shop_frames_match_original_x86() {
                     assert_eq!(game, restored, "{kind} case {case} frame {frame} save/resume");
                 }
                 let actual = serde_json::to_value(&game).unwrap();
-                for (key, expected) in input["after"].as_object().unwrap() {
+                let expected_frame = if kind == "shop" {
+                    web_shop_frame(input, previous, &mut offset)
+                } else {
+                    input["after"].clone()
+                };
+                previous = &input["after"];
+                for (key, expected) in expected_frame.as_object().unwrap() {
                     assert_eq!(&actual[key], expected, "{kind} case {case} frame {frame} field {key}");
                 }
                 assert_eq!(rng.draws, 0, "The original introduction/shop does not draw random numbers");

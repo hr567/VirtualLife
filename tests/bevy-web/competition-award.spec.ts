@@ -39,8 +39,39 @@ async function raw(page: Page): Promise<Reading> {
     const api = window.__virtualLifeBevy!, result = await api.inspect!();
     return { domain: result.domain, presentationJson: result.presentationJson, snapshot: api.diagnostics.snapshot };
   });
+  return reading(value);
+}
+function reading(value: Pick<Reading, 'domain' | 'presentationJson' | 'snapshot'>): Reading {
   const ui = JSON.parse(value.presentationJson);
   return { ...value, ui, cue: ui.runtime.sequence?.cues[0] ?? null };
+}
+// The rank flip and payment now occupy consecutive submissions, even with a
+// frozen clock. Playwright's screenshot stability wait spans both. Copy the
+// canvas and request the read-only save on the unpaid frame itself.
+async function captureRankFlip(page: Page, info: TestInfo, before: Reading) {
+  const value = await page.evaluate(async seq => {
+    const api = window.__virtualLifeBevy!;
+    api.input!({ frameMs: 72 });
+    const deadline = performance.now() + 20_000;
+    while (api.diagnostics.snapshot.lastSeq === seq) {
+      if (performance.now() > deadline) throw new Error('Rank terminal frame was not submitted');
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+    const snapshot = api.diagnostics.snapshot;
+    const image = document.querySelector<HTMLCanvasElement>('#game-canvas')!.toDataURL();
+    const { domain, presentationJson } = await api.inspect!();
+    return { snapshot, image, domain, presentationJson };
+  }, before.snapshot.lastSeq);
+  const frame = reading({ snapshot: value.snapshot, domain: value.domain, presentationJson: value.presentationJson });
+  const bytes = Buffer.from(value.image.split(',')[1]!, 'base64'), pixels = png(bytes);
+  expect([pixels.width, pixels.height]).toEqual([640, 480]);
+  const label = 'rank44-terminal-actual', file = info.outputPath(label + '.png');
+  await writeFile(file, bytes);
+  await info.attach(label + '.png', { path: file, contentType: 'image/png' });
+  const run = runs.get(page)!;
+  run.operations.push({ label, milliseconds: 72, before: summary(before), after: summary(frame) });
+  run.samples.push({ label, pngSha256: sha(bytes), rgbaSha256: sha(pixels.rgba), ...frame });
+  return { frame, pixels };
 }
 function game(value: Reading): Json | null {
   return value.snapshot.pending?.kind === 'competition' ? value.snapshot.pending.state : null;
@@ -96,15 +127,6 @@ async function toFrame(page: Page, phase: 'rankPrize' | 'moneyPrize', frame: num
   expect(game(value)?.phase, 'Route must reach the real award before testing its terminal submit').toBe(phase);
   expect(game(value)?.animation?.frame).toBe(frame); return value;
 }
-function terminal(page: Page, value: Reading, phase: 'rankPrize' | 'moneyPrize', resource: string, frame: number): void {
-  // Missing terminal cues are product failures, not setup failures. Keep these
-  // soft so a BEFORE run still captures both actual boundary screenshots.
-  soft(value.cue?.kind, phase + ': independent final submission').toBe('competition-award-frame');
-  soft(value.cue?.data?.snapshot?.pending).toMatchObject({ kind: 'competition', state: { phase,
-    animation: { resource, frame } } });
-  runs.get(page)!.transitions.push({ label: phase + '-terminal-submission', ...value });
-}
-
 test('competition keeps the rank and transparent money final submissions before revealing the next domain state', async ({ page }, info) => {
   test.setTimeout(360_000);
   const run: Run = { stage: 'source-preconditions', complete: false, errors: [], console: [], operations: [], samples: [], comparisons: [], transitions: [], limitations: [
@@ -159,21 +181,32 @@ test('competition keeps the rank and transparent money final submissions before 
   run.stage = 'rank-final-submission'; await toFrame(page, 'rankPrize', 43);
   const rank43 = await capture(page, info, 'rank43-before-terminal'); original(page, 'rank43-source-pixels', rank43.pixels, rank);
   const moneyBefore = JSON.parse(rank43.reading.domain).state.stats.money;
-  const rankEnd = await tick(page, 72, 'rank44-terminal-domain-already-money'); terminal(page, rankEnd, 'rankPrize', FIRST_RANK, 44);
-  soft(game(rankEnd)).toMatchObject({ phase: 'moneyPrize', prizePaid: true, animation: { resource: MONEY, frame: 0 } });
-  soft(JSON.parse(rankEnd.domain).state.stats.money, 'Prize is paid at the existing domain boundary').toBe(moneyBefore + 10000);
-  const rank44 = await capture(page, info, 'rank44-terminal-actual'); original(page, 'rank44-source-pixels', rank44.pixels, rank);
+  const rank44 = await captureRankFlip(page, info, rank43.reading), rankEnd = rank44.frame;
+  // The unpaid rank is still the live competition. Only the money flip
+  // needs a retained cue after the competition has already ended.
+  expect(rankEnd.cue).toBeNull();
+  run.transitions.push({ label: 'rankPrize-terminal-submission', ...rankEnd });
+  expect(game(rankEnd)).toMatchObject({ phase: 'rankPrize', prizePaid: false, animation: { resource: FIRST_RANK, frame: 44 } });
+  expect(summary(rankEnd)).toMatchObject({ lastSeq: summary(rank43.reading).lastSeq + 1, money: moneyBefore,
+    clockMs: summary(rank43.reading).clockMs + 72, rng: summary(rank43.reading).rng });
+  original(page, 'rank44-source-pixels', rank44.pixels, rank);
   compare(page, 'rank-final-retains-entire-preceding-surface', rank44.pixels, rank43.pixels, whole);
-  const rankNext = await tick(page, 1, 'rank-terminal-presentation-only-consumption');
-  soft(rankNext.domain, 'Consuming the rank submit does not add a domain clock/RNG/sequence command').toBe(rankEnd.domain);
+  await ready(page);
+  const rankNext = await raw(page);
+  expect(summary(rankNext)).toMatchObject({ lastSeq: summary(rankEnd).lastSeq + 1, money: moneyBefore + 10000,
+    clockMs: summary(rankEnd).clockMs, rng: summary(rankEnd).rng });
   soft(rankNext.cue?.kind).not.toBe('competition-award-frame');
-  soft(game(rankNext)).toMatchObject({ phase: 'moneyPrize', animation: { resource: MONEY, frame: 0 } });
+  soft(game(rankNext)).toMatchObject({ phase: 'moneyPrize', prizePaid: true, animation: { resource: MONEY, frame: 0 } });
   await capture(page, info, 'money0-after-rank-submit');
   run.transitions.push({ label: 'rank-terminal-consumed', before: rankEnd, after: rankNext });
 
   run.stage = 'money-transparent-final-submission'; await toFrame(page, 'moneyPrize', 67);
   const money67 = await capture(page, info, 'money67-before-terminal'); original(page, 'money67-source-208-visible-pixels', money67.pixels, money.before);
-  const moneyEnd = await tick(page, 72, 'money68-terminal-domain-already-complete'); terminal(page, moneyEnd, 'moneyPrize', MONEY, 68);
+  const moneyEnd = await tick(page, 72, 'money68-terminal-domain-already-complete');
+  expect(moneyEnd.cue?.kind).toBe('competition-award-frame');
+  expect(moneyEnd.cue?.data?.snapshot?.pending).toMatchObject({ kind: 'competition',
+    state: { phase: 'moneyPrize', animation: { resource: MONEY, frame: 68 } } });
+  run.transitions.push({ label: 'moneyPrize-terminal-submission', ...moneyEnd });
   soft(game(moneyEnd), 'Domain completes without waiting for the retained visual submit').toBeNull();
   const money68 = await capture(page, info, 'money68-transparent-terminal-actual'); original(page, 'money68-reveals-original-opening42-at208-pixels', money68.pixels, money.final);
   compare(page, 'money-final-changes-exactly208-complete-surface-pixels', money68.pixels, money67.pixels, whole, 208);
@@ -182,7 +215,9 @@ test('competition keeps the rank and transparent money final submissions before 
   soft(moneyNext.domain, 'Consuming the money submit does not add a domain clock/RNG/sequence command').toBe(moneyEnd.domain);
   soft(moneyNext.cue?.kind).not.toBe('competition-award-frame'); soft(game(moneyNext)).toBeNull();
   run.transitions.push({ label: 'money-terminal-consumed', before: moneyEnd, after: moneyNext });
-  await capture(page, info, 'map-after-money-terminal-submit');
+  await expect.poll(async () => (await raw(page)).cue?.kind).not.toBe('competition-return-map');
+  const returned = await capture(page, info, 'map-after-money-terminal-submit');
+  expect(returned.reading.domain).toBe(moneyEnd.domain);
   await expect(page.locator('#boot-status')).toBeHidden(); await expect(page.locator('vite-error-overlay')).toHaveCount(0);
   soft(run.errors).toEqual([]); soft(run.console.filter(row => row.type === 'error')).toEqual([]);
   unchangedInputs(); run.complete = true; run.stage = 'complete';

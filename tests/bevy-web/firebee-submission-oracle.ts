@@ -18,7 +18,7 @@ export function unchangedInputs(): void {
 }
 
 const manifest = json('assets/manifest.json');
-expect(sourcePins['assets/manifest.json']!.sha256).toBe('48b612582a918cb4e9962fed9a419e0c80d0ecec115ae344588a06d381da34a5');
+expect(sourcePins['assets/manifest.json']!.sha256).toBe('b33c39ac1d58cc66f1b0a3d8d15167c3844d5ce8af03a41ca7f031d8129e441a');
 const objects = new Map<string, Json>((manifest.objects as Json[]).map(row => [row.sha256, row]));
 const resources = {
   death: ['install/firebee/jb.flc', 'f5084841fdb78064e138fdae4304a403b92b4eff18374b7f1239be4ab1516ee5'],

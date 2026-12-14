@@ -13,9 +13,9 @@ function source(name: string, hash: string): Json {
   return JSON.parse(bytes.toString('utf8'));
 }
 export const bundle = source('tests/fixtures/interstitial-boundary-entrypoints.json',
-  '6890980f00f5694223a1b16b9e699a29baa7400f20d4fd1dc9221ef6fd751caa');
+  '247d1cdc24903e19ba897245e5c9e7d28d78be883f9347d8cddd216dc3af8e99');
 const gdi = source('tests/fixtures/original-map-gdi.json',
-  'c697ad2c912cb0022fbaa00682a51c75a25df6b3b3602dbfc60c82df1b0cc745');
+  '603952137efc9a04fb457bd9f1ebea4270cf80816546adba5eff168de55bd50c');
 // Both frozen entrypoints are the same adult female profession4 map context.
 // The original captured ready palette is fixed independently of live inspect.
 expect(gdi.maps.social.ready[41]).toEqual({ palette: 771, observation: 772, indexMap: 0 });

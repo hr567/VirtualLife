@@ -53,6 +53,69 @@ fn write_scenario(
     );
     Ok(summary)
 }
+// Adapt the frame boundaries of the two historical public recordings. Only
+// timing changes: keep the ordered player inputs, total time and command IDs.
+fn replay_inputs(recorded: &[Value]) -> Result<Vec<Value>, String> {
+    let mut inputs = recorded.to_vec();
+    for (i, command) in recorded.iter().enumerate() {
+        // At seq 11516 the losing summary has waited 71 ms on shake 13.
+        // Finish the three 100 ms waits and retain the final flip. Split
+        // the same 4 * 71 ms without inserting a command or skipping input.
+        if let Some(seq @ 11517..=11520) = command["seq"].as_u64() {
+            if command["type"] != "minigameTick" || command["elapsedMs"] != 71 {
+                return Err(format!("Unexpected tracking summary frame at {seq}"));
+            }
+            inputs[i]["elapsedMs"] = json!([29, 100, 100, 55][(seq - 11517) as usize]);
+        }
+        // On round three the final actor still has two pixels to settle.
+        // Finish that movement before sending the original choice.
+        if command["seq"] == 11416 {
+            if command["type"] != "minigameAction" || command["action"] != "choose"
+                || command["index"] != 1 || !recorded.get(i+1).is_some_and(|next|
+                    next["type"] == "minigameTick" && next["elapsedMs"] == 71)
+            {
+                return Err("Unexpected third tracking choice".into());
+            }
+            inputs.swap(i, i + 1);
+            inputs[i]["seq"] = command["seq"].clone();
+            inputs[i + 1]["seq"] = recorded[i + 1]["seq"].clone();
+        }
+        // The original award now submits its terminal frame before returning.
+        // Keep the two recorded prize frames but spend their time on the last
+        // tick, so the first tick does not already leave the competition.
+        if command["type"] == "competitionTick"
+            && recorded.get(i + 1).is_some_and(|next| next["type"] == "rollDice")
+        {
+            if i == 0 || recorded[i - 1]["type"] != "competitionTick"
+                || command["elapsedMs"] != 71 || recorded[i - 1]["elapsedMs"] != 71
+            {
+                return Err(format!("Unexpected competition exit at command {i}"));
+            }
+            inputs[i - 1]["elapsedMs"] = json!(0);
+            inputs[i]["elapsedMs"] = json!(142);
+        }
+        // The original reel draws its last spinning frame before accepting
+        // the stop. Queue the request before that frame to preserve its RNG.
+        if command["type"] != "minigameAction" || command["action"] != "stop" {
+            continue;
+        }
+        if i == 0 || recorded[i - 1]["type"] != "minigameTick"
+            || recorded[i - 1]["elapsedMs"] != 71 || command["index"] != 0
+        {
+            return Err(format!("Unexpected reel stop at command {i}"));
+        }
+        inputs.swap(i - 1, i);
+        inputs[i - 1]["seq"] = recorded[i - 1]["seq"].clone();
+        inputs[i]["seq"] = command["seq"].clone();
+    }
+    let elapsed = |commands: &[Value]| commands.iter()
+        .filter_map(|command| command["elapsedMs"].as_u64()).sum::<u64>();
+    if elapsed(recorded) != elapsed(&inputs) {
+        return Err("Replay changed total recorded time".into());
+    }
+    Ok(inputs)
+}
+
 /// Replay the checked-in public route without modifying the imported save or RNG.
 fn export_retained_battle_route(
     root: &Path,
@@ -96,9 +159,20 @@ fn export_retained_battle_route(
         return Err("Public BG3 route metadata differs from the observed route".into());
     }
     let mut checkpoint = None;
-    for (index, value) in commands.iter().enumerate() {
-        if index == prefix {
-            let payload = session.save();
+    for (index, value) in replay_inputs(commands)?.iter().enumerate() {
+        if index + 1 == prefix {
+            // The browser starts before the click. Capture the original
+            // spinning tick independently from the full stop replay.
+            let mut paused = GameSession::from_content(content.clone())?;
+            let before = session.save();
+            if !paused.restore(&before).ok || paused.save() != before {
+                return Err("BG3 reel entry is not a stable save".into());
+            }
+            let frame = serde_json::from_value(commands[index].clone()).map_err(|e| e.to_string())?;
+            if !paused.dispatch(frame).ok {
+                return Err("BG3 spinning frame failed".into());
+            }
+            let payload = paused.save();
             if sha256(payload.as_bytes()) != CHECKPOINT_SHA256 {
                 return Err("Public BG3 checkpoint changed during replay".into());
             }
@@ -294,7 +368,7 @@ fn export_damage_text_battle_route(
         return Err("Damage route must begin with the unmodified fresh session".into());
     }
     let mut checkpoint = None;
-    for (index, value) in commands.iter().enumerate() {
+    for (index, value) in replay_inputs(commands)?.iter().enumerate() {
         let command: GameCommand =
             serde_json::from_value(value.clone()).map_err(|error| error.to_string())?;
         if matches!(command, GameCommand::Cheat { .. } | GameCommand::RollDice { value: Some(_), .. }) {
@@ -309,10 +383,26 @@ fn export_damage_text_battle_route(
         }
         if index + 1 == prefix {
             let payload = session.save();
-            if payload != route["checkpoint"]["payload"].as_str().unwrap() {
+            session.validate_save(&payload).map_err(|error| format!("Invalid opening: {error:?}"))?;
+            let recorded = route["checkpoint"]["payload"].as_str().unwrap();
+            let fresh: Value = serde_json::from_str(&payload).map_err(|e| e.to_string())?;
+            let mut expected: Value = serde_json::from_str(recorded).map_err(|e| e.to_string())?;
+            // The current save retains the last N1 choice labels across VMs.
+            // Check the two park dialogue IDs in addition to every old field.
+            if expected["state"].get("n1ChoiceTextSlots").is_some() {
+                return Err("Historical opening unexpectedly contains N1 labels".into());
+            }
+            expected["state"]["n1ChoiceTextSlots"] = json!([13228,13229,null,null]);
+            if fresh["state"] != expected["state"]
+                || ["format","version","contentHash"].iter().any(|key| fresh[key] != expected[key])
+            {
                 return Err("Natural damage route opening changed during fresh replay".into());
             }
-            checkpoint = Some(payload);
+            // Continue from the exact historical bytes imported by the browser.
+            if !session.restore(recorded).ok || session.save() != recorded {
+                return Err("Historical opening does not round-trip".into());
+            }
+            checkpoint = Some(recorded.to_owned());
         }
         if index + 1 >= commands.len() - 1 {
             let name = if index + 1 == commands.len() { "after" } else { "before" };
@@ -646,6 +736,20 @@ fn run() -> Result<(), String> {
             .ok_or("Invalid evidence filename")?;
         let evidence = read(&path)?;
         let mut session = GameSession::from_content(content.clone())?;
+        // A public route can bundle its untouched save envelope with receipts
+        // and original command captures. Verify the same payload as a bare save.
+        let evidence = if let Some(envelope) = evidence.get("envelopeJson") {
+            let raw = envelope.as_str().ok_or_else(|| format!("{id}: invalid envelopeJson"))?;
+            let save: Value = serde_json::from_str(raw).map_err(|err| format!("{id}: {err}"))?;
+            if save["format"] != "virtual-life-bevy-save" || save["version"] != 1
+                || save["contentId"] != session.content_identity() || !save["payload"].is_string()
+            {
+                return Err(format!("{id}: invalid bundled save envelope"));
+            }
+            save
+        } else {
+            evidence
+        };
         let payload = if let Some(payload) = evidence["payload"].as_str() {
             // Public-command captures already have a production save and its
             // inner checksum. Keep those exact bytes instead of converting

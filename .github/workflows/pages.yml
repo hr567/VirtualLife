@@ -61,7 +61,7 @@ jobs:
             cargo install wasm-bindgen-cli --version "$VERSION" --locked --force
           fi
           test "$(wasm-bindgen --version)" = "wasm-bindgen $VERSION"
-      - name: Verify original formats and native core
+      - name: Verify original formats and browser platform
         run: |
           pnpm test:formats
           pnpm test:ci
@@ -87,7 +87,8 @@ jobs:
         run: |
           mkdir -p .cache/ci
           pnpm exec playwright test --list --forbid-only --fully-parallel --reporter=json > .cache/ci/browser-tests.json
-          tar -I 'zstd -T2 -3' -cf .cache/ci/browser-inputs.tar.zst output/test-site output/bevy-scenarios .cache/ci/browser-tests.json
+          # Browser tests verify the original public captures as well as their save envelopes.
+          tar -I 'zstd -T2 -3' -cf .cache/ci/browser-inputs.tar.zst output/test-site output/bevy-scenarios output/life-probes .cache/ci/browser-tests.json
       - name: Share the freshly built browser inputs
         uses: actions/upload-artifact@v7.0.2
         with:

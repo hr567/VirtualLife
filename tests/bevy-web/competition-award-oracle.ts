@@ -19,7 +19,7 @@ export function unchangedInputs(): void {
 }
 
 const manifest = json('assets/manifest.json');
-expect(sourcePins['assets/manifest.json']!.sha256).toBe('48b612582a918cb4e9962fed9a419e0c80d0ecec115ae344588a06d381da34a5');
+expect(sourcePins['assets/manifest.json']!.sha256).toBe('b33c39ac1d58cc66f1b0a3d8d15167c3844d5ce8af03a41ca7f031d8129e441a');
 const objects = new Map<string, Json>((manifest.objects as Json[]).map(row => [row.sha256, row]));
 const assets = {
   third: { resource: 'install/harvest/no_3.flc', hash: '6c4a6962d6c0e9c9277bf1be3d3b4c1ce04a72c79353cc920c77e5a0c7ba4275', frames: 46, width: 320, height: 240 },

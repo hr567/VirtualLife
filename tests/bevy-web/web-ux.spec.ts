@@ -5,33 +5,49 @@ import { advancePresentationFrame, control, diagnostic, freeze, importScenario, 
 
 test.use({ viewport: { width: 640, height: 480 }, serviceWorkers: 'block' });
 
-test('portrait shortcuts are large controls and use the live game scene', async ({ browser }, info) => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  try {
-    const errors = await open(page); await freeze(page);
-    const shortcuts = page.getByRole('navigation', { name: '游戏快捷操作' });
-    const start = shortcuts.getByRole('button', { name: '开始新游戏' });
-    const canvas = (await page.locator('#game-canvas').boundingBox())!;
-    const button = (await start.boundingBox())!;
-    expect(button.height).toBeGreaterThanOrEqual(48);
-    expect(button.y).toBeGreaterThan(canvas.y + canvas.height);
-    await page.screenshot({ path: info.outputPath('portrait-shortcuts.png') });
-    await page.locator('#game-canvas').focus();
-    await page.keyboard.press('Tab');
-    await expect(start).toBeFocused();
-    await start.tap();
+test('the game fits the viewport without page controls or cropped edges', async ({ page }, info) => {
+  const errors = await open(page); await freeze(page);
+  const canvas = page.locator('#game-canvas');
+  for (const [width, height] of [[1920, 1080], [1280, 960], [390, 844], [844, 390]] as const) {
+    await page.setViewportSize({ width, height });
     await ready(page);
-    await expect.poll(async () => (await diagnostic(page)).screen).toBe('Profile');
-    await expect(start).toHaveCount(0);
-    await shortcuts.getByRole('button', { name: '姓名' }).tap();
-    await expect(page.getByRole('textbox', { name: '角色姓名' })).toBeFocused();
-    expect(errors).toEqual([]);
+    const scale = Math.min(width / 640, height / 480);
+    const box = (await canvas.boundingBox())!;
+    expect(box.width).toBeCloseTo(640 * scale, 1);
+    expect(box.height).toBeCloseTo(480 * scale, 1);
+    expect(box.x).toBeCloseTo((width - box.width) / 2, 1);
+    expect(box.y).toBeCloseTo((height - box.height) / 2, 1);
+    await expect(canvas).toHaveCSS('outline-style', 'none');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+    await expect(page.locator('nav, button, input, #mobile-panel')).toHaveCount(0);
+    await expect(page.locator('#notification')).toBeHidden();
+    expect(await page.evaluate(() => [document.fullscreenElement, document.documentElement.scrollWidth,
+      document.documentElement.scrollHeight])).toEqual([null, width, height]);
+    await page.screenshot({ path: info.outputPath(`menu-${width}x${height}.png`) });
+  }
+  expect(errors).toEqual([]);
+});
+
+test('slow startup shows one short notification before the first game frame', async ({ page }) => {
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/*.wasm', async route => { await hold; await route.continue(); });
+  try {
+    await page.goto('./', { waitUntil: 'commit' });
+    const toast = page.locator('#notification');
+    await expect(toast).toHaveText('正在载入游戏引擎…');
+    await expect(toast).toBeVisible();
+    await expect(page.locator('#boot-status')).toBeHidden();
+    await expect(toast).toBeHidden({ timeout: 4000 });
+    release();
+    await ready(page, true);
+    expect((await diagnostic(page)).controls.some(c => c.id === 'native-presentation-continue')).toBe(true);
   } finally {
-    await page.close();
+    release();
   }
 });
 
-test('portrait shortcuts keep keyboard focus while the next scene loads', async ({ page }, info) => {
+test('a delayed scene shows a non-interactive notice without moving the portrait canvas', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8'));
   const sha = manifest.resources['install/bmp/pm0301.bmp'].sha256;
@@ -45,30 +61,24 @@ test('portrait shortcuts keep keyboard focus while the next scene loads', async 
     const errors = await open(page);
     await freeze(page);
     const canvas = page.locator('#game-canvas');
-    const shortcuts = page.getByRole('navigation', { name: '游戏快捷操作' });
-    const start = shortcuts.getByRole('button', { name: '开始新游戏' });
-    await canvas.focus();
-    await page.keyboard.press('Tab');
-    await expect(start).toBeFocused();
-    const bounds = await start.boundingBox();
-    await page.keyboard.press('Enter');
+    const bounds = await canvas.boundingBox();
+    const toast = page.locator('#notification');
+    await control(page, '开始新游戏', false);
     await expect.poll(async () => (await diagnostic(page)).loading).toBe(true);
-    await expect(start).toBeDisabled({ timeout: 2000 });
-    await expect(start).toBeFocused();
-    await expect(start).toHaveAttribute('tabindex', '-1');
-    expect(await start.boundingBox()).toEqual(bounds);
-    await expect(page.getByRole('status').filter({ hasText: '正在准备下一幕' })).toBeVisible();
-    await page.screenshot({ path: info.outputPath('portrait-shortcuts-loading.png') });
-
+    await expect(toast).toHaveText('正在准备下一幕…');
+    await expect(toast).toBeVisible();
+    await expect(toast).toHaveCSS('pointer-events', 'none');
+    await expect(canvas).toBeFocused();
+    expect(await canvas.boundingBox()).toEqual(bounds);
+    const message = (await toast.boundingBox())!;
+    expect(message.y).toBe(12);
+    expect(message.x + message.width).toBeCloseTo(378);
+    await page.screenshot({ path: info.outputPath('portrait-loading.png') });
     release();
     await ready(page);
-    await expect.poll(async () => (await diagnostic(page)).screen).toBe('Profile');
-    await expect(start).toHaveCount(0);
-    await expect(canvas).toBeFocused();
-    await page.keyboard.press('Tab');
-    const name = shortcuts.getByRole('button', { name: '姓名' });
-    await expect(name).toBeFocused();
-    await page.keyboard.press('Enter');
+    await expect(toast).toBeHidden();
+    expect((await diagnostic(page)).screen).toBe('Profile');
+    await control(page, '姓名');
     await expect(page.getByRole('textbox', { name: '角色姓名' })).toBeFocused();
     expect(errors).toEqual([]);
   } finally {

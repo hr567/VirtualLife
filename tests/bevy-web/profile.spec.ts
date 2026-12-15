@@ -130,7 +130,7 @@ function differencesOutsideCursor(actual: Pixels, art: Pixels, rect: Region, x: 
 test.describe('creator asset loading', () => {
   test.use({ serviceWorkers: 'block' });
 
-  test('the creator waits for its background before drawing the form', async ({ page }) => {
+  test('the creator retains the complete menu until its background is ready', async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 480 });
     const background = manifest.objects.find(object => object.sha256 === manifest.resources[metadata.background.resource]!.sha256)!;
     const match = (url: URL) => url.pathname.endsWith(`/${background.path}`);
@@ -145,15 +145,20 @@ test.describe('creator asset loading', () => {
 
     try {
       const errors = await open(page);
-      await control(page, '开始新游戏', false);
+      await freeze(page);
+      await page.mouse.move(310, 154);
+      await page.mouse.down();
+      await ready(page);
+      const menu = await canvas(page);
+      await page.mouse.up();
       await expect.poll(async () => (await diagnostic(page)).screen).toBe('Profile');
       await expect.poll(() => requested).toBe(true);
       expect((await diagnostic(page)).loading).toBe(true);
 
       const waiting = png(await page.locator('#game-canvas').screenshot({
-        style: '#loading-status { visibility: hidden; }',
+        style: '#notification { visibility: hidden; }',
       }));
-      expect(waiting.rgba.some((component, index) => index % 4 !== 3 && component !== 0)).toBe(false);
+      expect(differingPixels(waiting, menu)).toBe(0);
 
       release();
       await ready(page);

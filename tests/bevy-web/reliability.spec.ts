@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { control, diagnostic, freeze, importScenario, open, openSaves, ready } from './helpers';
+import { control, diagnostic, freeze, importScenario, inspectState, open, openSaves, ready } from './helpers';
 
 test('storage failure warns before play, stops loading and can retry without reload', async ({page}) => {
   await page.addInitScript(() => {
@@ -10,12 +10,17 @@ test('storage failure warns before play, stops loading and can retry without rel
       return original(name, version);
     };
   });
-  const errors = await open(page);
-  await expect(page.locator('#storage-status')).toContainText('本地存档暂不可用');
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('./', {waitUntil:'commit'});
+  const toast = page.locator('#notification');
+  await expect(toast).toContainText('本地存档暂不可用');
+  await expect(toast).toBeVisible();
+  await ready(page);
   await control(page, '继续游戏');
   await control(page, '重新读取');
   await expect.poll(async () => (await diagnostic(page)).controls.some(c => c.id === 'save-import' && c.enabled)).toBe(true);
-  await expect(page.locator('#storage-status')).toBeHidden();
+  await expect(toast).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -64,24 +69,24 @@ test('direct native download works even when IndexedDB cannot open a transaction
   expect(errors).toEqual([]);
 });
 
-test('one accessible volume slider controls both desktop and touch settings', async ({page}) => {
+test('portrait volume adjustment works on the canvas without an extra focus target', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   const errors = await open(page);
   await control(page, '游戏选项');
-  const description = await page.locator('#game-canvas').getAttribute('aria-description');
+  const canvas = page.locator('#game-canvas');
+  const description = await canvas.getAttribute('aria-description');
   expect(description?.split('，').filter(label => label === '总音量')).toHaveLength(1);
-  const slider = page.getByRole('slider', {name:'总音量'});
-  await expect(slider).toBeInViewport();
-  const bounds = await slider.boundingBox();
-  const canvas = await page.locator('#game-canvas').boundingBox();
-  expect(bounds!.height).toBeGreaterThanOrEqual(44);
-  expect(bounds!.y).toBeGreaterThan(canvas!.y + canvas!.height);
-  await slider.focus();
-  await slider.press('ArrowRight');
-  await expect(slider).toHaveAttribute('aria-valuetext','51%');
-  await ready(page);
-  await page.getByRole('navigation').getByRole('button',{name:'返回'}).click();
-  await expect(slider).toBeHidden();
+  await expect(page.locator('input[type="range"], nav')).toHaveCount(0);
+  const bounds = (await canvas.boundingBox())!;
+  await page.mouse.move(bounds.x + bounds.width * 357 / 640, bounds.y + bounds.height * 326 / 480);
+  await page.mouse.down();
+  try {
+    await expect.poll(async () => (await inspectState(page)).presentation.volume).toBeGreaterThan(70);
+  } finally {
+    await page.mouse.up();
+  }
+  await control(page, '返回');
+  expect((await diagnostic(page)).screen).toBe('Menu');
   expect(errors).toEqual([]);
 });
 

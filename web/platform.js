@@ -16,8 +16,7 @@ export function installAudioContextTracking() {
     globalThis[name] = new Proxy(Constructor, {
       construct(target, args) {
         const context = Reflect.construct(target, args);
-        // AppExit drops CPAL while the browser exit bridge also stops audio.
-        // Share one close operation so either teardown order is safe.
+        // Multiple teardown paths can share the same asynchronous close.
         const close = context.close.bind(context);
         let closing;
         context.close = () => {
@@ -188,10 +187,7 @@ export function createPlatform(callback) {
     return storage;
   };
   function storageWarning(message) {
-    const warning = /** @type {HTMLElement} */ (document.querySelector('#storage-status'));
-    if (!warning) return;
-    warning.hidden = !message;
-    warning.textContent = message ? '本地存档暂不可用，请在存档页重试。' : '';
+    window.dispatchEvent(new CustomEvent('virtual-life-storage', { detail: !!message }));
   }
   let assets;
   let videos;
@@ -199,7 +195,7 @@ export function createPlatform(callback) {
   let ime;
   let imeGeneration = 0;
   let audioUnlocked = false;
-  /** @type {Readonly<{loading:boolean, error?:string, volume?:number, generation?:number}>} */
+  /** @type {Readonly<{loading:boolean, error?:string}>} */
   let diagnostics = Object.freeze({ loading: true });
   let testApi = false;
   let inspectId = 1;
@@ -237,72 +233,6 @@ export function createPlatform(callback) {
   publishDiagnostics();
   const viewportCanvas = /** @type {HTMLCanvasElement} */ (document.querySelector('#game-canvas'));
   const ariaStatus = /** @type {HTMLElement} */ (document.querySelector('#platform-status'));
-  const loadingStatus = /** @type {HTMLElement} */ (document.querySelector('#loading-status'));
-  const mobileControls = /** @type {HTMLElement} */ (document.querySelector('#mobile-controls'));
-  const volume = /** @type {HTMLInputElement} */ (document.querySelector('#volume-slider'));
-  listen(volume, 'input', () => {
-    if (!diagnostics.loading && !diagnostics.error && diagnostics.volume !== undefined) {
-      emit(0, 'webVolume', {generation: diagnostics.generation, level: volume.valueAsNumber});
-    }
-  });
-  let loadingTimer;
-  let controlSignature = '';
-  let shortcutsLoading = false;
-  const updatePlayerUi = payload => {
-    if (volume) {
-      const visible = Number.isInteger(payload.volume) && !payload.error;
-      volume.parentElement.hidden = !visible;
-      volume.disabled = payload.loading || !visible;
-      if (visible) {
-        volume.value = String(payload.volume);
-        volume.setAttribute('aria-valuetext', payload.volume + '%');
-      }
-    }
-    if (loadingStatus) {
-      if (!payload.loading || payload.error || viewportCanvas?.dataset.ready !== 'true') {
-        clearTimeout(loadingTimer);
-        loadingTimer = undefined;
-        loadingStatus.hidden = true;
-      } else if (loadingStatus.hidden && loadingTimer === undefined) {
-        loadingTimer = setTimeout(() => { loadingTimer = undefined; loadingStatus.hidden = false; }, 300);
-      }
-    }
-    if (!mobileControls) return;
-    if (payload.loading && !payload.error) {
-      if (!shortcutsLoading) {
-        shortcutsLoading = true;
-        for (const button of mobileControls.children) {
-          button.setAttribute('aria-disabled', 'true');
-          button.setAttribute('tabindex', '-1');
-        }
-      }
-      return;
-    }
-    const controls = payload.error ? [] :
-      (payload.controls ?? []).filter(control => control.enabled && control.browser_control);
-    const signature = JSON.stringify(controls.map(({ id, label }) => [id, label]));
-    if (shortcutsLoading || signature !== controlSignature) {
-      // Replace buttons across loading boundaries so a press cannot carry into a new scene.
-      shortcutsLoading = false;
-      controlSignature = signature;
-      const focusedId = mobileControls.contains(document.activeElement) ? document.activeElement.getAttribute('data-control-id') : null;
-      const buttons = controls.map(control => {
-        const button = document.createElement('button');
-        button.type = 'button'; button.dataset.controlId = control.id;
-        button.textContent = control.label;
-        return button;
-      });
-      mobileControls.replaceChildren(...buttons);
-      mobileControls.hidden = buttons.length === 0;
-      if (focusedId) (buttons.find(button => button.dataset.controlId === focusedId) ?? viewportCanvas)?.focus();
-    }
-  };
-  listen(mobileControls, 'click', event => {
-    const id = event.target.closest('button')?.dataset.controlId;
-    if (!id || diagnostics.loading || diagnostics.error) return;
-    emit(0, 'webControl', { id, generation: diagnostics.generation });
-  });
-  cleanups.push(() => clearTimeout(loadingTimer));
   let marginPointer = null;
   const updateMarginPointer = point => {
     if (marginPointer?.[0] === point?.[0] && marginPointer?.[1] === point?.[1]) return;
@@ -432,7 +362,7 @@ export function createPlatform(callback) {
       return null;
     },
     async scene(payload) {
-      // Browser controls only project currently enabled Bevy controls.
+      const wasLoading = diagnostics.loading && !diagnostics.error;
       diagnostics = Object.freeze(structuredClone(payload));
       const canvas = document.querySelector('canvas');
       if (canvas) {
@@ -445,7 +375,10 @@ export function createPlatform(callback) {
         const labels = new Set((payload.controls ?? []).filter(control => control.enabled).map(control => control.label));
         canvas.setAttribute('aria-description', [...labels].join('，'));
       }
-      updatePlayerUi(payload);
+      const loading = payload.loading && !payload.error;
+      if (loading !== wasLoading) {
+        window.dispatchEvent(new CustomEvent('virtual-life-loading', { detail: loading }));
+      }
       const announcement = payload.error || (!payload.loading && (payload.notice || payload.description)) || '';
       if (ariaStatus && ariaStatus.textContent !== announcement) {
         ariaStatus.textContent = announcement;
@@ -548,24 +481,9 @@ export function createPlatform(callback) {
       ime.value = payload.text ?? ''; ime.maxLength = payload.maxLength ?? 64; ime.focus();
       return { generation: imeGeneration };
     },
-    async fullscreen() {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
-      return { active: !!document.fullscreenElement };
-    },
     async exit() {
-      disposeStyles(); assets?.dispose(); videos?.close(); closeIme();
-      for (const context of globalThis[AUDIO_CONTEXTS] ?? []) {
-        if (context.state !== 'closed') await context.close().catch(() => {});
-      }
-      window.close();
-      // Browsers may reject close() for a user-opened tab. Keep a static exit page.
-      const main = document.createElement('main');
-      main.id = 'game-exited'; main.style.cssText = 'position:fixed;inset:0;display:grid;place-content:center;gap:1rem;text-align:center;background:#111;color:#fff;font:20px sans-serif';
-      const title = document.createElement('p'); title.textContent = '游戏已退出';
-      const restart = document.createElement('a'); restart.href = location.href; restart.textContent = '重新进入'; restart.style.color = '#cce5ff';
-      main.append(title, restart); document.body.replaceChildren(main);
-      disposed = true; for (const cleanup of cleanups) cleanup(); Reflect.deleteProperty(window, '__virtualLifeBevy');
+      // If the tab stays open, Bevy has already returned to the main menu.
+      try { window.close(); } catch (error) { console.warn('无法关闭游戏标签页。', error); }
       return null;
     },
     async manual() { window.open(new URL('manual/index.htm', baseUrl).href, '_blank', 'noopener'); return null; },
@@ -579,7 +497,7 @@ export function createPlatform(callback) {
     request(id, operation, payload) {
       const action = operations[operation];
       if (!action) { emit(id, operation, null, undefined, `未知浏览器操作：${operation}`); return; }
-      // Start immediately so file pickers/fullscreen can retain user activation.
+      // Start immediately so file pickers can retain user activation.
       let result;
       try { result = action(payload ?? {}); }
       catch (error) { emit(id, operation, null, undefined, failure(error)); return; }

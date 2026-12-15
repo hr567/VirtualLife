@@ -562,8 +562,11 @@ pub fn apply_actions(
                         host.ui.runtime.spirit_audio = None;
                         host.migration = None;
                         if application {
-                            host.set_screen(Screen::Exited);
                             host.request(&mut requests, "exit", json!({}));
+                        }
+                        // Browsers can decline window.close(). Keep the live menu in that tab.
+                        if application && !cfg!(target_arch = "wasm32") {
+                            host.set_screen(Screen::Exited);
                             exit.write(AppExit::Success);
                         } else {
                             host.set_screen(Screen::Menu);

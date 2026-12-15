@@ -3,6 +3,62 @@ import { webcrypto } from 'node:crypto';
 import test from 'node:test';
 import { testInspectionView, waitForVideoFrame, createPlatform } from '../../../web/platform.js';
 import { SaveStorage, sha256, validateSave, VerifiedAssets, LEGACY_CONTENT_IDS, SAVE_SLOTS, nativeBytes, installAudioContextTracking } from '../../../web/platform.js';
+import { startNotifications } from '../../../web/notifications.js';
+
+test('page notifications delay slow loads, expire once and yield to storage failures', t => {
+  const previous = globalThis.window;
+  const events = globalThis.window = new EventTarget();
+  const animation = { currentTime: 1900 };
+  const element = { hidden: true, textContent: '', style: { setProperty() {} }, getAnimations: () => [animation] };
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const tick = ms => t.mock.timers.tick(ms);
+  const emit = (name, detail) => events.dispatchEvent(new CustomEvent('virtual-life-' + name, { detail }));
+  const stop = startNotifications(element);
+  t.after(() => {
+    stop();
+    if (previous === undefined) delete globalThis.window;
+    else globalThis.window = previous;
+  });
+  tick(999);
+  assert.equal(element.hidden, true);
+  tick(1);
+  assert.match(element.textContent, /载入游戏引擎/);
+  tick(1999);
+  assert.equal(element.hidden, false);
+  tick(1);
+  assert.equal(element.hidden, true);
+  tick(5000);
+  assert.equal(element.hidden, true);
+  emit('loading', false);
+  emit('loading', true);
+  tick(999);
+  emit('loading', false);
+  tick(1);
+  assert.equal(element.hidden, true);
+  emit('loading', true);
+  tick(1000);
+  assert.match(element.textContent, /准备下一幕/);
+  emit('loading', false);
+  assert.equal(element.hidden, true);
+  emit('loading', true);
+  tick(1000);
+  emit('storage', true);
+  assert.equal(animation.currentTime, 0);
+  emit('loading', false);
+  emit('loading', true);
+  tick(2999);
+  assert.match(element.textContent, /本地存档暂不可用/);
+  tick(1);
+  assert.equal(element.hidden, true);
+  emit('storage', true);
+  emit('storage', false);
+  assert.equal(element.hidden, true);
+  emit('loading', true);
+  stop();
+  emit('storage', true);
+  tick(1000);
+  assert.equal(element.hidden, true);
+});
 
 test('read-only inspection preserves u64 sentinels and requires an exact JSON copy for reimport', () => {
   const presentationJson='{"runtime":{"map":{"decorations":[{"interval":18446744073709551615,"delay":9007199254740993}],"clock":12}},"ratio":1.5,"zero":-0,"label":"18446744073709551615"}';
@@ -376,7 +432,7 @@ test('a legacy backup quota error rejects before recovery and leaves every origi
 });
 
 
-test('browser exit and CPAL teardown share one asynchronous AudioContext close',async()=>{
+test('repeated teardown calls share one asynchronous AudioContext close',async()=>{
   const registry=Symbol.for('virtual-life-bevy.audio-contexts');
   const previous=Object.getOwnPropertyDescriptor(globalThis,'AudioContext');
   const previousRegistry=Object.getOwnPropertyDescriptor(globalThis,registry);

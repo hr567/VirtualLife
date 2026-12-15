@@ -5,8 +5,6 @@ pub fn receive_platform(
     mut host: ResMut<GameHost>,
     mut bank: ResMut<ImageBank>,
     mut requests: ResMut<PlatformRequests>,
-    current: Res<CurrentScene>,
-    mut actions: ResMut<Actions>,
     #[cfg(feature = "test-api")] audio: Res<TestAudioState>,
 ) {
     if !host.init_sent {
@@ -134,32 +132,6 @@ pub fn receive_platform(
             "audioUnlock" | "audioUnlocked" => {
                 if let Some(available) = value["audioDeviceAvailable"].as_bool() {
                     host.audio_device_available = Some(available);
-                }
-            }
-            "webVolume" => {
-                if !host.hidden
-                    && !SceneDiagnostics::loading(&host)
-                    && host.error.is_none()
-                    && SceneDiagnostics::volume(&host, &current.0).is_some()
-                    && value["generation"].as_u64() == Some(u64::from(host.generation))
-                    && let Some(level @ 0..=100) = value["level"].as_u64()
-                {
-                    actions
-                        .0
-                        .push_back(Action::Ui(UiAction::SetVolume(level as i32)));
-                }
-            }
-            "webControl" => {
-                if !host.hidden
-                    && !SceneDiagnostics::loading(&host)
-                    && host.error.is_none()
-                    && value["generation"].as_u64() == Some(u64::from(host.generation))
-                    && let Some(selected) = current.0.controls.iter().find(|control| {
-                        browser_control(control) && control.enabled && value["id"] == control.id
-                    })
-                    && !actions.0.contains(&selected.action)
-                {
-                    actions.0.push_back(selected.action.clone());
                 }
             }
             "visibility" => {

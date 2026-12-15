@@ -1214,47 +1214,6 @@ struct DiagnosticControl {
     label: String,
     bounds: Rect,
     enabled: bool,
-    browser_control: bool,
-}
-
-fn browser_control(control: &SceneControl) -> bool {
-    matches!(
-        control.id.as_str(),
-        "menu-0"
-            | "menu-1"
-            | "menu-2"
-            | "roll"
-            | "hud-0"
-            | "hud-1"
-            | "hud-2"
-            | "hud-3"
-            | "hud-help"
-            | "hud-mission"
-            | "event-continue"
-            | "competition-continue"
-            | "new-game-guide-continue"
-            | "mission-continue"
-            | "native-presentation-continue"
-            | "profile-name"
-            | "profile-confirm"
-            | "profile-cancel"
-            | "options-back"
-            | "main-options-back"
-            | "options-0"
-            | "options-1"
-            | "options-2"
-            | "options-3"
-            | "graphics-2D"
-            | "graphics-2DHD"
-            | "graphics-3D"
-            | "save-retry"
-            | "save-current"
-            | "save-back"
-            | "load-selected"
-            | "save-selected"
-            | "native-confirm-yes"
-            | "native-confirm-no"
-    )
 }
 
 #[derive(serde::Serialize)]
@@ -1325,7 +1284,6 @@ impl SceneDiagnostics {
                     label: control.label.clone(),
                     bounds: control.bounds,
                     enabled: control.enabled,
-                    browser_control: browser_control(control),
                 })
                 .collect(),
             loading: Self::loading(host),
@@ -1407,10 +1365,7 @@ mod diagnostic_tests {
         let controls: Vec<Value> = current
             .controls
             .iter()
-            .map(|c| {
-                json!({"id":c.id,"label":c.label,"bounds":c.bounds,"enabled":c.enabled,
-                "browser_control":c.id == "menu-0"})
-            })
+            .map(|c| json!({"id":c.id,"label":c.label,"bounds":c.bounds,"enabled":c.enabled}))
             .collect();
         let state = json!({"screen":format!("{:?}",host.ui.screen),"description":current.description,"controls":controls,"loading":host.loading,"error":host.error,"notice":host.notice,"generation":host.generation});
         #[cfg(feature = "test-api")]

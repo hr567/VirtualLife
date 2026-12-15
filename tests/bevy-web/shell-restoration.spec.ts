@@ -376,15 +376,22 @@ test('HUD opens all six original help categories and the separate disc manual wi
   expect(errors).toEqual([]);
 });
 
-test('exit cancellation preserves the menu and confirmed exit stops on the static restart page',async({page})=>{
+test('exit cancellation keeps the menu and blocked tab closure leaves the game playable',async({page})=>{
   const errors=await open(page);await freeze(page);
-  await page.evaluate(()=>{window.close=()=>{};});
+  const attempts = await page.evaluateHandle(() => {
+    const count = { value: 0 };
+    window.close = () => { count.value++; };
+    return count;
+  });
   await control(page,'退出游戏');expect((await diagnostic(page)).screen).toBe('ExitConfirm');
   await page.keyboard.press('Escape');await ready(page);expect((await diagnostic(page)).screen).toBe('Menu');
-  await control(page,'退出游戏');await control(page,'确定',false);
-  await expect(page.locator('#game-exited')).toContainText('游戏已退出');
-  await expect(page.getByRole('link',{name:'重新进入'})).toHaveAttribute('href',page.url());
-  expect(await page.evaluate(()=>window.__virtualLifeBevy)).toBeUndefined();
+  expect(await attempts.evaluate(count => count.value)).toBe(0);
+  await control(page,'退出游戏');await control(page,'确定');
+  expect(await attempts.evaluate(count => count.value)).toBe(1);
+  expect((await diagnostic(page)).screen).toBe('Menu');
+  await expect(page.locator('#game-exited')).toHaveCount(0);
+  await control(page,'游戏选项');
+  expect((await diagnostic(page)).screen).toBe('MainOptions');
   expect(errors).toEqual([]);
 });
 

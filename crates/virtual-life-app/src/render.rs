@@ -154,7 +154,10 @@ pub fn compose_pixels(
             // Keep the confirmation visible until the write and refresh complete.
             // After that, hold the updated list for the success feedback.
             return;
-        } else if host.loading && (scene.hold_while_loading || cache.hold_on_exit) {
+        } else if host.loading
+            && (cfg!(target_arch = "wasm32") || scene.hold_while_loading || cache.hold_on_exit)
+        {
+            // Keep the last complete web frame even for scenes that normally clear on entry.
             return;
         }
     }

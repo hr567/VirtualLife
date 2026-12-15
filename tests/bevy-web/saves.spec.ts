@@ -488,7 +488,7 @@ test.describe('native read front buffer', () => {
           snapshot: { mapId: 'social', tileId: 97, turn: 57 } });
         const captureMap = (name?: string) => canvas.screenshot({
           path: name ? info.outputPath(name) : undefined,
-          style: '#loading-status { visibility: hidden; }',
+          style: '#notification { visibility: hidden; }',
         });
         const bare = await captureMap('native-read-first-map.png');
 

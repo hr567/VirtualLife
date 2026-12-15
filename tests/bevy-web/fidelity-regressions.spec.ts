@@ -1426,8 +1426,7 @@ for (const route of ['main', 'in-game'] as const) {
     expect((await diagnostic(page)).screen).toBe(route === 'main' ? 'Menu' : 'Options');
     await openExit();
     await exitKeyRecords(page, [[route === 'main' ? 'KeyQ' : 'KeyN', true], ['KeyY', true]]);
-    if (route === 'main') await expect(page.locator('#game-exited')).toContainText('游戏已退出');
-    else await expect.poll(async () => (await diagnostic(page)).screen).toBe('Menu');
+    await expect.poll(async () => (await diagnostic(page)).screen).toBe('Menu');
     expect(errors).toEqual([]);
   });
 }
@@ -1480,7 +1479,7 @@ test.describe('exit confirmation loading', () => {
         await move(page, x, y);
         await page.mouse.down();
         await ready(page);
-        const captureCanvas = async () => png(await canvas.screenshot({ style: '#loading-status { visibility: hidden; }' }));
+        const captureCanvas = async () => png(await canvas.screenshot({ style: '#notification { visibility: hidden; }' }));
         const parent = await captureCanvas();
         const waiting = await canvasSubmissions(page, [{ x: 200, y: 145, width: 200, height: 180 }], async () => {
           await page.mouse.up();
@@ -1504,13 +1503,9 @@ test.describe('exit confirmation loading', () => {
 });
 
 async function exitDestination(page: Page, route: 'main' | 'in-game', accept: boolean) {
-  if (route === 'main' && accept) {
-    await expect(page.locator('#game-exited')).toContainText('游戏已退出');
-  } else {
-    const screen = route === 'main' || accept ? 'Menu' : 'Options';
-    await expect.poll(async () => (await diagnostic(page)).screen).toBe(screen);
-    await ready(page);
-  }
+  const screen = route === 'main' || accept ? 'Menu' : 'Options';
+  await expect.poll(async () => (await diagnostic(page)).screen).toBe(screen);
+  await ready(page);
 }
 
 test.describe('buffered exit confirmation', () => {

@@ -17,7 +17,8 @@ try {
   const errors = await open(page);
   assert.deepEqual(await page.evaluate(() => Object.keys(window.__virtualLifeBevy)), ['diagnostics']);
   await control(page, '游戏选项');
-  await page.getByRole('slider', { name: '总音量' }).waitFor({ state: 'attached' });
+  assert.ok((await diagnostic(page)).controls.some(control => control.enabled && control.label === '总音量'));
+  assert.equal(await page.locator('nav,input[type="range"]').count(), 0);
   await control(page, '返回');
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await page.context().setOffline(true);

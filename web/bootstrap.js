@@ -1,13 +1,16 @@
 import { installAudioContextTracking, SaveStorage, downloadSave, SAVE_SLOTS } from './platform.js';
+import { startNotifications } from './notifications.js';
 
 const status = /** @type {HTMLElement} */ (document.querySelector('#boot-status'));
 const canvas = /** @type {HTMLCanvasElement} */ (document.querySelector('#game-canvas'));
 installAudioContextTracking();
+const stopNotifications = startNotifications(document.querySelector('#notification'));
 let failed = false;
 function showFailure(error) {
   if (failed) return;
   failed = true;
-  status.replaceChildren(); status.hidden = false; status.setAttribute('role', 'alert');
+  stopNotifications();
+  status.replaceChildren(); status.hidden = false;
   const message = document.createElement('p');
   message.textContent = error instanceof Error ? error.message : String(error);
   const reload = document.createElement('button'); reload.textContent = '重新加载';
@@ -30,8 +33,6 @@ function showFailure(error) {
   });
   status.append(message, hint, reload, slots, backup);
   canvas.inert = true;
-  /** @type {HTMLElement} */ (document.querySelector('#mobile-controls')).hidden = true;
-  /** @type {HTMLElement} */ (document.querySelector('#loading-status')).hidden = true;
   reload.focus();
   void SaveStorage.open().then(async storage => {
     const { slots: summaries } = await storage.list();
@@ -60,10 +61,7 @@ try {
   // Import after installing the gesture gate so CPAL uses the tracked context.
   const { default: init } = await import('./wasm/virtual_life_web.js');
   await init();
-  if (!failed) {
-    status.hidden = true;
-    canvas.focus();
-  }
+  if (!failed) canvas.focus();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(error => console.warn('离线缓存未启用：', error.message));
   }

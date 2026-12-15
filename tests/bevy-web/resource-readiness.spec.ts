@@ -170,22 +170,28 @@ for (const [answer, asset] of [['A', 'r01.flc'], ['B', 'w01.flc']] as const) {
   });
 }
 
-test('quiz welcome waits in black for its commentary background', async ({ page }) => {
+async function enterQuizWhileLoading(page: Page) {
+  await freeze(page);
+  await importScenario(page, 'activity-competition-menu');
+  const { bounds } = (await diagnostic(page)).controls.find(c => c.enabled && c.label === '智力大赛')!;
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await ready(page);
+  const menu = await canvasHash(page);
+  await page.mouse.up();
+  await expect.poll(async () => (await competition(page)).phase).toBe('quizIntro');
+  await expect.poll(async () => (await diagnostic(page)).loading).toBe(true);
+  return menu;
+}
+
+test('quiz welcome retains the competition menu until its commentary background is ready', async ({ page }) => {
   // The menu already loads the host FLC to install its palette section.
   const release = await delayAsset(page, 'install/harvest/fe_tk2.bmp');
   try {
     const errors = await open(page);
-    await freeze(page);
-    await importScenario(page, 'activity-competition-menu');
-    await control(page, '智力大赛', false);
-    await expect.poll(async () => (await competition(page)).phase).toBe('quizIntro');
-    await expect.poll(async () => (await diagnostic(page)).loading).toBe(true);
+    const menu = await enterQuizWhileLoading(page);
     await frame(page, 1);
-    expect(await canvasIsBlack(page)).toBe(true);
-    const blank = await canvasHash(page);
-    release();
-    await ready(page);
-    expect(await canvasHash(page)).not.toBe(blank);
+    await expectCompleteAfterLoad(page, menu, release);
     expect((await competition(page)).phase).toBe('quizIntro');
     expect(errors).toEqual([]);
   } finally {
@@ -197,11 +203,7 @@ test('quiz processes a buffered welcome release after the score panel loads', as
   const release = await delayAsset(page, 'install/harvest/feng_bar.bmp');
   try {
     const errors = await open(page);
-    await freeze(page);
-    await importScenario(page, 'activity-competition-menu');
-    await control(page, '智力大赛', false);
-    await expect.poll(async () => (await competition(page)).phase).toBe('quizIntro');
-    await expect.poll(async () => (await diagnostic(page)).loading).toBe(true);
+    const menu = await enterQuizWhileLoading(page);
     const welcomeSeq = Number((await diagnostic(page)).snapshot.lastSeq);
     await page.keyboard.press('ArrowDown');
     await page.mouse.move(625, 345);
@@ -209,10 +211,10 @@ test('quiz processes a buffered welcome release after the score panel loads', as
     await frame(page, 0);
     await page.mouse.up();
     await frame(page, 1);
-    expect(await canvasIsBlack(page)).toBe(true);
+    expect(await canvasIsBlack(page)).toBe(false);
+    expect(await canvasHash(page)).toBe(menu);
     expect((await competition(page)).phase).toBe('quizIntro');
     expect((await diagnostic(page)).snapshot.lastSeq).toBe(welcomeSeq);
-    const blank = await canvasHash(page);
     release();
     await expect.poll(async () => (await competition(page)).phase).toBe('quizQuestion');
     await ready(page);
@@ -221,7 +223,7 @@ test('quiz processes a buffered welcome release after the score panel loads', as
     )).toBe(true);
     expect((await diagnostic(page)).loading).toBe(false);
     expect((await diagnostic(page)).snapshot.lastSeq).toBe(welcomeSeq + 1);
-    expect(await canvasHash(page)).not.toBe(blank);
+    expect(await canvasHash(page)).not.toBe(menu);
     const selected = async () => (await inspectState(page)).presentation.profile._competitionAnswer ?? 0;
     expect(await selected()).toBe(0);
     await page.keyboard.down('ArrowDown');

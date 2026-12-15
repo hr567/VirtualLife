@@ -1,5 +1,5 @@
 // Real pointer/keyboard input; frame-time input only controls the original clock.
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './reference';
 import { readFileSync } from 'node:fs';
 import { noMidSave, loadSelected, control, diagnostic, freeze, importScenario, inspectState, open, ready, scenario } from './helpers';
 import { png, type Pixels } from './images';

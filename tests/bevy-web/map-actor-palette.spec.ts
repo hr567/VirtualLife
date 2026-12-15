@@ -1,7 +1,7 @@
 // Browser plugin unavailable: use the repository's real Playwright UI flow.
 // This controlled original-.n2 diagnostic is not a natural playthrough. It
 // imports through the file picker; only the presentation clock is controlled.
-import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { test, expect, type Page, type TestInfo } from './reference';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { control, diagnostic, freeze, inspectState, loadSelected, open, ready } from './helpers';

@@ -1,6 +1,7 @@
 // Real canvas/keyboard commands from unmodified public-route saves.
 import { test, expect, type Page } from '@playwright/test';
 import { control, diagnostic, freeze, importScenario, inspectState, open, ready } from './helpers';
+import { screenPoint } from './helpers';
 
 test.afterEach(async ({ page }) => {
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
@@ -58,6 +59,8 @@ test('ordinary battle F1 opens help and Enter closes all nine pages through the 
   for (let i = 0; i < 20 && !(await diagnostic(page)).controls.some(c => c.id === 'battle-card-0' && c.enabled); i++) {
     await frame(page, 1);
   }
+  const firstCard = (await diagnostic(page)).controls.find(c => c.id === 'battle-card-0')!;
+  const firstPoint = await screenPoint(page, firstCard);
   await page.keyboard.down('F1');
   await expect.poll(async()=>(await snapshot(page)).pending?.state?.pendingHelp).toBe(true);
   await page.keyboard.up('F1');
@@ -70,9 +73,7 @@ test('ordinary battle F1 opens help and Enter closes all nine pages through the 
     await ready(page);
     await page.locator('#game-canvas').screenshot({path:info.outputPath(`battle-help-${pageIndex}.png`)});
     if (pageIndex === 9) {
-      const canvas = page.locator('#game-canvas');
-      const box = (await canvas.boundingBox())!;
-      await page.mouse.move(box.x + 138 * box.width / 640, box.y + 388 * box.height / 480);
+      await page.mouse.move(firstPoint.x, firstPoint.y);
     }
     await page.keyboard.down('Enter');
     await expect.poll(async()=>(await snapshot(page)).pending?.state?.pendingHelpNext).toBe(true);
@@ -113,17 +114,13 @@ for (const action of ['select', 'attack'] as const) {
     const target = (await diagnostic(page)).controls.find(c => c.id === targetId && c.enabled)!;
     const canvas = page.locator('#game-canvas');
     await canvas.focus();
-    const box = (await canvas.boundingBox())!;
-    await page.mouse.move(box.x + (target.bounds.x + target.bounds.width / 2) * box.width / 640,
-      box.y + (target.bounds.y + target.bounds.height / 2) * box.height / 480);
-    await canvas.evaluate((element, bounds) => {
-      const box = element.getBoundingClientRect();
-      const clientX = box.left + (bounds.x + bounds.width / 2) * box.width / 640;
-      const clientY = box.top + (bounds.y + bounds.height / 2) * box.height / 480;
+    const point=await screenPoint(page,target);
+    await page.mouse.move(point.x,point.y);
+    await canvas.evaluate((element, { x: clientX, y: clientY }) => {
       element.dispatchEvent(new KeyboardEvent('keydown', { code: 'F1', key: 'F1', bubbles: true, cancelable: true }));
       element.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'mouse', button: 0, clientX, clientY, bubbles: true }));
       window.__virtualLifeBevy!.input!({ frameMs: 1 });
-    }, target.bounds);
+    }, point);
     await expect.poll(async () => (await battle()).pendingHelp).toBe(true);
     const committed = await battle();
     expect(committed.help).toBe(false);
@@ -145,9 +142,8 @@ test('ordinary battle selects and draws hover on the poll that unlocks the hand'
   await importScenario(page, 'activity-battle-ordinary-playing');
   const canvas = page.locator('#game-canvas');
   const battle = async () => (await inspectState(page)).state.hostActivity.game;
-  const box = (await canvas.boundingBox())!;
-  const x = box.x + 273 * box.width / 640;
-  const y = box.y + 388 * box.height / 480;
+  const third = (await diagnostic(page)).controls.find(c => c.id === 'battle-card-2')!;
+  const { x, y } = await screenPoint(page, third);
   await page.mouse.move(x, y);
   for (let i = 0; i < 14; i++) await frame(page, 1);
   expect(await battle()).toMatchObject({ clockMs: 2570, dealing: true, cardX: [129, 196, 263, 580, 580] });

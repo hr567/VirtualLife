@@ -1,6 +1,6 @@
 // Public ready checkpoint, real numeric keypad input, and explicit visible-loop times.
 // No score, RNG, game phase, or expected pixels are injected into the client.
-import {expect,test,type Page} from '@playwright/test';
+import {expect,test,type Page} from './reference';
 import {readFileSync} from 'node:fs';
 import {writeFile} from 'node:fs/promises';
 import {diagnostic,freeze,importScenario,open,ready,scenario} from './helpers';

@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { lstat, open, readFile, readdir } from 'node:fs/promises';
@@ -65,13 +66,13 @@ async function walk(root, relative = '') {
 export async function verifyStyles(root) {
   const read = async relative => JSON.parse(await readFile(localPath(root,relative),'utf8'));
   const styles=await read('assets/styles/manifest.json');
-  if(styles.version!==2 || !styles.resources || !Array.isArray(styles.objects)) throw new Error('Unsupported style catalog');
+  if(styles.version!==3 || !styles.resources || !Array.isArray(styles.objects)) throw new Error('Unsupported style catalog');
   const byHash=new Map();
   for(const object of styles.objects) {
     const {sha256,bytes,path:relative}=object;
     if(!/^[a-f0-9]{64}$/.test(sha256) || byHash.has(sha256)
       || !relative.startsWith('assets/styles/objects/'+sha256.slice(0,2)+'/'+sha256+'.')
-      || !/\.(json|glb|webp|mask)$/.test(relative)) throw new Error('Invalid style address '+relative);
+      || !/\.(json|glb\.gz|webp|mask)$/.test(relative)) throw new Error('Invalid style address '+relative);
     const file=localPath(root,relative);
     if(!bytes || (await fileInfo(file)).size!==bytes || await hashFile(file)!==sha256) {
       throw new Error('Invalid style bytes '+relative);
@@ -83,40 +84,40 @@ export async function verifyStyles(root) {
     if(!item?.endsWith('.'+extension)) throw new Error('Missing '+extension+' for '+id);
     return item;
   };
-  const kit=await readFile(localPath(root,resolve('kit','glb')));
-  if(kit.toString('ascii',0,4)!=='glTF' || kit.readUInt32LE(8)!==kit.length) throw new Error('Bad model kit');
-  const names=new Set(JSON.parse(kit.toString('utf8',20,20+kit.readUInt32LE(12))).nodes.map(node=>node.name));
+  const {gltf,models,scenes}=await import('./blender/catalog.mjs');
   const maps=(await read('assets/catalog/maps.json')).maps;
-  if(maps.length!==8 || !names.has('paving')) throw new Error('Missing world geometry');
-  for(const map of maps) {
-    const layout=await read(resolve('map/'+map.id,'json'));
-    if(layout.id!==map.id || layout.ground.length*8!==map.dimensions.height
-      || layout.ground.some(row=>row.length*8!==map.dimensions.width || /[^ ~.#]/.test(row))
-      || layout.props.some(([name])=>!names.has(name))
-      || layout.cells.length!==map.chips.length || map.chips.some(({row,column,eventId},i)=>{
-        const [x,y,id]=layout.cells[i];
-        return x!==map.chipOrigin.x+Math.floor(map.chipSize.width*(column+1)/2)-Math.floor((column+1)/2)
-          || y!==map.chipOrigin.y+Math.floor(map.chipSize.height*(row+1)/2) || id!==eventId;
-      })) throw new Error('Invalid model or event position on '+map.id);
+  const layouts=scenes();
+  if(maps.length!==8 || layouts.length!==196 || new Set(layouts.map(s=>s.id)).size!==196)
+    throw Error('Unexpected style inventory');
+  resolve('font','mask');
+  resolve('art/satin','webp');
+  for(const expected of layouts){
+    const layout=await read(resolve('map/'+expected.id,'json'));
+    if(JSON.stringify(layout)!==JSON.stringify(expected))throw Error('Wrong source for '+expected.id);
+    resolve('art/'+layout.source,'webp');
   }
-  const rules=await read('assets/catalog/rules.json');
-  const events=(await read('assets/catalog/events.json')).backgrounds.records.map(r=>'event/'+r.text.toLowerCase());
-  const summaries=rules.endingSummary.backgrounds.flat().map(s=>'summary/'+s.split('/').at(-1));
-  const stages=rules.battle.rendering.backgrounds.map((_,i)=>'battle-'+i);
-  if(new Set(events).size!==114 || new Set(summaries).size!==52 || stages.length!==9) throw new Error('Unexpected scene count');
-  resolve('font','mask'); resolve('art/props','webp');
-  const scenes=[...maps.map(m=>m.id),...stages,...events,...summaries,'menu','options','main-options','profile','choice','final',
-    'tracking','gas','hammer','fist','fire','firebee','spiritSlots'];
-  for(const id of scenes){
-    resolve('art/'+id,'webp');
-    const layout=await read(resolve('map/'+id,'json'));
-    if(layout.id!==id || !layout.props?.length || layout.props.some(([name,...pose])=>!names.has(name)||pose.length!==4||!pose.every(Number.isFinite))) throw new Error('Invalid model for '+id);
-    if(id.includes('/') && (typeof layout.place!=='string'||!layout.place||!layout.title||!Number.isInteger(layout.prop)||layout.prop<0||layout.prop>=12||layout.variant!==(id.startsWith('event/')?events:summaries).indexOf(id))) throw new Error('Invalid variant '+id);
+  for(const map of maps)for(const tile of map.backgroundTiles)resolve('art/'+tile.resourceId,'webp');
+  for(const map of (await read('assets/catalog/rules.json')).mapOverview.maps){
+    for(const tile of map.tiles){
+      if(resolve('art/'+tile.resource,'webp')!==resolve('art/'+tile.resource.replace('install/','cd/data/'),'webp'))
+        throw Error('Overview uses a different tile from the world');
+    }
+  }
+  for(const name of models)for(const suffix of ['','.mobile']){
+    const doc=gltf(gunzipSync(await readFile(localPath(root,resolve('model/'+name+suffix,'glb.gz')))));
+    const map=maps.find(m=>m.id===name);
+    if(map){
+      const tiles=doc.nodes.filter(n=>doc.meshes[n.mesh]?.name==='tile');
+      const cells=layouts.find(l=>l.id===name).cells;
+      if(tiles.length!==cells.length || cells.some(([x,y])=>!tiles.some(n=>Math.abs(n.translation[0]-x)<.01&&Math.abs(n.translation[2]*.56-y)<.01)))
+        throw Error('Event mesh misplaced in '+name);
+    }else if(!name.startsWith('battle-')&&name!=='studio'&&(!doc.skins?.length||!doc.animations?.length))
+      throw Error('Missing skeleton or animation in '+name);
   }
   for(const id of Object.keys(styles.resources)) {
     if(!byHash.has(styles.resources[id].sha256)) throw new Error('Unresolved style resource '+id);
   }
-  return {objects:byHash.size,scenes:scenes.length,variants:events.length+summaries.length,maps:maps.length,models:names.size,events:maps.reduce((n,m)=>n+m.chips.length,0)};
+  return {objects:byHash.size,scenes:layouts.length,variants:layouts.filter(l=>l.id.includes('/')).length,maps:maps.length,models:models.length,events:maps.reduce((n,m)=>n+m.chips.length,0)};
 }
 
 export async function verifyAssets(root, { published = false, cloud = false } = {}) {

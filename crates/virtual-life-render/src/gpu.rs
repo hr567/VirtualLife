@@ -210,7 +210,7 @@ struct Renderer {
     textures: HashMap<usize, Cached>,
     blank: Arc<PixelImage>,
     sequence: u64,
-    last: Option<(u64, u64, u32)>,
+    last: Option<(u64, u64, u32, [i32; 2])>,
     output: w::Texture,
     world: WorldPass,
     draws: Option<w::Buffer>,
@@ -313,25 +313,40 @@ impl Renderer {
         surface: &w::Texture,
         receipt: &Receipt,
     ) {
+        let [w, h] = f.camera.view.extent();
+        let (width, height) = (w as u32, h as u32);
         let scale = if f.style == GraphicsStyle::Original || art.selected == GraphicsStyle::Original
         {
             1
-        } else if surface.width() > 1280 && surface.height() > 960 {
+        } else if surface.width() > width * 2 && surface.height() > height * 2 {
             4
         } else {
             2
         };
-        let key = (f.revision, art.generation, scale);
+        let cap = (d.limits().max_texture_dimension_2d / width.max(height)).max(1);
+        let mut scale = scale.min(cap);
+        while scale > 1 && width * height * scale * scale > 12_000_000 {
+            scale -= 1;
+        }
+        let key = (f.revision, art.generation, scale, [w, h]);
         let mut encoder = d.create_command_encoder(&Default::default());
         let redraw = self.last != Some(key);
         if redraw {
             self.sequence += 1;
-            if self.output.width() != 640 * scale {
-                self.output = target(d, 640 * scale, 480 * scale, w::TextureFormat::Rgba8Unorm);
+            if self.output.width() != width * scale || self.output.height() != height * scale {
+                self.blit = None;
+                self.output = target(
+                    d,
+                    width * scale,
+                    height * scale,
+                    w::TextureFormat::Rgba8Unorm,
+                );
             }
-            let world = self.world.render(d, &mut encoder, f, art, scale);
-            let layers = compose(f, art);
-            let mut commands = Vec::<i32>::with_capacity(layers.len() * 24);
+            let mut layers = compose(f, art);
+            let world = self
+                .world
+                .render(d, &mut encoder, f, art, scale, &mut layers);
+            let mut commands = Vec::<i32>::with_capacity(layers.len() * 28);
             let mut palettes = Vec::<i32>::new();
             let mut ids = vec![];
             for layer in &layers {
@@ -355,9 +370,14 @@ impl Renderer {
                     Role::Light => 5,
                     Role::Glyph => 6,
                     Role::Decal => 8,
+                    Role::Surround => 9,
+                    Role::MenuArt => 10,
                     Role::Art => 7,
+                    Role::Terrain if layer.refined && art.selected == GraphicsStyle::Diorama => 11,
+                    _ if layer.refined => 7,
                     _ => 0,
                 };
+                commands.extend([w, h, 0, 0]);
                 commands.extend(layer.destination);
                 commands.extend(layer.clip);
                 commands.extend(layer.source);
@@ -371,7 +391,8 @@ impl Renderer {
                 commands.extend([
                     i32::from(image.indices.is_some() && layer.role != Role::Glyph),
                     i32::from(
-                        art.selected == GraphicsStyle::Hd && f.style != GraphicsStyle::Original,
+                        art.selected != GraphicsStyle::Original
+                            && f.style != GraphicsStyle::Original,
                     ),
                     layer.frame as i32,
                     palettes.len() as i32,
@@ -465,7 +486,17 @@ impl Renderer {
         let pipe = &self.present.as_ref().unwrap().1;
         let view = surface.create_view(&Default::default());
 
-        let (src, dst) = f.transform.unwrap_or(([0, 0, 640, 480], [0, 0, 640, 480]));
+        let (src, dst) = f
+            .transform
+            .map(|(s, t)| {
+                let base = f.camera.view.base;
+                if base.src[2] > 0 {
+                    (base.project(s), base.project(t))
+                } else {
+                    (s, t)
+                }
+            })
+            .unwrap_or(([0, 0, w, h], [0, 0, w, h]));
         let params = [
             src,
             dst,

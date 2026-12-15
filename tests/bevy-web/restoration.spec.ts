@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './reference';
 import { readFileSync } from 'node:fs';
 import { continueNewGameGuide, noMidSave, control, diagnostic, freeze, importScenario, open, ready } from './helpers';
 import { png } from './images';

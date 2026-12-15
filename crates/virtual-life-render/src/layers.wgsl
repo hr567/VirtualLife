@@ -1,5 +1,5 @@
 struct Command {
-    dst: vec4i, clip: vec4i, src: vec4i, diamond:vec4i,
+    extent: vec4i, dst: vec4i, clip: vec4i, src: vec4i, diamond:vec4i,
     flags: vec4i, options: vec4i,
 
 }
@@ -12,7 +12,7 @@ struct Vertex { @builtin(position) position:vec4f, @location(0) @interpolate(fla
 @vertex fn vs(@builtin(vertex_index) v:u32,@builtin(instance_index) i:u32)->Vertex{
     let corner=array<vec2i,6>(vec2i(0,0),vec2i(1,0),vec2i(0,1),vec2i(0,1),vec2i(1,0),vec2i(1,1))[v];
     let area=draws[i].clip;
-    let xy=vec2f(area.xy+area.zw*corner)/vec2f(320.,-240.)+vec2f(-1.,1.);
+    let xy=vec2f(area.xy+area.zw*corner)*vec2f(2.,-2.)/vec2f(draws[i].extent.xy)+vec2f(-1.,1.);
     return Vertex(vec4f(xy,0.,1.),i);
 }
 fn texel(p:vec2i,i:u32)->vec4f{
@@ -27,12 +27,51 @@ fn soft(p:vec2f,i:u32)->vec4f{
     let u=clamp(a,vec2i(0),hi);let v=clamp(a+1,vec2i(0),hi);
     return mix(mix(texel(u,i),texel(vec2i(v.x,u.y),i),t.x),mix(texel(vec2i(u.x,v.y),i),texel(v,i),t.x),t.y);
 }
+fn associated(p:vec4f)->vec4f{return vec4f(p.rgb*p.a,p.a);}
+fn modEdge(x:f32,size:f32)->f32{return size*(1.-abs(fract(x/(2.*size))*2.-1.));}
 @fragment fn fs(v:Vertex)->@location(0) vec4f{
     let i=v.id;let f=draws[i].flags;
     let col=unpack4x8unorm(bitcast<u32>(f.y));
     let d=draws[i].dst;let src=draws[i].src;
     let pt=v.position.xy/f32(f.w)-vec2f(d.xy);
     let uv=pt/vec2f(d.zw);
+    if f.x==10 {
+        let tall=draws[i].options.z==1;
+        var pos=(pt-vec2f(d.zw)*.5)*480./f32(d.w)+vec2f(320.,240.);
+        if tall {
+            // Follow the original street and keep the runner below the menu.
+            pos.x=pos.x-218.-clamp(240.*f32(d.z)/f32(d.w)-101.,0.,14.);
+            if pos.y>121. && pos.y<335. && pos.x>205. {
+                pos.x=modEdge(pos.x-205.,82.);
+            }
+            if pos.y>=335. && pos.x>320. {pos.x=320.-modEdge(pos.x-320.,58.);}
+        }
+        let limit=select(639.,319.,tall);
+        let side=max(-pos.x,pos.x-limit);
+        if side>0. {
+            pos.x=select(modEdge(side*.18,26.),limit-modEdge(side*.19,25.),pos.x>0.);
+        }
+        let xy=clamp(pos,vec2f(0.),vec2f(639.,479.));
+        let rgb=select(texel(vec2i(xy),i),soft(xy*vec2f(textureDimensions(source))/vec2f(640.,480.)-.5,i),draws[i].options.y==1).rgb;
+        return vec4f(rgb*(1.-.46*smoothstep(0.,130.,side)),1.);
+    }
+    if f.x==9 {
+        // Soft, low-frequency colour from the current scene, with a fine
+        // woven diamond motif. This does not repeat any interactive art.
+        let grid=fract(vec2f(pt.x+pt.y,pt.x-pt.y)/24.);
+        let stitch=select(.0,.035,min(grid.x,grid.y)<.044);
+        var colour=col.rgb;
+        if src.z>1 && src.w>1 {
+            let cell=uv*vec2f(6.,5.);
+            let xy=vec2f(src.xy)+floor(cell)*vec2f(src.zw)/vec2f(7.,6.);
+            let step=vec2f(src.zw)/vec2f(7.,6.);
+            let t=smoothstep(vec2f(0.),vec2f(1.),fract(cell));
+            let a=mix(texel(vec2i(xy),i),texel(vec2i(xy+vec2f(step.x,0.)),i),t.x);
+            let b=mix(texel(vec2i(xy+vec2f(0.,step.y)),i),texel(vec2i(xy+step),i),t.x);
+            colour=mix(colour,mix(a,b,t.y).rgb,.43);
+        }
+        return vec4f(colour*(1.-.69*distance(uv,vec2f(.5)))+stitch,1.);
+    }
     if f.x==1{return col;}
     if f.x==2{
         let radius=select(1.,min(6.,f32(d.w)*0.23),draws[i].options.y!=0);
@@ -48,43 +87,28 @@ fn soft(p:vec2f,i:u32)->vec4f{
     if f.x==3{
         let dim=vec2f(textureDimensions(stage));
         let p=vec2i(uv*dim);
-        let z=textureLoad(depth,p,0);
-        let r=clamp((abs(z-.5)-.06)*21.,0.,3.)*dim.y/720.;
-        var rgb=textureLoad(stage,p,0).rgb*4.;
-        var occlusion=0.;
-        for(var k=0;k<8;k++){
-            let angle=f32(k)*.785398;
-            let dir=vec2f(cos(angle),sin(angle));
-            let s=clamp(p+vec2i(round(dir*r)),vec2i(0),vec2i(dim)-1);
-            rgb+=textureLoad(stage,s,0).rgb;
-            let diff=z-textureLoad(depth,clamp(p+vec2i(dir*6.),vec2i(0),vec2i(dim)-1),0);
-            occlusion+=select(0.,.032,diff>.004 && diff<.06);
-        }
-        // Painted distance behind a depth-tested foreground diorama. Only
-        // the ground and its cast shadows fade out towards the horizon.
-        var alpha=1.;
-        if draws[i].options.z==1 && z>=.839 {
-            alpha=smoothstep(.44,.75,uv.y);
-        }
-        return vec4f(rgb/12.*(1.-occlusion-.16*dot(uv-.5,uv-.5)),alpha);
+        if textureLoad(depth,p,0)>=1. {discard;}
+        let model=textureLoad(stage,p,0);
+        // The terrain pass has already projected its own plate onto this surface.
+        if draws[i].options.z==1 && abs(model.a-.4)<.005 {discard;}
+        return model;
     }
     if f.x==4{return vec4f(col.rgb,col.a*(1.-smoothstep(.18,.5,length(uv-.5))));}
     if f.x==5{
         let delta=uv-vec2f(.1+.11*f32((draws[i].options.z*3)%8),.32);
         return vec4f(col.rgb,col.a*exp(-dot(delta,delta)*3.));
     }
-    if f.x==6 || f.x==7{
+    if f.x==6 || f.x==7 || f.x==11{
         let sample=soft(vec2f(src.xy)+uv*vec2f(src.zw)-.5,i);
         if f.x==6{return vec4f(col.rgb,col.a*sample.r);}
-        // At half size the original evaluation bitmap's palette dithering
-        // aliases strongly. Average a complete source footprint before toning.
-        if draws[i].options.z==1 {
-            let p=vec2f(src.xy)+uv*vec2f(src.zw)-.5;
-            let ink=(soft(p+vec2f(-.75,-.75),i).rgb+soft(p+vec2f(.75,-.75),i).rgb+
-                     soft(p+vec2f(-.75,.75),i).rgb+soft(p+vec2f(.75,.75),i).rgb)*.25;
-            let lum=dot(ink,vec3f(.28,.48,.24));
-            let print=mix(ink,vec3f(lum),.42);
-            return vec4f(clamp(pow(print,vec3f(.66))*1.34,vec3f(0.),vec3f(1.)),1.);
+        if f.x==11 && all(textureDimensions(stage)>vec2u(1u)){
+            // Orthographic UV projection. Use the native plate for the surface
+            // colour and the model for directional shading and edge highlights.
+            let model=textureLoad(stage,vec2i(v.position.xy),0);
+            if abs(model.a-.4)<.005 {
+                let lit=sample.rgb*(.77+.38*model.g)+vec3f(model.b*.03);
+                return vec4f(mix(lit,model.rrr,.038),sample.a);
+            }
         }
         return sample;
     }
@@ -96,15 +120,28 @@ fn soft(p:vec2f,i:u32)->vec4f{
     }
     let pix=vec2i(floor(pt));
     let s=src.xy+select(pix*src.zw/d.zw,pix%max(src.zw,vec2i(1)),f.z!=0);
-    var base=texel(s,i);
-    if draws[i].options.y==1 && f.w>1 && base.a>0.{
-        let side=select(vec2i(-1),vec2i(1),fract(pt)>=vec2f(.5));
-        let a=texel(s+vec2i(side.x,0),i);
-        let b=texel(s+vec2i(0,side.y),i);
-        let c=texel(s-vec2i(side.x,0),i);
-        let e=texel(s-vec2i(0,side.y),i);
-        if all(a==b)&&any(c!=a)&&any(e!=b){base=a;}
-        else if all(a==b)&&all(c==a)&&all(e==b)&&a.a==base.a&&distance(a.rgb,base.rgb)<.43{base=mix(a,base,.5);}
-    }
-    return base;
+    let base=texel(s,i);
+    if draws[i].options.y!=1 || f.z!=0 {return base;}
+    // Palette animation and colour-keyed sprites cannot use the offline HD
+    // plates. Reconstruct after palette lookup. A sprite sheet's next frame
+    // must never bleed into the current one, even when scaled down.
+    let pos=clamp(vec2f(src.xy)+uv*vec2f(src.zw)-.5,vec2f(src.xy),vec2f(src.xy+src.zw-1));
+    let center=vec2i(floor(pos+.5));
+    let offset=pos-vec2f(center);
+    let side=select(vec2i(-1),vec2i(1),offset>=vec2f(0.));
+    let q=clamp(center+side,src.xy,src.xy+src.zw-1);
+    let p=associated(texel(center,i));
+    let a=associated(texel(vec2i(q.x,center.y),i));
+    let b=associated(texel(vec2i(center.x,q.y),i));
+    let c=associated(texel(q,i));
+    let t=abs(offset);
+    var filtered=mix(mix(p,a,t.x),mix(b,c,t.x),t.y);
+    // Prefer a continuous diagonal. Weight fades to zero at texel centres.
+    let ab=distance(a,b);
+    let pc=distance(p,c);
+    let bias=(pc-ab)/(ab+pc+.12);
+    let knee=t.x*t.y*.58*bias;
+    filtered=clamp(filtered+(a+b-p-c)*knee,vec4f(0.),vec4f(1.));
+    let colour=mix(filtered,p,select(.19,.08,filtered.a<.999));
+    return vec4f(colour.rgb/max(.00001,colour.a),colour.a);
 }

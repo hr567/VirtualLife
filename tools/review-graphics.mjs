@@ -1,9 +1,17 @@
 // Local visual QA only. This page is never part of the deployed application.
-import {readdir,writeFile} from 'node:fs/promises';
-import {join,relative,resolve} from 'node:path';
+import {readdir,writeFile,copyFile,mkdir} from 'node:fs/promises';
+import {join,relative,resolve,basename} from 'node:path';
 import {tmpdir} from 'node:os';
 
 const root=resolve(process.argv[2]??process.env.PLAYWRIGHT_OUTPUT_DIR??join(tmpdir(),'virtual-life-web-qa'));
+// Merge reruns by filename, preferring later captures from a corrected build.
+await mkdir(root,{recursive:true});
+for(const run of process.argv.slice(3)){
+  for(const file of await readdir(run,{recursive:true})){
+    if((file.endsWith('.png')||file.endsWith('viewport-loads.json'))&&!file.includes('failed')&&!file.includes('.playwright-artifacts'))
+      await copyFile(join(run,file),join(root,basename(file)));
+  }
+}
 const files=await readdir(root,{recursive:true});
 const scenes={
   'map-park':'公园', 'map-study':'校园', 'map-social':'都市', 'map-business':'商业区',
@@ -41,7 +49,7 @@ nav{margin:18px 0}button,select{border:1px solid #8c7c5b;background:#162634;colo
 button:hover,button[aria-pressed=true]{background:#ffda8b;color:#172431}
 section{display:flex;align-items:flex-start;gap:12px}
 figure{margin:0;flex:1;min-width:0}figure:only-child{max-width:1080px;margin:auto}
-img{width:100%;aspect-ratio:4/3;display:block;object-fit:contain;background:#060b11}
+img{width:100%;height:auto;display:block;object-fit:contain;background:#060b11}
 figcaption{color:#e8bc73;padding:7px 0}small{color:#abb8c8}
 @media(max-width:850px){section{display:block}figure{margin-bottom:15px}}
 </style>

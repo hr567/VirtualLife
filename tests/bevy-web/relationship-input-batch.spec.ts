@@ -3,7 +3,7 @@
 // Dispatch DOM keyboard events synchronously to exercise the production
 // winit -> Bevy KeyboardInput path with one batch. These events are synthetic
 // (isTrusted=false), not test-bridge keys or direct domain commands.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './reference';
 import { control, diagnostic, freeze, importScenario, inspectState, open, ready } from './helpers';
 
 test.use({ viewport: { width: 640, height: 480 } });

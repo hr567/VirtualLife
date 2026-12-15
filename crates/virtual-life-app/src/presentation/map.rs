@@ -1189,3 +1189,211 @@ pub(super) fn overview(
         &["Escape", "MouseRight"],
     );
 }
+
+/// Extend the visible scene only. The nine-slot palette cache and the camera
+/// recorded by a save belong to the original game and must not depend on CSS.
+pub(crate) fn layout_scene(
+    f: &mut SceneFrame,
+    c: &SceneContent<'_>,
+    snapshot: &Value,
+    ui: &PresentationState,
+    viewport: &crate::input::CanvasViewport,
+) {
+    use virtual_life_render::viewport::{Page, View, intersection};
+    #[cfg(feature = "test-api")]
+    if viewport.reference {
+        return;
+    }
+    let Some(size) = viewport.size else { return };
+    let id = f.camera.scene.as_str();
+    let terrain = f.sprites.iter().any(|s| s.role == Role::Terrain);
+    let page = if f.video.is_some() || f.transform.is_some() {
+        Page::Movie
+    } else if ui.screen == Screen::MapOverview {
+        Page::Overview
+    } else if ui.screen == Screen::Saves {
+        Page::Saves
+    } else if f.sprites.iter().any(|sp| sp.id == "parameters-portrait") {
+        Page::Status
+    } else if f.sprites.iter().any(|sp| sp.id == "inventory-background") {
+        Page::Inventory
+    } else if !terrain
+        && (f.key.starts_with("native:")
+            || f.sprites
+                .iter()
+                .any(|sp| sp.id == "relationship-background")
+            || matches!(
+                s(snapshot, "/nativeView/kind"),
+                "fortune" | "school" | "housing"
+            ))
+        && ui.screen == Screen::Game
+    {
+        Page::Counter
+    } else if id == "menu" && ui.screen == Screen::Menu {
+        Page::Menu
+    } else if id == "profile" {
+        Page::Profile
+    } else if matches!(id, "options" | "main-options") {
+        Page::Options
+    } else if matches!(
+        id,
+        "fire" | "fist" | "hammer" | "gas" | "firebee" | "tracking"
+    ) {
+        Page::Arcade
+    } else if id.starts_with("battle-") || id == "final" {
+        Page::Battle
+    } else if id.starts_with("summary/") {
+        Page::Summary
+    } else if f.sprites.iter().any(|sp| sp.id == "event-frame")
+        && !f.fills.iter().any(|fill| fill.id == "reading-panel")
+    {
+        Page::Story
+    } else if terrain {
+        Page::Map
+    } else {
+        Page::Panel
+    };
+    let mut view = View::new(page, size, viewport.insets);
+    view.modal = (page == Page::Saves && ui.saves.confirm)
+        || (page == Page::Inventory && f.sprites.iter().any(|sp| sp.id.contains("confirm")))
+        || f.fills.iter().any(|a| a.id == "name-dialog")
+        || (page == Page::Map
+            && f.controls.iter().any(|a| {
+                a.enabled
+                    && a.id != "roll"
+                    && !a.id.starts_with("hud-")
+                    && !a.id.starts_with("dice-")
+            }));
+    if page == Page::Profile && view.modal {
+        let [x, y, w, h] = view.safe;
+        let width = w.min(456);
+        view.base = virtual_life_render::viewport::Area::fit(
+            [168, 164, 304, 150],
+            [x + (w - width) / 2, y, width, h],
+        );
+    }
+    if page == Page::Map && view.modal {
+        // Map events are independent floating windows.
+        let window = if f.sprites.iter().any(|s| s.id == "help-background") {
+            [110, 48, 420, 388]
+        } else {
+            [48, 25, 544, 432]
+        };
+        view.base = virtual_life_render::viewport::Area::fit(window, view.safe);
+    }
+    if page == Page::Arcade && matches!(id, "tracking" | "gas") {
+        // These games use three outcome markers instead of a numeric score.
+        view.parts[2].src = [202, 414, 222, 66];
+    }
+    if f.sprites.iter().any(|s| s.id.ends_with("-cursor")) {
+        view.pointer = viewport
+            .cursor
+            .map(|p| view.position(size, p).map(|x| x.floor() as i32));
+    }
+    if matches!(page, Page::Overview | Page::Map)
+        && let Some(map) = a(c.maps, "/maps").iter().find(|m| m["id"] == id)
+    {
+        let tiles = a(map, "/backgroundTiles");
+        let width = tiles
+            .iter()
+            .map(|t| n(t, "/x") + n(t, "/width"))
+            .max()
+            .unwrap_or(640);
+        let height = tiles
+            .iter()
+            .map(|t| n(t, "/y") + n(t, "/height"))
+            .max()
+            .unwrap_or(480);
+        let origin = if page == Page::Map {
+            (f.camera.x, f.camera.y)
+        } else {
+            camera_for_actor(ui, actor_position(map, snapshot))
+        };
+        let mut window = if let Some(a) = view.world {
+            a.src
+        } else {
+            View::new(Page::Map, size, viewport.insets)
+                .world
+                .unwrap()
+                .src
+        };
+        for (i, limit, start) in [(0, width, origin.0), (1, height, origin.1)] {
+            let spare = limit - window[i + 2];
+            window[i] = if spare >= 0 {
+                (window[i] + start).clamp(0, spare) - start
+            } else {
+                spare / 2 - start
+            };
+        }
+        if let Some(world) = &mut view.world {
+            world.src = window;
+            for (i, tile) in tiles.iter().enumerate() {
+                let b = [
+                    n(tile, "/x") - origin.0,
+                    n(tile, "/y") - origin.1,
+                    n(tile, "/width"),
+                    n(tile, "/height"),
+                ];
+                let clip = intersection(b, window);
+                if clip[2] <= 0 || clip[3] <= 0 {
+                    continue;
+                }
+                let key = format!("map-{i}");
+                if f.sprites.iter().any(|s| s.id == key) {
+                    continue;
+                }
+                let index = sprite(f, &key, s(tile, "/resourceId"), b[0], b[1], 0);
+                let sp = &mut f.sprites[index];
+                sp.role = Role::Terrain;
+                sp.transparent = Transparency::Opaque;
+                sp.width = Some(b[2] as u32);
+                sp.height = Some(b[3] as u32);
+                if map["id"] == snapshot["mapId"] {
+                    sp.index_map = native_terrain::index_map(native_terrain::construction_map(
+                        snapshot,
+                        native_terrain::display_phase(ui),
+                        &ui.runtime.map,
+                    ));
+                }
+            }
+        } else {
+            let [x, y, w, h] = intersection(
+                [
+                    window[0] + origin.0,
+                    window[1] + origin.1,
+                    window[2],
+                    window[3],
+                ],
+                [0, 0, width, height],
+            );
+            let (cols, rows) = (f.camera.columns.max(1) as i32, f.camera.rows.max(1) as i32);
+            f.fills.retain(|s| !s.id.starts_with("overview-box-"));
+            native_overview::draw_border(f, x / cols, y / rows, w / cols, h / rows);
+            // The travel map has five rows but only four columns. Undo the
+            // original overview squeeze without stretching the actor markers.
+            if rows != cols {
+                let [x, y, w, h] = view.safe;
+                let available = if view.portrait() {
+                    [x + 4, y, w - 8, h - 62]
+                } else {
+                    [x, y, w - 112, h]
+                };
+                view.base.dst =
+                    virtual_life_render::viewport::Area::fit([0, 0, width, height], available).dst;
+            }
+            if let Some(back) = f.controls.iter_mut().find(|c| c.id == "overview-back") {
+                let [bx, by, bw, bh] = view.parts[0].src;
+                back.bounds = Rect::new(bx, by, bw as u32, bh as u32);
+                text(
+                    f,
+                    "overview-back",
+                    "返回",
+                    Rect::new(bx, by + 12, bw as u32, 22),
+                    [255; 4],
+                );
+                f.texts.last_mut().unwrap().centered = true;
+            }
+        }
+    }
+    f.camera.view = view;
+}

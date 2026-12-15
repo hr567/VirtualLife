@@ -1,7 +1,7 @@
 // Real browser pointer and keyboard edges. The explicit clock only waits for
 // native animation phases; it does not select answers or change domain state.
 import { readFileSync } from 'node:fs';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './reference';
 import { control, diagnostic, freeze, importScenario, inspectState, open, ready } from './helpers';
 import { differingPixels, keyedBmp, png } from './images';
 

@@ -1,6 +1,6 @@
 // Real browser input against saved public-command activities. The test bridge
 // only advances time and reads state; no private state is injected.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './reference';
 import { diagnostic, freeze, importScenario, inspectState, open, ready } from './helpers';
 
 async function openActivity(page: Page): Promise<string[]> {

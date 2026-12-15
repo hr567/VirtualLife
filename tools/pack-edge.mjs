@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const types = {'.wasm':'application/wasm','.wav':'audio/wav','.webm':'video/webm','.webp':'image/webp',
-  '.glb':'model/gltf-binary','.json':'application/json','.bmp':'image/bmp','.avi':'video/x-msvideo'};
+  '.gz':'application/gzip','.glb':'model/gltf-binary','.json':'application/json','.bmp':'image/bmp','.avi':'video/x-msvideo'};
 export async function packEdge() {
   const root='.cache/edge', dir=join(root,'static');
   const shell=JSON.parse(await readFile('dist/shell-files.json','utf8'));

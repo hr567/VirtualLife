@@ -12,4 +12,4 @@ for (const [file, ...args] of [
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
-await verifyAssets('output/test-site', { published: true, cloud: true });
+await verifyAssets(env.TEST_SITE_ROOT ?? 'output/test-site', { published: true, cloud: true });

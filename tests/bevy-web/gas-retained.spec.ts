@@ -1,6 +1,6 @@
 // Public checkpoint -> two real Space presses with ordinary held movement.
 // No domain or presentation state is injected. Timings are explicit and fixed.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './reference';
 import { readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { diagnostic, freeze, importScenario, open, ready, scenario } from './helpers';

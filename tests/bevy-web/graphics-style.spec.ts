@@ -21,7 +21,7 @@ test('both options screens use the same device preference without advancing a tu
   await control(page,'返回'); await selected(page,'2dhd');
   await shot('hd-menu');
   expect(requests.some(url=>url.endsWith('.webp'))).toBe(true);
-  expect(requests.some(url=>url.endsWith('.glb'))).toBe(false);
+  expect(requests.some(url=>/\.glb(?:\.gz)?$/.test(url))).toBe(false);
   await open(page);await freeze(page);
   await selected(page,'2dhd');
   await create(page);await freeze(page);await selected(page,'2dhd');
@@ -37,7 +37,7 @@ test('both options screens use the same device preference without advancing a tu
   await page.keyboard.down('Escape');
   try { await expect.poll(async()=>(await diagnostic(page)).screen).toBe('Game'); }
   finally { await page.keyboard.up('Escape'); }
-  expect(requests.some(url=>url.endsWith('.glb'))).toBe(true);
+  expect(requests.some(url=>/\.glb(?:\.gz)?$/.test(url))).toBe(true);
   expect((await inspectState(page)).state).toEqual(state);
   await control(page,'系统操作');await control(page,'音量设置');
   await control(page,'2D 原版'); await selected(page,'2d');
@@ -47,7 +47,7 @@ test('both options screens use the same device preference without advancing a tu
   expect(errors).toEqual([]);
 });
 
-test('pixel town renders in the menu and creator and survives a display resize',async({page},info)=>{
+test('the original street and Blender actor render in the menu and creator and survives a display resize',async({page},info)=>{
   const errors=await open(page);
   await freeze(page);await control(page,'游戏选项');await control(page,'3D 像素立体');
   await selected(page,'3d');await control(page,'返回');
@@ -68,7 +68,7 @@ const scenarios = [
   'activity-ending-summary','activity-event-choice','activity-event-n1-choice'
 ];
 for (const scenario of scenarios) {
-  test('pixel stage keeps the loaded activity '+scenario, async({page},info)=>{
+  test('Blender projection keeps the loaded activity '+scenario, async({page},info)=>{
     test.setTimeout(120_000);
     const errors=await open(page); await freeze(page);
     const capture=async(style:string)=>{

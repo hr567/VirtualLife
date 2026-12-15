@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>虚拟人生 · 精修对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:1.5rem;max-width:1200px;background:#201e1e;color:#fff4de;font:16px/1.6 system-ui,sans-serif}
+a,h1{color:#ffd390}h1{font-size:1.55rem;letter-spacing:.05em;margin:0}
+header,nav,footer,aside{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+header{justify-content:space-between}p,small,output{color:#cbbeaa}
+nav{margin:1rem auto}button,input,select{border:1px solid #997652;color:inherit;background:#302b29;padding:.5em;border-radius:5px;font:inherit;max-width:100%}
+button,select{cursor:pointer}button:hover,button:focus{background:#f4c887;color:#281e15}
+#entry{flex:1;min-width:12rem}
+section{display:grid;gap:.7rem}figure{margin:0}figcaption{margin:.3rem auto;color:#edc388}
+img{display:block;max-width:100%;height:auto;margin:auto}
+figure a{display:flex;min-height:4rem;background:#2b2927;align-items:center}
+aside{justify-content:space-between}footer{margin:1.5rem 0}footer span{flex:1}
+.split{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:720px){body{padding:1em}.split{grid-template-columns:1fr}#entry{flex-basis:100%}}
+</style>
+<header><h1>虚拟人生 · 精修对照</h1>
+<aside><a href="index.html">模型校样</a><a href="game/index.html">实机三栏</a><a href="variants/index.html">剧情与结局</a></aside></header>
+<p id="counts"></p>
+<nav>
+<select aria-label="资源类型" id="category">
+<option value="">全部</option><option value="characters">人物</option><option value="creatures">精灵、敌人与小游戏</option>
+<option value="maps">地图构件</option><option value="arenas">战斗与菜单构件</option>
+<option value="map">地图切片</option><option value="scene">场景图</option><option value="portrait">中型图</option><option value="line">小图与线稿</option>
+</select>
+<input type="search" aria-label="搜索资源名" id="find" placeholder="搜索名称或源文件路径">
+<select aria-label="当前资源" id="entry"></select>
+<button id="prev">上一项</button><button id="next">下一项</button>
+</nav>
+<aside><output id="context"></output><span><a id="project">Blender 工程</a>　<a id="preview">四视图</a></span></aside>
+<section>
+<figure><figcaption>精修前</figcaption><a><img alt="精修前"></a></figure>
+<figure><figcaption>本次精修</figcaption><a><img alt="本次精修"></a></figure>
+</section>
+<footer><span>用左右键切换，点击图片查看原尺寸。线框按骨骼分组着色。</span><a href="refinement.json">文件与校验值</a></footer>
+<script>
+const {items,stats}=/* DATA */;
+const $=s=>document.querySelector(s);
+$('#counts').textContent=stats.projects+' 个工程与 '+stats.exports+' 个模型文件更新　·　'+stats.all+' 张高清图中 '+stats.images+' 张有变化　·　'+stats.aliases+' 个源文件名';
+const entry=$('#entry');
+let list=[];
+function display(){
+  const item=list[entry.selectedIndex];
+  $('section').hidden=!item;
+  $('section').style.display=item?'grid':'none';
+  $('section').classList.toggle('split',!item?.source);
+  $('#context').textContent=item?(entry.selectedIndex+1)+' / '+list.length+'　'+item.note:'未找到匹配的资源';
+  for(const [id,url] of [['project',item?.source],['preview',item?.preview]]){
+    $('#'+id).hidden=!url;
+    if(url)$('#'+id).href=url;
+  }
+  if(!item)return;
+  document.querySelectorAll('figure').forEach((el,i)=>{
+    const url=i?item.after:item.before;
+    el.querySelector('img').src=el.querySelector('a').href=url;
+  });
+}
+function filter(){
+  const q=$('#find').value.trim().toLowerCase(),type=$('#category').value;
+  list=items.filter(v=>(!type||type===v.group)&&(v.search||v.name).toLowerCase().includes(q));
+  entry.replaceChildren(...list.map(v=>new Option(v.name)));
+  display();
+}
+function step(n){
+  if(!list.length)return;
+  entry.selectedIndex=(entry.selectedIndex+n+list.length)%list.length;
+  display();
+}
+$('#find').oninput=$('#category').onchange=filter;
+entry.onchange=display;
+$('#prev').onclick=()=>step(-1);
+$('#next').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select'))return;
+  if(e.key==='ArrowRight')step(1);
+  if(e.key==='ArrowLeft')step(-1);
+});
+filter();
+</script></html>

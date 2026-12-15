@@ -2,8 +2,9 @@ import { expect, type Page } from '@playwright/test';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
-export interface Control { id: string; label: string; bounds: { x: number; y: number; width: number; height: number }; enabled: boolean }
-export interface Diagnostic { screen: string; loading: boolean; error: string | null; notice: string; controls: Control[]; snapshot: Record<string, unknown> }
+interface Bounds { x: number; y: number; width: number; height: number }
+export interface Control { id: string; label: string; bounds: Bounds; display?: Bounds; enabled: boolean }
+export interface Diagnostic { viewport?: [number, number]; screen: string; loading: boolean; error: string | null; notice: string; controls: Control[]; snapshot: Record<string, unknown> }
 declare global { interface Window { __gpuFrames: {submit(image:ImageData,...args:number[]):void;read(canvas:Element):CanvasRenderingContext2D;drain():Promise<void>}; __virtualLifeBevy?: { readonly diagnostics: Diagnostic; inspect?: () => Promise<{readonly domain:string;readonly presentationJson:string;readonly presentation:unknown}>; input?: (value: { controlId?: string; frameMs?: number }) => void } } }
 
 const manualClockPages = new WeakSet<Page>();
@@ -43,6 +44,17 @@ export async function ready(page: Page, keepOpening = false): Promise<void> {
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.evaluate(() => window.__gpuFrames?.drain());
 }
+export async function screenPoint(page: Page, target: Control) {
+  const canvas = await page.locator('#game-canvas').boundingBox();
+  expect(canvas).not.toBeNull();
+  const [width, height] = (await diagnostic(page)).viewport ?? [640, 480];
+  const box = target.display ?? target.bounds;
+  return {
+    x: canvas!.x + (box.x + box.width / 2) * canvas!.width / width,
+    y: canvas!.y + (box.y + box.height / 2) * canvas!.height / height,
+  };
+}
+
 export async function control(page: Page, label: string, waitForReady = true): Promise<void> {
   await ready(page);
   await expect.poll(async () => (await diagnostic(page)).controls.some(control => control.label === label && control.enabled), { message: 'Enabled Bevy control: '+label }).toBe(true);
@@ -55,9 +67,8 @@ export async function control(page: Page, label: string, waitForReady = true): P
     await page.evaluate(() => window.__virtualLifeBevy!.input!({ frameMs: 600 }));
     await ready(page);
   }
-  const canvas = await page.locator('#game-canvas').boundingBox();
-  expect(canvas).not.toBeNull();
-  await page.mouse.move(canvas!.x + (selected!.bounds.x + selected!.bounds.width / 2) * canvas!.width / 640, canvas!.y + (selected!.bounds.y + selected!.bounds.height / 2) * canvas!.height / 480);
+  const point = await screenPoint(page, selected!);
+  await page.mouse.move(point.x, point.y);
   await ready(page);
   await page.mouse.down();
   // Bevy samples pointer edges in PreUpdate. Keep the real press through a

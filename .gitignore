@@ -10,3 +10,5 @@ output/
 .DS_Store
 __pycache__/
 *.pyc
+
+artwork/**/*.blend[0-9]*

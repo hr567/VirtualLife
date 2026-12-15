@@ -1,7 +1,7 @@
 // Controlled original-vector suffixes, real file import and real pointer input.
 // Browser plugin unavailable. The test clock advances ordinary production ticks;
 // it never injects a phase, sprite ordinal, result, RNG or presentation object.
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './reference';
 import { writeFile } from 'node:fs/promises';
 import { control, diagnostic, freeze, open, ready } from './helpers';
 import { png, type Pixels } from './images';

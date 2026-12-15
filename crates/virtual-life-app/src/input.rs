@@ -76,6 +76,10 @@ pub struct ActiveInputs {
 #[derive(bevy::prelude::Resource, Default)]
 pub struct CanvasViewport {
     pub size: Option<(f32, f32)>,
+    pub insets: [f32; 4],
+    pub cursor: Option<(f32, f32)>,
+    #[cfg(feature = "test-api")]
+    pub reference: bool,
     pub margin_pointer: Option<(f32, f32)>,
 }
 impl Default for ActiveInputs {
@@ -453,6 +457,71 @@ fn held_field(control: &SceneControl, game: &str) -> Option<HeldField> {
         _ => None,
     }
 }
+fn scene_point(scene: &SceneFrame, width: f32, height: f32, p: (f32, f32)) -> (i32, i32) {
+    let v = &scene.camera.view;
+    if v.page == virtual_life_render::viewport::Page::Reference {
+        return logical(width, height, p);
+    }
+    let point = v.position((width, height), p);
+    // Prioritise the projected receiver, including legacy one-pixel slider
+    // segments and touch regions that extend outside a painted panel.
+    if !v.modal {
+        for c in scene.controls.iter().rev().filter(|c| c.enabled) {
+            let b = c.bounds;
+            if b.width == 0 || b.height == 0 || b.width >= 640 && b.height >= 480 {
+                continue;
+            }
+            let rect = [b.x, b.y, b.width as i32, b.height as i32];
+            let a = v.region(rect);
+            if virtual_life_render::viewport::inside(a.project(rect), point) {
+                return a.inverse(point);
+            }
+        }
+    }
+    v.pick(point)
+}
+
+/// Give small controls a 44 CSS pixel touch target. Artwork and precise
+/// mouse/drag coordinates are unchanged. In a dense row the nearest wins.
+fn touch_point(scene: &SceneFrame, width: f32, height: f32, p: (f32, f32)) -> (i32, i32) {
+    let v = &scene.camera.view;
+    use virtual_life_render::viewport::Page;
+    let exact = scene_point(scene, width, height, p);
+    if matches!(
+        v.page,
+        Page::Reference | Page::Arcade | Page::Battle | Page::Movie
+    ) || hit(scene, exact, HitMode::Touch).is_some()
+    {
+        return exact;
+    }
+    let (sx, sy) = (width / v.size[0] as f32, height / v.size[1] as f32);
+    let mut best = None;
+    let mut distance = f32::INFINITY;
+    for c in scene
+        .controls
+        .iter()
+        .rev()
+        .filter(|c| c.enabled && c.native_scroll.is_none())
+    {
+        let r = c.bounds;
+        if r.width < 3 || r.height < 3 {
+            continue;
+        }
+        let [x, y, w, h] = v.bounds([r.x, r.y, r.width as i32, r.height as i32]);
+        let dx = (p.0 - (x as f32 + w as f32 / 2.) * sx).abs();
+        let dy = (p.1 - (y as f32 + h as f32 / 2.) * sy).abs();
+        let d = dx * dx + dy * dy;
+        if dx < 22.0_f32.max(w as f32 * sx / 2.)
+            && dy < 22.0_f32.max(h as f32 * sy / 2.)
+            && d < distance
+        {
+            distance = d;
+            best = Some((r.x + r.width as i32 / 2, r.y + r.height as i32 / 2));
+        }
+    }
+    best.unwrap_or(exact)
+}
+
 /// Convert a letterboxed window position to the exact original logical pixel grid.
 fn logical(width: f32, height: f32, position: (f32, f32)) -> (i32, i32) {
     let scale = (width / 640.0).min(height / 480.0);

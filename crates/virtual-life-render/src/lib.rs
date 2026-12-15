@@ -2,6 +2,7 @@
 use bevy::prelude::Resource;
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, sync::Arc};
+pub mod viewport;
 
 #[cfg(feature = "gpu")]
 mod gpu;
@@ -42,6 +43,8 @@ pub enum Role {
     Decoration,
     Foreground,
     Backdrop,
+    Surround,
+    MenuArt,
     Board,
     Event,
     Summary,
@@ -55,6 +58,7 @@ pub enum Role {
 }
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CameraState {
+    pub view: viewport::View,
     pub scene: String,
     pub x: i32,
     pub y: i32,
@@ -82,6 +86,7 @@ pub struct PixelImage {
 pub type Palette = [[u8; 4]; 256];
 #[derive(Clone, Debug, Default)]
 pub struct Layer {
+    pub group: String,
     pub role: Role,
     pub name: String,
     pub asset: String,
@@ -92,6 +97,8 @@ pub struct Layer {
     pub source: Box2,
     pub diamond: Box2,
     pub repeat: bool,
+    pub live_palette: bool,
+    pub refined: bool,
     pub color: [u8; 4],
     pub palette: Option<Arc<Palette>>,
     pub key: Option<u8>,
@@ -135,7 +142,7 @@ pub struct DisplayFrame(pub Arc<RenderFrame>);
 pub struct Art {
     pub generation: u64,
     pub images: HashMap<String, Arc<PixelImage>>,
-    pub kit: Option<Arc<Vec<u8>>>,
+    pub models: HashMap<String, Arc<Model>>,
     pub layouts: HashMap<String, Arc<Layout>>,
     pub selected: GraphicsStyle,
     pub fallback: bool,
@@ -143,35 +150,22 @@ pub struct Art {
 #[derive(Deserialize, Default, Debug)]
 pub struct Layout {
     pub id: String,
-    pub light: String,
-    pub dark: String,
     #[serde(default)]
-    pub variant: usize,
+    pub model: Option<String>,
     #[serde(default)]
-    pub title: String,
-    #[serde(default)]
-    pub prop: usize,
-    #[serde(default)]
-    pub props: Vec<(String, f32, f32, f32, f32)>,
-    #[serde(default)]
-    pub cells: Vec<Vec<i32>>,
-    #[serde(default)]
-    pub chip: Chip,
-    #[serde(default)]
-    pub ground: Vec<String>,
+    pub source: String,
 }
-#[derive(Deserialize, Default, Debug)]
-pub struct Chip {
-    pub width: i32,
-    pub height: i32,
-}
+mod model;
+pub use model::Model;
+mod assets;
 
 #[cfg(any(feature = "gpu", test))]
 mod compose;
+#[cfg(any(feature = "gpu", test))]
+mod layout;
 #[cfg(feature = "gpu")]
 mod world;
-#[cfg(feature = "gpu")]
-pub use world::validate_kit;
+
 #[derive(Resource, Default, Clone)]
 pub struct Receipt(pub Arc<std::sync::Mutex<[u64; 4]>>);
 impl Receipt {

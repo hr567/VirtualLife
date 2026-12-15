@@ -1,6 +1,6 @@
 // Original 004102EE passes palette index 1 to 00458D85, which writes that
 // byte directly. The display colour comes from empty.bmp, not terrain RGB.
-import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { test, expect, type Page, type TestInfo } from './reference';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { advancePresentationFrame, control, diagnostic, freeze, importScenario, inspectState, loadSelected, open, openSaves, ready, saveSelected, setMapFps, waitForSaveReturn } from './helpers';

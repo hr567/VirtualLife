@@ -1,3 +1,4 @@
+import { useReferenceProjection } from './reference';
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -11,10 +12,9 @@ test('the game fits the viewport without page controls or cropped edges', async 
   for (const [width, height] of [[1920, 1080], [1280, 960], [390, 844], [844, 390]] as const) {
     await page.setViewportSize({ width, height });
     await ready(page);
-    const scale = Math.min(width / 640, height / 480);
     const box = (await canvas.boundingBox())!;
-    expect(box.width).toBeCloseTo(640 * scale, 1);
-    expect(box.height).toBeCloseTo(480 * scale, 1);
+    expect(box.width).toBeCloseTo(width, 1);
+    expect(box.height).toBeCloseTo(height, 1);
     expect(box.x).toBeCloseTo((width - box.width) / 2, 1);
     expect(box.y).toBeCloseTo((height - box.height) / 2, 1);
     await expect(canvas).toHaveCSS('outline-style', 'none');
@@ -85,6 +85,9 @@ test('a delayed scene shows a non-interactive notice without moving the portrait
     release();
   }
 });
+
+test.describe('original fixed-coordinate interactions',()=>{
+test.beforeEach(async ({page})=>useReferenceProjection(page));
 
 test('a delayed competition page keeps the complete front and one input batch confirms one page', async ({ page }, info) => {
   const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8'));
@@ -313,16 +316,18 @@ test('a promoted career shows two star frames and the mastery art covers the map
     await advancePresentationFrame(page, 1000);
   }
   expect((await state()).sequence?.cues[0]?.kind).toBe('mastered');
-  const overlap = await canvas.evaluate((target: HTMLCanvasElement) =>
-    [...window.__gpuFrames.read(target).getImageData(330, 13, 1, 1).data].slice(0, 3));
-  expect(overlap).toEqual([107, 82, 41]);
+  // The presentation clock is frozen. Wait for the GPU copy of this frame
+  // to finish without stepping the game or tolerating different RGB values.
+  await expect.poll(() => canvas.evaluate((target: HTMLCanvasElement) =>
+    [...window.__gpuFrames.read(target).getImageData(330, 13, 1, 1).data].slice(0, 3)))
+    .toEqual([107, 82, 41]);
   await canvas.screenshot({ path: info.outputPath('mastery-above-map-statistics.png') });
   expect((await diagnostic(page)).snapshot.life).toMatchObject({ profession: 0, professionLevel: 5 });
   const star = () => canvas.evaluate((target: HTMLCanvasElement) =>
     [...window.__gpuFrames.read(target).getImageData(534, 188, 20, 17).data]);
   const first = await star();
   await advancePresentationFrame(page, 251);
-  expect(await star()).not.toEqual(first);
+  await expect.poll(star).not.toEqual(first);
   await canvas.screenshot({ path: info.outputPath('mastered-map-title.png') });
   expect(errors).toEqual([]);
 });
@@ -381,3 +386,4 @@ test('the map buttons give visual feedback during dice movement without changing
 });
 
 test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });
+});

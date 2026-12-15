@@ -1,5 +1,5 @@
 
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page} from './reference';
 import {readFileSync} from 'node:fs';
 import {control,diagnostic,freeze,importScenario,inspectState,open,ready,setMapFps} from './helpers';
 import {bmp} from './images';

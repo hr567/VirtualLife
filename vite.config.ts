@@ -4,7 +4,7 @@ import { cp, readFile, stat, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { buildGraphics } from './tools/build-graphics.mjs';
-const outputDirectory = process.env.VIRTUAL_LIFE_TEST_API === '1' ? 'output/test-site' : 'dist';
+const outputDirectory = process.env.VIRTUAL_LIFE_TEST_API === '1' ? (process.env.TEST_SITE_ROOT ?? 'output/test-site') : 'dist';
 
 // Disc objects live outside public/ so binary provenance and LFS tracking remain clear.
 function discAssets(): Plugin {

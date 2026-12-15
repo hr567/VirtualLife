@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { advancePresentationFrame, control, diagnostic, freeze, importScenario, inspectState, open, ready, scenario } from './helpers';
+import { screenPoint, advancePresentationFrame, control, diagnostic, freeze, importScenario, inspectState, open, ready, scenario } from './helpers';
 
 test.use({ viewport: { width: 640, height: 480 }, hasTouch: true });
 
@@ -16,9 +16,7 @@ for (const method of ['mouse', 'touch'] as const) {
     const before = await diagnostic(page);
     const card = before.controls.find(control => control.id === 'final-card-0' && control.enabled);
     expect(card).toBeDefined();
-    const box = (await page.locator('#game-canvas').boundingBox())!;
-    const x = box.x + (card!.bounds.x + card!.bounds.width / 2) * box.width / 640;
-    const y = box.y + (card!.bounds.y + card!.bounds.height / 2) * box.height / 480;
+    const {x,y}=await screenPoint(page,card!);
     const observations = page.evaluate(async () => {
       const samples: { loading: boolean; enabled: boolean }[] = [];
       const start = performance.now();
@@ -68,8 +66,8 @@ test('final battle accepts a tap as soon as the last card is in place', async ({
   expect(state.cardsMoving).toBe(true);
   const target = (await diagnostic(page)).controls.find(c => c.id === 'final-card-0' && c.enabled);
   expect(target).toBeDefined();
-  const box = (await page.locator('#game-canvas').boundingBox())!;
-  await page.touchscreen.tap(box.x + (target!.bounds.x + 12) * box.width / 640, box.y + (target!.bounds.y + 12) * box.height / 480);
+  const point=await screenPoint(page,target!);
+  await page.touchscreen.tap(point.x,point.y);
   await expect.poll(async () => (await battle()).pendingCard).toBe(0);
   await advancePresentationFrame(page, 1);
   const selected = await battle();

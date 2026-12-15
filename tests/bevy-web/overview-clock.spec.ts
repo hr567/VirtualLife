@@ -1,5 +1,5 @@
 // Public map entry with deterministic time to exercise the marker animation.
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './reference';
 import { readFileSync } from 'node:fs';
 import { control, diagnostic, freeze, importScenario, inspectState, open, ready } from './helpers';
 import { png, type Pixels } from './images';

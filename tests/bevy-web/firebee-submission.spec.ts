@@ -1,6 +1,6 @@
 // Import one unchanged public checkpoint. Genuine Space input distinguishes
 // zero-score and positive-score exits; positive manual ticks sample submits.
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './reference';
 import { writeFile } from 'node:fs/promises';
 import { freeze, importScenario, open, ready, scenario } from './helpers';
 import { png, type Pixels } from './images';

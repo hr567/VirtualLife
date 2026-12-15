@@ -1,6 +1,6 @@
 // Browser plugin is unavailable. Use real pointer events; the inspection API
 // only reads state. A manual clock keeps the five-second preview reviewable.
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './reference';
 import { readFileSync } from 'node:fs';
 import { control, diagnostic, freeze, importScenario, inspectState, open as openGame, ready } from './helpers';
 

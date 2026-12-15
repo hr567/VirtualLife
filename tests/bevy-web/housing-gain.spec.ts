@@ -1,6 +1,6 @@
 // Browser plugin not available. Purchase with real mouse/keyboard input from a
 // recorded public-command route; the test bridge only reads state/steps time.
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './reference';
 import { createHash } from 'node:crypto';
 import { control, diagnostic, freeze, importScenario, inspectState, open, ready } from './helpers';
 import { differingPixels, png, type Pixels } from './images';

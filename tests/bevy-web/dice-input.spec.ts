@@ -1,6 +1,6 @@
 // Real input exercises the original map dispatcher (00414ee0) and its eight
 // always-visible controlled-die buttons (00408cfd), independently of DOM UI.
-import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { test, expect, type Page, type TestInfo } from './reference';
 import { control, diagnostic, freeze, importScenario, inspectState, open, ready } from './helpers';
 
 test.use({ viewport: { width: 640, height: 480 } });

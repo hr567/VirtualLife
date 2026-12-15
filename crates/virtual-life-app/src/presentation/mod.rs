@@ -10,6 +10,7 @@ mod ending;
 mod events;
 mod final_ending;
 mod map;
+pub(crate) use map::layout_scene;
 mod minigames;
 mod n1_palette;
 mod native_allocation;

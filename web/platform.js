@@ -246,30 +246,52 @@ export function createPlatform(callback) {
     ime = undefined;
     editor.remove();
     if (wasFocused) viewportCanvas?.focus();
+    viewportSize();
   };
   const viewportSize = () => {
     updateMarginPointer(null);
     const bounds = viewportCanvas?.getBoundingClientRect();
-    if (bounds?.width > 0 && bounds.height > 0) emit(0, 'viewportSize', { width: bounds.width, height: bounds.height });
+    if (bounds?.width > 0 && bounds.height > 0) {
+      const style = getComputedStyle(viewportCanvas);
+      const insets = ['left','top','right','bottom'].map(edge =>
+        parseFloat(style.getPropertyValue('--safe-' + edge)) || 0);
+      const visual = window.visualViewport;
+      if (ime && visual && visual.scale === 1) {
+        insets[1] = Math.max(insets[1], visual.offsetTop - bounds.top);
+        insets[3] = Math.max(insets[3], bounds.bottom - visual.offsetTop - visual.height);
+      }
+      emit(0, 'viewportSize', { width: bounds.width, height: bounds.height, insets, reference: testApi && viewportCanvas.dataset.projection === 'reference' });
+    }
   };
   if (viewportCanvas) {
     const observer = new ResizeObserver(viewportSize);
     observer.observe(viewportCanvas);
     cleanups.push(() => observer.disconnect());
     listen(window, 'resize', viewportSize);
-    // Native relative mouse navigation and cursors follow motion into the page margins.
-    // The canvas still owns button events and hit testing.
-    listen(window, 'pointermove', event => {
+    if (window.visualViewport) {
+      listen(window.visualViewport, 'resize', viewportSize);
+      listen(window.visualViewport, 'scroll', viewportSize);
+    }
+    // Winit can reject a valid pointer after a touch or a DPR-only resize.
+    // Keep the position in the CSS box used by layout. Bevy owns button edges.
+    const mousePosition = event => {
       if (event.pointerType !== 'mouse') return;
       const { left, right, top, bottom } = viewportCanvas.getBoundingClientRect();
       const outside = event.clientX < left || event.clientX >= right
         || event.clientY < top || event.clientY >= bottom;
-      updateMarginPointer(outside ? [event.clientX - left, event.clientY - top] : null);
-    });
+      const position = [event.clientX - left, event.clientY - top];
+      updateMarginPointer(outside ? position : null);
+      emit(0, 'canvasPointer', outside ? null : position);
+    };
+    const clearMouse = () => {
+      updateMarginPointer(null);
+      emit(0, 'canvasPointer', null);
+    };
+    for (const type of ['pointermove','pointerdown','pointerup']) listen(window, type, mousePosition);
     listen(window, 'pointerout', event => {
-      if (event.pointerType === 'mouse' && event.relatedTarget === null) updateMarginPointer(null);
+      if (event.pointerType === 'mouse' && event.relatedTarget === null) clearMouse();
     });
-    listen(window, 'blur', () => updateMarginPointer(null));
+    listen(window, 'blur', clearMouse);
     viewportSize();
   }
   const visibility = () => {
@@ -310,7 +332,7 @@ export function createPlatform(callback) {
         styles=fetch(new URL('assets/styles/manifest.json',baseUrl)).then(async response=>{
           if(!response.ok) throw new Error('增强资源目录不可用');
           const catalog=await response.json();
-          if(catalog.version!==2)throw new Error('增强资源版本不匹配');
+          if(catalog.version!==3)throw new Error('增强资源版本不匹配');
           return new VerifiedAssets(catalog,baseUrl);
         });
         const current=styles;
@@ -318,7 +340,7 @@ export function createPlatform(callback) {
       }
       const bank=await styles;
       const data=await bank.bytes({resourceId});
-      if(resourceId==='font'){
+      if(resourceId==='font' || resourceId.startsWith('model/')){
         const mask=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
         return {value:{resourceId},bytes:new Uint8Array(await new Response(mask).arrayBuffer())};
       }
@@ -335,6 +357,7 @@ export function createPlatform(callback) {
     async init(payload) {
       testApi = payload.testApi === true && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
       publishDiagnostics();
+      if (testApi && viewportCanvas?.dataset.projection === 'reference') viewportSize();
       if (payload.baseUrl) baseUrl = new URL(payload.baseUrl, document.baseURI).href;
       const paths = ['manifest.json', 'catalog/maps.json', 'catalog/rules.json', 'catalog/events.json', 'catalog/questionnaires.json', 'catalog/glyphs.json', 'catalog/native-ui.json', 'catalog/native-housing.json', 'catalog/native-fortune.json', 'catalog/native-school.json', 'catalog/native-allocation.json', 'catalog/native-profile.json'];
       const catalogs = await Promise.all(paths.map(async path => {

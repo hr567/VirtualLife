@@ -1,6 +1,6 @@
 // A naturally reached BG3 encounter: replayed public commands create the
 // checkpoint; the browser visibly stops the spirit reel and advances real ticks.
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './reference';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { control, diagnostic, freeze, importScenario, inspectState, open, ready, scenario } from './helpers';

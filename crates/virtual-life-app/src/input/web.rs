@@ -213,12 +213,24 @@ fn reconcile(host: &mut GameHost, inputs: &mut ActiveInputs) {
     }
 }
 fn lifecycle(
+    viewport: Res<CanvasViewport>,
+    mut previous: Local<Option<((f32, f32), [f32; 4])>>,
     windows: Query<&Window, With<PrimaryWindow>>,
     mut focus: MessageReader<WindowFocused>,
     mut lost: MessageReader<KeyboardFocusLost>,
     mut host: ResMut<GameHost>,
     mut inputs: ResMut<ActiveInputs>,
 ) {
+    if let Some(size) = viewport.size {
+        let state = (size, viewport.insets);
+        if previous.replace(state).is_some_and(|old| old != state) {
+            release_capture_edges(&mut host, &inputs);
+            release_domain(&mut host, false);
+            inputs.clear();
+            host.ui.hover = None;
+            host.ui.pressed = None;
+        }
+    }
     let was_focused = inputs.focused;
     for event in focus.read() {
         inputs.focused = event.focused;
@@ -968,7 +980,12 @@ fn touch_input(
     let Ok(window) = windows.single() else { return };
     let (width, height) = viewport.size.unwrap_or((window.width(), window.height()));
     for event in events.read() {
-        let point = logical(width, height, (event.position.x, event.position.y));
+        let point = touch_point(
+            &scene.0,
+            width,
+            height,
+            (event.position.x, event.position.y),
+        );
         let source = Source::Touch(event.id);
         if blocked(&host, &inputs) {
             continue;

@@ -1,5 +1,5 @@
 // Manual visual clock, original inputs and verified GPU output.
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './reference';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { control, diagnostic, freeze, open, ready } from './helpers';

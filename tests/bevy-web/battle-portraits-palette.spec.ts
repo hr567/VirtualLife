@@ -1,7 +1,7 @@
 // Unmodified public-command battle capture, then real canvas card/attack input.
 // The oracle uses separately observed Windows GDI constructor indices and the
 // active original effect palette; it never reads the runtime mapping catalog.
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './reference';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { control, diagnostic, freeze, importScenario, inspectState, open, ready, scenario } from './helpers';

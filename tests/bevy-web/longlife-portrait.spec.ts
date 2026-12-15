@@ -1,6 +1,6 @@
 // Browser plugin not available: real keyboard/menu input in the repository
 // Playwright harness. Original BMP masks and HUD colours are read independently.
-import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { test, expect, type Page, type TestInfo } from './reference';
 import { readFileSync } from 'node:fs';
 import { control, create, diagnostic, freeze, importScenario, loadSelected, open, openSaves, ready } from './helpers';
 import { png, type Pixels } from './images';

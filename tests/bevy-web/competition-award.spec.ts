@@ -1,7 +1,7 @@
 // AUDIT37: import the existing competition domain fixture, then use real quiz
 // controls and key releases. Manual time samples original independent submits;
 // it never injects a phase, RNG, animation frame, or presentation sequence.
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './reference';
 import { writeFile } from 'node:fs/promises';
 import { control, freeze, importScenario, open, ready, scenario } from './helpers';
 import { png, type Pixels } from './images';

@@ -1,5 +1,5 @@
 // Unchanged public playing checkpoint; genuine numeric keys and explicit times.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './reference';
 import { readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { diagnostic, freeze, importScenario, open, ready, scenario } from './helpers';

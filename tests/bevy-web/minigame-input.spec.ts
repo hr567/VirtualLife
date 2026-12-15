@@ -1,6 +1,6 @@
 // Real keys and pointer events drive each original minigame. The test API only
 // supplies frame time and read-only observations; fixtures are public routes.
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './reference';
 import { createHash } from 'node:crypto';
 import { control, diagnostic, freeze, importScenario, inspectState, open, ready } from './helpers';
 import { differingPixels, png } from './images';

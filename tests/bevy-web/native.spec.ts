@@ -3,6 +3,7 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { control, noMidSave, diagnostic, freeze, importScenario, inspectState, open, ready, scenario, type Control } from './helpers';
+import { screenPoint } from './helpers';
 
 interface Choice { index: number; text: string; disabled?: boolean }
 interface Offer { index: number; name?: string; description?: string; category?: number; price: number; bought?: boolean; purchased?: boolean; disabled?: boolean }
@@ -81,7 +82,8 @@ async function clickId(page: Page, id: string): Promise<void> {
   await ready(page);
   const target = (await diagnostic(page)).controls.find(control => control.id === id && control.enabled);
   expect(target, `Missing enabled original control ${id}`).toBeDefined();
-  await clickLogical(page, target!.bounds.x + target!.bounds.width / 2, target!.bounds.y + target!.bounds.height / 2);
+  const point=await screenPoint(page,target!);
+  await page.mouse.click(point.x,point.y);await ready(page);
 }
 async function clickLogical(page: Page, x: number, y: number): Promise<void> {
   const canvas = await page.locator('#game-canvas').boundingBox();
@@ -94,9 +96,8 @@ async function holdMinigameIdUntilPhase(page: Page, id: string, phase: string): 
   await ready(page);
   const target = (await diagnostic(page)).controls.find(control => control.id === id && control.enabled);
   expect(target, `Missing enabled original held control ${id}`).toBeDefined();
-  const canvas = (await page.locator('#game-canvas').boundingBox())!;
-  await page.mouse.move(canvas.x + (target!.bounds.x + target!.bounds.width / 2) * canvas.width / 640,
-    canvas.y + (target!.bounds.y + target!.bounds.height / 2) * canvas.height / 480);
+  const point=await screenPoint(page,target!);
+  await page.mouse.move(point.x,point.y);
   await ready(page);
   // These original controls poll a held mouse flag, unlike release buttons.
   // Keep the press through an observed application update, even with slow browser frames.

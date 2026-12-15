@@ -2,7 +2,7 @@
 // These are isolated presentation checks, not evidence that gameplay reaches the
 // selected effect. A normal legacy-file import adds only a saved NativeSequence;
 // the original domain payload/checksum, RNG, revision and sequence stay intact.
-import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { test, expect, type Page, type TestInfo } from './reference';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { control, diagnostic, freeze, importScenario, inspectState, open, openSaves, ready, scenario } from './helpers';

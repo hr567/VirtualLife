@@ -557,7 +557,10 @@ impl PixelCanvas {
                     let mut rect = fill.bounds;
                     rect.x += scene.offset.0;
                     rect.y += scene.offset.1;
-                    self.frame.layers.push(Draw::fill(bounds(rect), color));
+                    self.frame.layers.push(Draw {
+                        name: fill.id.clone(),
+                        ..Draw::fill(bounds(rect), color)
+                    });
                 }
                 Layer::Text(index) => {
                     self.text(
@@ -712,9 +715,13 @@ impl PixelCanvas {
         }
         let x = sp.x + offset.0;
         let y = sp.y + offset.1;
-        let clip = sp
-            .clip
-            .unwrap_or(Rect::new(-offset.0, -offset.1, WIDTH, HEIGHT));
+        let [left, top, w, h] = self.frame.camera.view.clip(&sp.role, &sp.id);
+        let clip = sp.clip.unwrap_or(Rect::new(
+            left - offset.0,
+            top - offset.1,
+            w as u32,
+            h as u32,
+        ));
         let remap = if sp.index_map.is_empty() {
             None
         } else {
@@ -743,19 +750,19 @@ impl PixelCanvas {
             }
         };
         let x_start = 0_i64
-            .max(-i64::from(x))
+            .max(i64::from(left) - i64::from(x))
             .max(i64::from(clip.x) + i64::from(offset.0) - i64::from(x))
             .min(i64::from(width)) as u32;
         let x_end = i64::from(width)
-            .min(i64::from(WIDTH) - i64::from(x))
+            .min(i64::from(left + w) - i64::from(x))
             .min(i64::from(clip.x) + i64::from(offset.0) + i64::from(clip.width) - i64::from(x))
             .max(0) as u32;
         let y_start = 0_i64
-            .max(-i64::from(y))
+            .max(i64::from(top) - i64::from(y))
             .max(i64::from(clip.y) + i64::from(offset.1) - i64::from(y))
             .min(i64::from(height)) as u32;
         let y_end = i64::from(height)
-            .min(i64::from(HEIGHT) - i64::from(y))
+            .min(i64::from(top + h) - i64::from(y))
             .min(i64::from(clip.y) + i64::from(offset.1) + i64::from(clip.height) - i64::from(y))
             .max(0) as u32;
         if x_start >= x_end || y_start >= y_end {
@@ -838,12 +845,21 @@ impl PixelCanvas {
             image: Some(original.unwrap_or_else(|| Arc::new(image.clone()))),
             palette: table,
             repeat: sp.repeat,
+            live_palette: scale.is_some() || sp.palette_effect.is_some(),
             key,
             mapping: remap.map(Arc::new),
             ..Default::default()
         });
         #[cfg(not(target_arch = "wasm32"))]
         {
+            // The native reference raster remains 640x480.
+            let x_start = x_start.max((-x).max(0) as u32);
+            let y_start = y_start.max((-y).max(0) as u32);
+            let x_end = x_end.min((WIDTH as i32 - x).max(0) as u32);
+            let y_end = y_end.min((HEIGHT as i32 - y).max(0) as u32);
+            if x_start >= x_end || y_start >= y_end {
+                return;
+            }
             let row_copy = palette.is_none()
                 && scale.is_none()
                 && (native_palette.is_none() || image.indices.is_none())
@@ -955,6 +971,7 @@ impl PixelCanvas {
                     indices: None,
                 }),
             );
+            d.name = text.id.clone();
             d.color = color;
             d.size = size;
             d.frame = u32::from(bold);

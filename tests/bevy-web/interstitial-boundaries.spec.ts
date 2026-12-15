@@ -1,5 +1,5 @@
 // Controlled domain fixtures use real file import and visible controls.
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './reference';
 import { writeFile } from 'node:fs/promises';
 import { control, diagnostic, freeze, open, ready } from './helpers';
 import { png, type Pixels } from './images';

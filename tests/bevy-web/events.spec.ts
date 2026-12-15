@@ -1,5 +1,5 @@
 // Uses unchanged public-route N1 saves and normal browser inputs.
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './reference';
 import { readFileSync } from 'node:fs';
 import { control, diagnostic, freeze, importScenario, inspectState, open, ready, scenario } from './helpers';
 import { differingPixels, png } from './images';

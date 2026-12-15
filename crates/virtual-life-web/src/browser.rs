@@ -175,14 +175,26 @@ fn receive_events(
                     && width > 0.0
                     && height > 0.0
                 {
+                    #[cfg(feature = "test-api")]
+                    {
+                        viewport.reference = event.value["reference"] == true;
+                    }
                     viewport.size = Some((width as f32, height as f32));
+                    viewport.insets = std::array::from_fn(|i| {
+                        event.value["insets"][i].as_f64().unwrap_or(0.).max(0.) as f32
+                    });
                 }
-            } else if event.operation == "marginPointer" {
-                viewport.margin_pointer = event.value[0]
+            } else if matches!(event.operation.as_str(), "marginPointer" | "canvasPointer") {
+                let pointer = event.value[0]
                     .as_f64()
                     .zip(event.value[1].as_f64())
                     .filter(|(x, y)| x.is_finite() && y.is_finite())
                     .map(|(x, y)| (x as f32, y as f32));
+                if event.operation == "marginPointer" {
+                    viewport.margin_pointer = pointer;
+                } else {
+                    viewport.cursor = pointer;
+                }
             } else {
                 events.0.push_back(event);
             }
@@ -197,8 +209,8 @@ fn receive_events(
             .clamp(0.25, 8.)
             .min(8192. / f64::from(width.max(height)));
         surface.set_if_neq(virtual_life_render::SurfaceSize(
-            (f64::from(width) * scale).round() as u32,
-            (f64::from(height) * scale).round() as u32,
+            (f64::from(width) * scale).round().max(1.) as u32,
+            (f64::from(height) * scale).round().max(1.) as u32,
         ));
     }
 }
@@ -250,9 +262,13 @@ impl StyleLoader {
         let bytes = event.bytes;
         let ok = if event.error.is_some() {
             false
-        } else if id == "kit" && virtual_life_render::validate_kit(&bytes) {
-            art.kit = Some(Arc::new(bytes));
-            true
+        } else if id.starts_with("model/") {
+            if let Some(model) = virtual_life_render::Model::parse(&bytes) {
+                art.models.insert(id.into(), Arc::new(model));
+                true
+            } else {
+                false
+            }
         } else if id.starts_with("map/") {
             if let Ok(layout) = serde_json::from_slice::<Layout>(&bytes)
                 && layout.id == self.scene
@@ -297,7 +313,9 @@ impl StyleLoader {
                 false
             }
         };
-        if !ok {
+        if ok {
+            art.generation += 1;
+        } else {
             self.failed.insert(id.into());
         }
     }
@@ -320,44 +338,51 @@ fn load_style(
         loader.failed.clear();
         art.layouts.retain(|k, _| k == scene);
         art.images.retain(|k, _| {
-            requested != GraphicsStyle::Original
-                && (k == "font" || k == "art/props" || k.strip_prefix("art/") == Some(scene))
+            requested != GraphicsStyle::Original && (k == "font" || k == "art/satin")
         });
-        if requested != GraphicsStyle::Diorama {
-            art.kit = None;
-        }
+        art.models.clear();
         art.selected = GraphicsStyle::Original;
         art.fallback = false;
         art.generation += 1;
     }
     let mut selected = requested;
-    let mut needed = vec![];
+    let mut needed = HashSet::new();
     if selected != GraphicsStyle::Original && !scene.is_empty() {
-        if !art.layouts.contains_key(scene) {
-            needed.push(format!("map/{scene}"));
-        }
-        if !art.images.contains_key("font") {
-            needed.push("font".into());
-        }
-        if selected == GraphicsStyle::Diorama && art.kit.is_none() {
-            if loader.failed.contains("kit") {
-                selected = GraphicsStyle::Hd;
-            } else {
-                needed.push("kit".into());
+        let mut images = HashSet::from(["font".to_string()]);
+        let mut models = HashSet::new();
+        if let Some(layout) = art.layouts.get(scene) {
+            images.extend(frame.layers.iter().filter_map(|d| d.plate(layout)));
+            if selected == GraphicsStyle::Diorama {
+                if let Some(model) = &layout.model {
+                    models.insert(frame.model_key(model));
+                }
+                models.extend(
+                    frame
+                        .layers
+                        .iter()
+                        .filter_map(|d| d.actor().map(|name| frame.model_key(name))),
+                );
+                if !models.is_empty() {
+                    images.insert("art/satin".into());
+                }
             }
+        } else {
+            needed.insert(format!("map/{scene}"));
         }
-        let painting = format!("art/{scene}");
-        if selected == GraphicsStyle::Hd
-            && scene.contains('/')
-            && !art.images.contains_key("art/props")
+        if models.iter().any(|id| loader.failed.contains(id)) || loader.failed.contains("art/satin")
         {
-            needed.push("art/props".into());
+            selected = GraphicsStyle::Hd;
+            models.clear();
+            images.remove("art/satin");
         }
-        if (selected == GraphicsStyle::Hd || scene.contains('/'))
-            && !art.images.contains_key(&painting)
-        {
-            needed.push(painting);
+        if art.images.len() > images.len() + 8 {
+            art.images.retain(|id, _| images.contains(id));
         }
+        if art.models.len() > models.len() + 3 {
+            art.models.retain(|id, _| models.contains(id));
+        }
+        needed.extend(images.into_iter().filter(|id| !art.images.contains_key(id)));
+        needed.extend(models.into_iter().filter(|id| !art.models.contains_key(id)));
         if needed.iter().any(|id| loader.failed.contains(id)) {
             selected = GraphicsStyle::Original;
             needed.clear();

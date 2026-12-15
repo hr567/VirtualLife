@@ -49,7 +49,11 @@ fn matches(cache: &MapTerrainState, snapshot: &Value) -> bool {
     cache.map_id == s(snapshot, "/mapId") && cache.load_serial == load_serial(snapshot)
 }
 
-fn construction_map(snapshot: &Value, phase: Phase, animation: &MapAnimationState) -> usize {
+pub(super) fn construction_map(
+    snapshot: &Value,
+    phase: Phase,
+    animation: &MapAnimationState,
+) -> usize {
     let map_id = s(snapshot, "/mapId");
     if phase == Phase::Ready && map_id == "acient" {
         let mut indices = [155, 156, 157];

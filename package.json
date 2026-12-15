@@ -22,7 +22,7 @@
     "preview:cloud": "pnpm build:cloud && node tools/upload-edge.mjs",
     "deploy:release": "node tools/upload-edge.mjs --release",
     "test:production": "node tools/smoke-production.mjs",
-    "test:graphics": "playwright test graphics-style.spec.ts display.spec.ts",
+    "test:graphics": "playwright test graphics-style.spec.ts display.spec.ts responsive.spec.ts",
     "test:edge": "node --test tools/edge.test.mjs tools/illustration.test.mjs",
     "audit:graphics": "node tools/audit-graphics.mjs",
     "review:graphics": "node tools/review-graphics.mjs",

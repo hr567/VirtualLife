@@ -1,7 +1,7 @@
 // The imported legacy fixture has a controlled final-battle entry, not a natural
 // full-life route. Its bytes stay unchanged; the suffix uses actual mouse input.
 // Original numeric helpers request no font: WQY14 is an explicit pixel condition.
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './reference';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { control, diagnostic, freeze, importScenario, inspectState, open, ready, scenario } from './helpers';

@@ -1,6 +1,6 @@
 // Winning machine-code evidence re-encoded as a fresh save. This exercises the
 // public ending UI; it is separate from the full-life probes' defeat routes.
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './reference';
 import { readFileSync } from 'node:fs';
 import { noMidSave, control, diagnostic, freeze, importScenario, open, ready, scenario } from './helpers';
 import { bmp, blit, differingPixels, png, type Pixels } from './images';

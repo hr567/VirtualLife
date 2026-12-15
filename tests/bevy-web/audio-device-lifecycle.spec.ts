@@ -3,6 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { diagnostic, importScenario, open, ready } from './helpers';
+import { screenPoint } from './helpers';
 
 const cue = 'install/sound/f0/f0sd15.wav';
 const targetId = `final-cue-${cue}`;
@@ -97,8 +98,8 @@ test('a final-card player survives a suspended real device and finishes after th
   const selected = (await diagnostic(page)).controls.find(control => control.id === 'final-card-0')!;
   const canvas = await page.locator('#game-canvas').boundingBox();
   expect(canvas).not.toBeNull();
-  await page.mouse.move(canvas!.x + (selected.bounds.x + selected.bounds.width / 2) * canvas!.width / 640,
-    canvas!.y + (selected.bounds.y + selected.bounds.height / 2) * canvas!.height / 480);
+  const targetPoint=await screenPoint(page,selected);
+  await page.mouse.move(targetPoint.x,targetPoint.y);
   await ready(page);
   await observe(page);
   let held = false;

@@ -1,7 +1,7 @@
 // Playwright verifies decoded video frames after WebGPU composition.
 // These oracles verify browser-decoded lossless WebM -> Bevy composition. They
 // do not certify the historical IV50 decoder's color conversion or native GUI.
-import { test, expect, type Page, type JSHandle, type TestInfo } from '@playwright/test';
+import { test, expect, type Page, type JSHandle, type TestInfo } from './reference';
 import { readFileSync } from 'node:fs';
 import { png, differingPixels, type Pixels } from './images';
 import { noMidSave, control, diagnostic, freeze, importScenario, inspectState, open, ready, scenario } from './helpers';

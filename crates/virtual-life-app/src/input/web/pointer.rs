@@ -24,9 +24,11 @@ pub(super) fn pointer_input(
         return;
     };
     let (width, height) = viewport.size.unwrap_or((window.width(), window.height()));
-    let window_point = window.cursor_position().map(|p| (p.x, p.y));
+    let window_point = viewport
+        .cursor
+        .or_else(|| window.cursor_position().map(|p| (p.x, p.y)));
     let point = window_point
-        .map(|p| logical(width, height, p))
+        .map(|p| scene_point(&scene.0, width, height, p))
         .unwrap_or((-1, -1));
     let touch_captured = inputs
         .captures
@@ -204,7 +206,7 @@ pub(super) fn pointer_input(
             .margin_pointer
             .or(window_point)
             .map_or(host.ui.pointer, |position| {
-                let (x, y) = logical(width, height, position);
+                let (x, y) = scene_point(&scene.0, width, height, position);
                 (x.clamp(0, 639), y.clamp(0, 479))
             });
         let mouse =
@@ -371,9 +373,13 @@ pub(super) fn pointer_input(
         let right_released = !touch_captured
             && last_native_mouse_record(pointer_records, window_entity, &edges, MouseButton::Right)
                 == Some(true);
+        let back_button = !touch_captured
+            && buttons.just_released(MouseButton::Left)
+            && hit(&scene.0, point, HitMode::MouseRelease)
+                .is_some_and(|control| control.id == "overview-back");
         if inputs.focused
             && !editing(&host)
-            && overview_exit(sample.as_ref(), point, right_released)
+            && (back_button || overview_exit(sample.as_ref(), point, right_released))
         {
             // 00402DC7 checks Escape after the flip, then 00402DE4
             // falls back to the last in-bounds right-button release.
@@ -544,7 +550,11 @@ pub(super) fn pointer_input(
             let pointer_y = if touch_captured {
                 None
             } else if let Some((_, y)) = viewport.margin_pointer {
-                Some(logical(width, height, (0.0, y)).1.clamp(0, 479))
+                Some(
+                    scene_point(&scene.0, width, height, (0.0, y))
+                        .1
+                        .clamp(0, 479),
+                )
             } else {
                 in_canvas.then_some(point.1)
             };

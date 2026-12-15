@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { control, diagnostic, freeze, importScenario, inspectState, open, openSaves, ready } from './helpers';
+import { screenPoint, control, diagnostic, freeze, importScenario, inspectState, open, openSaves, ready } from './helpers';
 
 test('storage failure warns before play, stops loading and can retry without reload', async ({page}) => {
   await page.addInitScript(() => {
@@ -77,8 +77,9 @@ test('portrait volume adjustment works on the canvas without an extra focus targ
   const description = await canvas.getAttribute('aria-description');
   expect(description?.split('，').filter(label => label === '总音量')).toHaveLength(1);
   await expect(page.locator('input[type="range"], nav')).toHaveCount(0);
-  const bounds = (await canvas.boundingBox())!;
-  await page.mouse.move(bounds.x + bounds.width * 357 / 640, bounds.y + bounds.height * 326 / 480);
+  const track = (await diagnostic(page)).controls.filter(c=>c.label==='总音量');
+  const p=await screenPoint(page,track[Math.floor(track.length*.8)]!);
+  await page.mouse.move(p.x,p.y);
   await page.mouse.down();
   try {
     await expect.poll(async () => (await inspectState(page)).presentation.volume).toBeGreaterThan(70);

@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { control, diagnostic, open, ready } from './helpers';
+import { screenPoint } from './helpers';
 
 const sourcePath = path.resolve('output/audit34/browser/public-payday-before-workstar.json');
 const sourceSha256 = 'ea6bcfd25fdba6cc7b7f2c4d5b83ab016eb82c4f430bbe1c0aae5ba86c2678fe';
@@ -389,8 +390,8 @@ async function actualRoll7(page: Page): Promise<void> {
   const state = await diagnostic(page), choice = state.controls.find(control => control.id === 'dice-6' && control.label === '选择 7 点' && control.enabled);
   expect(choice).toBeDefined();
   const canvas = await page.locator('#game-canvas').boundingBox(); expect(canvas).not.toBeNull();
-  await page.mouse.move(canvas!.x + (choice!.bounds.x + choice!.bounds.width / 2) * canvas!.width / 640,
-    canvas!.y + (choice!.bounds.y + choice!.bounds.height / 2) * canvas!.height / 480);
+  const targetPoint=await screenPoint(page,choice!);
+  await page.mouse.move(targetPoint.x,targetPoint.y);
   await ready(page);
   await page.evaluate(() => {
     const data = window.__payrollAudioDevice!; data.stage = 'real-die-seven-release';

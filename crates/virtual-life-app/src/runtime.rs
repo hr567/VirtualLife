@@ -1210,6 +1210,7 @@ pub struct PublishedSceneCache(Option<SceneDiagnostics>);
 
 #[derive(serde::Serialize)]
 struct DiagnosticControl {
+    display: Rect,
     id: String,
     label: String,
     bounds: Rect,
@@ -1218,6 +1219,7 @@ struct DiagnosticControl {
 
 #[derive(serde::Serialize)]
 struct SceneDiagnostics {
+    viewport: [i32; 2],
     #[serde(skip_serializing_if = "Option::is_none")]
     volume: Option<u8>,
     screen: Screen,
@@ -1232,6 +1234,20 @@ struct SceneDiagnostics {
 }
 
 impl SceneDiagnostics {
+    fn display(frame: &SceneFrame, control: &SceneControl) -> Rect {
+        let b = control.bounds;
+        let view = &frame.camera.view;
+        if view.page == virtual_life_render::viewport::Page::Reference {
+            return b;
+        }
+        let rect = [b.x, b.y, b.width as i32, b.height as i32];
+        let [x, y, w, h] = if view.modal {
+            view.base.project(rect)
+        } else {
+            view.bounds(rect)
+        };
+        Rect::new(x, y, w.max(0) as u32, h.max(0) as u32)
+    }
     fn volume(host: &GameHost, frame: &SceneFrame) -> Option<u8> {
         (matches!(host.ui.screen, Screen::Options | Screen::MainOptions)
             && frame
@@ -1246,6 +1262,7 @@ impl SceneDiagnostics {
 
     fn matches(&self, host: &GameHost, frame: &SceneFrame) -> bool {
         self.screen == host.ui.screen
+            && self.viewport == frame.camera.view.extent()
             && self.volume == Self::volume(host, frame)
             && self.generation == host.generation
             && self.description == frame.description
@@ -1257,6 +1274,7 @@ impl SceneDiagnostics {
                 old.id == new.id
                     && old.label == new.label
                     && old.bounds == new.bounds
+                    && old.display == Self::display(frame, new)
                     && old.enabled == new.enabled
             })
             && {
@@ -1273,6 +1291,7 @@ impl SceneDiagnostics {
 
     fn capture(host: &GameHost, frame: &SceneFrame) -> Self {
         Self {
+            viewport: frame.camera.view.extent(),
             volume: Self::volume(host, frame),
             screen: host.ui.screen,
             description: frame.description.clone(),
@@ -1280,6 +1299,7 @@ impl SceneDiagnostics {
                 .controls
                 .iter()
                 .map(|control| DiagnosticControl {
+                    display: Self::display(frame, control),
                     id: control.id.clone(),
                     label: control.label.clone(),
                     bounds: control.bounds,
@@ -1365,9 +1385,9 @@ mod diagnostic_tests {
         let controls: Vec<Value> = current
             .controls
             .iter()
-            .map(|c| json!({"id":c.id,"label":c.label,"bounds":c.bounds,"enabled":c.enabled}))
+            .map(|c| json!({"id":c.id,"label":c.label,"bounds":c.bounds,"display":c.bounds,"enabled":c.enabled}))
             .collect();
-        let state = json!({"screen":format!("{:?}",host.ui.screen),"description":current.description,"controls":controls,"loading":host.loading,"error":host.error,"notice":host.notice,"generation":host.generation});
+        let state = json!({"viewport":[640,480],"screen":format!("{:?}",host.ui.screen),"description":current.description,"controls":controls,"loading":host.loading,"error":host.error,"notice":host.notice,"generation":host.generation});
         #[cfg(feature = "test-api")]
         let state = {
             let mut state = state;

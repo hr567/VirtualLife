@@ -1,6 +1,6 @@
 // Browser plugin not available. Use the real import picker, pointer and keys;
 // the test bridge supplies only acknowledged presentation-clock increments.
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './reference';
 import { control, diagnostic, freeze, importScenario, inspectState, open, ready } from './helpers';
 
 interface Offer { index: number; category: number; price: number; purchased: boolean }

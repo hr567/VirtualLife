@@ -1,5 +1,5 @@
 // Public tracking route; source FLC pixels and static per-resource clock model.
-import {expect,test,type Page} from '@playwright/test';
+import {expect,test,type Page} from './reference';
 import {readFileSync} from 'node:fs';
 import {writeFile} from 'node:fs/promises';
 import {control,diagnostic,freeze,importScenario,open,ready,scenario} from './helpers';

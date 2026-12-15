@@ -1,6 +1,6 @@
 // Native submission order and viewport geometry, independently rendered with
 // the approved WQY atlas. Inert native GDI metrics are not pixel expectations.
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './reference';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { diagnostic, freeze, importScenario, inspectState, open, ready, scenario } from './helpers';

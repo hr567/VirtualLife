@@ -1,7 +1,7 @@
 // Unchanged public scenario, real Space input and explicit visible-clock steps.
 // Manual-clock sinks are paused: identity and Stop/Play ownership are covered,
 // not uninterrupted audible PCM or a historical DirectSound device waveform.
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './reference';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';

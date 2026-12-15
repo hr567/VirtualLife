@@ -1,6 +1,7 @@
 use super::*;
 
 pub fn prepare_scene(
+    viewport: Option<Res<crate::input::CanvasViewport>>,
     mut host: ResMut<GameHost>,
     mut current: ResMut<CurrentScene>,
     mut bank: ResMut<ImageBank>,
@@ -122,6 +123,9 @@ pub fn prepare_scene(
         frame.tick = None;
     }
 
+    if let Some(viewport) = viewport.as_deref() {
+        presentation::layout_scene(&mut frame, &content, &host.snapshot, &host.ui, viewport);
+    }
     let mut resources = HashSet::new();
     resources.extend(
         frame
@@ -137,7 +141,12 @@ pub fn prepare_scene(
         let height = sp
             .height
             .unwrap_or(meta["height"].as_u64().unwrap_or(480) as u32);
-        if sp.x < 640 && sp.y < 480 && sp.x + width as i32 > 0 && sp.y + height as i32 > 0 {
+        let [left, top, w, h] = frame.camera.view.clip(&sp.role, &sp.id);
+        if sp.x < left + w
+            && sp.y < top + h
+            && sp.x + width as i32 > left
+            && sp.y + height as i32 > top
+        {
             resources.insert(content.resolve(&sp.resource_id));
         }
         if let Some(p) = &sp.palette {
@@ -534,6 +543,19 @@ pub fn prepare_scene(
             actions.0.push_back(control.action.clone());
         }
         host.ui.profile["_testControl"] = Value::Null;
+    }
+    if let Some(viewport) = viewport.as_deref()
+        && frame.camera.view.page == virtual_life_render::viewport::Page::Reference
+    {
+        let content = SceneContent {
+            manifest: &host.catalogs["manifest"],
+            maps: &host.catalogs["maps"],
+            rules: &host.catalogs["rules"],
+        };
+        presentation::layout_scene(&mut frame, &content, &host.snapshot, &host.ui, viewport);
+    }
+    if host.error.is_some() {
+        frame.camera.view.modal = true;
     }
     current.0 = frame;
 }

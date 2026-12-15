@@ -1,5 +1,5 @@
 // Native button feedback stays active even while a click cannot start an attack.
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './reference';
 import { control, diagnostic, freeze, importScenario, inspectState, open, ready } from './helpers';
 
 test.use({ viewport: { width: 640, height: 480 } });

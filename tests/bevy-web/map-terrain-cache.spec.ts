@@ -3,7 +3,7 @@
 // screen change uses the real UI; only the presentation clock is controlled.
 // Pixel expectations are original BMP indices plus fixed offscreen GDI
 // observations, never pixels or palette values read from the app renderer.
-import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { test, expect, type Page, type TestInfo } from './reference';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { control, diagnostic, freeze, inspectState, loadSelected, open, ready } from './helpers';

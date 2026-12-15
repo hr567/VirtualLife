@@ -6,8 +6,8 @@
 @fragment fn fs(@builtin(position) p:vec4f)->@location(0) vec4f{
     let dims=vec2f(info[2].xy);
     let src=info[0];let dst=info[1];let scale=info[2].z;
-    let ratio=min(dims.x/640.,dims.y/480.);
-    let pixel=(p.xy-dims*.5)/ratio+vec2f(320.,240.)-vec2f(dst.xy);
+    let logical=vec2f(textureDimensions(image))/f32(scale);
+    let pixel=p.xy*logical/dims-vec2f(dst.xy);
     if any(src.zw<=vec2i(0))||any(pixel<vec2f(0.))||any(pixel>=vec2f(dst.zw)){return vec4f(0.,0.,0.,1.);}
     let q=src.xy*scale+(vec2i(floor(pixel*f32(scale)))*src.zw/dst.zw);
     var c=textureLoad(image,q,0).rgb;

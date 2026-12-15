@@ -1,5 +1,5 @@
 // Terrain uses each original bitmap's decoded RGB with standard nearest sampling.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './reference';
 import { readFileSync } from 'node:fs';
 import { control, diagnostic, freeze, importScenario, inspectState, loadSelected, open, ready } from './helpers';
 import { bmp, png } from './images';

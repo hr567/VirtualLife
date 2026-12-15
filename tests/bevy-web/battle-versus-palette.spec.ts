@@ -1,7 +1,7 @@
 // Existing validated legacy captures: the male fixture is a controlled battle,
 // while the female activity fixture comes from a public-command route. Neither
 // is edited here. Pixels use original BMPs and independent GDI observations.
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './reference';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { diagnostic, freeze, importScenario, inspectState, open, ready } from './helpers';

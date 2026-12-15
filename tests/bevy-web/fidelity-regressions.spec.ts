@@ -1,6 +1,6 @@
 // Browser plugin not available. Exercise original input semantics with real
 // pointer/keyboard events; inspection is read-only and never changes game state.
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './reference';
 import { readFileSync } from 'node:fs';
 import { advancePresentationFrame, control, create, diagnostic, freeze, importScenario, inspectState, loadSelected, open as openGame, openSaves, ready, saveSelected, setMapFps, waitForSaveReturn } from './helpers';
 import { bmp, differingPixels, keyedBmp, png, type Pixels } from './images';

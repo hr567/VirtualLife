@@ -4,41 +4,85 @@ import { readFile } from 'node:fs/promises';
 
 const json=async file=>JSON.parse(await readFile(file,'utf8'));
 
-test('each map, arena supplement and board has a valid painted atlas cell',async()=>{
-  const catalog=await json('artwork/catalog.json');
-  const ids=['park','study','social','business','acient','lost','play','desert',
-    'tracking','hammer','firebee','fire','gas','fist','spiritSlots','final','choice'];
-  const cells=new Set();
-  for(const id of ids){
-    const [name,cols=1,rows=1,index=0]=catalog[id];
-    assert.match(name,/^[a-z]+$/);
-    assert.ok(Number.isInteger(index)&&index>=0&&index<cols*rows);
-    assert.ok(!cells.has(name+index),id);
-    cells.add(name+index);
+import {models,scenes,gltf} from './blender/catalog.mjs';
+import {reconstruct} from './blender/reconstruct.mjs';
+
+test('plate reconstruction preserves solid UI strips and RGB channel order',()=>{
+  for(const style of ['line','portrait','scene','map']){
+    for(const [w,h] of [[1,1],[1,27],[32,1],[7,9]]){
+      const swatch = Buffer.from([251,91,37]);
+      const image = Buffer.alloc(w*h*3,swatch);
+      assert.deepEqual(reconstruct(image,w,h,style),Buffer.alloc(12*w*h,swatch));
+    }
   }
 });
 
-test('story locations and careers use the authored sets for both endings',async()=>{
-  const themes=await json('artwork/themes.json');
-  const original=(await json('assets/catalog/events.json')).backgrounds.records;
-  assert.deepEqual(Object.keys(themes.events).sort(),original.map(r=>r.text.toLowerCase()).sort());
-  assert.equal(themes.careers.length,26);
-  const cells=new Set();
-  for(const {art:[file,columns,rows,index]} of Object.values(themes.locations)){
-    assert.ok(Number.isInteger(index)&&index>=0&&index<columns*rows);
-    assert.ok(!cells.has(file+'/'+index));
-    cells.add(file+'/'+index);
+test('colour plates suppress checkerboard dither while retaining the contour',()=>{
+  const w=32,h=16;
+  const pixels=Buffer.alloc(w*h*3);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const i=3*(y*w+x);
+    pixels.fill((x<16?50:200)+((x+y)%2?20:-20),i,i+3);
   }
-  for(const {place,prop,title} of [...Object.values(themes.events),...themes.careers]){
-    assert.ok(themes.locations[place] && title);
-    assert.ok(Number.isInteger(prop)&&prop>=0&&prop<12);
+  for(const style of ['map','scene']){
+    const out=reconstruct(pixels,w,h,style);
+    const channel=x=>out[3*(2*w*16+x)];
+    assert.ok(Math.abs(channel(12)-channel(14))<12);
+    assert.ok(channel(30)<80 && channel(33)>170);
+    assert.ok(channel(31)<channel(32));
+    assert.ok(Math.abs(out.reduce((n,v)=>n+v,0)/out.length-125)<2);
   }
-  assert.equal(themes.events['bg228.bmp'].place,'bank');
-  assert.equal(themes.events['bg248.bmp'].place,'rail');
-  assert.equal(themes.events['bg242.bmp'].place,'peak');
-  assert.equal(themes.events['bg230.bmp'].place,'chapel');
-  const {careers}=await json('assets/catalog/rules.json');
-  assert.deepEqual(themes.careers.slice(0,24).map(c=>c.title),careers.map(c=>c.name));
+});
+
+test('the 2x filter does not move or erase a thin line',()=>{
+  const w=17,h=9;
+  const pixels=Buffer.alloc(w*h*3,255);
+  for(let y=0;y<h;y++){
+    const i=(y*w+8)*3;
+    pixels.fill(0,i,i+3);
+  }
+  for(const style of ['line','portrait','scene','map']){
+    const out=reconstruct(pixels,w,h,style);
+    const luma=x=>out[(w*2*9+x)*3];
+    assert.equal(luma(16),luma(17));
+    assert.ok(luma(16)<85 && luma(15)>180);
+    assert.equal(luma(15),luma(18));
+  }
+});
+
+test('style plates point at the corresponding original scene and all tile sources',async()=>{
+  const sources=await json('artwork/hd/index.json');
+  const original=await json('assets/manifest.json');
+  const layouts=scenes();
+  assert.equal(new Set(layouts.map(s=>s.id)).size,196);
+  for(const {source,id} of layouts){
+    assert.equal(sources[source],original.resources[source].sha256.slice(0,20)+'.webp');
+    if(id.includes('/'))assert.equal(source.split('/').at(-1),id.split('/')[1]);
+  }
+  for(const map of (await json('assets/catalog/maps.json')).maps){
+    assert.equal(layouts.find(s=>s.id===map.id).cells.length,map.chips.length);
+    for(const {resourceId} of map.backgroundTiles)assert.ok(sources[resourceId]);
+  }
+});
+
+test('both Blender detail levels have UVs, colours and matching rig and event nodes',async()=>{
+  const reference=await json('artwork/reference/index.json');
+  assert.equal(reference.actors.length,58);
+  assert.equal(reference.spirits.length,40);
+  assert.equal(reference.monsters.length,15);
+  for(const name of models){
+    const load=async suffix=>gltf(await readFile('artwork/exported/'+name+suffix+'.glb'));
+    const full=await load(''), mobile=await load('.mobile');
+    assert.deepEqual(full.nodes.map(n=>n.name),mobile.nodes.map(n=>n.name));
+    const faces=doc=>doc.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+doc.accessors[p.indices].count/3,0);
+    assert.ok(faces(mobile)<=faces(full));
+    if(full.skins){
+      assert.equal(full.skins[0].joints.length,6);
+      assert.ok(full.animations[0].channels.length>=6);
+      assert.equal(mobile.skins[0].joints.length,6);
+      assert.ok(faces(mobile)<faces(full));
+    }
+  }
 });
 
 test('the browser adapter verifies style objects and only decodes approved formats',async()=>{

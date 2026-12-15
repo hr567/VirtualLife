@@ -1,5 +1,5 @@
 // Compare BMP and font bytes with the recorded GDI index conversions.
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './reference';
 import { readFileSync } from 'node:fs';
 import { png, differingPixels, type Pixels } from './images';
 import { control, diagnostic, freeze, inspectState, open, ready } from './helpers';

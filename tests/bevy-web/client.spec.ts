@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { bmp, png, blit, keyedBmp, differingPixels, type Pixels } from './images';
-import { openSaves, noMidSave, loadSelected, diagnostic, ready, control, open, freeze, create, importScenario, saveSelected } from './helpers';
+import { useReferenceProjection } from './reference';
+import { screenPoint, openSaves, noMidSave, loadSelected, diagnostic, ready, control, open, freeze, create, importScenario, saveSelected } from './helpers';
 
 const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8'));
 function original(resource: string): Pixels {
@@ -35,6 +36,7 @@ test('compact Chinese bitmap font loads without fetching its source archive', as
 });
 
 test('Bevy renders original menu pixels and all three button states exactly', async ({ page }, info) => {
+  await useReferenceProjection(page);
   await page.setViewportSize({ width: 640, height: 480 });
   const errors = await open(page);
   const expected = original('install/bmp/pm0201.bmp');
@@ -147,8 +149,9 @@ test('the previous website database is neither loaded nor exported', async ({ pa
 test('touch coordinates preserve original controls in landscape and portrait', async ({ browser }) => {
   for (const viewport of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
     const context = await browser.newContext({ viewport, hasTouch: true });
-    const page = await context.newPage(); const errors = await open(page); const canvas = await page.locator('#game-canvas').boundingBox();
-    await page.touchscreen.tap(canvas!.x + 310 * canvas!.width / 640, canvas!.y + 154 * canvas!.height / 480);
+    const page = await context.newPage(); const errors = await open(page);
+    const point=await screenPoint(page,(await diagnostic(page)).controls.find(c=>c.id==='menu-0')!);
+    await page.touchscreen.tap(point.x,point.y);
     await expect.poll(async () => (await diagnostic(page)).screen).toBe('Profile'); await ready(page); expect(errors).toEqual([]); await context.close();
   }
 });

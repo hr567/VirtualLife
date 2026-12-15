@@ -75,7 +75,7 @@ for (const [name, scenario, sex] of [
   const errors = await open(page);
   await freeze(page);
   await importScenario(page, scenario);
-  const renderer = 'canvas2d';
+  const renderer = 'webgpu';
 
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', renderer!);
   for (let frame = 0; frame < 27; frame++) {

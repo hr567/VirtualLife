@@ -7,8 +7,8 @@ flowchart LR
   Input[鼠标 / 键盘 / 触控 / IME] --> App[Bevy 应用与有序系统]
   App --> Core[原版规则与 GameSession]
   Core -->|快照 / 效果| Scene[Rust 原版场景描述]
-  Scene --> Pixels[索引色与整数像素合成]
-  Pixels --> Canvas[Canvas 2D 显示桥]
+  Scene --> Pixels[有序图层和索引颜色]
+  Pixels --> Canvas[Bevy WebGPU 渲染图]
   Scene --> Audio[Bevy 音频实体]
   App <-->|平台请求 / 完成事件| Bridge[浏览器适配插件]
   Bridge --> Web[Web API 薄适配]
@@ -23,7 +23,8 @@ flowchart LR
 
 - `virtual-life-core` 保留原版整数、随机数、事件解释器和各玩法算法，提供 `GameSession`、`GameCommand`、`GameSnapshot` 与效果类型。该包不依赖 Bevy，原始机器码样本和本地流程探针可独立验证规则。
 - `virtual-life-app` 拥有 Bevy 应用、输入状态、场景生命周期、原版表现、图像合成、音频实体和预取规划。网页构建启用 `web-client`，原生测试使用无窗口应用。
-- `virtual-life-web` 启动 WASM 并执行浏览器请求。`web/platform.js` 连接输入、IME、媒体与 DOM，`web/storage.js` 管理存档事务，`web/assets.js` 管理资源校验和缓存。`web/display.js` 显示原始 RGBA 帧，`web/graphics.js` 使用 Rust 提交的图层和标签增强显示。
+- `virtual-life-web` 启动 WASM 并执行浏览器请求。`web/platform.js` 连接输入、IME、媒体与 DOM，`web/storage.js` 管理存档事务，`web/assets.js` 管理资源校验和缓存。
+- `virtual-life-render` 维护图层协议、样式投影和 Bevy GPU 管线。`virtual-life-artwork` 负责离线生成模型、场景布局与字形。
 
 旧 TypeScript 游戏视图、游戏 Worker 及其消息协议已经移除。静态网页负责装载、画布尺寸和启动失败提示；隐藏的 IME 与可访问描述由 Bevy 状态驱动。
 
@@ -45,11 +46,11 @@ flowchart LR
 
 逻辑画布为 640×480，保持 4:3。原版场景描述包含图像、帧、源区域、裁剪、图层、文字、热区、声音与影片时间。Rust 在字节空间按原索引色规则合成 RGBA 像素，2D 使用最近邻显示并保留整数颜色运算的结果。
 
-所有模式共用一个可见 Canvas 2D。`browser.rs` 在像素版本改变时交给 `web/display.js` 一个原版缓冲。两种增强模式额外记录已裁剪的图层、帧号、透明键解析结果和字形位置。`web/graphics.js` 按设备尺寸合成高清图层。仅选择 3D 时导入 Three.js 并创建离屏 WebGL 2 场景，模型投影和原有像素角色共享相机原点。完整数据流见[画面说明](graphics.md)。
+所有画风在同一窗口的 WebGPU 表面呈现。渲染器复用索引纹理、图层缓冲和合成结果，高清模式按需加载画质包，详见[图形架构](graphics.md)。
 
-窗口或设备像素比改变时，显示桥重绘保留的图层。Bevy 的 `Last` 步骤比较 `devicePixelRatio`。切换画风不启动独立的游戏循环，Winit 窗口、输入、音频和游戏时钟仍由 Bevy 管理。
+窗口尺寸和设备像素比决定物理表面大小，点击和触控使用 CSS 坐标。
 
-标准 Bevy 的窗口和输入焦点依赖仍传递引入 `bevy_camera`、`bevy_image`、`bevy_mesh`、`wgpu-types` 及 `naga-types`。窗口特性链会注册CPU侧 `ImagePlugin`，但它不初始化GPU；应用没有创建 Bevy Image、Camera、Sprite 显示链，也没有注册GPU渲染或相机插件，没有 `wgpu` 设备与适配器运行时。精确特性集合和锁文件边界见 [依赖基线](dependencies.md)。
+浏览器构建只启用 WebGPU。设备不可用时，启动页保留按槽位导出存档的能力。
 
 浏览器把画布的实际 CSS 尺寸传给输入桥，鼠标和触摸以同一矩形映射回 640×480，避免高分屏或页面缩放时显示与点击错位。资源失败仍上传错误面板并请求所需字体；首屏资源加载失败使用 DOM 恢复提示，避免在游戏字库尚未加载时留下空白。
 
@@ -57,7 +58,7 @@ flowchart LR
 
 使用原版 ASCII 8×16 和 GB2312 16×16 位图字库的界面继续使用原字库。经用户允许，原 GDI 文字统一改用文泉驿点阵宋体：共享字符索引和宽度类别，按固定单元保存 12/13/16 像素的 1bpp 字形；其他字号最近邻采样，粗体统一水平扩张。浏览器不依赖系统字体，不逐字调整字体，原逻辑字距、行高与控件热区保持原布局。替代字形是明确的保真例外，不作为 Windows 9x 原版文字像素证明。
 
-`render.rs` 将视觉投影与控件、音效和领域时钟分开。Bevy `Local` 只缓存实际绘制字段及资源版本，稳定帧无需生成 JSON 签名或修改 `PixelCanvas`，显示桥按像素版本避免重复提交。影片在解码帧到达或字幕等视觉内容改变时重绘，时钟与流程仍按原顺序更新。合成器复用图层缓冲、提前裁剪并预计算索引色运算；完整像素对照与基准见 [性能优化记录](performance-2026-10-30.md)。
+`render.rs` 将视觉投影与控件、音效和领域时钟分开。Bevy `Local` 只缓存实际绘制字段及资源版本，稳定帧无需生成 JSON 签名或修改 `PixelCanvas`，渲染器按图层版本复用已合成的画面。影片在解码帧到达或字幕等视觉内容改变时重绘，时钟与流程仍按原顺序更新。合成器复用图层缓冲、提前裁剪并预计算索引色运算；完整像素对照与基准见 [性能优化记录](performance-2026-10-30.md)。
 
 WAV 由 Bevy 音频实体管理播放、停止、循环、位置和主音量。浏览器首次真实手势负责解锁其音频上下文。影片保留已逐帧验证的无损 WebM 衍生文件，浏览器仅负责解码指定帧；帧选择、字幕、扫描线、位置和后续流程仍由 Rust 控制，解码帧送回 Bevy 合成。
 

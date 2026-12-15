@@ -1,6 +1,4 @@
-// Browser plugin is unavailable; use the repository's Canvas 2D Playwright
-// harness. These checks compare original BMP/font bytes and observed modern
-// Windows GDI index conversions, not an unavailable historical GUI screenshot.
+// Compare BMP and font bytes with the recorded GDI index conversions.
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { png, differingPixels, type Pixels } from './images';
@@ -91,10 +89,10 @@ type Region = Pick<Graphic, 'x' | 'y' | 'width' | 'height'>;
 
 async function captureProfileRegions(page: Page, regions: Region[], submit: () => Promise<void>, skipBlack = false): Promise<Pixels[]> {
   const first = await page.evaluateHandle(({ regions, skipBlack }) => {
-    const prototype = CanvasRenderingContext2D.prototype;
-    const put = prototype.putImageData;
-    const submission = { samples: [] as number[][], restore: () => { prototype.putImageData = put; } };
-    prototype.putImageData = function (data: ImageData, ...args: number[]) {
+    const prototype = window.__gpuFrames;
+    const put = prototype.submit;
+    const submission = { samples: [] as number[][], restore: () => { prototype.submit = put; } };
+    prototype.submit = function (data: ImageData, ...args: number[]) {
       if (!submission.samples.length && data.width === 640 && data.height === 480
           && (!skipBlack || data.data.some((value, index) => index % 4 !== 3 && value !== 0))) {
         submission.samples = regions.map(rect => Array.from({ length: rect.height }, (_, row) => {
@@ -539,3 +537,5 @@ test.describe('creator first buffered mouse poll', () => {
     });
   }
 });
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

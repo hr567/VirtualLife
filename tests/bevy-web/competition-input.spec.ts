@@ -70,7 +70,7 @@ test('competition mouse selects on release, repeats or double clicks to answer, 
   const errors = await open(page);
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await freeze(page); await question(page);
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   const before = (await pending(page)).state.exam.answered;
   const b = await answerPoint(page, 1);
   await page.mouse.move(b.x, b.y); await ready(page);
@@ -96,7 +96,7 @@ test('competition keyboard changes answers on release and sounds on press', asyn
   const errors = await open(page);
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await freeze(page); await question(page);
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   await page.keyboard.down('KeyC'); await step(page, 1);
   expect(await selected(page)).toBe(0);
   await page.keyboard.up('KeyC'); await step(page, 1);

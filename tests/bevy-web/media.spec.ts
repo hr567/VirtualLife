@@ -1,4 +1,4 @@
-// Browser plugin not available: use the repository's Canvas 2D Playwright run.
+// Playwright verifies decoded video frames after WebGPU composition.
 // These oracles verify browser-decoded lossless WebM -> Bevy composition. They
 // do not certify the historical IV50 decoder's color conversion or native GUI.
 import { test, expect, type Page, type JSHandle, type TestInfo } from '@playwright/test';
@@ -36,7 +36,7 @@ declare global { interface Window { readonly __endingMediaAudit?: readonly Media
 
 test.afterEach(async ({ page }, info) => {
   if (!/^(ending WebM frames|defeat selects)/.test(info.title)) return;
-  const expected = 'canvas2d';
+  const expected = 'webgpu';
   const canvas = page.locator('#game-canvas');
   await expect(canvas).toHaveAttribute('data-renderer', expected);
   await info.attach('verified-renderer', { body: JSON.stringify({ expected, actual: await canvas.getAttribute('data-renderer') }), contentType: 'application/json' });
@@ -91,7 +91,7 @@ async function clock(page: Page, frameMs: number): Promise<void> {
 
 function videoImage(page: Page): Promise<string> {
   return page.locator('#game-canvas').evaluate((element: HTMLCanvasElement) => {
-    const rgba = element.getContext('2d')!.getImageData(0, 80, 640, 120).data;
+    const rgba = window.__gpuFrames.read(element).getImageData(0, 80, 640, 120).data;
     return Array.from({ length: Math.ceil(rgba.length / 32768) }, (_, index) =>
       String.fromCharCode(...rgba.subarray(index * 32768, (index + 1) * 32768))).join('');
   });
@@ -533,12 +533,12 @@ test('new-game video keeps the first clip visible until the next clip is ready',
     expect(await cue()).toMatchObject({ kind: 'prologue', elapsed_ms: 5333 });
     const canvas = page.locator('#game-canvas');
     const readFrame = () => canvas.evaluate((element: HTMLCanvasElement) => {
-      const rgba = element.getContext('2d')!.getImageData(0, 0, 640, 480).data;
+      const rgba = window.__gpuFrames.read(element).getImageData(0, 0, 640, 480).data;
       let visiblePixels = 0;
       for (let i = 0; i < rgba.length; i += 4) {
         if (rgba[i] || rgba[i + 1] || rgba[i + 2]) visiblePixels++;
       }
-      return { visiblePixels, png: element.toDataURL().split(',')[1]! };
+      return { visiblePixels, png: window.__gpuFrames.read(element).canvas.toDataURL().split(',')[1]! };
     });
     const first = await readFrame();
     expect(first.visiblePixels).toBeGreaterThan(100_000);
@@ -606,7 +606,7 @@ test('new-life captions advance while a single decoded picture is delayed', asyn
   await frames(page, 3);
   const canvas = page.locator('#game-canvas');
   const subtitle = () => canvas.evaluate((element: HTMLCanvasElement) => {
-    const rgba = element.getContext('2d')!.getImageData(0, 430, 640, 25).data;
+    const rgba = window.__gpuFrames.read(element).getImageData(0, 430, 640, 25).data;
     return rgba.reduce((sum, value, index) => index % 4 === 3 ? sum : sum + value, 0);
   });
   const oldText = await subtitle();
@@ -657,10 +657,10 @@ test('new-game entry submits a complete bare map before waiting for the light', 
     const cue = async () => (await inspectState(page)).presentation.runtime.sequence?.cues[0];
     expect(await cue()).toMatchObject({ kind: 'prologue' });
     const trace = await page.evaluateHandle(() => {
-      const prototype = CanvasRenderingContext2D.prototype;
-      const real = prototype.putImageData;
+      const prototype = window.__gpuFrames;
+      const real = prototype.submit;
       const hashes: number[] = [];
-      prototype.putImageData = function (image: ImageData, ...args: number[]) {
+      prototype.submit = function (image: ImageData, ...args: number[]) {
         if (image.width === 640 && image.height === 480) {
           let hash = 2166136261;
           for (let i = 0; i < image.data.length; i += 4) {
@@ -670,7 +670,7 @@ test('new-game entry submits a complete bare map before waiting for the light', 
         }
         Reflect.apply(real, this, [image, ...args]);
       };
-      return { hashes, stop: () => { prototype.putImageData = real; } };
+      return { hashes, stop: () => { prototype.submit = real; } };
     });
     try {
       const submissions = () => trace.evaluate(trace => trace.hashes);
@@ -786,3 +786,5 @@ test('a delayed ending decode keeps its pending activity and ignores the removed
   } finally { release(); await page.unroute(match); }
 });
 });
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

@@ -17,7 +17,7 @@ async function open(page: Page): Promise<string[]> {
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   return errors;
 }
 async function tracks(page: Page): Promise<AudioTrack[]> {

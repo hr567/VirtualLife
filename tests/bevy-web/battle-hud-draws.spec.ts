@@ -198,7 +198,7 @@ async function compareDamageBoundary(page: Page, info: TestInfo, mode: 'cooldown
   expect(checkedPixels).toBe(cooldown ? 27 : 600);
   expect((await inspectState(page)).state, 'HUD sampling preserves all domain fields including RNG').toEqual(before.state);
   const renderer = await page.locator('#game-canvas').getAttribute('data-renderer');
-  expect(renderer).toBe('canvas2d');
+  expect(renderer).toBe('webgpu');
   await info.attach(name + '-native-pixels', { body: JSON.stringify({ renderer, sourceEvidence: publicCaptureEvidence(),
     progression, nativeEvidence, context, originalGdi: gdiPath, originalGdiSha256: sha256(gdiBytes),
     resource, resourceSha256: hash, bounds, checkedPixels, differences, firstDifference,
@@ -248,7 +248,7 @@ test('public ordinary battle retains original button, cooldown and HP drawing bo
     anchor: '004596E0 blits directly at the input object x/y (+0x0c/+0x10); no hotspot subtraction',
     pointer, shellCatalogSha256: sha256(shellBytes), maskComparison: cursorOverlap };
   const errors = await open(page); await freeze(page); await preparePublicAttack(page);
-  const renderer = 'canvas2d';
+  const renderer = 'webgpu';
 
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', renderer!);
   await control(page, '出招');
@@ -358,7 +358,7 @@ test('public ordinary battle retains the released button image when attack guard
   const cursorEvidence = { resource: cursorResource, sourceSha256: cursorSha256, sourceRect: [0, 0, 24, 24],
     anchor: '004596E0 blits directly at the input object x/y (+0x0c/+0x10); no hotspot subtraction',
     pointer, shellCatalogSha256: sha256(shellBytes), maskComparison: cursorOverlap };
-  const renderer = 'canvas2d';
+  const renderer = 'webgpu';
 
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', renderer!);
   expect(await battle(page)).toMatchObject({ phase: 'playing', help: false, background: 6,

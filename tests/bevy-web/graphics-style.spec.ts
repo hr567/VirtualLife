@@ -6,7 +6,6 @@ async function selected(page: Page, style: string, status='ready') {
   await expect(canvas).toHaveAttribute('data-graphics-style',style,{timeout:20000});
   await expect(canvas).toHaveAttribute('data-graphics-status',status,{timeout:20000});
 }
-test.use({launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH, args: ['--enable-unsafe-swiftshader','--use-angle=swiftshader']}});
 test('both options screens use the same device preference without advancing a turn',async({page},info)=>{
   const requests:string[]=[];
   page.on('request',request=>{if(request.url().includes('/styles/objects/')) requests.push(request.url());});
@@ -63,7 +62,7 @@ test('pixel town renders in the menu and creator and survives a display resize',
 
 const scenarios = [
   ...['acient','business','desert','lost','park','play','social','study'].map(id=>'map-'+id),
-  'activity-battle-ordinary-playing','activity-battle-final-playing',
+  'activity-battle-ordinary-playing','activity-battle-final-playing','final-combat',
   ...['fire','firebee','gas','hammer','fist'].map(id=>'activity-minigame-'+id+'-playing'),
   'activity-minigame-tracking-choose', 'activity-minigame-spirit-slots-spinning',
   'activity-ending-summary','activity-event-choice','activity-event-n1-choice'
@@ -83,6 +82,11 @@ for (const scenario of scenarios) {
       if(scenario.startsWith('map-') && style==='3d') {
         await expect(canvas).toHaveAttribute('data-graphics-map',scenario.slice(4));
       }
+      // The first playing fixture is the authentic all-black opening clear.
+      // Check a second public-route frame with cards and actors on stage.
+      if(scenario==='final-combat' && style!=='2d') {
+        await expect(canvas).toHaveAttribute('data-graphics-map','final');
+      }
       await canvas.screenshot({path:info.outputPath(style+'-'+scenario+'.png')});
       return {state,controls};
     };
@@ -97,7 +101,7 @@ for (const scenario of scenarios) {
   });
 }
 
-test.describe('software only',()=>{
+test.describe('verified packs',()=>{
   test.use({serviceWorkers:'block'});
   test('broken pack falls back to the original without accepting unverified bytes',async({page})=>{
     let attempts=0;
@@ -112,17 +116,10 @@ test.describe('software only',()=>{
     await control(page,'2D 原版');await selected(page,'2d');
     expect(errors).toEqual([]);
   });
-  test('unsupported GPU falls back without replacing the preference or reloading',async({page})=>{
+  test('damaged model kit falls back without replacing the preference or reloading',async({page})=>{
     const images:string[]=[];
     page.on('response',r=>{if(r.url().endsWith('.webp')) images.push(r.url());});
-    await page.addInitScript(() => {
-      const old = HTMLCanvasElement.prototype.getContext;
-      Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
-        value(this: HTMLCanvasElement, kind: string, ...args: unknown[]) {
-          return kind === 'webgl2' ? null : Reflect.apply(old, this, [kind, ...args]);
-        }
-      });
-    });
+    await page.route('**/*.glb*', route=>route.fulfill({body:'bad glb'}));
     const errors=await open(page);
     await freeze(page);await control(page,'游戏选项');await control(page,'3D 像素立体');
     await selected(page,'2dhd','fallback');

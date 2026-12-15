@@ -31,7 +31,7 @@ function thumbMismatches(actual: Pixels, initial: Pixels, x: number, initialX: n
   }).length;
 }
 test.afterEach(async ({ page }) => {
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
 });
 async function move(page: Page, x: number, y: number): Promise<void> {
   const canvas = await page.locator('#game-canvas').boundingBox();

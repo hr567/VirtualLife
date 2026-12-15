@@ -154,7 +154,7 @@ async function tick(page: Page, frameMs: number): Promise<void> {
 for (const record of cases) test(record.name, async ({ page }, info) => {
   const errors = await open(page); await freeze(page);
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  const canvas = page.locator('#game-canvas'), renderer = 'canvas2d';
+  const canvas = page.locator('#game-canvas'), renderer = 'webgpu';
   await expect(canvas).toHaveAttribute('data-renderer', renderer);
   await info.attach('verified-renderer', { body: JSON.stringify({ expected: renderer,
     actual: await canvas.getAttribute('data-renderer') }), contentType: 'application/json' });

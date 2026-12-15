@@ -221,7 +221,7 @@ async function sample(page: Page, info: TestInfo, name: string, groups: Record<s
     expect.soft(differences, `${name}: ${group}`).toBe(0);
   }
   expect((await inspectState(page)).state, 'Sampling changes no saved field, clock or RNG').toEqual(before.state);
-  const renderer = await page.locator('#game-canvas').getAttribute('data-renderer'); expect(renderer).toBe('canvas2d');
+  const renderer = await page.locator('#game-canvas').getAttribute('data-renderer'); expect(renderer).toBe('webgpu');
   await info.attach(name + '-native-phase-pixels', { body: JSON.stringify({ renderer, evidence, results, stateUnchanged: true,
     state: { lastSeq: before.state.lastSeq, revision: before.state.revision, rng: before.state.rng, battle: before.state.pending.state } }), contentType: 'application/json' });
 }
@@ -230,7 +230,7 @@ async function start(page: Page, kind: Kind): Promise<{ errors: string[]; source
   const source = sourceEvidence(kind), native = nativeEvidence(kind), oracle = pixelOracle(kind);
   const errors = await open(page); await freeze(page); await importScenario(page, sources[kind].scenario);
   expect((await inspectState(page)).state, 'Exact natural checkpoint, with no field or RNG patch').toEqual(source.state);
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   const box = (await page.locator('#game-canvas').boundingBox())!;
   await page.mouse.move(box.x + 620 * box.width / 640, box.y + 470 * box.height / 480); await ready(page);
   expect((await inspectState(page)).state).toEqual(source.state);

@@ -66,7 +66,7 @@ Rust 测试保留 `tests/fixtures/original-*.json` 中的原指令差分样本�
 
 `interstitial_boundaries_tests.rs` 经实际信件入口、效果接收、表现更新和画面合成核对六组提交、等待及恢复边界；期望来自原指令和留存catalog，不读取产品步骤作为oracle。任务重看为20次提交及155ms显式等待，串联收起为12次提交及80ms显式等待；等级开窗与效果为24次地图提交，精灵0说明退出至帮助为11次。等级开窗helper在原catalog和音频fixture中被隔离替换，因此额外完整面板提交依据Visual Studio反汇编，不能称为这些fixture实际执行了helper。零Sleep提交仍独立采样，尾部等待不算新增提交；这些回归不证明原GUI或历史设备像素一致。
 
-`interstitial-boundaries.spec.ts` 使用原样公开地图存档经真实任务按钮重看信件，并从 `interstitial-boundary-entrypoints.json` 中明确列出的12处领域前置条件，经真实精灵“继续”控件产生帮助→任务信→升级序列。受控链不称为自然游玩路线，存档没有注入表现步骤。Canvas 2D 用例以640×482窗口得到640×480、DPR1画布，核对原素材索引在留存共享色表下的见证像素、独立零Sleep提交与末尾整屏保持。帮助和等级保持比较只排除停在右下角的一个独立光标点；领域原始字节和RNG在表现推进中保持不变。信封0的744个非透明像素与任务按钮正常/悬停态完全相同，故首图相等只能与5ms队列边界及后续可见信封帧结合，不能单靠PNG证明没有隐藏覆盖层。
+`interstitial-boundaries.spec.ts` 使用原样公开地图存档经真实任务按钮重看信件，并从 `interstitial-boundary-entrypoints.json` 中明确列出的12处领域前置条件，经真实精灵“继续”控件产生帮助→任务信→升级序列。受控链不称为自然游玩路线，存档没有注入表现步骤。WebGPU 用例以640×482窗口得到640×480、DPR1画布，核对原素材索引在留存共享色表下的见证像素、独立零Sleep提交与末尾整屏保持。帮助和等级保持比较只排除停在右下角的一个独立光标点；领域原始字节和RNG在表现推进中保持不变。信封0的744个非透明像素与任务按钮正常/悬停态完全相同，故首图相等只能与5ms队列边界及后续可见信封帧结合，不能单靠PNG证明没有隐藏覆盖层。
 
 `competition_award_schedule_tests.rs` 从永久旧领域fixture经正规迁移及公开答题命令覆盖三种名次和奖金末提交，核对同次结算、RNG与实际合成画面；`competition_award_tests.rs` 补充完整表现序列的两种恢复状态、严格字段校验和非正奖金兼容退出。原提交顺序来自 `original-competition-lifecycle.json.awardSubmission` 的 Visual Studio 静态反汇编及 PE 字节校验，不执行原目标。`competition-award.spec.ts` 导入既有规范化场景，以真实继续按钮及十题键盘答案取得第一名；源场景的更早自然路线未证实，导入时只允许现有迁移逻辑清除三条已退役 blocker。浏览器分别采样名次43/44、奖金67/68及两次交接，核对独立提交期间领域原文不变。名次末两帧图样相同，必须结合提交状态判定；奖金末帧清除208个点，这些点均露出原开场FLC第42帧的非透明底图，颜色在自身及原共享色表下相同。完整原GUI、BMP未观测GDI转换及实际声音波形不在这些断言范围内。
 
@@ -86,7 +86,7 @@ Rust 测试保留 `tests/fixtures/original-*.json` 中的原指令差分样本�
 
 ## 浏览器环境和证据
 
-Playwright 和 Linux CI 统一验证 Canvas 2D；`PLAYWRIGHT_CHANNEL` 可指定已有 Chromium 系浏览器通道，`#game-canvas` 的 `data-renderer` 固定为 `canvas2d`。`display.spec.ts` 覆盖禁用图形加速时直接启动、原菜单逐像素结果、真实建角输入和静止画面缩放后的重绘，并检查启动没有访问适配器或触发后端切换重载。当前客户端没有显示后端选择参数。
+Playwright 使用 WebGPU，#game-canvas 的 data-renderer 为 webgpu。无设备时验证兼容性提示和导出入口。逐像素、设备像素比、触屏和逐场景检查见[画面验证](graphics.md)。
 
 `display.spec.ts` 的高分屏用例检查竖屏 DPR=2 的实际 backing 尺寸及触屏建角；独立的静止画面用例保持 CSS 尺寸不变，仅将 DPR 从1改为2，比较画布尺寸和完整RGBA，验证既有 Bevy `Last` 显示步骤能重绘保留的源画布。实现只在像素版本变化时上传RGBA，每帧的DPR比较仅在变化后读取布局，不增加独立RAF或计时器。平台用例检查首屏目录失败的 DOM 恢复入口，以及未缓存场景离线失败时错误面板和重试文字的真实像素。仅有诊断状态中的错误或控件不算画面已显示。
 

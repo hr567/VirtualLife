@@ -14,7 +14,7 @@ test('map overview ignores left clicks, short or cancelled touches, and closes o
   await control(page, '地图浏览');
   await expect.poll(async () => (await diagnostic(page)).screen).toBe('MapOverview');
   const renderer = await page.locator('#game-canvas').getAttribute('data-renderer');
-  expect(renderer).toBe('canvas2d');
+  expect(renderer).toBe('webgpu');
   info.annotations.push({ type: 'renderer', description: renderer! });
   const box = await page.locator('#game-canvas').boundingBox();
   const point = { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2, id: 7 };

@@ -27,7 +27,7 @@ test('overview keeps a visible fixed border while markers advance and reset', as
     entry.sha256 === manifest.resources['install/bmp/pm06a010.bmp'].sha256);
   const original = readFileSync(object.path), palette = 14 + original.readUInt32LE(14);
   await control(page, '地图浏览'); await ready(page); await page.mouse.move(620, 450); await ready(page);
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   const markerFrame = async () => (await inspectState(page)).presentation.runtime.overview_frame;
   expect(await markerFrame()).toBe(0);
   const first = png(await page.locator('#game-canvas').screenshot({ path: info.outputPath('overview-first-frame.png') }));

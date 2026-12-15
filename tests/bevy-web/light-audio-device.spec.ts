@@ -296,7 +296,7 @@ for (const mode of ['enter', 'leave'] as const) test(`public light-${mode} keeps
   const source = await prepareSource(mode);
   const errors = await open(page); errorsByPage.set(page, errors);
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   await observe(page, mode, source);
   if (mode === 'enter') await realNewGame(page); else await publicFire(page, source);
   const kind = `light-${mode}`;

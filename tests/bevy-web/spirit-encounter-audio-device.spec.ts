@@ -87,7 +87,7 @@ for (const mode of ['playing', 'finished'] as const) test(`public spirit descrip
   expect(sha(source.payload)).toBe(domainHash);
   data.source = { path: scenario(sourceName), sha256: sha(bytes) };
   await importScenario(page, sourceName);
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   await expect.poll(async () => (await diagnostic(page)).controls.some(row => row.id === 'spirit-continue')).toBe(true);
   let first: Capture | undefined;
   await expect.poll(async () => {

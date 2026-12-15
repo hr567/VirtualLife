@@ -247,7 +247,7 @@ test('a runtime failure preserves an exportable save and a manual reload restore
   await expect.poll(async () => (await diagnostic(page)).screen, { timeout: 90_000 }).toBe('Menu');
   await ready(page);
   await freeze(page);
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   await control(page, '继续游戏'); await loadSelected(page); await ready(page);
   expect(persistedPlayer((await diagnostic(page)).snapshot)).toEqual(persistedPlayer(beforeSnapshot));
 });

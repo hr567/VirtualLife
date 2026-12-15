@@ -54,7 +54,7 @@ test('ordinary battle keeps the ready button visible and animated through ineffe
   const errors = await open(page);
   await freeze(page);
   await importScenario(page, 'activity-battle-ordinary-playing');
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   for (let i = 0; i < 40; i++) {
     if ((await diagnostic(page)).controls.some(c => c.id === 'battle-attack')) break;
     await step(page, 100);

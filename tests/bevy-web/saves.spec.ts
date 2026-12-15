@@ -64,10 +64,10 @@ test('eight original slots round-trip exact .n2 bytes without changing the curre
 
 for(const controlled of [false,true])test(`${controlled?'controlled':'normal'} dice never write an automatic save`,async({page},info)=>{
   await open(page);await freeze(page);await importScenario(page,controlled?'controlled-dice':'map-seed-1');
-  const expected='canvas2d';
+  const expected='webgpu';
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer',expected);
   const actual=await page.locator('#game-canvas').getAttribute('data-renderer');
-  expect(actual).toBe('canvas2d');
+  expect(actual).toBe('webgpu');
   await info.attach('verified-renderer',{body:JSON.stringify({expected,actual}),contentType:'application/json'});
   await expect.poll(async()=>!!(await records(page))['native-0']).toBe(true);
   const before=await records(page),seq=(await diagnostic(page)).snapshot.lastSeq;
@@ -216,16 +216,16 @@ for (const overwrite of [false, true]) {
       expect((await diagnostic(page)).screen).toBe('Saves');
       expect(differingPixels(await front(), refreshed)).toBe(0);
       const returned = await page.evaluateHandle(() => {
-        const proto = CanvasRenderingContext2D.prototype;
-        const submit = proto.putImageData;
+        const proto = window.__gpuFrames;
+        const submit = proto.submit;
         let first: number[] | undefined;
-        proto.putImageData = function (pixels: ImageData, ...args: number[]) {
+        proto.submit = function (pixels: ImageData, ...args: number[]) {
           if (pixels.width === 640 && pixels.height === 480) {
             first ??= Array.from(pixels.data.subarray(0, 640 * 4));
           }
           return Reflect.apply(submit, this, [pixels, ...args]);
         };
-        return { first: () => first, restore: () => { proto.putImageData = submit; } };
+        return { first: () => first, restore: () => { proto.submit = submit; } };
       });
       try {
         await advance(1);
@@ -362,7 +362,7 @@ test.describe('native read front buffer', () => {
       await expect.poll(async () => (await diagnostic(page)).screen).toBe('Options');
       const noticePixels = await page.evaluate(() => {
         const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
-        const { data } = canvas.getContext('2d')!.getImageData(104, 438, 96, 20);
+        const { data } = window.__gpuFrames.read(canvas).getImageData(104, 438, 96, 20);
         let pixels = 0;
         for (let i = 0; i < data.length; i += 4) {
           if (data[i] === 255 && data[i + 1] === 230 && data[i + 2] === 180) pixels++;
@@ -428,12 +428,11 @@ test.describe('native read front buffer', () => {
       await page.mouse.down();
       await ready(page);
       const trace = await page.evaluateHandle(() => {
-        const prototype = CanvasRenderingContext2D.prototype;
-        const submit = prototype.putImageData;
-        const pressed = document.querySelector<HTMLCanvasElement>('#game-canvas')!
-          .getContext('2d')!.getImageData(212, 152, 208, 182).data;
+        const prototype = window.__gpuFrames;
+        const submit = prototype.submit;
+        const pressed = window.__gpuFrames.read(document.querySelector<HTMLCanvasElement>('#game-canvas')!).getImageData(212, 152, 208, 182).data;
         const frames: { lit: number; confirmation: boolean; terrain: number[] }[] = [];
-        prototype.putImageData = function (image: ImageData, ...args: number[]) {
+        prototype.submit = function (image: ImageData, ...args: number[]) {
           if (image.width === 640 && image.height === 480) {
             const pixels = new Uint32Array(image.data.buffer, image.data.byteOffset, 640 * 480);
             let lit = 0;
@@ -447,7 +446,7 @@ test.describe('native read front buffer', () => {
           }
           Reflect.apply(submit, this, [image, ...args]);
         };
-        return { frames, stop: () => { prototype.putImageData = submit; } };
+        return { frames, stop: () => { prototype.submit = submit; } };
       });
       const submissions = () => trace.evaluate(capture => capture.frames);
       const canvas = page.locator('#game-canvas');
@@ -578,3 +577,5 @@ for (const cameraX of [960, 972]) {
     expect(errors).toEqual([]);
   });
 }
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

@@ -1,6 +1,4 @@
-// AUDIT35: three single-entry cases, run once on BEFORE Canvas and once on each
-// Canvas 2D regression (3 cases; runner uses workers=1/retries=0). Browser plugin
-// not available. Manual visual clock, real import/controls, no injected steps.
+// Manual visual clock, original inputs and verified GPU output.
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -133,7 +131,7 @@ async function importSource(page: Page, info: TestInfo, mode: number): Promise<v
   expect(envelope.presentation).toBeUndefined(); expect(imported.presentation).toBeUndefined();
   await info.attach('source-envelope.json', { body: envelopeJson, contentType: 'application/json' });
   run.stage = 'open-and-real-import'; run.errors.push(...await open(page));
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   expect(new URL(page.url()).hostname).toBe('127.0.0.1'); expect(new URL(page.url()).pathname).toBe('/VirtualLife/');
   expect(await page.evaluate(() => devicePixelRatio)).toBe(1);
   await freeze(page); await control(page, '继续游戏'); await control(page, '选择槽位 1');

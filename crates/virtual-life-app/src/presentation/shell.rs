@@ -1,9 +1,11 @@
 use super::*;
 
 pub(super) fn menu(f: &mut SceneFrame, ui: &PresentationState) {
+    f.camera = CameraState::new("menu");
     f.blank_while_loading = true;
     f.sampled_mouse_release = true;
     sprite(f, "menu-background", "install/bmp/pm0201.bmp", 0, 0, 0);
+    f.sprites.last_mut().unwrap().role = Role::Backdrop;
     f.sprites.last_mut().unwrap().transparent = Transparency::Opaque;
     for (i, (y, label, action)) in [
         (143, "开始新游戏", UiAction::NewProfile),
@@ -18,6 +20,7 @@ pub(super) fn menu(f: &mut SceneFrame, ui: &PresentationState) {
         let idx = sprite(f, &id, format!("install/bmp/pm020{}.bmp", i + 2), 237, y, 1);
         let sp = &mut f.sprites[idx];
         sp.transparent = Transparency::Opaque;
+        sp.role = Role::Control(label.into());
         sp.width = Some(155);
         sp.height = Some(25);
         sp.frame_count = Some(3);
@@ -160,6 +163,8 @@ pub(super) fn profile(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
     let female = s(&ui.profile, "/sex") == "female";
     f.palette = Some(s(r, "/background/resource").into());
     bitmap(f, r, "profile-background", &r["background"], 0);
+    f.camera = CameraState::new("profile");
+    f.sprites.last_mut().unwrap().role = Role::Backdrop;
     for v in a(r, "/buttons") {
         let native_id = s(v, "/id");
         let id = format!("profile-{native_id}");
@@ -538,7 +543,10 @@ pub(super) fn options(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
     for back in a(selected, "/back") {
         f.required_resources.push(s(back, "/resource").into());
     }
-    image(f, "options-background", &selected["background"], 0);
+    if let Some(i) = image(f, "options-background", &selected["background"], 0) {
+        f.camera = CameraState::new("options");
+        f.sprites[i].role = Role::Backdrop;
+    }
     f.palette = selected["background"]["resource"]
         .as_str()
         .map(str::to_owned);

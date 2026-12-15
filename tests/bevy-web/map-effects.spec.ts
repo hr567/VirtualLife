@@ -1,4 +1,4 @@
-// Browser plugin not available: use the repository's Canvas 2D Playwright harness.
+// Isolate indexed effects at the GPU output.
 // These are isolated presentation checks, not evidence that gameplay reaches the
 // selected effect. A normal legacy-file import adds only a saved NativeSequence;
 // the original domain payload/checksum, RNG, revision and sequence stay intact.
@@ -143,7 +143,7 @@ async function inject(page:Page,make:(snapshot:Json)=>{kind:string;data:Json}[])
     const url=message.location().url;
     logs.push(`${message.text()} (${url})`);
   });
-  const errors=await open(page),expectedRenderer='canvas2d';
+  const errors=await open(page),expectedRenderer='webgpu';
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer',expectedRenderer);
   test.info().annotations.push({type:'renderer',description:expectedRenderer});
   await freeze(page);await importScenario(page,'map-seed-1');
@@ -220,17 +220,17 @@ test('public new life presents the two original guide sheets after the bare map'
     (sample.y * 640 + sample.x) * 4 + 3));
   const finalLight = pixel(await screenshot(page, info, 'last-light-before-guide'));
   const submissions = await page.evaluateHandle(({x,y}) => {
-    const proto = CanvasRenderingContext2D.prototype;
-    const put = proto.putImageData;
+    const proto = window.__gpuFrames;
+    const put = proto.submit;
     const pixels: number[][] = [];
-    proto.putImageData = function (image: ImageData, ...args: number[]) {
+    proto.submit = function (image: ImageData, ...args: number[]) {
       if (image.width === 640 && image.height === 480) {
         const offset = (y * image.width + x) * 4;
         pixels.push(Array.from(image.data.subarray(offset, offset + 3)));
       }
       Reflect.apply(put, this, [image, ...args]);
     };
-    return {pixels, stop: () => {proto.putImageData = put;}};
+    return {pixels, stop: () => {proto.submit = put;}};
   }, sample);
   await tick(page, 1);
   await expect.poll(async () => (await active(page))?.kind).toBe('new-game-guide');
@@ -419,3 +419,5 @@ test('isolated event zooms transform the captured frame and restore it without c
   const restored=await screenshot(page,info,'zoom-leave-last');expect.soft(differingPixels(first,restored),'restore the same captured map and HUD').toBe(0);
   await finish(page,'zoom-leave',delay);expect(await active(page)).toBeUndefined();await stable(page,before);
 });
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

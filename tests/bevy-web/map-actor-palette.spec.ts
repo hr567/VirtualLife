@@ -137,7 +137,7 @@ test('native load and ordinary map preserve the approved w25 source-palette exce
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   const errors = await open(page); await freeze(page);
   const canvas = page.locator('#game-canvas');
-  const expectedRenderer = 'canvas2d';
+  const expectedRenderer = 'webgpu';
   await expect(canvas).toHaveAttribute('data-renderer', expectedRenderer);
   await info.attach('verified-renderer', { body: JSON.stringify({ expected: expectedRenderer,
     actual: await canvas.getAttribute('data-renderer') }), contentType: 'application/json' });

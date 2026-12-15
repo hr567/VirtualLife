@@ -2434,6 +2434,14 @@ pub fn background(f: &mut SceneFrame, c: &SceneContent<'_>, scene: &Value, ui: &
     if resource.is_empty() {
         return;
     }
+    f.camera = CameraState::new(format!(
+        "event/{}",
+        resource
+            .rsplit('/')
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase()
+    ));
     let meta = c.media(&resource);
     let framed = n(&meta, "/width") == 500 && n(&meta, "/height") == 268;
     let (x, y) = if framed { (70, 31) } else { (0, 0) };
@@ -2474,6 +2482,7 @@ pub fn background(f: &mut SceneFrame, c: &SceneContent<'_>, scene: &Value, ui: &
                 y + row,
                 2,
             );
+            f.sprites[i].role = Role::Event;
             f.sprites[i].source = Some(Rect::new(0, row, 500, 1));
             f.sprites[i].clip = Some(clip);
             f.sprites[i].transparent = Transparency::Opaque;
@@ -2487,6 +2496,7 @@ pub fn background(f: &mut SceneFrame, c: &SceneContent<'_>, scene: &Value, ui: &
     };
     let i = sprite(f, "event-background", resource, x, y + dy, 2);
     let sp = &mut f.sprites[i];
+    sp.role = Role::Event;
     sp.transparent = Transparency::Opaque;
     sp.clip = Some(clip);
     sp.palette_effect = super::n1_palette::background_effect(mode, frame);

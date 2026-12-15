@@ -20,6 +20,6 @@ impl bevy::prelude::Plugin for BrowserPlatformPlugin {
 #[wasm_bindgen::prelude::wasm_bindgen(start)]
 pub fn start() {
     let mut app = virtual_life_app::build_app();
-    app.add_plugins(BrowserPlatformPlugin);
+    app.add_plugins((virtual_life_render::GameRenderPlugin, BrowserPlatformPlugin));
     app.run();
 }

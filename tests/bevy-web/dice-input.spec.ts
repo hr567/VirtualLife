@@ -9,10 +9,10 @@ async function setup(page: Page, info: TestInfo, scenario = 'controlled-dice'): 
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await freeze(page); await importScenario(page, scenario);
   await page.locator('#game-canvas').focus(); await ready(page);
-  const renderer = 'canvas2d';
+  const renderer = 'webgpu';
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', renderer);
   const actual = await page.locator('#game-canvas').getAttribute('data-renderer');
-  expect(actual).toBe('canvas2d');
+  expect(actual).toBe('webgpu');
   await info.attach('verified-renderer', { body: JSON.stringify({ expected: renderer, actual }), contentType: 'application/json' });
   return errors;
 }

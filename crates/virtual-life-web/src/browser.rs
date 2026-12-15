@@ -13,21 +13,6 @@ extern "C" {
     fn create_platform(callback: &Function) -> Result<JsValue, JsValue>;
 }
 
-#[wasm_bindgen(module = "/../../web/display.js")]
-extern "C" {
-    #[wasm_bindgen(js_name = presentCanvas2d, catch)]
-    fn present_canvas_2d(bytes: &[u8]) -> Result<(), JsValue>;
-    #[wasm_bindgen(js_name = presentStyled, catch)]
-    fn present_styled(
-        bytes: &[u8],
-        style: &str,
-        descriptors: &str,
-        layers: &[u8],
-    ) -> Result<(), JsValue>;
-    #[wasm_bindgen(js_name = refreshCanvas2d, catch)]
-    fn refresh_canvas_2d() -> Result<(), JsValue>;
-}
-
 /// JS handles intentionally remain on the browser thread, outside Send resources.
 struct BrowserPlatform {
     handle: JsValue,
@@ -105,10 +90,10 @@ impl BrowserPlatform {
 
 impl Drop for BrowserPlatform {
     fn drop(&mut self) {
-        if let Ok(dispose) = Reflect::get(&self.handle, &JsValue::from_str("dispose")) {
-            if let Some(dispose) = dispose.dyn_ref::<Function>() {
-                let _ = dispose.call0(&self.handle);
-            }
+        if let Ok(dispose) = Reflect::get(&self.handle, &JsValue::from_str("dispose"))
+            && let Some(dispose) = dispose.dyn_ref::<Function>()
+        {
+            let _ = dispose.call0(&self.handle);
         }
     }
 }
@@ -117,14 +102,21 @@ pub struct BrowserPlatformPlugin;
 
 impl Plugin for BrowserPlatformPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<PlatformRequests>()
+        #[cfg(feature = "test-api")]
+        app.init_resource::<Preview>()
+            .add_systems(Last, preview.after(present_canvas).before(load_style));
+        app.insert_resource(bevy::render::error_handler::RenderErrorHandler(
+            on_gpu_error,
+        ));
+        app.init_resource::<StyleLoader>()
+            .init_resource::<PlatformRequests>()
             .init_resource::<PlatformEvents>()
             .add_systems(Startup, initialize)
             .add_systems(
                 PreUpdate,
                 receive_events.before(virtual_life_app::input::GameInputSystems),
             )
-            .add_systems(Last, (present_canvas, send_requests).chain());
+            .add_systems(Last, (present_canvas, load_style, send_requests).chain());
     }
 }
 
@@ -146,65 +138,44 @@ fn initialize(world: &mut World) {
 
 fn present_canvas(
     pixels: Res<virtual_life_app::pixels::PixelCanvas>,
-    mut last_revision: Local<Option<u64>>,
-    mut display_failed: Local<bool>,
-    mut host: ResMut<virtual_life_app::runtime::GameHost>,
-    mut requests: ResMut<PlatformRequests>,
+    mut display: ResMut<virtual_life_render::DisplayFrame>,
+    mut revision: Local<Option<u64>>,
 ) {
-    if *display_failed {
-        return;
-    }
-    let result = if *last_revision == Some(pixels.revision) {
-        refresh_canvas_2d()
-    } else if pixels.style != virtual_life_app::scene::GraphicsStyle::Original {
-        let style = if pixels.style == virtual_life_app::scene::GraphicsStyle::Hd {
-            "2dhd"
-        } else {
-            "3d"
-        };
-        match &pixels.projection {
-            Some(frame) => present_styled(
-                &pixels.rgba,
-                style,
-                &serde_json::to_string(frame).expect("serializable visual frame"),
-                &frame.bytes,
-            ),
-            None => present_styled(&pixels.rgba, style, "", &[]),
-        }
-    } else {
-        present_canvas_2d(&pixels.rgba)
-    };
-    match result {
-        Ok(()) => *last_revision = Some(pixels.revision),
-        Err(error) => {
-            *display_failed = true;
-            let message = format!("画面显示失败：{error:?}");
-            host.error = Some(message.clone());
-            host.hidden = true;
-            host.request(
-                &mut requests,
-                "fatal",
-                serde_json::json!({"message":message}),
-            );
-        }
+    if *revision != Some(pixels.revision) {
+        let mut frame = pixels.frame.clone();
+        frame.revision = pixels.revision;
+        display.0 = std::sync::Arc::new(frame);
+        *revision = Some(pixels.revision);
     }
 }
-
 fn receive_events(
     platform: Option<NonSend<BrowserPlatform>>,
     mut events: ResMut<PlatformEvents>,
+    #[cfg(feature = "test-api")] mut review: ResMut<Preview>,
+    mut loader: ResMut<StyleLoader>,
+    mut art: ResMut<Art>,
+    mut surface: ResMut<virtual_life_render::SurfaceSize>,
     mut viewport: ResMut<virtual_life_app::input::CanvasViewport>,
 ) {
     if let Some(platform) = platform {
         for event in platform.incoming.borrow_mut().drain(..) {
-            if event.operation == "viewportSize" {
+            #[cfg(feature = "test-api")]
+            if event.operation == "reviewScene" {
+                review.0 = review_frame(&event.value);
+                continue;
+            }
+            if event.operation == "styleAsset" {
+                loader.receive(event, &mut art);
+            } else if event.operation == "viewportSize" {
                 if let (Some(width), Some(height)) = (
                     event.value["width"].as_f64(),
                     event.value["height"].as_f64(),
-                ) {
-                    if width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0 {
-                        viewport.size = Some((width as f32, height as f32));
-                    }
+                ) && width.is_finite()
+                    && height.is_finite()
+                    && width > 0.0
+                    && height > 0.0
+                {
+                    viewport.size = Some((width as f32, height as f32));
                 }
             } else if event.operation == "marginPointer" {
                 viewport.margin_pointer = event.value[0]
@@ -216,6 +187,19 @@ fn receive_events(
                 events.0.push_back(event);
             }
         }
+    }
+    // Changing display density alone may not fire ResizeObserver or matchMedia.
+    if let Some((width, height)) = viewport.size
+        && let Some(window) = web_sys::window()
+    {
+        let scale = window
+            .device_pixel_ratio()
+            .clamp(0.25, 8.)
+            .min(8192. / f64::from(width.max(height)));
+        surface.set_if_neq(virtual_life_render::SurfaceSize(
+            (f64::from(width) * scale).round() as u32,
+            (f64::from(height) * scale).round() as u32,
+        ));
     }
 }
 
@@ -238,4 +222,239 @@ fn send_requests(
             });
         }
     }
+}
+
+use serde_json::json;
+use std::{collections::HashSet, sync::Arc};
+use virtual_life_app::PlatformRequest;
+use virtual_life_render::{Art, DisplayFrame, GraphicsStyle, Layout, PixelImage, Receipt};
+
+#[derive(Default, Resource)]
+struct StyleLoader {
+    scene: String,
+    requested: GraphicsStyle,
+    epoch: u32,
+    pending: HashSet<String>,
+    failed: HashSet<String>,
+    status: Option<(u32, GraphicsStyle, &'static str)>,
+}
+
+impl StyleLoader {
+    fn receive(&mut self, event: PlatformEvent, art: &mut Art) {
+        let Some(id) = event.value["resourceId"].as_str() else {
+            return;
+        };
+        if event.id != self.epoch || !self.pending.remove(id) {
+            return;
+        }
+        let bytes = event.bytes;
+        let ok = if event.error.is_some() {
+            false
+        } else if id == "kit" && virtual_life_render::validate_kit(&bytes) {
+            art.kit = Some(Arc::new(bytes));
+            true
+        } else if id.starts_with("map/") {
+            if let Ok(layout) = serde_json::from_slice::<Layout>(&bytes)
+                && layout.id == self.scene
+            {
+                art.layouts.insert(self.scene.clone(), Arc::new(layout));
+                true
+            } else {
+                false
+            }
+        } else {
+            let width = event.value["width"].as_u64().unwrap_or(0) as u32;
+            let height = event.value["height"].as_u64().unwrap_or(0) as u32;
+            if id == "font" && bytes.len() == 4000 * 3040 {
+                art.images.insert(
+                    id.to_owned(),
+                    Arc::new(PixelImage {
+                        width: 4000,
+                        height: 3040,
+                        rgba: vec![],
+                        indices: Some(bytes),
+                    }),
+                );
+                true
+            } else if id.starts_with("art/")
+                && width > 0
+                && height > 0
+                && width <= 4096
+                && height <= 4096
+                && bytes.len() == (width * height * 4) as usize
+            {
+                art.images.insert(
+                    id.to_owned(),
+                    Arc::new(PixelImage {
+                        width,
+                        height,
+                        rgba: bytes,
+                        indices: None,
+                    }),
+                );
+                true
+            } else {
+                false
+            }
+        };
+        if !ok {
+            self.failed.insert(id.into());
+        }
+    }
+}
+fn load_style(
+    display: Res<DisplayFrame>,
+    mut loader: ResMut<StyleLoader>,
+    mut art: ResMut<Art>,
+    mut requests: ResMut<PlatformRequests>,
+    receipt: Res<Receipt>,
+) {
+    let frame = &display.0;
+    let scene = &frame.camera.scene;
+    let requested = frame.style;
+    if &loader.scene != scene || loader.requested != requested {
+        loader.epoch = loader.epoch.wrapping_add(1);
+        loader.scene.clone_from(scene);
+        loader.requested = requested;
+        loader.pending.clear();
+        loader.failed.clear();
+        art.layouts.retain(|k, _| k == scene);
+        art.images.retain(|k, _| {
+            requested != GraphicsStyle::Original
+                && (k == "font" || k == "art/props" || k.strip_prefix("art/") == Some(scene))
+        });
+        if requested != GraphicsStyle::Diorama {
+            art.kit = None;
+        }
+        art.selected = GraphicsStyle::Original;
+        art.fallback = false;
+        art.generation += 1;
+    }
+    let mut selected = requested;
+    let mut needed = vec![];
+    if selected != GraphicsStyle::Original && !scene.is_empty() {
+        if !art.layouts.contains_key(scene) {
+            needed.push(format!("map/{scene}"));
+        }
+        if !art.images.contains_key("font") {
+            needed.push("font".into());
+        }
+        if selected == GraphicsStyle::Diorama && art.kit.is_none() {
+            if loader.failed.contains("kit") {
+                selected = GraphicsStyle::Hd;
+            } else {
+                needed.push("kit".into());
+            }
+        }
+        let painting = format!("art/{scene}");
+        if selected == GraphicsStyle::Hd
+            && scene.contains('/')
+            && !art.images.contains_key("art/props")
+        {
+            needed.push("art/props".into());
+        }
+        if selected == GraphicsStyle::Hd && !art.images.contains_key(&painting) {
+            needed.push(painting);
+        }
+        if needed.iter().any(|id| loader.failed.contains(id)) {
+            selected = GraphicsStyle::Original;
+            needed.clear();
+        }
+        for id in needed {
+            if loader.pending.insert(id.clone()) {
+                requests.0.push_back(PlatformRequest {
+                    id: loader.epoch,
+                    operation: "styleAsset".into(),
+                    payload: json!({"resourceId":id}),
+                });
+            }
+        }
+    }
+    if loader.pending.is_empty() && art.selected != selected {
+        art.selected = selected;
+        art.fallback = requested != selected;
+        art.generation += 1;
+    }
+    let [_, generation, bytes, count] = *receipt.0.lock().unwrap();
+    let status = if !loader.pending.is_empty() || count == 0 || generation != art.generation {
+        "loading"
+    } else if art.fallback || selected != requested {
+        "fallback"
+    } else {
+        "ready"
+    };
+    if loader.status != Some((loader.epoch, art.selected, status)) {
+        loader.status = Some((loader.epoch, art.selected, status));
+        requests.0.push_back(PlatformRequest{id:0,operation:"graphicsStatus".into(),payload:json!({"requested":requested,"style":art.selected,"status":status,"scene":scene,"bytes":bytes})});
+    }
+}
+
+// Only available in localhost test builds. Use the production projection and GPU passes
+// to review art independently of save data, story branches or the simulation clock.
+#[cfg(feature = "test-api")]
+#[derive(Resource, Default)]
+struct Preview(Option<virtual_life_render::RenderFrame>);
+
+#[cfg(feature = "test-api")]
+fn preview(preview: Res<Preview>, mut display: ResMut<DisplayFrame>) {
+    if let Some(frame) = &preview.0
+        && (preview.is_changed() || display.is_changed())
+    {
+        display.0 = Arc::new(frame.clone());
+    }
+}
+#[cfg(feature = "test-api")]
+fn review_frame(value: &Value) -> Option<virtual_life_render::RenderFrame> {
+    use virtual_life_render::{CameraState, Layer, RenderFrame, Role};
+    let scene = value["scene"].as_str()?;
+    if !scene.starts_with("event/") && !scene.starts_with("summary/") {
+        return None;
+    }
+    let style = serde_json::from_value(value["style"].clone()).ok()?;
+    let role = if scene.starts_with("summary/") {
+        Role::Summary
+    } else {
+        Role::Event
+    };
+    let background = Layer {
+        role,
+        ..Layer::fill([0, 0, 640, 480], [255; 4])
+    };
+    Some(RenderFrame {
+        style,
+        camera: CameraState::new(scene),
+        layers: vec![background],
+        revision: u64::MAX,
+        ..Default::default()
+    })
+}
+
+#[derive(Resource)]
+struct GpuRestart;
+#[derive(Resource)]
+struct GpuStopped;
+fn on_gpu_error(
+    error: &bevy::render::error_handler::RenderError,
+    main: &mut World,
+    _render: &mut World,
+) -> bevy::render::error_handler::RenderErrorPolicy {
+    use bevy::render::error_handler::{ErrorType, RenderErrorPolicy};
+    if matches!(error.ty, ErrorType::DeviceLost) && !main.contains_resource::<GpuRestart>() {
+        main.insert_resource(GpuRestart);
+        return RenderErrorPolicy::Recover(Default::default());
+    }
+    if !main.contains_resource::<GpuStopped>() {
+        main.insert_resource(GpuStopped);
+        if let Some(mut host) = main.get_resource_mut::<virtual_life_app::runtime::GameHost>() {
+            host.hidden = true;
+        }
+        main.resource_mut::<PlatformRequests>()
+            .0
+            .push_back(PlatformRequest {
+                id: 0,
+                operation: "fatal".into(),
+                payload: json!({"message":"WebGPU 设备不可用。请导出已有存档后重新加载游戏。"}),
+            });
+    }
+    RenderErrorPolicy::StopRendering
 }

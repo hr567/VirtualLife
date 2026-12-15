@@ -1,4 +1,5 @@
 interface Navigator {
+  readonly gpu?: {requestAdapter(): Promise<unknown>};
   readonly connection?: EventTarget & { saveData?: boolean; effectiveType?: string };
 }
 

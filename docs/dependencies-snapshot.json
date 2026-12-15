@@ -44,16 +44,6 @@
     },
     {
       "ecosystem": "npm",
-      "name": "three",
-      "version": "0.187.0",
-      "registry": "https://registry.npmjs.org/",
-      "integrity": "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==",
-      "source": "pnpm-lock.yaml",
-      "addedInCommit": "51225e3699b5737ac4eadd3fe2533dbd92867ab7",
-      "lockVerifiedOn": "2026-12-14"
-    },
-    {
-      "ecosystem": "npm",
       "name": "sharp",
       "version": "0.35.6",
       "registry": "https://registry.npmjs.org/",
@@ -211,6 +201,30 @@
       "integrity": "sha512-z1YpjieJ9g0ebTmQpLBv/oq9E3F9EIlOe+7LahW8SrE3LTiG3udBRUXQOlYXP9b+IC2q2phHeVxj9xGlw34OEQ==",
       "checkedAt": "2026-10-29T10:26:01.261Z",
       "source": "https://registry.npmjs.org/vite/latest"
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "bytemuck",
+      "version": "1.25.2",
+      "checksum": "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797",
+      "lockVerifiedOn": "2026-12-14",
+      "source": "Cargo.lock"
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "wgpu",
+      "version": "30.0.1",
+      "checksum": "527ccdf43dd5b2e8676eed9984ce00e2bbb0a1b85b70c1969dcb6cd2eb55ab9e",
+      "lockVerifiedOn": "2026-12-14",
+      "source": "Cargo.lock"
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "swash",
+      "version": "0.2.10",
+      "checksum": "6c2499c2d826531388872b2268718aed907a39bd785ab0dcfe57fab26283f92e",
+      "lockVerifiedOn": "2026-12-14",
+      "source": "Cargo.lock"
     }
   ],
   "previousLookupErrors": [

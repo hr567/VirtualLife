@@ -4,7 +4,7 @@ import path from 'node:path';
 
 export interface Control { id: string; label: string; bounds: { x: number; y: number; width: number; height: number }; enabled: boolean }
 export interface Diagnostic { screen: string; loading: boolean; error: string | null; notice: string; controls: Control[]; snapshot: Record<string, unknown> }
-declare global { interface Window { __virtualLifeBevy?: { readonly diagnostics: Diagnostic; inspect?: () => Promise<{readonly domain:string;readonly presentationJson:string;readonly presentation:unknown}>; input?: (value: { controlId?: string; frameMs?: number }) => void } } }
+declare global { interface Window { __gpuFrames: {submit(image:ImageData,...args:number[]):void;read(canvas:Element):CanvasRenderingContext2D;drain():Promise<void>}; __virtualLifeBevy?: { readonly diagnostics: Diagnostic; inspect?: () => Promise<{readonly domain:string;readonly presentationJson:string;readonly presentation:unknown}>; input?: (value: { controlId?: string; frameMs?: number }) => void } } }
 
 const manualClockPages = new WeakSet<Page>();
 const clockNavigationListeners = new WeakSet<Page>();
@@ -41,6 +41,7 @@ export async function ready(page: Page, keepOpening = false): Promise<void> {
   }, { timeout: 90_000 }).toBe(false);
   expect((await diagnostic(page)).error).toBeNull();
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(() => window.__gpuFrames?.drain());
 }
 export async function control(page: Page, label: string, waitForReady = true): Promise<void> {
   await ready(page);
@@ -62,8 +63,10 @@ export async function control(page: Page, label: string, waitForReady = true): P
   // Bevy samples pointer edges in PreUpdate. Keep the real press through a
   // rendered frame before releasing, including on slow browser frames.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(() => window.__gpuFrames?.drain());
   await page.mouse.up();
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(() => window.__gpuFrames?.drain());
   if (waitForReady) await ready(page);
 }
 export async function open(page: Page): Promise<string[]> {
@@ -75,7 +78,7 @@ export async function open(page: Page): Promise<string[]> {
   }
   await ready(page);
   expect(await page.title()).toBe('虚拟人生');
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   await expect(page.locator('#boot-status')).toBeHidden();
   await expect(page.locator('vite-error-overlay')).toHaveCount(0);
   return errors;
@@ -84,6 +87,7 @@ export async function freeze(page: Page): Promise<void> {
   await page.evaluate(() => window.__virtualLifeBevy!.input!({ frameMs: 0 }));
   markManualClock(page);
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(() => window.__gpuFrames?.drain());
 }
 export async function advancePresentationFrame(page: Page, frameMs: number): Promise<void> {
   const frame = async () => (await inspectState(page)).presentation.runtime.frame_number as number;

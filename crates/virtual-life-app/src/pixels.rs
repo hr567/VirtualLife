@@ -1,4 +1,9 @@
-//! Composes 640×480 Canvas 2D frames from decoded game assets.
+//! Resolve decoded assets and palette programs once. Native builds also run the reference rasterizer.
+pub use virtual_life_render::PixelImage;
+use virtual_life_render::{Box2, Layer as Draw, RenderFrame};
+fn bounds(r: Rect) -> Box2 {
+    [r.x, r.y, r.width as i32, r.height as i32]
+}
 pub use crate::font::GlyphAtlas;
 use crate::scene::*;
 use bevy::prelude::Resource;
@@ -43,6 +48,7 @@ fn palette_channel(value: u8, target: u8, steps: u8) -> u8 {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn nearest(position: u32, source: u32, destination: u32) -> u32 {
     (u64::from(position) * u64::from(source) / u64::from(destination)) as u32
 }
@@ -60,23 +66,6 @@ fn indexed_palette_color(
     color
 }
 
-#[derive(Clone, Debug)]
-pub struct PixelImage {
-    pub width: u32,
-    pub height: u32,
-    pub rgba: Vec<u8>,
-    pub indices: Option<Vec<u8>>,
-}
-impl From<bmp::Image> for PixelImage {
-    fn from(image: bmp::Image) -> Self {
-        Self {
-            width: image.width,
-            height: image.height,
-            rgba: image.rgba,
-            indices: image.indices,
-        }
-    }
-}
 enum Decoded {
     Bitmap(Arc<PixelImage>),
     Animation {
@@ -168,7 +157,14 @@ impl ImageBank {
                     })
                 })
             } else {
-                bmp::decode(bytes).map(|image| Decoded::Bitmap(Arc::new(image.into())))
+                bmp::decode(bytes).map(|image| {
+                    Decoded::Bitmap(Arc::new(PixelImage {
+                        width: image.width,
+                        height: image.height,
+                        rgba: image.rgba,
+                        indices: image.indices,
+                    }))
+                })
             };
             match decoded {
                 Ok(decoded) => {
@@ -418,53 +414,25 @@ enum Layer {
 }
 #[derive(Resource)]
 pub struct PixelCanvas {
+    #[cfg(not(target_arch = "wasm32"))]
     pub rgba: Vec<u8>,
     pub revision: u64,
     pub style: GraphicsStyle,
-    pub projection: Option<Projection>,
+    pub frame: RenderFrame,
     layers: Vec<(i32, usize, Layer)>,
-}
-
-/// Only materialized for enhanced presentations. All coordinates, crops,
-/// alpha keys, palette operations and text advances have already been resolved
-/// by the original compositor. No controls, game state or clocks cross here.
-#[derive(Default, serde::Serialize)]
-pub struct Projection {
-    pub key: String,
-    pub labels: std::collections::BTreeMap<String, String>,
-    pub draws: Vec<serde_json::Value>,
-    #[serde(skip)]
-    pub bytes: Vec<u8>,
-    #[serde(skip)]
-    region: Rect,
-    #[serde(skip)]
-    start: usize,
-}
-
-impl Projection {
-    fn begin(&mut self, bounds: Rect) {
-        self.region = bounds;
-        self.start = self.bytes.len();
-        self.bytes.resize(
-            self.start + bounds.width as usize * bounds.height as usize * 4,
-            0,
-        );
-    }
-    #[inline]
-    fn at(&self, x: i32, y: i32) -> usize {
-        self.start
-            + ((y - self.region.y) as usize * self.region.width as usize
-                + (x - self.region.x) as usize)
-                * 4
-    }
+    original: Option<Arc<PixelImage>>,
+    glyph_layer: Option<Draw>,
 }
 impl Default for PixelCanvas {
     fn default() -> Self {
         Self {
+            #[cfg(not(target_arch = "wasm32"))]
             rgba: vec![0; WIDTH as usize * HEIGHT as usize * 4],
             revision: 0,
             style: GraphicsStyle::Original,
-            projection: None,
+            frame: Default::default(),
+            original: None,
+            glyph_layer: None,
             layers: Vec::new(),
         }
     }
@@ -472,34 +440,27 @@ impl Default for PixelCanvas {
 
 impl PixelCanvas {
     pub fn compose(&mut self, scene: &SceneFrame, bank: &mut ImageBank) {
-        // Summary scanlines reach blit_sprite after the portrait palette remap.
-        // Whole-frame transforms and movies keep the original presentation.
-        if self.style != GraphicsStyle::Original
-            && scene.transform.is_none()
-            && scene.video.is_none()
-        {
-            let frame = self.projection.get_or_insert_with(Projection::default);
-            frame.draws.clear();
-            frame.labels.clear();
-            for control in &scene.controls {
-                if ["menu-", "hud-", "options-"].iter().any(|prefix| {
-                    control
-                        .id
-                        .strip_prefix(prefix)
-                        .is_some_and(|id| id.parse::<u8>().is_ok())
-                }) {
-                    frame
-                        .labels
-                        .insert(control.id.clone(), control.label.clone());
-                }
-            }
-            frame.bytes.clear();
-            frame.key.clone_from(&scene.key);
-        } else {
-            self.projection = None;
-        }
+        let mut camera = scene.camera.clone();
+        camera.x -= scene.offset.0;
+        camera.y -= scene.offset.1;
+        self.frame = RenderFrame {
+            revision: self.revision.wrapping_add(1),
+            submission: scene.submission,
+            style: if scene.video.is_some() || scene.transform.is_some() {
+                GraphicsStyle::Original
+            } else {
+                self.style
+            },
+            camera,
+            transform: scene
+                .transform
+                .as_ref()
+                .map(|t| (bounds(t.source), bounds(t.destination))),
+            layers: Vec::with_capacity(scene.sprites.len() + scene.texts.len() + scene.fills.len()),
+        };
         let native_palette =
             (!scene.palette_ops.is_empty()).then(|| NativePaletteLookup::new(&scene.palette_ops));
+        #[cfg(not(target_arch = "wasm32"))]
         for pixel in self.rgba.chunks_exact_mut(4) {
             pixel.copy_from_slice(&[0, 0, 0, 255]);
         }
@@ -570,6 +531,7 @@ impl PixelCanvas {
                         }) => (None, *first_frame_pixel),
                         _ => (sp.frame_count, None),
                     };
+                    self.original = Some(image.clone());
                     self.blit_sprite(
                         sp,
                         &image,
@@ -590,23 +552,26 @@ impl PixelCanvas {
                         .unwrap_or(fill.color);
                     let color =
                         indexed_palette_color(color, fill.palette_index, native_palette.as_ref());
+                    #[cfg(not(target_arch = "wasm32"))]
                     self.fill(fill.bounds, color, scene.offset);
-                    if let Some(p) = &mut self.projection {
-                        let mut rect = fill.bounds;
-                        rect.x += scene.offset.0;
-                        rect.y += scene.offset.1;
-                        p.draws
-                            .push(serde_json::json!({"id":fill.id,"rect":rect,"fill":color}));
+                    let mut rect = fill.bounds;
+                    rect.x += scene.offset.0;
+                    rect.y += scene.offset.1;
+                    self.frame.layers.push(Draw::fill(bounds(rect), color));
+                }
+                Layer::Text(index) => {
+                    self.text(
+                        &scene.texts[index],
+                        bank,
+                        palette.as_ref(),
+                        scene.offset,
+                        native_palette.as_ref(),
+                        &mut n1_glyph,
+                    );
+                    if let Some(layer) = self.glyph_layer.take() {
+                        self.frame.layers.push(layer);
                     }
                 }
-                Layer::Text(index) => self.text(
-                    &scene.texts[index],
-                    bank,
-                    palette.as_ref(),
-                    scene.offset,
-                    native_palette.as_ref(),
-                    &mut n1_glyph,
-                ),
                 Layer::Video => {
                     let video = scene.video.as_ref().unwrap();
                     if let Some((id, _, image)) = &bank.video
@@ -620,6 +585,7 @@ impl PixelCanvas {
                             transparent: Transparency::Opaque,
                             ..Default::default()
                         };
+                        self.original = Some(image.clone());
                         self.blit_sprite(
                             &sp,
                             image,
@@ -641,7 +607,9 @@ impl PixelCanvas {
                 ),
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
         if let Some(transform) = &scene.transform {
+            let keep = self.frame.layers.len();
             let frozen = PixelImage {
                 width: WIDTH,
                 height: HEIGHT,
@@ -663,10 +631,12 @@ impl PixelCanvas {
                     ..Default::default()
                 };
                 self.sprite(&sp, &frozen, None, None, (0, 0));
+                self.frame.layers.truncate(keep);
             }
         }
         self.revision = self.revision.wrapping_add(1);
     }
+    #[cfg(not(target_arch = "wasm32"))]
     fn pixel(&mut self, x: i32, y: i32, color: [u8; 4]) {
         if x < 0 || y < 0 || x >= WIDTH as i32 || y >= HEIGHT as i32 || color[3] == 0 {
             return;
@@ -684,6 +654,7 @@ impl PixelCanvas {
                 / 255) as u8;
         }
     }
+    #[cfg(not(target_arch = "wasm32"))]
     fn fill(&mut self, rect: Rect, color: [u8; 4], offset: (i32, i32)) {
         for y in
             (rect.y + offset.1).max(0)..(rect.y + offset.1 + rect.height as i32).min(HEIGHT as i32)
@@ -695,6 +666,7 @@ impl PixelCanvas {
             }
         }
     }
+    #[cfg(not(target_arch = "wasm32"))]
     fn sprite(
         &mut self,
         sp: &SceneSprite,
@@ -725,6 +697,7 @@ impl PixelCanvas {
         first_frame_pixel: Option<u8>,
         native_palette: Option<&NativePaletteLookup>,
     ) {
+        let original = self.original.take();
         let count = frame_count.unwrap_or(1).max(1);
         let mut source = sp
             .source
@@ -788,18 +761,6 @@ impl PixelCanvas {
         if x_start >= x_end || y_start >= y_end {
             return;
         }
-        if let Some(p) = &mut self.projection {
-            p.begin(Rect::new(
-                x + x_start as i32,
-                y + y_start as i32,
-                x_end - x_start,
-                y_end - y_start,
-            ));
-            p.draws.push(serde_json::json!({
-                "id":sp.id, "resource":sp.resource_id, "frame":sp.frame, "rect":p.region,
-                "origin":[x,y,width,height], "source":source, "offset":p.start, "z":sp.z,
-            }));
-        }
         let apply_scale = |mut color: [u8; 4], index: u8| {
             if let Some((range, factor)) = scale
                 && index >= range[0]
@@ -824,79 +785,132 @@ impl PixelCanvas {
                 })
             })
         });
-        let row_copy = palette.is_none()
-            && scale.is_none()
-            && (native_palette.is_none() || image.indices.is_none())
-            && sp.index_map.is_empty()
-            && sp.transparent == Transparency::Opaque
-            && !sp.repeat
-            && source.width == width
-            && source.height == height;
-        for dy in y_start..y_end {
-            let yy = y + dy as i32;
-            let sy = source.y
-                + if sp.repeat {
-                    dy % source.height
-                } else {
-                    nearest(dy, source.height, height)
-                } as i32;
-            if sy < 0 || sy >= image.height as i32 {
-                continue;
-            }
-            if row_copy {
-                let first = i64::from(source.x) + i64::from(x_start);
-                let last = i64::from(source.x) + i64::from(x_end);
-                if first >= 0 && last <= i64::from(image.width) {
-                    let from = (sy as usize * image.width as usize + first as usize) * 4;
-                    let count = (x_end - x_start) as usize * 4;
-                    let source_row = &image.rgba[from..from + count];
-                    if source_row.chunks_exact(4).all(|pixel| pixel[3] == 255) {
-                        let to = (yy as usize * WIDTH as usize + (x + x_start as i32) as usize) * 4;
-                        self.rgba[to..to + count].copy_from_slice(source_row);
-                        if let Some(p) = &mut self.projection {
-                            let i = p.at(x + x_start as i32, yy);
-                            p.bytes[i..i + count].copy_from_slice(source_row);
+        let table = if let Some(entries) = colors {
+            let mut result = entries.map(|entry| entry.unwrap_or_default());
+            if entries.iter().any(Option::is_none) {
+                if let Some(indices) = &image.indices {
+                    for (&raw, pixel) in indices.iter().zip(image.rgba.chunks_exact(4)) {
+                        if entries[raw as usize].is_none() {
+                            let index = remap.as_ref().map_or(raw, |m| m[raw as usize]);
+                            result[raw as usize] = indexed_palette_color(
+                                apply_scale(pixel.try_into().unwrap(), index),
+                                Some(index),
+                                native_palette,
+                            );
                         }
-                        continue;
                     }
                 }
             }
-            for dx in x_start..x_end {
-                let xx = x + dx as i32;
-                let sx = source.x
+            Some(Arc::new(result))
+        } else if image.indices.is_some() && (scale.is_some() || native_palette.is_some()) {
+            let mut result = [[0; 4]; 256];
+            for (&raw, pixel) in image
+                .indices
+                .as_ref()
+                .unwrap()
+                .iter()
+                .zip(image.rgba.chunks_exact(4))
+            {
+                let index = remap.as_ref().map_or(raw, |m| m[raw as usize]);
+                result[raw as usize] = indexed_palette_color(
+                    apply_scale(pixel.try_into().unwrap(), index),
+                    Some(index),
+                    native_palette,
+                );
+            }
+            Some(Arc::new(result))
+        } else {
+            None
+        };
+        self.frame.layers.push(Draw {
+            name: sp.id.clone(),
+            role: sp.role.clone(),
+            asset: sp.resource_id.clone(),
+            frame: sp.frame,
+            destination: [x, y, width as i32, height as i32],
+            source: bounds(source),
+            clip: [
+                x + x_start as i32,
+                y + y_start as i32,
+                (x_end - x_start) as i32,
+                (y_end - y_start) as i32,
+            ],
+            image: Some(original.unwrap_or_else(|| Arc::new(image.clone()))),
+            palette: table,
+            repeat: sp.repeat,
+            key,
+            mapping: remap.map(Arc::new),
+            ..Default::default()
+        });
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let row_copy = palette.is_none()
+                && scale.is_none()
+                && (native_palette.is_none() || image.indices.is_none())
+                && sp.index_map.is_empty()
+                && sp.transparent == Transparency::Opaque
+                && !sp.repeat
+                && source.width == width
+                && source.height == height;
+            for dy in y_start..y_end {
+                let yy = y + dy as i32;
+                let sy = source.y
                     + if sp.repeat {
-                        dx % source.width
+                        dy % source.height
                     } else {
-                        nearest(dx, source.width, width)
+                        nearest(dy, source.height, height)
                     } as i32;
-                if sx < 0 || sx >= image.width as i32 {
+                if sy < 0 || sy >= image.height as i32 {
                     continue;
                 }
-                let i = sy as usize * image.width as usize + sx as usize;
-                let raw_index = image.indices.as_ref().map(|v| v[i]);
-                let mut index = image.indices.as_ref().map(|v| v[i]);
-                if let Some(index) = index.as_mut()
-                    && let Some(table) = &remap
-                {
-                    *index = table[*index as usize];
+                if row_copy {
+                    let first = i64::from(source.x) + i64::from(x_start);
+                    let last = i64::from(source.x) + i64::from(x_end);
+                    if first >= 0 && last <= i64::from(image.width) {
+                        let from = (sy as usize * image.width as usize + first as usize) * 4;
+                        let count = (x_end - x_start) as usize * 4;
+                        let source_row = &image.rgba[from..from + count];
+                        if source_row.chunks_exact(4).all(|pixel| pixel[3] == 255) {
+                            let to =
+                                (yy as usize * WIDTH as usize + (x + x_start as i32) as usize) * 4;
+                            self.rgba[to..to + count].copy_from_slice(source_row);
+                            continue;
+                        }
+                    }
                 }
-                // SetColorKey receives a destination index after the original
-                // GDI bitmap conversion, not an index from the source BMP.
-                if index.is_some() && index == key {
-                    continue;
+                for dx in x_start..x_end {
+                    let xx = x + dx as i32;
+                    let sx = source.x
+                        + if sp.repeat {
+                            dx % source.width
+                        } else {
+                            nearest(dx, source.width, width)
+                        } as i32;
+                    if sx < 0 || sx >= image.width as i32 {
+                        continue;
+                    }
+                    let i = sy as usize * image.width as usize + sx as usize;
+                    let raw_index = image.indices.as_ref().map(|v| v[i]);
+                    let mut index = image.indices.as_ref().map(|v| v[i]);
+                    if let Some(index) = index.as_mut()
+                        && let Some(table) = &remap
+                    {
+                        *index = table[*index as usize];
+                    }
+                    // SetColorKey receives a destination index after the original
+                    // GDI bitmap conversion, not an index from the source BMP.
+                    if index.is_some() && index == key {
+                        continue;
+                    }
+                    let color = raw_index
+                        .and_then(|raw| colors.as_ref().and_then(|table| table[raw as usize]))
+                        .unwrap_or_else(|| {
+                            let color = image.rgba[i * 4..i * 4 + 4].try_into().unwrap();
+                            let color = index.map_or(color, |index| apply_scale(color, index));
+                            indexed_palette_color(color, index, native_palette)
+                        });
+                    self.pixel(xx, yy, color);
                 }
-                let color = raw_index
-                    .and_then(|raw| colors.as_ref().and_then(|table| table[raw as usize]))
-                    .unwrap_or_else(|| {
-                        let color = image.rgba[i * 4..i * 4 + 4].try_into().unwrap();
-                        let color = index.map_or(color, |index| apply_scale(color, index));
-                        indexed_palette_color(color, index, native_palette)
-                    });
-                if let Some(p) = &mut self.projection {
-                    let i = p.at(xx, yy);
-                    p.bytes[i..i + 4].copy_from_slice(&color);
-                }
-                self.pixel(xx, yy, color);
             }
         }
     }
@@ -920,26 +934,31 @@ impl PixelCanvas {
             })
             .unwrap_or(text.color);
         let color = indexed_palette_color(color, text.palette_index, native_palette);
-        if let Some(p) = &mut self.projection {
+        {
             let clip = text.clip.unwrap_or(text.bounds);
             let left = (clip.x + offset.0).clamp(0, WIDTH as i32);
             let top = (clip.y + offset.1).clamp(0, HEIGHT as i32);
             let right = (clip.x + offset.0 + clip.width as i32).clamp(left, WIDTH as i32);
             let bottom = (clip.y + offset.1 + clip.height as i32).clamp(top, HEIGHT as i32);
-            p.begin(Rect::new(
-                left,
-                top,
-                (right - left) as u32,
-                (bottom - top) as u32,
-            ));
+            let (width, height) = ((right - left) as u32, (bottom - top) as u32);
             let (size, bold) = match text.font {
                 TextFont::Gdi { size, bold } => (size, bold),
                 _ => (16, false),
             };
-            p.draws.push(serde_json::json!({
-                "id":text.id,"rect":p.region,"offset":p.start,"size":size,"bold":bold,
-                "color":color,"glyphs":[],
-            }));
+            let mut d = Draw::raster(
+                Role::Text,
+                [left, top, width as i32, height as i32],
+                Arc::new(PixelImage {
+                    width,
+                    height,
+                    rgba: vec![0; width as usize * height as usize * 4],
+                    indices: None,
+                }),
+            );
+            d.color = color;
+            d.size = size;
+            d.frame = u32::from(bold);
+            self.glyph_layer = Some(d);
         }
         let ascii = bank.bytes("install/font/ascfont.16");
         let chinese = bank.bytes("install/font/stdfont.16");
@@ -1020,12 +1039,9 @@ impl PixelCanvas {
                 }
                 if !text.edge_palette
                     && advance > 0
-                    && let Some(p) = &mut self.projection
+                    && let Some(d) = self.glyph_layer.as_mut()
                 {
-                    p.draws.last_mut().unwrap()["glyphs"]
-                        .as_array_mut()
-                        .unwrap()
-                        .push(serde_json::json!([ch, x + offset.0, y + offset.1, advance]));
+                    d.glyphs.push((ch, x + offset.0, y + offset.1, advance));
                 }
                 if let Some((atlas, size, bold)) = style {
                     if let Some(glyph) = atlas.glyph(ch, size, bold) {
@@ -1112,13 +1128,16 @@ impl PixelCanvas {
             && y < clip.y + clip.height as i32
         {
             let (xx, yy) = (x + offset.0, y + offset.1);
-            if let Some(p) = &mut self.projection
+            if let Some(d) = self.glyph_layer.as_mut()
                 && (0..WIDTH as i32).contains(&xx)
                 && (0..HEIGHT as i32).contains(&yy)
             {
-                let i = p.at(xx, yy);
-                p.bytes[i..i + 4].copy_from_slice(&color);
+                let [left, top, w, _] = d.clip;
+                let i = (((yy - top) * w + (xx - left)) * 4) as usize;
+                Arc::get_mut(d.image.as_mut().unwrap()).unwrap().rgba[i..i + 4]
+                    .copy_from_slice(&color);
             }
+            #[cfg(not(target_arch = "wasm32"))]
             self.pixel(xx, yy, color)
         }
     }
@@ -1699,16 +1718,15 @@ mod tests {
         };
         canvas.sprite(&opaque, &image, None, None, (0, 0));
         canvas.sprite(&SceneSprite::default(), &image, None, None, (-1, 0));
-        let p = canvas.projection.as_ref().unwrap();
-        assert_eq!(p.draws[1]["origin"][0], -1);
-        assert_eq!(p.draws[1]["offset"], 12);
-        assert_eq!(p.draws[1]["rect"]["width"], 2);
-        assert_eq!(&p.bytes[..12], &image.rgba);
-        assert_eq!(&p.bytes[12..], &[0, 0, 0, 0, 7, 8, 9, 255]);
+        let draws = &canvas.frame.layers;
+        assert_eq!(draws[1].destination[0], -1);
+        assert_eq!(draws[1].clip, [0, 0, 2, 1]);
+        assert_eq!(draws[1].key, Some(1));
+        assert_eq!(draws[1].image.as_ref().unwrap().indices, image.indices);
         assert_eq!(&canvas.rgba[..8], &[1, 2, 3, 255, 7, 8, 9, 255]);
         canvas.style = GraphicsStyle::Original;
         canvas.compose(&scene, &mut ImageBank::default());
-        assert!(canvas.projection.is_none());
+        assert!(canvas.frame.layers.is_empty());
     }
 
     #[test]

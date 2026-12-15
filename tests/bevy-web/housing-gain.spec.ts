@@ -67,7 +67,7 @@ async function purchase(page: Page): Promise<{
   const consoleErrors: string[] = [];
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   const errors = await open(page);
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   await freeze(page);
   await importScenario(page, 'housing-public');
   await control(page, '继续房产介绍');

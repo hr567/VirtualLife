@@ -81,7 +81,7 @@ for (const mapId of ['park', 'study']) {
     const consoleErrors: string[] = [];
     page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
     const errors = await open(page); await freeze(page);
-    const canvas = page.locator('#game-canvas'), renderer = 'canvas2d';
+    const canvas = page.locator('#game-canvas'), renderer = 'webgpu';
     await expect(canvas).toHaveAttribute('data-renderer', renderer);
     await info.attach('verified-renderer', { body: JSON.stringify({ expected: renderer,
       actual: await canvas.getAttribute('data-renderer') }), contentType: 'application/json' });

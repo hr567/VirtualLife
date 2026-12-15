@@ -1,11 +1,113 @@
 {
-  "maps": { "park": "park.png" },
-  "arenas": "arenas.png",
-  "boards": {
-    "file": "boards.png",
-    "resources": ["install/gbs/gbs01.bmp", "install/fistgame/back.bmp", "install/gas/gas01.bmp", "install/fire/yao4.bmp"]
-  },
-  "backgrounds": {
-    "install/bmp/pm0201.bmp": "menu.png"
-  }
+  "park": [
+    "park"
+  ],
+  "menu": [
+    "menu"
+  ],
+  "options": [
+    "menu"
+  ],
+  "profile": [
+    "menu"
+  ],
+  "main-options": [
+    "menu"
+  ],
+  "study": [
+    "campus",
+    2,
+    2,
+    0
+  ],
+  "social": [
+    "campus",
+    2,
+    2,
+    1
+  ],
+  "business": [
+    "campus",
+    2,
+    2,
+    2
+  ],
+  "lost": [
+    "campus",
+    2,
+    2,
+    3
+  ],
+  "acient": [
+    "journey",
+    2,
+    2,
+    0
+  ],
+  "desert": [
+    "journey",
+    2,
+    2,
+    1
+  ],
+  "play": [
+    "journey",
+    2,
+    2,
+    2
+  ],
+  "choice": [
+    "journey",
+    2,
+    2,
+    3
+  ],
+  "final": [
+    "stages",
+    2,
+    2,
+    0
+  ],
+  "hammer": [
+    "stages",
+    2,
+    2,
+    1
+  ],
+  "firebee": [
+    "stages",
+    2,
+    2,
+    2
+  ],
+  "spiritSlots": [
+    "stages",
+    2,
+    2,
+    3
+  ],
+  "tracking": [
+    "boards",
+    2,
+    2,
+    0
+  ],
+  "fist": [
+    "boards",
+    2,
+    2,
+    1
+  ],
+  "gas": [
+    "boards",
+    2,
+    2,
+    2
+  ],
+  "fire": [
+    "boards",
+    2,
+    2,
+    3
+  ]
 }

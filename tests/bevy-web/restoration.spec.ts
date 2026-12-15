@@ -90,7 +90,7 @@ for(const id of ['birthday-before','life-notice-10','life-notice-3'])test(`resto
   expect((await diagnostic(page)).snapshot.lastSeq).toBe(seq);
   if(id.startsWith('life-notice-')) {
     const corner=await page.locator('#game-canvas').evaluate((canvas: HTMLCanvasElement) =>
-      Array.from(canvas.getContext('2d')!.getImageData(195,120,1,1).data));
+      Array.from(window.__gpuFrames.read(canvas).getImageData(195,120,1,1).data));
     expect(corner).not.toEqual([255,0,127,255]);
   }
   await page.screenshot({path:info.outputPath(`restored-${id}.png`)});
@@ -172,3 +172,5 @@ test('restored startup and new-life movies decode and skip through original Esca
   expect(errors).toEqual([]);
   expect(logs).toEqual([]);
 });
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

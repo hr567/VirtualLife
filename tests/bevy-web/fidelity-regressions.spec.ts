@@ -248,10 +248,10 @@ test('status overview restores the complete map directly', async ({ page }) => {
   const before = (await inspectState(page)).state;
   expect(before.pending.kind).toBe('status');
   const submissions = await page.evaluateHandle(() => {
-    const prototype = CanvasRenderingContext2D.prototype;
-    const put = prototype.putImageData;
+    const prototype = window.__gpuFrames;
+    const put = prototype.submit;
     const frames: number[] = [];
-    prototype.putImageData = function (data: ImageData, ...args: number[]) {
+    prototype.submit = function (data: ImageData, ...args: number[]) {
       if (data.width === 640 && data.height === 480) {
         let nonBlack = 0;
         for (let i = 0; i < data.data.length; i += 4) {
@@ -261,7 +261,7 @@ test('status overview restores the complete map directly', async ({ page }) => {
       }
       Reflect.apply(put, this, [data, ...args]);
     };
-    return { frames, stop: () => { prototype.putImageData = put; } };
+    return { frames, stop: () => { prototype.submit = put; } };
   });
   try {
     await page.mouse.up();
@@ -287,10 +287,10 @@ test('status lists draw the complete destination on their first submission', asy
   const release = async (x: number, y: number, targetPage: string) => {
     await page.mouse.move(x, y); await page.mouse.down(); await ready(page);
     const submissions = await page.evaluateHandle(() => {
-      const prototype = CanvasRenderingContext2D.prototype;
-      const put = prototype.putImageData;
+      const prototype = window.__gpuFrames;
+      const put = prototype.submit;
       const frames: { nonBlack: number; sample: number[] }[] = [];
-      prototype.putImageData = function (image: ImageData, ...args: number[]) {
+      prototype.submit = function (image: ImageData, ...args: number[]) {
         if (image.width === 640 && image.height === 480) {
           const pixels = new Uint32Array(image.data.buffer, image.data.byteOffset, 640 * 480);
           let nonBlack = 0;
@@ -301,7 +301,7 @@ test('status lists draw the complete destination on their first submission', asy
         }
         Reflect.apply(put, this, [image, ...args]);
       };
-      return { frames, stop: () => { prototype.putImageData = put; } };
+      return { frames, stop: () => { prototype.submit = put; } };
     });
     try {
       await page.mouse.up();
@@ -426,7 +426,7 @@ test('status disabled property buttons keep their outline on every pointer state
     const points = [259, 313].flatMap(y => Array.from({ length: 4 }, (_, i) => [612 - i, y + 46 + i]));
     const colors = await page.evaluate(points => {
       const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
-      const context = canvas.getContext('2d')!;
+      const context = window.__gpuFrames.read(canvas);
       return points.map(([x, y]) => [...context.getImageData(x!, y!, 1, 1).data]);
     }, points);
     expect(colors).toEqual(Array.from({ length: 8 }, () => [0, 0, 0, 255]));
@@ -446,12 +446,12 @@ test('status disabled property buttons keep their outline on every pointer state
 
 async function traceStatusListFrames(page: Page, points: readonly (readonly [number, number])[]) {
   return page.evaluateHandle(points => {
-    const prototype = CanvasRenderingContext2D.prototype;
-    const put = prototype.putImageData;
-    const context = document.querySelector<HTMLCanvasElement>('#game-canvas')!.getContext('2d')!;
+    const prototype = window.__gpuFrames;
+    const put = prototype.submit;
+    const context = window.__gpuFrames.read(document.querySelector<HTMLCanvasElement>('#game-canvas')!);
     const baseline = new Uint32Array(context.getImageData(0, 0, 640, 480).data.buffer);
     const frames: { listChanges: number; samples: number[][] }[] = [];
-    prototype.putImageData = function (image: ImageData, ...args: number[]) {
+    prototype.submit = function (image: ImageData, ...args: number[]) {
       if (image.width === 640 && image.height === 480) {
         const pixels = new Uint32Array(image.data.buffer, image.data.byteOffset, 640 * 480);
         let listChanges = 0;
@@ -469,7 +469,7 @@ async function traceStatusListFrames(page: Page, points: readonly (readonly [num
       }
       Reflect.apply(put, this, [image, ...args]);
     };
-    return { frames, stop: () => { prototype.putImageData = put; } };
+    return { frames, stop: () => { prototype.submit = put; } };
   }, points);
 }
 
@@ -728,7 +728,7 @@ test.describe('inventory tab loading', () => {
       await page.mouse.down();
       await ready(page);
       const canvas = page.locator('#game-canvas');
-      const picture = () => canvas.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+      const picture = () => canvas.evaluate((canvas: HTMLCanvasElement) => window.__gpuFrames.read(canvas).canvas.toDataURL());
       const before = await picture();
       await page.mouse.up();
       await expect.poll(() => active !== undefined).toBe(true);
@@ -780,7 +780,7 @@ async function open(page: Page): Promise<string[]> {
       errors.push(`${message.location().url}: ${message.text()}`);
     }
   });
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   return errors;
 }
 
@@ -835,14 +835,14 @@ type CanvasSample = { x: number; y: number; width: number; height: number; rgba?
 
 async function canvasSubmissions(page: Page, samples: CanvasSample[], release: () => Promise<void>): Promise<number[][]> {
   const submissions = await page.evaluateHandle(samples => {
-    const proto = CanvasRenderingContext2D.prototype;
-    const put = proto.putImageData;
-    const context = document.querySelector<HTMLCanvasElement>('#game-canvas')!.getContext('2d')!;
+    const proto = window.__gpuFrames;
+    const put = proto.submit;
+    const context = window.__gpuFrames.read(document.querySelector<HTMLCanvasElement>('#game-canvas')!);
     const regions = samples.map(({ x, y, width, height, rgba }) => ({
       x, y, width, height, pixels: rgba ?? context.getImageData(x, y, width, height).data,
     }));
     const differences: number[][] = [];
-    proto.putImageData = function (data: ImageData, ...args: number[]) {
+    proto.submit = function (data: ImageData, ...args: number[]) {
       if (data.width === 640 && data.height === 480) {
         differences.push(regions.map(({ x: left, y: top, width, height, pixels }) => {
           let count = 0;
@@ -858,7 +858,7 @@ async function canvasSubmissions(page: Page, samples: CanvasSample[], release: (
       }
       Reflect.apply(put, this, [data, ...args]);
     };
-    return { differences, stop: () => { proto.putImageData = put; } };
+    return { differences, stop: () => { proto.submit = put; } };
   }, samples);
   try {
     await release();
@@ -1247,13 +1247,13 @@ for (const mode of ['main-load', 'save', 'load'] as const) {
     expect(pink(listLabels[1]!)).toBe(0);
 
     const submissions = await page.evaluateHandle(() => {
-      const prototype = CanvasRenderingContext2D.prototype;
-      const put = prototype.putImageData;
-      const context = document.querySelector<HTMLCanvasElement>('#game-canvas')!.getContext('2d')!;
+      const prototype = window.__gpuFrames;
+      const put = prototype.submit;
+      const context = window.__gpuFrames.read(document.querySelector<HTMLCanvasElement>('#game-canvas')!);
       const left = 260, top = 300, width = 20, height = 20;
       const list = context.getImageData(left, top, width, height).data;
       const frames: boolean[] = [];
-      prototype.putImageData = function (data: ImageData, ...args: number[]) {
+      prototype.submit = function (data: ImageData, ...args: number[]) {
         if (data.width === 640 && data.height === 480) {
           frames.push(list.some((value, i) => {
             const offset = (top + Math.floor(i / (width * 4))) * 640 * 4 + left * 4 + i % (width * 4);
@@ -1262,7 +1262,7 @@ for (const mode of ['main-load', 'save', 'load'] as const) {
         }
         Reflect.apply(put, this, [data, ...args]);
       };
-      return { frames, stop: () => { prototype.putImageData = put; } };
+      return { frames, stop: () => { prototype.submit = put; } };
     });
     try {
       // Change the software cursor in the same poll so the list submits a
@@ -2768,3 +2768,5 @@ test.describe('main options first buffered poll', () => {
     });
   }
 });
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

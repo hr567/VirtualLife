@@ -40,13 +40,13 @@ fn map_for<'a>(c: &'a SceneContent<'_>, snapshot: &Value) -> &'a Value {
 }
 pub(super) fn world(map: &Value, tile: usize) -> (i32, i32) {
     let tile = &map["chips"][tile];
-    let col = n(tile, "/column") + 1;
-    let row = n(tile, "/row") + 1;
-    (
-        n(map, "/chipOrigin/x") + (n(map, "/chipSize/width") * col).div_euclid(2)
-            - col.div_euclid(2),
-        n(map, "/chipOrigin/y") + (n(map, "/chipSize/height") * row).div_euclid(2),
+    virtual_life_core::chip_center(
+        [n(map, "/chipOrigin/x"), n(map, "/chipOrigin/y")],
+        [n(map, "/chipSize/width"), n(map, "/chipSize/height")],
+        n(tile, "/column"),
+        n(tile, "/row"),
     )
+    .into()
 }
 
 fn camera_for_actor(ui: &PresentationState, actor: (i32, i32)) -> (i32, i32) {
@@ -214,6 +214,11 @@ pub(super) fn compose(
         }
     }
     let (cx, cy) = camera_for_snapshot(ui, snapshot, actor_position(map, snapshot));
+    f.camera = CameraState {
+        x: cx,
+        y: cy,
+        ..CameraState::new(s(map, "/id"))
+    };
     for (i, tile) in a(map, "/backgroundTiles").iter().enumerate() {
         let surface = terrain.as_ref().and_then(|terrain| {
             terrain
@@ -239,6 +244,7 @@ pub(super) fn compose(
             0,
         );
         let sp = &mut f.sprites[index];
+        sp.role = Role::Terrain;
         sp.transparent = Transparency::Opaque;
         sp.width = Some(n(tile, "/width").max(1) as u32);
         sp.height = Some(n(tile, "/height").max(1) as u32);
@@ -285,6 +291,7 @@ pub(super) fn compose(
         96,
         30,
     );
+    f.sprites[index].role = Role::Character;
     f.sprites[index].frame = n(snapshot, "/_actorFrame").max(0) as u32;
     f.sprites[index].transparent = Transparency::FirstPixel;
     // This original animation alone stores visible indices in 0..40 rather
@@ -303,6 +310,11 @@ pub(super) fn compose(
             if item.foreground { 60 } else { 10 },
         );
         let sp = &mut f.sprites[index];
+        sp.role = if item.foreground {
+            Role::Foreground
+        } else {
+            Role::Decoration
+        };
         sp.frame = item.displayed_frame;
         if item.foreground {
             sp.transparent = Transparency::FirstPixel;
@@ -381,6 +393,11 @@ pub(super) fn compose(
         );
         f.sprites[index].width = Some(w);
         f.sprites[index].height = Some(h);
+        f.sprites[index].role = match w {
+            128 => Role::Hud,
+            640 if h == 30 => Role::Status,
+            _ => Role::Panel,
+        };
         if resource == "pm06a011" || resource == "pm06a013" {
             f.sprites[index].transparent = Transparency::Opaque;
         }
@@ -506,6 +523,7 @@ pub(super) fn compose(
             104,
         );
         let sp = &mut f.sprites[idx];
+        sp.role = Role::Control(label.into());
         sp.width = Some(52);
         sp.height = Some(30);
         sp.frame_count = Some(3);
@@ -756,6 +774,7 @@ pub(super) fn event(
         }
     }
     sprite(f, "event-frame", "install/bmp/frame.bmp", 0, 0, 1);
+    f.sprites.last_mut().unwrap().role = Role::Panel;
     let background_start = f.sprites.len();
     super::events::background(f, c, scene, ui);
     if let Some(surfaces) = surfaces {
@@ -1105,6 +1124,7 @@ pub(super) fn overview(
             .push(("install/bmp/pm06a010.bmp".into(), 222, 254));
         for (i, tile) in a(meta, "/tiles").iter().enumerate() {
             if let Some(index) = image(f, &format!("overview-{i}"), tile, 0) {
+                f.sprites[index].role = Role::Terrain;
                 f.sprites[index].width = Some(n(meta, "/tileWidth") as u32);
                 f.sprites[index].height = Some(n(meta, "/tileHeight") as u32);
                 f.sprites[index].transparent = Transparency::Opaque;
@@ -1113,6 +1133,11 @@ pub(super) fn overview(
         }
         let cols = n(meta, "/columns").max(1);
         let rows = n(meta, "/rows").max(1);
+        f.camera = CameraState {
+            columns: cols as u32,
+            rows: rows as u32,
+            ..CameraState::new(s(map, "/id"))
+        };
         let actor = world(map, n(snapshot, "/tileId").max(0) as usize);
         let camera = if ui.camera == (0, 0) && !b(&ui.profile, "/_cameraManual") {
             (actor.0 - 320, actor.1 - 245)

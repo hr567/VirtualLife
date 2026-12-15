@@ -123,7 +123,7 @@ async function compareCardHighlights(page: Page, info: TestInfo, selected: boole
   expect(checkedPixels).toBe(selected ? 1484 : 911);
   expect((await inspectState(page)).state, 'Card pixel inspection preserves the exact natural battle state').toEqual(before.state);
   const renderer = await page.locator('#game-canvas').getAttribute('data-renderer');
-  expect(renderer).toBe('canvas2d');
+  expect(renderer).toBe('webgpu');
   await info.attach(name, { body: JSON.stringify({ renderer, context: '3:1:30:1', selected,
     sourceSha256: route.source.sha256, routeSha256: sha256(routeBytes), resource, resourceSha256: hash,
     originalFixture: originalPath, originalFixtureSha256: sha256(originalBytes), originalExeSha256: original.sourceSha256,
@@ -186,7 +186,7 @@ test('natural BG3 battle preserves original GDI colors on every visible left-pan
   test.setTimeout(240_000);
   const sourceEvidence = provenance();
   const errors = await open(page); await freeze(page); await importScenario(page, route.checkpoint.scenario);
-  const renderer = 'canvas2d';
+  const renderer = 'webgpu';
 
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', renderer!);
   expect((await diagnostic(page)).snapshot).toMatchObject({ lastSeq: 13273, turn: 35, cheatMode: null,

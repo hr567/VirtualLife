@@ -238,7 +238,7 @@ test('public spirit departure waits for its suspended voice and starts leaving o
   test.setTimeout(240_000);
   const errors = await open(page); errorsByPage.set(page, errors);
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   await observe(page);
   await importPublicCheckpoint(page);
   await startFireAndSuspend(page);

@@ -220,6 +220,7 @@ export function createPlatform(callback) {
       inspections.set(id, value => { clearTimeout(timeout); resolve(value); });
       emit(0, 'testInspect', { id });
     });
+    if (testApi) api.reviewScene = (scene,style) => emit(0,'reviewScene',{scene,style});
     if (testApi) api.input = value => {
       if (!value || typeof value !== 'object') throw new Error('测试输入无效。');
       const input = {};
@@ -362,7 +363,45 @@ export function createPlatform(callback) {
   };
   listen(document, 'pointerdown', gestureUnlock); listen(document, 'keydown', gestureUnlock);
 
+  let styles;
+  function disposeStyles(){
+    void styles?.then(bank=>bank.dispose()).catch(()=>{});
+    styles=undefined;
+  }
   const operations = {
+    async graphicsStatus({requested,style,status,scene,bytes}){
+      if(viewportCanvas) Object.assign(viewportCanvas.dataset,{
+        requestedStyle:requested,graphicsStyle:style,graphicsStatus:status,graphicsMap:scene,textureBytes:String(bytes)
+      });
+      return null;
+    },
+    async styleAsset({resourceId}){
+      if(!styles) {
+        styles=fetch(new URL('assets/styles/manifest.json',baseUrl)).then(async response=>{
+          if(!response.ok) throw new Error('增强资源目录不可用');
+          const catalog=await response.json();
+          if(catalog.version!==2)throw new Error('增强资源版本不匹配');
+          return new VerifiedAssets(catalog,baseUrl);
+        });
+        const current=styles;
+        void current.catch(()=>{if(current===styles)styles=undefined;});
+      }
+      const bank=await styles;
+      const data=await bank.bytes({resourceId});
+      if(resourceId==='font'){
+        const mask=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
+        return {value:{resourceId},bytes:new Uint8Array(await new Response(mask).arrayBuffer())};
+      }
+      if(!resourceId.startsWith('art/'))return {value:{resourceId},bytes:new Uint8Array(data)};
+      const image=await createImageBitmap(new Blob([data],{type:'image/webp'}));
+      try {
+        const {width,height}=image;
+        const context=new OffscreenCanvas(width,height).getContext('2d',{willReadFrequently:true});
+        if(!context)throw new Error('无法解码背景图');
+        context.drawImage(image,0,0);
+        return {value:{resourceId,width,height},bytes:new Uint8Array(context.getImageData(0,0,width,height).data.buffer)};
+      } finally {image.close();}
+    },
     async init(payload) {
       testApi = payload.testApi === true && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
       publishDiagnostics();
@@ -381,7 +420,7 @@ export function createPlatform(callback) {
       manifest._nativeSchool = nativeSchool;manifest._nativeAllocation = nativeAllocation;
       manifest._nativeProfile = nativeProfile;
       if (manifest.formatVersion !== 1 || !Array.isArray(manifest.objects) || maps.formatVersion !== 1) throw new Error('不支持的资源目录。');
-      assets?.dispose(); videos?.close(); assets = new VerifiedAssets(manifest, baseUrl); videos = new VideoFrames(assets);
+      disposeStyles(); assets?.dispose(); videos?.close(); assets = new VerifiedAssets(manifest, baseUrl); videos = new VideoFrames(assets);
       let settings = {}, storageError = null;
       try { settings = await (await getStorage()).settings(); }
       catch (error) { storageError = failure(error); }
@@ -515,7 +554,7 @@ export function createPlatform(callback) {
       return { active: !!document.fullscreenElement };
     },
     async exit() {
-      assets?.dispose(); videos?.close(); closeIme();
+      disposeStyles(); assets?.dispose(); videos?.close(); closeIme();
       for (const context of globalThis[AUDIO_CONTEXTS] ?? []) {
         if (context.state !== 'closed') await context.close().catch(() => {});
       }
@@ -547,10 +586,10 @@ export function createPlatform(callback) {
       void Promise.resolve(result).then(result => {
         if (result?.bytes instanceof Uint8Array) emit(id, operation, result.value, result.bytes);
         else emit(id, operation, result);
-      }).catch(error => emit(id, operation, ['asset', 'videoFrame'].includes(operation) ? { resourceId: payload.resourceId, generation: payload.generation } : null, undefined, failure(error)));
+      }).catch(error => emit(id, operation, ['asset','styleAsset', 'videoFrame'].includes(operation) ? { resourceId: payload.resourceId, generation: payload.generation } : null, undefined, failure(error)));
     },
     dispose() {
-      disposed = true; for (const cleanup of cleanups) cleanup(); assets?.dispose(); videos?.close();
+      disposed = true; for (const cleanup of cleanups) cleanup(); disposeStyles(); assets?.dispose(); videos?.close();
       closeIme(); Reflect.deleteProperty(window, '__virtualLifeBevy');
     },
   };

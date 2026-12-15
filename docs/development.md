@@ -2,7 +2,7 @@
 
 ## 环境
 
-目标产物是 Bevy WASM 与 Canvas 2D 网页客户端。Rust 工具链及 `wasm32-unknown-unknown` target 由 `rust-toolchain.toml` 固定，Node.js 与 pnpm 要求由 `package.json` 固定。依赖版本及冻结依据见 [依赖基线](dependencies.md)。原生测试还需要当前平台的 Rust 链接器。
+目标产物是 Bevy WASM 与 WebGPU 网页客户端。Rust 工具链及 `wasm32-unknown-unknown` target 由 `rust-toolchain.toml` 固定，Node.js 与 pnpm 要求由 `package.json` 固定。依赖版本及冻结依据见 [依赖基线](dependencies.md)。原生测试还需要当前平台的 Rust 链接器。
 
 先取得 Git LFS 实体素材，再安装 JavaScript 依赖与匹配的绑定工具：
 
@@ -33,7 +33,7 @@ pnpm verify:dist
 pnpm preview
 ```
 
-预览地址为 `http://127.0.0.1:4173/VirtualLife/`。浏览器使用 Canvas 2D 显示 Rust 合成的像素；游戏调度、键鼠触控和音频仍由 Bevy 管理。
+预览地址为 `http://127.0.0.1:4173/VirtualLife/`。Rust 在 Bevy 渲染图中提交 WebGPU 命令；游戏调度、键鼠触控和音频仍由 Bevy 管理。
 
 正常构建仅使用已提交的素材、规则、影片衍生文件和固定点阵字库。Python、Ghidra、原程序、FFmpeg 和本机 Windows 字体仅在重新生成相关研究证据或衍生资源时需要；当前文泉驿字库的重建只需 Python 标准库，不需要 Windows 字体或 GDI。`python tools/export-bitmap-font.py --check` 默认从已提交的字体源码档案在内存中读取固定 BDF，核验生成结果；无需准备 `research/`，也不在磁盘解压来源。来源哈希、许可证和字符覆盖记录在字库目录中。显式来源目录可用 `--source-dir` 指定。原版位图文字继续读取原素材。
 
@@ -71,6 +71,6 @@ pnpm test:production
 
 `pnpm build:cloud` 重新生成无测试接口的根路径 `dist/`。`pnpm test:production` 用临时本机服务检查主菜单、设置、测试接口隔离和离线重载。浏览器默认使用 Playwright 配套 Chromium，也可用 `PLAYWRIGHT_EXECUTABLE_PATH` 指定本机可执行文件。开发子路径构建用 `pnpm build` 和 `pnpm verify:dist`。测试产物目录、生成绑定、研究资料和输出证据均不作为源码提交；测试源码与固定 fixtures 应正常保存。各层验收解释见 [验证说明](validation.md)。
 
-`pnpm verify:quick` 包含全量格式、类型、依赖与 Node 测试，其中原格式测试需要 LFS 实体文件。CI 的 `quick` 在无 LFS 的检出上独立运行源码检查，`prepare` 执行原格式、说明书和 Clippy 检查。`prepare` 缓存 Rust/WASM 依赖与工具，但每次仍完整执行原生检查、生成四条路线和场景，并分别构建测试及生产站点。四个浏览器分片复用本次生成的素材和测试站点，每台机器只运行一个 Canvas 2D worker。最终 `build` 门禁合并 blob 报告，核对完整测试清单中的每个 ID 恰好通过一次；缺少分片、测试遗漏、重复或执行失败都会阻止[手动发布](maintenance.md)。`pnpm test:ci` 覆盖这些门禁的失败条件。
+`pnpm verify:quick` 包含全量格式、类型、依赖与 Node 测试，其中原格式测试需要 LFS 实体文件。CI 的 `quick` 在无 LFS 的检出上独立运行源码检查，`prepare` 执行原格式、说明书和 Clippy 检查。`prepare` 缓存 Rust/WASM 依赖与工具，但每次仍完整执行原生检查、生成四条路线和场景，并分别构建测试及生产站点。四个浏览器分片复用本次生成的素材和测试站点，每台机器只运行一个 WebGPU worker。最终 `build` 门禁合并 blob 报告，核对完整测试清单中的每个 ID 恰好通过一次；缺少分片、测试遗漏、重复或执行失败都会阻止[手动发布](maintenance.md)。`pnpm test:ci` 覆盖这些门禁的失败条件。
 
-CPU 合成基准及逐字节等价性验证见 [Bevy 性能优化记录](performance-2026-10-30.md)。
+历史 CPU 合成基准及逐字节等价性验证见 [Bevy 性能优化记录](performance-2026-10-30.md)。

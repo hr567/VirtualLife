@@ -29,7 +29,7 @@ const packages = lock.split('[[package]]').map(block => ({
   checksum: block.match(/^checksum = "([^"]+)"/m)?.[1],
 }));
 const direct = new Set();
-for (const file of ['Cargo.toml', 'crates/virtual-life-core/Cargo.toml', 'crates/virtual-life-app/Cargo.toml', 'crates/virtual-life-web/Cargo.toml']) {
+for (const file of ['Cargo.toml', 'crates/virtual-life-core/Cargo.toml', 'crates/virtual-life-app/Cargo.toml', 'crates/virtual-life-web/Cargo.toml', 'crates/virtual-life-artwork/Cargo.toml', 'crates/virtual-life-render/Cargo.toml']) {
   let dependencySection = false;
   for (const line of (await read(file)).split(/\r?\n/)) {
     const section = line.match(/^\[(.+)\]$/);

@@ -6,7 +6,7 @@ import { noMidSave, control, diagnostic, freeze, importScenario, open, ready, sc
 import { bmp, blit, differingPixels, png, type Pixels } from './images';
 
 test.afterEach(async ({ page }, info) => {
-  const expected = 'canvas2d';
+  const expected = 'webgpu';
   const canvas = page.locator('#game-canvas');
   await expect(canvas).toHaveAttribute('data-renderer', expected);
   await info.attach('verified-renderer', { body: JSON.stringify({ expected, actual: await canvas.getAttribute('data-renderer') }), contentType: 'application/json' });
@@ -69,9 +69,9 @@ async function observeEndSubmissions(page: Page, image: Pixels): Promise<() => P
       pending = true;
       queueMicrotask(() => { pending = false; });
     };
-    const prototype = CanvasRenderingContext2D.prototype;
-    const putImageData = prototype.putImageData;
-    prototype.putImageData = function (data, ...args: number[]) {
+    const prototype = window.__gpuFrames;
+    const putImageData = prototype.submit;
+    prototype.submit = function (data, ...args: number[]) {
       if (data.width === 640 && data.height === 480) {
         let clear = true, complete = true;
         for (let y = 0; y < 480; y++) for (let x = 0; x < 640; x++) {
@@ -91,7 +91,7 @@ async function observeEndSubmissions(page: Page, image: Pixels): Promise<() => P
       Reflect.apply(putImageData, this, [data, ...args]);
     };
     Object.assign(window, { finishEndSubmissionCapture() {
-      prototype.putImageData = putImageData;
+      prototype.submit = putImageData;
       return submissions;
     } });
   }, Buffer.from(original).toString('base64'));
@@ -239,3 +239,5 @@ test('ending the winning life returns to the menu without overwriting the preser
   await page.screenshot({path:info.outputPath('manual-save-survives-completed-life.png')});
   expect(errors).toEqual([]);
 });
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

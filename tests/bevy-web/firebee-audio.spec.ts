@@ -180,7 +180,7 @@ test('Firebee keeps its shooting buffer across empty event ticks and repeated re
   const errors = await open(page);
   errorsByPage.set(page, errors);
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   // A fresh Menu avoids the scenario helper's reload/freeze branch. The existing
   // saved scenario is imported byte-for-byte through the real file chooser.
   expect((await diagnostic(page)).screen).toBe('Menu');

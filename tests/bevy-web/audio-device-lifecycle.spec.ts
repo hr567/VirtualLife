@@ -87,7 +87,7 @@ async function resumeDevice(page: Page): Promise<void> {
 test('a final-card player survives a suspended real device and finishes after the same device resumes', async ({ page }) => {
   const errors = await open(page);
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   await importScenario(page, 'final-combat');
   await expect.poll(async () => (await diagnostic(page)).controls.some(control => control.id === 'final-card-0' && control.enabled)).toBe(true);
   await expect.poll(() => page.evaluate(() => {

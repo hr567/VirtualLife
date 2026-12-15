@@ -207,8 +207,8 @@ test(`N1 dialogue draws the next text first when ${method} advances it at ${elap
   const before = (await inspectState(page)).state;
 
   const capture = await page.evaluateHandle(() => {
-    const proto = CanvasRenderingContext2D.prototype;
-    const put = proto.putImageData;
+    const proto = window.__gpuFrames;
+    const put = proto.submit;
     const frames: {text:number; indicator:number[]}[] = [];
     const observe = (pixels: Uint8ClampedArray) => {
       let text = 2166136261;
@@ -220,12 +220,12 @@ test(`N1 dialogue draws the next text first when ${method} advances it at ${elap
       return {text,indicator:[...pixels.slice(at,at+3)]};
     };
     const surface = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
-    const previous = observe(surface.getContext('2d')!.getImageData(0,0,640,480).data);
-    proto.putImageData = function (image: ImageData, ...args: number[]) {
+    const previous = observe(window.__gpuFrames.read(surface).getImageData(0,0,640,480).data);
+    proto.submit = function (image: ImageData, ...args: number[]) {
       if (image.width === 640 && image.height === 480) frames.push(observe(image.data));
       Reflect.apply(put,this,[image,...args]);
     };
-    return {frames,previous,stop: () => {proto.putImageData = put;}};
+    return {frames,previous,stop: () => {proto.submit = put;}};
   });
   await page.locator('#game-canvas').evaluate((canvas,{method,elapsed}) => {
     if (method === 'Enter') canvas.dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',key:'Enter',bubbles:true}));
@@ -389,3 +389,5 @@ test.describe('touch', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

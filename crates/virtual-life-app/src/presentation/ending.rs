@@ -120,6 +120,11 @@ pub(super) fn compose(
 fn summary(f: &mut SceneFrame, st: &Value, rules: &Value) {
     let resource = s(st, "/background");
     let index = sprite(f, "ending-summary-background", resource, 0, 0, 0);
+    f.camera = CameraState::new(format!(
+        "summary/{}",
+        resource.rsplit('/').next().unwrap_or("")
+    ));
+    f.sprites[index].role = Role::Summary;
     let background = &mut f.sprites[index];
     background.transparent = Transparency::Opaque;
     if resource == "cd/data/evaluate/bg/edw05.bmp" {
@@ -337,6 +342,8 @@ fn reincarnation(f: &mut SceneFrame, rules: &Value, ui: &PresentationState) {
         f.required_resources.push(resource.into());
     }
     if let Some(index) = image(f, "ending-choice-background", &rules["background"], 0) {
+        f.camera = CameraState::new("choice");
+        f.sprites[index].role = Role::Backdrop;
         // 00458F99 uses DDBLTFAST_WAIT without a source color key.
         f.sprites[index].transparent = Transparency::Opaque;
     }

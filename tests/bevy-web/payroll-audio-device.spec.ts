@@ -436,7 +436,7 @@ for (const mode of ['frozen-exit', 'early-resume'] as const) test(`public payday
   const source = await prepareSource();
   const errors = await open(page); errorsByPage.set(page, errors);
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   await control(page, '继续游戏'); await control(page, '选择槽位 1');
   const choosing = page.waitForEvent('filechooser'); await control(page, '导入 .n2');
   await (await choosing).setFiles(sourcePath);

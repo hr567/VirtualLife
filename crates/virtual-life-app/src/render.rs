@@ -14,6 +14,7 @@ impl VideoPixels {
     }
 }
 struct VisualScene {
+    camera: CameraState,
     sprites: Vec<SceneSprite>,
     texts: Vec<SceneText>,
     video: Option<VideoPixels>,
@@ -32,6 +33,7 @@ struct VisualScene {
 impl VisualScene {
     fn new(scene: &SceneFrame) -> Self {
         Self {
+            camera: scene.camera.clone(),
             sprites: scene.sprites.clone(),
             texts: scene.texts.clone(),
             video: scene.video.as_ref().map(|video| VideoPixels {
@@ -52,7 +54,8 @@ impl VisualScene {
         }
     }
     fn matches(&self, scene: &SceneFrame) -> bool {
-        self.sprites == scene.sprites
+        self.camera == scene.camera
+            && self.sprites == scene.sprites
             && self.texts == scene.texts
             && match (&self.video, &scene.video) {
                 (Some(before), Some(now)) => before.matches(now),
@@ -174,8 +177,7 @@ pub fn compose_pixels(
     let drew = cache.changed(scene, revision);
     if drew || style != pixels.style {
         pixels.style = style;
-        // Dereference ResMut only on a real redraw so the browser can skip
-        // presenting the unchanged CPU canvas.
+        // Retain the submitted layer list while the visual projection is stable.
         pixels.compose(scene, &mut images);
     }
     if let Some(mut host) = host {
@@ -253,9 +255,12 @@ fn compose_native_load_front(
         if !images.failures.is_empty() {
             return;
         }
-        pixels.rgba = front.rgba;
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            pixels.rgba = front.rgba;
+        }
         pixels.style = front.style;
-        pixels.projection = front.projection;
+        pixels.frame = front.frame;
         pixels.revision = pixels.revision.wrapping_add(1);
     }
     cache.changed(scene, images.revision);

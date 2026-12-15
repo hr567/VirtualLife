@@ -697,7 +697,10 @@ fn ordinary(
             return;
         }
     }
-    image(f, "battle-background", &r["backgrounds"][background], 0);
+    if let Some(i) = image(f, "battle-background", &r["backgrounds"][background], 0) {
+        f.camera = CameraState::new(format!("battle-{background}"));
+        f.sprites[i].role = Role::Backdrop;
+    }
     f.palette = Some(s(&r["backgrounds"][background], "/resource").into());
     for (meta, first, last) in [
         (&r["panels"][2], 142, 161),
@@ -1585,6 +1588,8 @@ fn final_battle(
             0,
         );
         f.sprites.last_mut().unwrap().transparent = Transparency::Opaque;
+        f.camera = CameraState::new("final");
+        f.sprites.last_mut().unwrap().role = Role::Backdrop;
         f.palette = Some(background_resource.into());
         final_health(f, st, rules);
         image(

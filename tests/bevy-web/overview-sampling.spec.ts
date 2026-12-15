@@ -131,7 +131,7 @@ for (const scenario of ['park', 'study', 'social', 'acient', 'play', 'social-neg
     expect(pointerX < 0 || pointerY < 0 || pointerX >= 640 || pointerY >= 480).toBe(true);
     expect(presentation.runtime.overview_frame).toBe(0);
     const canvas = page.locator('#game-canvas');
-    const expectedRenderer = 'canvas2d';
+    const expectedRenderer = 'webgpu';
     await expect(canvas).toHaveAttribute('data-renderer', expectedRenderer);
     await info.attach('verified-renderer', { body: JSON.stringify({ expected: expectedRenderer,
       actual: await canvas.getAttribute('data-renderer') }), contentType: 'application/json' });

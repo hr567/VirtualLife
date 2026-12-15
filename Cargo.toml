@@ -1,9 +1,12 @@
 [workspace]
-members = ["crates/virtual-life-core", "crates/virtual-life-app", "crates/virtual-life-web"]
+members = ["crates/virtual-life-core", "crates/virtual-life-app", "crates/virtual-life-web", "crates/virtual-life-render", "crates/virtual-life-artwork"]
 resolver = "3"
 
 [workspace.dependencies]
 bevy = { version = "=0.20.1", default-features = false }
+swash = "=0.2.10"
+wgpu = { version = "=30.0.1", default-features = false, features = ["webgpu", "wgsl"] }
+bytemuck = { version = "=1.25.2", features = ["derive"] }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
 sha2 = "=0.11.1"

@@ -526,6 +526,7 @@ pub(super) fn button(
     ui: &PresentationState,
 ) {
     if let Some(sp) = button_art(f, id, v, z, ui) {
+        sp.role = Role::Control(label.into());
         let rect = Rect::new(sp.x, sp.y, sp.width.unwrap_or(100), sp.height.unwrap_or(25));
         control(f, id, label, rect, action, &[]);
     }

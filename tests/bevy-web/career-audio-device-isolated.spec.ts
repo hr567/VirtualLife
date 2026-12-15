@@ -353,7 +353,7 @@ for (const mode of ['frozen-exit', 'resume'] as const) test(`isolated career pre
   const source = await prepareSource();
   const errors = await open(page); errorsByPage.set(page, errors);
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   // Both imports use the real file UI; no clock-control helper is involved.
   await control(page, '继续游戏'); await control(page, '选择槽位 1');
   const baseChoosing = page.waitForEvent('filechooser'); await control(page, '导入 .n2');

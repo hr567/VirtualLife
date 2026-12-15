@@ -11,7 +11,7 @@ for (const method of ['mouse', 'touch'] as const) {
   test(`final battle accepts the first ${method} card contact without loading its highlight`, async ({ page }, info) => {
     const errors = await open(page); await freeze(page);
     await importScenario(page, 'final-combat');
-    await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+    await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
     await page.mouse.move(639, 479); await ready(page);
     const before = await diagnostic(page);
     const card = before.controls.find(control => control.id === 'final-card-0' && control.enabled);

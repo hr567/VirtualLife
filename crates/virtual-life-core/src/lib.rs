@@ -35,3 +35,12 @@ pub use engine::{
     FrameStep, GameCommand, GameEffect, GameEffectKind, GameError, GameResponse, GameSession,
     GameSnapshot, Profile,
 };
+
+/// Shared original staggered grid projection, including the one-pixel column correction.
+pub fn chip_center(origin: [i32; 2], size: [i32; 2], column: i32, row: i32) -> [i32; 2] {
+    let col = column + 1;
+    [
+        origin[0] + (size[0] * col).div_euclid(2) - col.div_euclid(2),
+        origin[1] + (size[1] * (row + 1)).div_euclid(2),
+    ]
+}

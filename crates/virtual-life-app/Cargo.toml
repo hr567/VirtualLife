@@ -10,6 +10,7 @@ test-api = []
 web-client = ["bevy/bevy_winit", "bevy/bevy_input_focus", "bevy/keyboard", "bevy/mouse", "bevy/touch", "bevy/bevy_audio", "bevy/wav"]
 
 [dependencies]
+virtual-life-render = { path = "../virtual-life-render" }
 bevy = { workspace = true, features = ["std", "async_executor", "bevy_asset", "bevy_log", "bevy_state"] }
 serde.workspace = true
 serde_json.workspace = true

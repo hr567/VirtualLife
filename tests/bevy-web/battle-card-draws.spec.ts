@@ -184,7 +184,7 @@ async function compareComboCard(page: Page, info: TestInfo, name: string, frameI
   const after = await inspectState(page);
   expect(after.state, 'Combo pixel inspection preserves the exact domain frame').toEqual(before.state);
   const renderer = await page.locator('#game-canvas').getAttribute('data-renderer');
-  expect(renderer).toBe('canvas2d');
+  expect(renderer).toBe('webgpu');
   await info.attach(`${name}-original-combo-card-pixels`, { body: JSON.stringify({
     renderer, publicCapture: publicCaptureEvidence(), originalPixelFixture: comboPixelsPath,
     originalPixelFixtureSha256: sha256(comboPixelsBytes), originalExeSha256: comboPixels.sourceSha256,
@@ -207,7 +207,7 @@ test('public ordinary battle does not draw combo cards before the first original
   expect({ width: background.width, height: background.height }).toEqual({ width: 640, height: 480 });
   expect({ width: card.width, height: card.height }).toEqual({ width: 53, height: 64 });
   const errors = await open(page); await freeze(page); await importScenario(page, captureName);
-  const renderer = 'canvas2d';
+  const renderer = 'webgpu';
 
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', renderer!);
   expect(await battle(page)).toMatchObject({ phase: 'playing', help: false, enemy: 0, background: 6, playerClass: 27,

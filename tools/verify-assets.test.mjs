@@ -81,8 +81,8 @@ test('artifact paths reject traversal, absolute paths, Windows drives and altern
 
 test('startup budgets count all WASM modules and exclude on-demand files', () => {
   const mib = 1024 * 1024;
-  const valid = [['index.html', mib], ['app.wasm', 34 * mib]];
-  assert.equal(checkShell(valid).shellBytes, 35 * mib);
+  const valid = [['index.html', mib], ['app.wasm', 47 * mib]];
+  assert.equal(checkShell(valid).shellBytes, 48 * mib);
   assert.throws(() => checkShell([...valid, ['other.wasm', 2 * mib]]), /budget/);
   assert.throws(() => checkShell([...valid, ['extra.js', 21 * mib]]), /budget/);
   for (const name of ['manual/image.jpg', 'assets/styles/manifest.json', 'assets/game/objects/img']) {

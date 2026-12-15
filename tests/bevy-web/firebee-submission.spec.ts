@@ -160,7 +160,7 @@ for (const positive of [false, true]) test(`Firebee ${positive ? 'one-shot posit
   const media = mediaWitnesses(); run.media = media.evidence;
   await info.attach('unchanged-source-envelope.json', { body: run.source.envelopeJson, contentType: 'application/json' });
   await open(page);
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   expect(new URL(page.url()).hostname).toBe('127.0.0.1'); expect(new URL(page.url()).pathname).toBe('/VirtualLife/');
   expect(await page.evaluate(() => devicePixelRatio)).toBe(1);
   await freeze(page); await importScenario(page, scenarioName); await ready(page);

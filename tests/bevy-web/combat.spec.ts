@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { control, diagnostic, freeze, importScenario, inspectState, open, ready } from './helpers';
 
 test.afterEach(async ({ page }) => {
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
 });
 
 interface BattleSnapshot { pending: { kind: string; game?: string; state?: { phase: string; help: boolean; helpPage: number; pendingHelp?: boolean; pendingHelpNext?: boolean; drawnHelp?: { page: number }; bonusKind: number; bonus?: { valuePhase: number }; reward?: { valuePhase: number } } } | null }

@@ -256,7 +256,7 @@ async function sampleText(page: Page, info: TestInfo, name: string, expectedText
   }
   expect((await inspectState(page)).state, 'Taking the screenshot leaves every saved field and RNG untouched').toEqual(before.state);
   const renderer = await page.locator('#game-canvas').getAttribute('data-renderer');
-  expect(renderer).toBe('canvas2d');
+  expect(renderer).toBe('webgpu');
   await info.attach(name + '-native-text-and-approved-glyphs', { body: JSON.stringify({ renderer,
     route: routePath, routeSha256: sha256(routeBytes), nativeFixture: nativePath, nativeFixtureSha256: sha256(nativeBytes),
     originalExeSha256: native.sourceSha256, nativeEvidence, progression, transparency, expectedText, expectedRgba: [255, 0, 0, 255],
@@ -276,7 +276,7 @@ test('natural god battle draws the old damage on impact and the new damage on th
   const source = sourceEvidence(), original = originalTextEvidence(), transparency = transparentGodStrip();
   const errors = await open(page); await freeze(page); await importScenario(page, route.checkpoint.scenario);
 
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   expect(await battle(page)).toMatchObject({ phase: 'opening', clockMs: 0, showOpening: true, enemy: 8,
     playerClass: 4, background: 3, input: { god: 1, traveling: false, stage: 6 }, enemyDamageFrames: 0 });
   expect((await inspectState(page)).state).toEqual(JSON.parse(route.checkpoint.payload).state);

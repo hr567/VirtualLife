@@ -19,13 +19,13 @@ async function delayAsset(page: Page, id: string): Promise<() => void> {
 }
 
 async function canvasHash(page: Page): Promise<string> {
-  const data = await page.locator('#game-canvas').evaluate(canvas => (canvas as HTMLCanvasElement).toDataURL());
+  const data = await page.locator('#game-canvas').evaluate(canvas => window.__gpuFrames.read((canvas as HTMLCanvasElement)).canvas.toDataURL());
   return createHash('sha256').update(data).digest('hex');
 }
 
 async function canvasIsBlack(page: Page): Promise<boolean> {
   return page.locator('#game-canvas').evaluate(canvas => {
-    const rgba = (canvas as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 640, 480).data;
+    const rgba = window.__gpuFrames.read((canvas as HTMLCanvasElement)).getImageData(0, 0, 640, 480).data;
     return rgba.every((value, index) => value === (index % 4 === 3 ? 255 : 0));
   });
 }
@@ -309,3 +309,5 @@ test('help waits for its panel bitmap before covering the map', async ({ page })
     release();
   }
 });
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

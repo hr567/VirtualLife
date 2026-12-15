@@ -58,7 +58,7 @@ async function captureRankFlip(page: Page, info: TestInfo, before: Reading) {
       await new Promise(resolve => requestAnimationFrame(resolve));
     }
     const snapshot = api.diagnostics.snapshot;
-    const image = document.querySelector<HTMLCanvasElement>('#game-canvas')!.toDataURL();
+    const image = window.__gpuFrames.read(document.querySelector<HTMLCanvasElement>('#game-canvas')!).canvas.toDataURL();
     const { domain, presentationJson } = await api.inspect!();
     return { snapshot, image, domain, presentationJson };
   }, before.snapshot.lastSeq);
@@ -143,7 +143,7 @@ test('competition keeps the rank and transparent money final submissions before 
   await info.attach('competition-source-envelope.json', { body: run.source.envelopeJson, contentType: 'application/json' });
   run.comparisons.push({ label: 'source-money-terminal-evidence', ...money.evidence });
   run.stage = 'real-file-import'; await open(page); await freeze(page);
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   expect(new URL(page.url()).hostname).toBe('127.0.0.1'); expect(new URL(page.url()).pathname).toBe('/VirtualLife/');
   expect(await page.evaluate(() => devicePixelRatio)).toBe(1);
   await importScenario(page, 'competition'); const imported = await raw(page);
@@ -222,3 +222,5 @@ test('competition keeps the rank and transparent money final submissions before 
   soft(run.errors).toEqual([]); soft(run.console.filter(row => row.type === 'error')).toEqual([]);
   unchangedInputs(); run.complete = true; run.stage = 'complete';
 });
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

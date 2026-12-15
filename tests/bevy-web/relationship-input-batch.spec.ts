@@ -47,7 +47,7 @@ test('a relationship answer release on the shared edge checks both rows in order
   await ready(page);
   await page.mouse.down(); await ready(page);
   const prompts = await page.evaluateHandle(() => {
-    const context = document.querySelector<HTMLCanvasElement>('#game-canvas')!.getContext('2d')!;
+    const context = window.__gpuFrames.read(document.querySelector<HTMLCanvasElement>('#game-canvas')!);
     const hashPrompt = (image: ImageData) => {
       let hash = 2166136261;
       for (let y = 371; y < 403; y++) {
@@ -57,16 +57,16 @@ test('a relationship answer release on the shared edge checks both rows in order
       }
       return hash >>> 0;
     };
-    const proto = CanvasRenderingContext2D.prototype;
-    const put = proto.putImageData;
+    const proto = window.__gpuFrames;
+    const put = proto.submit;
     const initial = hashPrompt(context.getImageData(0, 0, 640, 480));
     let first: number | undefined;
-    proto.putImageData = function (image, ...args: number[]) {
+    proto.submit = function (image, ...args: number[]) {
       if (image.width === 640 && image.height === 480) first ??= hashPrompt(image);
       Reflect.apply(put, this, [image, ...args]);
     };
     return { initial, first: () => first, current: () => hashPrompt(context.getImageData(0, 0, 640, 480)),
-      stop: () => { proto.putImageData = put; } };
+      stop: () => { proto.submit = put; } };
   });
   try {
     await page.mouse.up(); await ready(page);
@@ -140,7 +140,7 @@ for (const row of cases) {
       expect(after.state.pending.state.state.contacts).toEqual(before.state.pending.state.state.contacts);
     }
     expect(errors).toEqual([]);
-    await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+    await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   });
 }
 
@@ -233,6 +233,8 @@ for (const row of pointerCases) {
     expect(after.state.rng).toEqual(before.state.rng);
     expect(after.state.pending.state.state.contacts).toEqual(before.state.pending.state.state.contacts);
     expect(errors).toEqual([]);
-    await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+    await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   });
 }
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

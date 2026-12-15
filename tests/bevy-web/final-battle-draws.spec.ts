@@ -574,7 +574,7 @@ test('controlled final battle keeps the submitted hand and powers through real s
   const source = sourceEvidence(), nativeProof = nativeEvidence();
   const imported = expectedImportedState(source.state);
   const errors = await open(page); await freeze(page); await importScenario(page, 'final-combat');
-  const renderer = 'canvas2d';
+  const renderer = 'webgpu';
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', renderer!);
   expect((await inspectState(page)).state, 'Import only removes the three explicitly repaired blocker labels').toEqual(imported);
   const driver = new Driver(page, imported, info);
@@ -608,7 +608,7 @@ test('legacy final battle selection clock starts at the restored original time',
   const historyMode = process.env.PLAYWRIGHT_FINAL_DRAW_HISTORY ?? 'captured';
   expect(['absent', 'captured']).toContain(historyMode);
   const errors = await open(page); await freeze(page); await importScenario(page, 'final-combat');
-  const renderer = 'canvas2d';
+  const renderer = 'webgpu';
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', renderer!);
   expect((await inspectState(page)).state).toEqual(imported);
   const driver = new Driver(page, imported, info);

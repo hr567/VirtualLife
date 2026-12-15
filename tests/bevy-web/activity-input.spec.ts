@@ -5,7 +5,7 @@ import { diagnostic, freeze, importScenario, inspectState, open, ready } from '.
 
 async function openActivity(page: Page): Promise<string[]> {
   const errors = await open(page);
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   return errors;
 }
 
@@ -63,20 +63,20 @@ test('housing arrows and Back act on key release without buying a house', async 
     expect((await panel(page)).selection).toBe(old);
     if (old === 0) {
       const submissions = await page.evaluateHandle(() => {
-        const proto = CanvasRenderingContext2D.prototype;
-        const put = proto.putImageData;
+        const proto = window.__gpuFrames;
+        const put = proto.submit;
         const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
         const hash = (image: ImageData) => image.data.reduce((value, byte) =>
           Math.imul(value ^ byte, 16777619), 2166136261);
         let first: number | undefined;
-        proto.putImageData = function (image, ...args: number[]) {
+        proto.submit = function (image, ...args: number[]) {
           if (image.width === 640 && image.height === 480) first ??= hash(image);
           Reflect.apply(put, this, [image, ...args]);
         };
         return {
           first: () => first,
-          current: () => hash(canvas.getContext('2d')!.getImageData(0, 0, 640, 480)),
-          stop: () => { proto.putImageData = put; },
+          current: () => hash(window.__gpuFrames.read(canvas).getImageData(0, 0, 640, 480)),
+          stop: () => { proto.submit = put; },
         };
       });
       try {
@@ -246,3 +246,5 @@ test('school hover is read only, first click selects and keyboard acts on releas
   expect((await school(page)).phase).toBe('feedback');
   expect(errors).toEqual([]);
 });
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

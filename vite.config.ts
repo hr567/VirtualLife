@@ -54,7 +54,7 @@ function discAssets(): Plugin {
       const manualText = await readFile('public/manual/provenance.json', 'utf8');
       buildHash.update(manualText);
       const buildId = buildHash.digest('hex').slice(0, 16);
-      const initial = shell.filter(file => !file.startsWith('assets/diorama-'));
+      const initial = shell;
       const files = [...new Set(['index.html', ...initial, ...catalogs])];
       await writeFile(path.join(destination, 'shell-files.json'), JSON.stringify(files));
       await writeFile(path.join(destination, 'sw.js'), worker.replace('__BUILD_ID__', buildId));

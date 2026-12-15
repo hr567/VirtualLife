@@ -1,6 +1,4 @@
-// AUDIT36: one FINAL execution per Canvas 2D, workers=1/retries=0.
-// Browser plugin not available. Only real file import and visible controls;
-// controlled domain input is declared in the frozen fixture, never UI steps.
+// Controlled domain fixtures use real file import and visible controls.
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { control, diagnostic, freeze, open, ready } from './helpers';
@@ -131,7 +129,7 @@ async function importEntry(page: Page, info: TestInfo, name: 'source' | 'control
   run.stage = name + '-real-import'; run.domain = undefined;
   await open(page);
 
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   expect(new URL(page.url()).hostname).toBe('127.0.0.1'); expect(new URL(page.url()).pathname).toBe('/VirtualLife/');
   expect(await page.evaluate(() => devicePixelRatio)).toBe(1);
   await freeze(page); await control(page, '继续游戏'); await control(page, '选择槽位 ' + (name === 'source' ? 1 : 2));

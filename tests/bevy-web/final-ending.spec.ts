@@ -120,7 +120,7 @@ function sourceChecks(mode: Mode): Json {
 async function importEntry(page: Page, info: TestInfo, mode: Mode, row: Json): Promise<Reading> {
   const run = runs.get(page)!, entry = row.browserEntry;
   run.errors.push(...await open(page)); page.on('console', message => { if (message.type() === 'error') run.errors.push(message.text()); });
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   expect(new URL(page.url()).hostname).toBe('127.0.0.1'); expect(new URL(page.url()).pathname).toBe('/VirtualLife/');
   expect(await page.evaluate(() => devicePixelRatio)).toBe(1);
   await freeze(page); await control(page, '继续游戏'); await control(page, '选择槽位 1');
@@ -213,11 +213,11 @@ async function blockedInput(page: Page, info: TestInfo, frozen: { pixels: Pixels
 async function cleanup(page: Page, info: TestInfo, terminal: Reading): Promise<void> {
   const run = runs.get(page)!; run.stage = 'cleanup-and-dispose';
   const submissions = await page.evaluateHandle(() => {
-    const prototype = CanvasRenderingContext2D.prototype;
-    const put = prototype.putImageData;
+    const prototype = window.__gpuFrames;
+    const put = prototype.submit;
     const counts: number[] = [];
     let current = -1;
-    prototype.putImageData = function (data, ...args: number[]) {
+    prototype.submit = function (data, ...args: number[]) {
       if (data.width === 640 && data.height === 480) {
         if (current === -1) {
           current = counts.length;
@@ -228,7 +228,7 @@ async function cleanup(page: Page, info: TestInfo, terminal: Reading): Promise<v
       }
       Reflect.apply(put, this, [data, ...args]);
     };
-    return { counts, stop: () => { prototype.putImageData = put; } };
+    return { counts, stop: () => { prototype.submit = put; } };
   });
   const value = await tick(page, 1, 'one-positive-cleanup-pass');
   await ready(page);
@@ -319,3 +319,5 @@ for (const mode of ['loss', 'win'] as const) test(`final ${mode} retains the nat
   }
   unchangedInputs(); soft(run.errors).toEqual([]); run.complete = true; run.stage = 'complete';
 });
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

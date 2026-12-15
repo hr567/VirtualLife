@@ -159,12 +159,13 @@ impl GameSession {
                 .and_then(Value::as_i64)
                 .unwrap_or(0) as i32
         };
-        let col = t.column + 1;
-        let row = t.row + 1;
-        Ok([
-            get("chipOrigin", "x") + (get("chipSize", "width") * col) / 2 - col / 2 - 320,
-            get("chipOrigin", "y") + (get("chipSize", "height") * row) / 2 - 245,
-        ])
+        let [x, y] = crate::chip_center(
+            [get("chipOrigin", "x"), get("chipOrigin", "y")],
+            [get("chipSize", "width"), get("chipSize", "height")],
+            t.column,
+            t.row,
+        );
+        Ok([x - 320, y - 245])
     }
     fn native_position(&self, b: &[u8], offset: usize, id: &str) -> Result<MapPosition, GameError> {
         let map = self.native_map(id)?;

@@ -1,6 +1,6 @@
 # 虚拟人生 · Bevy 网页重制
 
-从 1999 年《虚拟人生》原光盘恢复的浏览器版本。Bevy 应用编译为 WebAssembly，统一管理游戏调度、原版界面、输入、像素合成、音频和资源生命周期，由 Canvas 2D 呈现原版 640×480 画面。游戏状态、随机数和存档在设备本地运行，网站只分发静态文件。
+从 1999 年《虚拟人生》原光盘恢复的浏览器版本。Bevy 应用编译为 WebAssembly，统一管理游戏调度、原版界面、输入、像素合成、音频和资源生命周期，由 Rust 通过 Bevy WebGPU 管线绘制三种画风。游戏状态、随机数和存档在设备本地运行，网站只分发静态文件。
 
 [在线试玩](https://virtual-life.app/) · [项目仓库](https://github.com/hr567/VirtualLife) · [存档说明](docs/storage.md)
 
@@ -33,7 +33,7 @@ pnpm preview
 
 打开 `http://127.0.0.1:4173/VirtualLife/`。开发模式使用 `pnpm dev`；修改 Rust 后需要重新生成 WASM。构建与调试步骤见 [开发说明](docs/development.md)。
 
-请在 HTTPS 或 localhost 环境中打开。所有画风使用同一个可见画布，只有 3D 启用离屏 WebGL 2。Bevy 继续负责游戏调度、窗口输入和音频。手机以横屏操作为宜。
+请在 HTTPS 或 localhost 环境中打开。所有画风需要 WebGPU 并共用同一个可见画布。设备不支持时，可从提示页导出已有存档。Bevy 继续负责游戏调度、窗口输入和音频。手机以横屏操作为宜。
 
 正常构建使用仓库中保存的原始素材、规则目录、影片衍生文件和固定字形图集，不需要光盘、原 EXE、Windows 字体、Ghidra、Python 或 FFmpeg。素材使用 Git LFS，部署产物包含实际文件，浏览器不调用 Git LFS 接口。
 

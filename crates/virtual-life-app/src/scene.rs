@@ -60,6 +60,8 @@ impl Default for Transparency {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SceneSprite {
+    #[serde(skip)]
+    pub role: Role,
     pub id: String,
     pub resource_id: String,
     pub x: i32,
@@ -181,17 +183,7 @@ pub struct SceneText {
     pub edge_palette: bool,
 }
 
-/// Device preference. Never part of a player, a native save or a command.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum GraphicsStyle {
-    #[default]
-    #[serde(rename = "2d")]
-    Original,
-    #[serde(rename = "2dhd")]
-    Hd,
-    #[serde(rename = "3d")]
-    Diorama,
-}
+pub use virtual_life_render::{CameraState, GraphicsStyle, Role};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum UiAction {
@@ -358,6 +350,8 @@ pub enum SceneRequest {
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct SceneFrame {
+    #[serde(skip)]
+    pub camera: CameraState,
     pub key: String,
     pub sprites: Vec<SceneSprite>,
     pub texts: Vec<SceneText>,

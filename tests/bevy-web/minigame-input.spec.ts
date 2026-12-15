@@ -21,7 +21,7 @@ async function setup(page: Page, game: string): Promise<string[]> {
   await freeze(page); await importScenario(page, `activity-minigame-${game}-ready`);
   await page.locator('#game-canvas').focus(); await ready(page);
   expect((await state(page)).phase).toBe('ready');
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   return errors;
 }
 async function advanceUntil(page: Page, condition: 'memorize' | 'choose' | 'nextRound' | 'rewardCounter' | 'complete' | 'armour', frameMs: number, limit = 600): Promise<void> {

@@ -30,12 +30,12 @@ test.describe('system menu frame transitions', () => {
     });
 
     const canvas = page.locator('#game-canvas');
-    const snapshot = () => canvas.evaluate(element => (element as HTMLCanvasElement).toDataURL());
+    const snapshot = () => canvas.evaluate(element => window.__gpuFrames.read((element as HTMLCanvasElement)).canvas.toDataURL());
     const submissions = await page.evaluateHandle(() => {
-      const prototype = CanvasRenderingContext2D.prototype;
-      const put = prototype.putImageData;
+      const prototype = window.__gpuFrames;
+      const put = prototype.submit;
       const frames: number[] = [];
-      prototype.putImageData = function (image: ImageData, ...args: number[]) {
+      prototype.submit = function (image: ImageData, ...args: number[]) {
         if (image.width === 640 && image.height === 480 && args.length === 2) {
           const pixels = new Uint32Array(image.data.buffer, image.data.byteOffset, 640 * 480);
           let nonblack = 0;
@@ -44,7 +44,7 @@ test.describe('system menu frame transitions', () => {
         }
         Reflect.apply(put, this, [image, ...args]);
       };
-      return { frames, stop: () => { prototype.putImageData = put; } };
+      return { frames, stop: () => { prototype.submit = put; } };
     });
     const press = async (id: string) => {
       const button = (await diagnostic(page)).controls.find(control => control.id === id && control.enabled);
@@ -76,7 +76,7 @@ test.describe('system menu frame transitions', () => {
       expect(menuFrames.length).toBeGreaterThan(0);
       expect(menuFrames.every(count => count > 250_000)).toBe(true);
       const backPixels = await canvas.evaluate((element, rect) =>
-        Array.from((element as HTMLCanvasElement).getContext('2d')!.getImageData(rect.x, rect.y, rect.width, rect.height).data), back);
+        Array.from(window.__gpuFrames.read((element as HTMLCanvasElement)).getImageData(rect.x, rect.y, rect.width, rect.height).data), back);
       expect(Buffer.from(backPixels).equals(expectedBack)).toBe(false);
 
       await press('options-back');
@@ -108,12 +108,12 @@ test.describe('system menu frame transitions', () => {
     await ready(page);
 
     const trace = await page.evaluateHandle(() => {
-      const prototype = CanvasRenderingContext2D.prototype;
-      const submit = prototype.putImageData;
+      const prototype = window.__gpuFrames;
+      const submit = prototype.submit;
       const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
       const hud = { x: 540, y: 389, width: 100, height: 91 };
       let first: number[] | undefined;
-      prototype.putImageData = function (image: ImageData, ...args: number[]) {
+      prototype.submit = function (image: ImageData, ...args: number[]) {
         Reflect.apply(submit, this, [image, ...args]);
         if (image.width !== 640 || image.height !== 480 || args.length !== 2 || first) return;
         first = [];
@@ -125,9 +125,9 @@ test.describe('system menu frame transitions', () => {
       return {
         sample: () => ({
           first,
-          settled: Array.from(canvas.getContext('2d')!.getImageData(hud.x, hud.y, hud.width, hud.height).data),
+          settled: Array.from(window.__gpuFrames.read(canvas).getImageData(hud.x, hud.y, hud.width, hud.height).data),
         }),
-        stop: () => { prototype.putImageData = submit; },
+        stop: () => { prototype.submit = submit; },
       };
     });
     try {
@@ -233,7 +233,7 @@ test('in-game exit confirmation advances both Back animations on its own clock',
       if (elapsed) await advanceMenuTime(page, elapsed);
       expect((await inspectState(page)).presentation.runtime.options_frames).toEqual([frame, frame]);
       const pixels = await canvas.evaluate(el =>
-        Array.from((el as HTMLCanvasElement).getContext('2d')!.getImageData(532, 355, 35, 52).data).join(','));
+        Array.from(window.__gpuFrames.read((el as HTMLCanvasElement)).getImageData(532, 355, 35, 52).data).join(','));
       if (seen.has(pixels)) expect(pixels).toBe(previous);
       else expect(pixels).not.toBe(previous);
       seen.add(pixels);
@@ -404,3 +404,5 @@ test('in-game exit Back and No preserve progress and return to the original syst
   expect((await diagnostic(page)).screen).toBe('Options');
   expect((await diagnostic(page)).snapshot).toEqual(before);expect(errors).toEqual([]);
 });
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

@@ -301,7 +301,7 @@ async function start(page: Page, kind: Kind): Promise<{ driver: Driver; errors: 
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await freeze(page); await importScenario(page, sources[kind].scenario);
   expect((await inspect(page)).state, 'Import the exact natural payload without state, clock, RNG or checksum edits').toEqual(source.state);
-  const renderer = 'canvas2d';
+  const renderer = 'webgpu';
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', renderer!);
   return { driver: new Driver(page, kind, source.state, native), errors,
     evidence: { source: source.evidence, native: native.evidence, renderer,

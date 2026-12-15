@@ -61,7 +61,7 @@ for (const scenario of ['map-seed-1', 'map-desert']) {
     const errors = await open(page);
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     await freeze(page); await importScenario(page, scenario); await page.mouse.move(639, 479); await ready(page);
-    const expected = 'canvas2d';
+    const expected = 'webgpu';
     await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', expected);
     const actual = await page.locator('#game-canvas').getAttribute('data-renderer');
     await info.attach('verified-renderer', { body: JSON.stringify({ expected, actual }), contentType: 'application/json' });

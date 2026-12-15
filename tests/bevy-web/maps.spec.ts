@@ -23,10 +23,10 @@ for (const mapId of ['acient', 'business', 'desert', 'lost', 'park', 'play', 'so
     expect(expected).toMatchObject({ mapId, phase: 'playing', pending: null });
     expect(expected.player).not.toBeNull();
     const errors = await open(page);
-    const renderer = 'canvas2d';
+    const renderer = 'webgpu';
     await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', renderer);
     const actual = await page.locator('#game-canvas').getAttribute('data-renderer');
-    expect(actual).toBe('canvas2d');
+    expect(actual).toBe('webgpu');
     await info.attach('verified-renderer', { body: JSON.stringify({ expected: renderer, actual }), contentType: 'application/json' });
     await freeze(page); await importScenario(page, `map-${mapId}`);
     const state = await diagnostic(page);

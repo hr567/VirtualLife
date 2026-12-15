@@ -44,10 +44,10 @@ async function firstPaint(
 ) {
   const paint = await page.evaluateHandle(tab => {
     const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
-    const proto = CanvasRenderingContext2D.prototype;
-    const put = proto.putImageData;
+    const proto = window.__gpuFrames;
+    const put = proto.submit;
     let first: Uint8ClampedArray | undefined;
-    proto.putImageData = function (image, ...args: number[]) {
+    proto.submit = function (image, ...args: number[]) {
       if (image.width === 640 && image.height === 480) {
         first ??= image.data.slice();
       }
@@ -56,7 +56,7 @@ async function firstPaint(
     return {
       painted: () => first !== undefined,
       compare: () => {
-        const current = canvas.getContext('2d')!.getImageData(0, 0, 640, 480).data;
+        const current = window.__gpuFrames.read(canvas).getImageData(0, 0, 640, 480).data;
         const firstTab: number[] = [];
         let changedOutsideTab = 0;
         for (let y = 0; y < 480; y++) {
@@ -72,7 +72,7 @@ async function firstPaint(
         }
         return { changedOutsideTab, firstTab };
       },
-      stop: () => { proto.putImageData = put; },
+      stop: () => { proto.submit = put; },
     };
   }, tab);
   try {
@@ -96,7 +96,7 @@ async function openShop(page: Page): Promise<string[]> {
   await clickId(page, 'native-item-enter');
   expect((await panel(page)).phase).toBe('menu');
   expect((await snapshot(page)).nativeView.kind).toBe('itemShop');
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   return errors;
 }
 
@@ -296,3 +296,5 @@ test('item-shop insufficient funds uses the original timed message and a failed 
   expect(await snapshot(page)).toEqual(repeated);
   expect(errors).toEqual([]);
 });
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

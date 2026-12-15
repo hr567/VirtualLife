@@ -7,8 +7,8 @@ import { pathToFileURL } from 'node:url';
 const LFS_HEADER = 'version https://git-lfs.github.com/spec/v1';
 const LIMIT = 1_000_000_000;
 const MIB = 1024 * 1024;
-const SHELL_LIMIT = 55 * MIB;
-const WASM_LIMIT = 35 * MIB;
+const SHELL_LIMIT = 64 * MIB;
+const WASM_LIMIT = 48 * MIB;
 
 export function checkShell(sizes) {
   let shellBytes = 0, wasmBytes = 0;
@@ -65,13 +65,13 @@ async function walk(root, relative = '') {
 export async function verifyStyles(root) {
   const read = async relative => JSON.parse(await readFile(localPath(root,relative),'utf8'));
   const styles=await read('assets/styles/manifest.json');
-  if(styles.version!==1 || !styles.resources || !Array.isArray(styles.objects)) throw new Error('Unsupported style catalog');
+  if(styles.version!==2 || !styles.resources || !Array.isArray(styles.objects)) throw new Error('Unsupported style catalog');
   const byHash=new Map();
   for(const object of styles.objects) {
     const {sha256,bytes,path:relative}=object;
     if(!/^[a-f0-9]{64}$/.test(sha256) || byHash.has(sha256)
       || !relative.startsWith('assets/styles/objects/'+sha256.slice(0,2)+'/'+sha256+'.')
-      || !/\.(json|glb|webp)$/.test(relative)) throw new Error('Invalid style address '+relative);
+      || !/\.(json|glb|webp|mask)$/.test(relative)) throw new Error('Invalid style address '+relative);
     const file=localPath(root,relative);
     if(!bytes || (await fileInfo(file)).size!==bytes || await hashFile(file)!==sha256) {
       throw new Error('Invalid style bytes '+relative);
@@ -89,10 +89,6 @@ export async function verifyStyles(root) {
   const maps=(await read('assets/catalog/maps.json')).maps;
   if(maps.length!==8 || !names.has('paving')) throw new Error('Missing world geometry');
   for(const map of maps) {
-    for(const tile of map.backgroundTiles){
-      const [id,x,y]=styles.tiles[tile.resourceId]??[];
-      if(id!==map.id || x!==tile.x || y!==tile.y) throw new Error('Invalid tile anchor '+tile.resourceId);
-    }
     const layout=await read(resolve('map/'+map.id,'json'));
     if(layout.id!==map.id || layout.ground.length*8!==map.dimensions.height
       || layout.ground.some(row=>row.length*8!==map.dimensions.width || /[^ ~.#]/.test(row))
@@ -103,14 +99,24 @@ export async function verifyStyles(root) {
           || y!==map.chipOrigin.y+Math.floor(map.chipSize.height*(row+1)/2) || id!==eventId;
       })) throw new Error('Invalid model or event position on '+map.id);
   }
-  const stages=(await read('assets/catalog/rules.json')).battle.rendering.backgrounds;
-  for(const id of ['install/bmp/pm0201.bmp',...maps.find(m=>m.id==='park').backgroundTiles.map(t=>t.resourceId),
-    'install/gbs/gbs01.bmp','install/fistgame/back.bmp','install/gas/gas01.bmp','install/fire/yao4.bmp',
-    ...stages.map(s=>s.resource)]) for(const scale of [2,4]) resolve(id+'/'+scale,'webp');
+  const rules=await read('assets/catalog/rules.json');
+  const events=(await read('assets/catalog/events.json')).backgrounds.records.map(r=>'event/'+r.text.toLowerCase());
+  const summaries=rules.endingSummary.backgrounds.flat().map(s=>'summary/'+s.split('/').at(-1));
+  const stages=rules.battle.rendering.backgrounds.map((_,i)=>'battle-'+i);
+  if(new Set(events).size!==114 || new Set(summaries).size!==52 || stages.length!==9) throw new Error('Unexpected scene count');
+  resolve('font','mask'); resolve('art/props','webp');
+  const scenes=[...maps.map(m=>m.id),...stages,...events,...summaries,'menu','options','main-options','profile','choice','final',
+    'tracking','gas','hammer','fist','fire','firebee','spiritSlots'];
+  for(const id of scenes){
+    resolve('art/'+id,'webp');
+    const layout=await read(resolve('map/'+id,'json'));
+    if(layout.id!==id || !layout.props?.length || layout.props.some(([name,...pose])=>!names.has(name)||pose.length!==4||!pose.every(Number.isFinite))) throw new Error('Invalid model for '+id);
+    if(id.includes('/') && (!Number.isInteger(layout.place)||layout.variant!==(id.startsWith('event/')?events:summaries).indexOf(id))) throw new Error('Invalid variant '+id);
+  }
   for(const id of Object.keys(styles.resources)) {
     if(!byHash.has(styles.resources[id].sha256)) throw new Error('Unresolved style resource '+id);
   }
-  return {objects:byHash.size,maps:maps.length,models:names.size,events:maps.reduce((n,m)=>n+m.chips.length,0)};
+  return {objects:byHash.size,scenes:scenes.length,variants:events.length+summaries.length,maps:maps.length,models:names.size,events:maps.reduce((n,m)=>n+m.chips.length,0)};
 }
 
 export async function verifyAssets(root, { published = false, cloud = false } = {}) {

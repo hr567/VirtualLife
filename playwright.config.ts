@@ -1,3 +1,4 @@
+import { browserOptions } from './tests/bevy-web/browser.ts';
 import { defineConfig } from '@playwright/test';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,8 +15,7 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL,
-    launchOptions: process.env.PLAYWRIGHT_EXECUTABLE_PATH
-      ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : {},
+    launchOptions: browserOptions,
     viewport: { width: 1100, height: 820 },
     channel: process.env.PLAYWRIGHT_CHANNEL,
     screenshot: 'only-on-failure',

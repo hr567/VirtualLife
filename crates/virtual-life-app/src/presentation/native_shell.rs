@@ -219,7 +219,10 @@ pub(super) fn main_options(f: &mut SceneFrame, ui: &PresentationState) {
     f.blank_while_loading = true;
     f.sampled_mouse_release = true;
     let r = &data()["mainOptions"];
-    image(f, "main-options-background", &r["background"], 0);
+    if let Some(i) = image(f, "main-options-background", &r["background"], 0) {
+        f.camera = CameraState::new("main-options");
+        f.sprites[i].role = Role::Backdrop;
+    }
     f.palette = r["background"]["resource"].as_str().map(str::to_owned);
     let chosen = ui.profile["_lengthPreset"].as_u64().unwrap_or(150);
     for (index, v) in a(r, "/buttons").iter().enumerate() {

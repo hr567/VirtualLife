@@ -77,7 +77,7 @@ async function observe(page: Page, running: boolean, skipTailSamples = false): P
 test('tracking feedback keeps playing into the next round while its ambient buffer resumes', async ({ page }, info) => {
   const errors = await open(page);
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   await importScenario(page, 'activity-minigame-tracking-choose');
   await observe(page, false, true);
   const target = ((await diagnostic(page)).snapshot.pending as any).state.target as number;
@@ -144,7 +144,7 @@ for (const sample of [
   test(`${sample.name} keeps the same actual player after its domain sound event clears`, async ({ page }, info) => {
     const errors = await open(page);
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-    await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+    await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
     // Capture import as well: the running launch is a natural animation cue.
     await observe(page, sample.control === null);
     await importScenario(page, sample.scenario);

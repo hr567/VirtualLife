@@ -8,7 +8,7 @@ const files=await readdir(root,{recursive:true});
 const scenes={
   'map-park':'公园', 'map-study':'校园', 'map-social':'都市', 'map-business':'商业区',
   'map-acient':'古代', 'map-desert':'沙漠', 'map-play':'游乐场', 'map-lost':'小镇',
-  'activity-battle-ordinary-playing':'普通战斗', 'activity-battle-final-playing':'最终战斗',
+  'activity-battle-ordinary-playing':'普通战斗', 'final-combat':'最终战斗',
   'activity-minigame-tracking-choose':'五物追踪', 'activity-minigame-hammer-playing':'打地鼠',
   'activity-minigame-gas-playing':'捕鱼', 'activity-minigame-fist-playing':'拳击',
   'activity-minigame-fire-playing':'钻木取火', 'activity-minigame-firebee-playing':'飞行',

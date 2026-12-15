@@ -235,7 +235,7 @@ const titles: Record<Mode, string> = {
 for (const mode of ['resume', 'timeout', 'skip'] as const) test(titles[mode], async ({ page }) => {
   const errors = await open(page); errorsByPage.set(page, errors);
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
   expect((await diagnostic(page)).screen).toBe('Menu');
   await observe(page, mode);
   await importScenario(page, sourceName);

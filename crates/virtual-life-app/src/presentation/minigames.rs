@@ -17,6 +17,46 @@ fn bmp(
     }
     i
 }
+struct Playfield {
+    scene: &'static str,
+    folder: &'static str,
+    artwork: [&'static str; 2],
+    origin: (i32, i32),
+}
+impl Playfield {
+    fn draw(&self, f: &mut SceneFrame, show_board: bool, shake: i32, crop: Option<Rect>) {
+        f.camera = CameraState::new(self.scene);
+        let [background, board] = self.artwork;
+        for (part, file, x, y, z, role, source) in [
+            ("background", background, 0, shake, 0, Role::Backdrop, crop),
+            (
+                "board",
+                board,
+                self.origin.0,
+                self.origin.1 + shake,
+                1,
+                Role::Board,
+                None,
+            ),
+        ]
+        .into_iter()
+        .take(1 + usize::from(show_board))
+        {
+            let index = bmp(
+                f,
+                &format!("{}-{part}", self.scene),
+                self.folder,
+                file,
+                x,
+                y,
+                z,
+                source,
+            );
+            f.sprites[index].transparent = Transparency::Opaque;
+            f.sprites[index].role = role;
+        }
+    }
+}
 fn flc(
     f: &mut SceneFrame,
     id: &str,
@@ -139,25 +179,6 @@ pub(super) fn compose(
         );
         f.controls.last_mut().unwrap().native_held = true;
     }
-    for sp in &mut f.sprites {
-        if [
-            "tracking-background",
-            "tracking-board",
-            "hammer-background",
-            "hammer-board",
-            "fist-background",
-            "fist-board",
-            "gas-background",
-            "gas-board",
-            "fire-background",
-            "fire-board",
-            "firebee-background",
-        ]
-        .contains(&sp.id.as_str())
-        {
-            sp.transparent = Transparency::Opaque;
-        }
-    }
     f.tick = Some(json!({"type":"minigameTick"}));
 }
 
@@ -261,12 +282,17 @@ fn tracking(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value, ui: &Presentat
         );
     }
     f.requests.push(SceneRequest::CursorHidden(true));
-    bmp(f, "tracking-background", "gbs", "bg02", 0, 0, 0, None);
+    Playfield {
+        scene: "tracking",
+        folder: "gbs",
+        artwork: ["bg02", "gbs01"],
+        origin: (101, 51),
+    }
+    .draw(f, phase != "reward", 0, None);
     if phase == "reward" {
         bonus_at(f, "alie", &st["reward"], ui.scene_ms);
         return;
     }
-    bmp(f, "tracking-board", "gbs", "gbs01", 101, 51, 1, None);
     bmp(f, "tracking-goal", "gbs", "yi", 0, 172, 3, None);
     for round in 0..3 {
         // The original commits a round's marker only after its feedback finishes.
@@ -600,8 +626,13 @@ fn tracking_sound(f: &mut SceneFrame, _st: &Value, phase: &str) {
 }
 fn hammer(f: &mut SceneFrame, st: &Value, ui: &PresentationState) {
     let phase = s(st, "/phase");
-    bmp(f, "hammer-background", "hammer", "pattern", 0, 0, 0, None);
-    bmp(f, "hammer-board", "hammer", "bk", 102, 59, 1, None);
+    Playfield {
+        scene: "hammer",
+        folder: "hammer",
+        artwork: ["pattern", "bk"],
+        origin: (102, 59),
+    }
+    .draw(f, true, 0, None);
     if matches!(phase, "ready" | "playing") {
         // A newly exposed target or hit must not interrupt live input while its art loads.
         f.required_resources.extend(
@@ -794,8 +825,13 @@ fn loss_y(frame: i32) -> i32 {
 }
 fn fist(f: &mut SceneFrame, st: &Value) {
     let phase = s(st, "/phase");
-    bmp(f, "fist-background", "fistgame", "fistbg", 0, 0, 0, None);
-    bmp(f, "fist-board", "fistgame", "back", 101, 51, 1, None);
+    Playfield {
+        scene: "fist",
+        folder: "fistgame",
+        artwork: ["fistbg", "back"],
+        origin: (101, 51),
+    }
+    .draw(f, true, 0, None);
     if phase != "ready" {
         let i = flc(
             f,
@@ -975,12 +1011,17 @@ fn gas(f: &mut SceneFrame, st: &Value) {
         // The constructor's music buffer lives until 00426150, including bonus.
         sound(f, "gas-music", "install/sound/gb/gbsb07.wav", true, 0);
     }
-    bmp(f, "gas-background", "gas", "bg01", 0, 0, 0, None);
+    Playfield {
+        scene: "gas",
+        folder: "gas",
+        artwork: ["bg01", "gas01"],
+        origin: (101, 51),
+    }
+    .draw(f, phase != "reward", 0, None);
     if phase == "reward" {
         bonus_at(f, "bear", &st["reward"], n(st, "/clockMs") as u64);
         return;
     }
-    bmp(f, "gas-board", "gas", "gas01", 101, 51, 1, None);
     let an = &st["animations"];
     if phase == "ready" || phase == "help" {
         if phase == "ready" {
@@ -1285,7 +1326,13 @@ pub(super) fn valid_firebee_frame(cue: &NativeCue) -> bool {
 
 fn firebee(f: &mut SceneFrame, st: &Value) {
     let phase = s(st, "/phase");
-    bmp(f, "firebee-background", "firebee", "bg06", 0, 0, 0, None);
+    Playfield {
+        scene: "firebee",
+        folder: "firebee",
+        artwork: ["bg06", "back"],
+        origin: (103, 66),
+    }
+    .draw(f, phase != "reward", 0, None);
     // 00446C7C calls the reward counter before 00446CDB destroys its sounds.
     sound(f, "firebee-music", "install/sound/gb/gbsg01.wav", true, 0);
     sound(f, "firebee-engine", "install/sound/gb/gbsg09.wav", true, 0);
@@ -1293,7 +1340,6 @@ fn firebee(f: &mut SceneFrame, st: &Value) {
         bonus_at(f, "fly", &st["reward"], n(st, "/clockMs") as u64);
         return;
     }
-    bmp(f, "firebee-board", "firebee", "back", 103, 66, 1, None);
     for (i, enemy) in a(st, "/drawnEnemies").iter().enumerate() {
         let row = n(enemy, "/row");
         let name = if row == 15 {
@@ -1434,8 +1480,13 @@ fn fire(f: &mut SceneFrame, st: &Value) {
     const BACKGROUND_SPLIT: i32 = 416;
     if !b(st, "/lossAnimation") && !b(st, "/lossBanner") {
         let upper = (phase != "ready").then(|| Rect::new(0, 0, 640, BACKGROUND_SPLIT as u32));
-        bmp(f, "fire-background", "fire", "yao7", 0, shake, 0, upper);
-        bmp(f, "fire-board", "fire", "yao4", 104, 69 + shake, 1, None);
+        Playfield {
+            scene: "fire",
+            folder: "fire",
+            artwork: ["yao7", "yao4"],
+            origin: (104, 69),
+        }
+        .draw(f, true, shake, upper);
     }
     if b(st, "/lossBanner") {
         bmp(
@@ -1718,6 +1769,7 @@ pub(crate) fn prepare_spirit_slot_palette(
 }
 
 fn slots(f: &mut SceneFrame, c: &SceneContent<'_>, st: &Value) {
+    f.camera = CameraState::new("spiritSlots");
     let spirit = n(st, "/spirit");
     let name = if spirit == 2 {
         if b(st, "/positiveMoney") { "l1" } else { "l2" }

@@ -94,7 +94,7 @@ test('a delayed competition page keeps the complete front and one input batch co
     const status = page.getByRole('status').filter({ hasText: '正在准备下一幕' });
     await expect(status).toBeVisible();
     const retained = await page.locator('#game-canvas').evaluate((canvas: HTMLCanvasElement) => {
-      const pixels = canvas.getContext('2d')!.getImageData(0, 0, 640, 320).data;
+      const pixels = window.__gpuFrames.read(canvas).getImageData(0, 0, 640, 320).data;
       let visible = 0;
       for (let i = 0; i < pixels.length; i += 4) visible += Number(Boolean(pixels[i]! | pixels[i + 1]! | pixels[i + 2]!));
       return visible;
@@ -141,7 +141,7 @@ for (const fixture of ['activity-minigame-tracking-summary', 'activity-minigame-
     const errors = await open(page); await freeze(page);
     await importScenario(page, fixture);
     const colors = await page.locator('#game-canvas').evaluate((canvas: HTMLCanvasElement) => {
-      const context = canvas.getContext('2d')!;
+      const context = window.__gpuFrames.read(canvas);
       return [219, 295, 371].map(x => {
         const pixels = context.getImageData(x, 422, 41, 41).data;
         let pink = 0;
@@ -184,7 +184,7 @@ test('the reading panel displays the tail of long mission text and confirms exac
   await expect.poll(current).toBe(pages[0]);
   const canvas = page.locator('#game-canvas');
   const readTail = () => canvas.evaluate((target: HTMLCanvasElement) => {
-    const pixels = target.getContext('2d')!.getImageData(80, 404, 480, 20).data;
+    const pixels = window.__gpuFrames.read(target).getImageData(80, 404, 480, 20).data;
     let ink = 0;
     for (let i = 0; i < pixels.length; i += 4) {
       if (pixels[i] === 255 && pixels[i + 1] === 249 && pixels[i + 2] === 236) ink++;
@@ -278,7 +278,7 @@ test('the map shows the current school stage and employment title in the same st
     expect((await diagnostic(page)).snapshot.life).toMatchObject(life);
     const canvas = page.locator('#game-canvas');
     const whitePixels = await canvas.evaluate((target: HTMLCanvasElement) => {
-      const rgba = target.getContext('2d')!.getImageData(545, 187, 83, 19).data;
+      const rgba = window.__gpuFrames.read(target).getImageData(545, 187, 83, 19).data;
       let count = 0;
       for (let i = 0; i < rgba.length; i += 4) {
         if (rgba[i] === 255 && rgba[i + 1] === 255 && rgba[i + 2] === 255) count++;
@@ -304,12 +304,12 @@ test('a promoted career shows two star frames and the mastery art covers the map
   }
   expect((await state()).sequence?.cues[0]?.kind).toBe('mastered');
   const overlap = await canvas.evaluate((target: HTMLCanvasElement) =>
-    [...target.getContext('2d')!.getImageData(330, 13, 1, 1).data].slice(0, 3));
+    [...window.__gpuFrames.read(target).getImageData(330, 13, 1, 1).data].slice(0, 3));
   expect(overlap).toEqual([107, 82, 41]);
   await canvas.screenshot({ path: info.outputPath('mastery-above-map-statistics.png') });
   expect((await diagnostic(page)).snapshot.life).toMatchObject({ profession: 0, professionLevel: 5 });
   const star = () => canvas.evaluate((target: HTMLCanvasElement) =>
-    [...target.getContext('2d')!.getImageData(534, 188, 20, 17).data]);
+    [...window.__gpuFrames.read(target).getImageData(534, 188, 20, 17).data]);
   const first = await star();
   await advancePresentationFrame(page, 251);
   expect(await star()).not.toEqual(first);
@@ -326,7 +326,7 @@ test('the career intro retains its clothing colors and an unavailable preview sh
   expect((await intro())?.frame).toBe(2);
   const canvas = page.locator('#game-canvas');
   expect(await canvas.evaluate((target: HTMLCanvasElement) =>
-    [...target.getContext('2d')!.getImageData(521, 275, 1, 1).data].slice(0, 3))).toEqual([132, 132, 115]);
+    [...window.__gpuFrames.read(target).getImageData(521, 275, 1, 1).data].slice(0, 3))).toEqual([132, 132, 115]);
   await canvas.screenshot({ path: info.outputPath('career-intro-colors.png') });
   await canvas.focus();
   await page.keyboard.down('Enter');
@@ -351,7 +351,7 @@ test('the map buttons give visual feedback during dice movement without changing
   await expect.poll(async () => Boolean(await pose())).toBe(true);
   const canvas = page.locator('#game-canvas');
   const crop = () => canvas.evaluate((target: HTMLCanvasElement) =>
-    Array.from(target.getContext('2d')!.getImageData(480, 247, 130, 30).data).join(','));
+    Array.from(window.__gpuFrames.read(target).getImageData(480, 247, 130, 30).data).join(','));
   await page.mouse.move(540, 235);
   await ready(page);
   const ordinary = await crop();
@@ -369,3 +369,5 @@ test('the map buttons give visual feedback during dice movement without changing
   expect((await diagnostic(page)).controls.some(control => control.id === 'hud-0' && control.enabled)).toBe(false);
   expect(errors).toEqual([]);
 });
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

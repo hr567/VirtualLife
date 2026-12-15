@@ -32,7 +32,7 @@ for (const phase of ['preview', 'allocate']) {
   test('allocation ' + phase + ' retains both animated confirmation states through hover and accepts release', async ({ page }, info) => {
     const errors = await openGame(page); await freeze(page); await importScenario(page, 'activity-native-allocation-preview');
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-    await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'canvas2d');
+    await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');
     if (phase === 'allocate') {
       await control(page, '确定');
       await control(page, '自动分配');
@@ -112,7 +112,7 @@ test('disabled allocation confirmation holds its current frame until the next en
   await ready(page);
   const enabled = async () => (await diagnostic(page)).controls.find(c => c.id === 'allocation-confirm')?.enabled;
   const confirmation = async () => Buffer.from(await page.locator('#game-canvas').evaluate((canvas: HTMLCanvasElement) =>
-    Array.from(canvas.getContext('2d')!.getImageData(326, 300, 62, 62).data)));
+    Array.from(window.__gpuFrames.read(canvas).getImageData(326, 300, 62, 62).data)));
   const first = await confirmation();
   expect(await enabled()).toBe(false);
   for (let i = 0; i < 4; i++) {
@@ -196,11 +196,11 @@ test.describe('allocation background loading', () => {
       await importScenario(page, 'activity-native-allocation-preview');
       const canvas = page.locator('#game-canvas');
       const panelPixel = () => canvas.evaluate((element: HTMLCanvasElement) =>
-        Array.from(element.getContext('2d')!.getImageData(199, 100, 1, 1).data).slice(0, 3));
+        Array.from(window.__gpuFrames.read(element).getImageData(199, 100, 1, 1).data).slice(0, 3));
       const confirm = (await diagnostic(page)).controls.find(control => control.id === 'allocation-confirm')!;
       const { x, y, width, height } = confirm.bounds;
       const buttonEdge = async () => Buffer.from(await canvas.evaluate((element: HTMLCanvasElement, { x, y, height }) =>
-        Array.from(element.getContext('2d')!.getImageData(x, y, 20, height).data), { x, y, height }));
+        Array.from(window.__gpuFrames.read(element).getImageData(x, y, 20, height).data), { x, y, height }));
       const before = (await inspectState(page)).state;
       expect(await panelPixel()).toEqual([222, 107, 41]);
       await page.mouse.move(x + width / 2, y + height / 2);
@@ -228,3 +228,5 @@ test.describe('allocation background loading', () => {
   });
 });
 
+
+test.beforeEach(async ({page}) => { await page.addInitScript({path:"tests/bevy-web/gpu-probe.js"}); });

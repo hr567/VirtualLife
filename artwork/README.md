@@ -30,6 +30,10 @@ Redraw this 2x2 atlas of 4 separate landscape game background paintings in high 
 
 ## 三维场景
 
-`miniatures.mjs` 是原创模型源文件，使用向上的 Y 轴，以逻辑像素为单位。构建流程合并各面颜色并导出 GLB。地图布置由各自的地块表生成，绝不使用游戏随机流。
+Rust 模型与地图生成器在 [virtual-life-artwork](../crates/virtual-life-artwork/src/main.rs)，以逻辑像素为单位，Y 轴向上。布置过程不消耗游戏随机数。
 
 运行 `node tools/build-graphics.mjs` 可单独在 `.cache/styles` 生成供浏览器校验和加载的画质包。
+
+## 新增图集与道具
+
+校园、旅行、场所和舞台图集由内置 imagegen 生成，详见[提示词](prompts.md)。catalog.json 记录文件、列数、行数和格子序号。themes.json 按事件和职业配置地点。keepsakes.svg 是手工绘制的十二格道具，构建后按需读取。

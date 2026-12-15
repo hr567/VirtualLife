@@ -157,7 +157,7 @@ test('public ordinary battle keeps constructed portrait indices throughout the f
   test.setTimeout(180_000);
   publicCaptureEvidence();
   const errors = await open(page); await freeze(page); await importScenario(page, captureName);
-  const renderer = 'canvas2d';
+  const renderer = 'webgpu';
 
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', renderer!);
   const initial = await battle(page);

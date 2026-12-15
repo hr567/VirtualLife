@@ -14,6 +14,9 @@
 | Rust 直接依赖 | 冻结版本 |
 |---|---|
 | bevy | 0.20.1 |
+| bytemuck | 1.25.2 |
+| wgpu | 30.0.1 |
+| swash | 0.2.10 |
 | serde | 1.0.229 |
 | serde_json | 1.0.154 |
 | sha2 | 0.11.1 |
@@ -24,11 +27,7 @@
 | js-sys | 0.3.106 |
 | web-sys | 0.3.106 |
 
-上述版本在冻结日与 crates.io 未撤回、非预发布的最新稳定版本核对。除 `encoding_rs` 由 core 与 app crate 直接声明同一固定版本外，版本集中在 workspace dependencies；各 crate 通过 `workspace = true` 共享。Bevy 关闭默认 feature，网页保留调度、窗口、键鼠、触控和音频所需功能；Canvas 2D 通过浏览器 API 显示已合成的像素，不启用 Bevy 的图形渲染后端。
-
-当前 `virtual-life-app` 显式启用基础特性 `std`、`async_executor`、`bevy_asset`、`bevy_log`、`bevy_state`；`web-client` 增加 `bevy_winit`、`bevy_input_focus`、`keyboard`、`mouse`、`touch`、`bevy_audio`、`wav`。基础集合不再通过 `default_app` 隐式启用未使用的 `reflect_auto_register`；网页集合不启用渲染、UI绘制、picking或后端特性。直接依赖仍使用标准 Bevy 0.20.1，没有增加分包依赖或本地 Bevy 补丁。
-
-2026-11-17 的锁文件已移除 `bevy_render`、`wgpu`、`wgpu-core`、`wgpu-hal` 和 `naga`。标准 Bevy 的窗口输入链仍必需 `bevy_winit → bevy_input_focus → bevy_camera → bevy_image / bevy_mesh / wgpu-types`，其中 `wgpu-types` 继续依赖 `naga-types`。这些传递包提供场景数据、格式与描述类型及CPU辅助代码；`wgpu-types`、`naga-types` 不提供适配器或设备创建实现。它们仍存在于依赖树，不能称为所有带GPU名称的包已经清零。标准 `bevy_winit → bevy_window → bevy_image` 特性链还会注册CPU侧 `ImagePlugin`，但它不初始化GPU；应用没有创建 Bevy Image、Camera、Sprite 显示链，也没有注册GPU渲染或相机插件，像素仅交给 Canvas 2D。
+2026-12-14 增补的 bytemuck、wgpu 和 swash 由 Cargo.lock 与本地注册表归档逐项核对 SHA-256。Bevy 默认功能关闭，浏览器由 virtual-life-render 启用 bevy_render 和 webgpu。swash 只用于 Rust 离线字形生成。
 
 | npm 直接开发依赖 | 冻结版本 |
 |---|---|
@@ -36,14 +35,13 @@
 | @types/node | 26.6.6 |
 | typescript | 7.0.2 |
 | vite | 8.3.5 |
-| three | 0.187.0 |
 | sharp | 0.35.6 |
 | cf | 1.1.0 |
 | @cloudflare/vite-plugin | 2.0.3 |
 
-提交 `51225e3`（2026-12-14）增加了四个画质与云构建依赖。`sharp` 在构建时切分插画，`three` 同时用于导出模型和按需加载 WebGL 2。Cloudflare 工具用于预览与正式构建。Bevy 的依赖特性保持原样。
+sharp 用于离线 WebP 编码。Cloudflare 工具用于预览与正式构建。模型生成和运行时显示由 Rust 负责。
 
-初始 npm 记录核对了官方 registry 的 `latest` 标签。四项增补沿用仓库记录，以 `addedInCommit` 和 `lockVerifiedOn` 标记提交与锁文件核对日期，没有补写历史查询时间。`pnpm verify:dependencies` 离线比较清单、锁文件和快照的版本及完整性摘要，涵盖 pnpm 本身。Node 类型声明包的版本独立于 Node.js 可执行文件的版本。
+初始 npm 记录核对了官方 registry 的 `latest` 标签。npm 增补沿用仓库记录，以 `addedInCommit` 和 `lockVerifiedOn` 标记提交与锁文件核对日期，没有补写历史查询时间。`pnpm verify:dependencies` 离线比较清单、锁文件和快照的版本及完整性摘要，涵盖 pnpm 本身。Node 类型声明包的版本独立于 Node.js 可执行文件的版本。
 
 ## 传递依赖与上游约束
 

@@ -161,74 +161,138 @@ impl Canvas<'_> {
         }
     }
     fn stage(&mut self, art: &Art, l: &Layout, b: Box2, clip: Box2) {
+        let story = l.id.contains('/');
+        let area = intersect(clip, b);
+        let [x, y, w, h] = b;
         let variant = l.variant as i32;
-        let is_variant = l.id.contains('/');
-        let mut layer = if self.hd {
+        if self.hd || story {
             let Some(image) = art.images.get(&format!("art/{}", l.id)) else {
                 return;
             };
             let mut painted = Layer::raster(Role::Art, b, image.clone());
-            if is_variant {
-                let w = image.width as i32;
-                let h = image.height as i32;
-                let dx = w * (8 + variant % 11) / 100;
-                let dy = h * (12 + variant % 7) / 100;
+            if story {
+                // Fill the window with a proportional crop. Pan within the spare
+                // margin, keeping repeated shots of the same location distinct.
+                let (iw, ih) = (image.width as i32, image.height as i32);
+                let zoom = 100 - variant % 7;
+                let cw = iw.min(ih * w / h) * zoom / 100;
+                let ch = ih.min(iw * h / w) * zoom / 100;
+                let pan = if l.id.starts_with("summary/") {
+                    if variant < 26 { 12 } else { 82 }
+                } else {
+                    25 + (variant * 13) % 51
+                };
                 painted.source = [
-                    dx * (variant * 7 % 19) / 19,
-                    dy * (variant * 13 % 17) / 17,
-                    w - dx,
-                    h - dy,
+                    (iw - cw) * pan / 100,
+                    (ih - ch) * (30 + variant * 7 % 41) / 100,
+                    cw,
+                    ch,
                 ];
             }
-            painted
-        } else {
-            Layer {
+            painted.clip = area;
+            self.list.push(painted);
+        }
+        if !self.hd {
+            self.list.push(Layer {
                 role: Role::World,
+                frame: u32::from(story),
+                clip: area,
                 ..Layer::fill(b, [255; 4])
-            }
-        };
-        layer.clip = intersect(clip, b);
-        self.list.push(layer);
-        if is_variant {
-            let [x, y, w, h] = b;
-            let glow = [
-                [255, 206, 116, 58],
-                [234, 135, 94, 55],
-                [120, 183, 239, 51],
-                [255, 230, 169, 70],
-                [170, 150, 255, 54],
-            ][l.variant % 5];
-            let mut light = Layer {
-                role: Role::Light,
-                frame: l.variant as u32,
-                ..Layer::fill([x, y, w, h], glow)
+            });
+        }
+        if !story {
+            return;
+        }
+        let glow = [
+            [255, 206, 116, 44],
+            [234, 135, 94, 38],
+            [120, 183, 239, 39],
+            [255, 230, 169, 48],
+            [170, 150, 255, 36],
+        ][l.variant % 5];
+        self.list.push(Layer {
+            role: Role::Light,
+            frame: l.variant as u32,
+            clip: area,
+            ..Layer::fill(b, glow)
+        });
+        if self.hd
+            && let Some(image) = art.images.get("art/props")
+        {
+            let n = l.prop as i32;
+            let size = if l.id.starts_with("summary/") { 66 } else { 48 };
+            let left = if variant % 2 == 0 {
+                x + 12
+            } else {
+                x + w - size - 12
             };
-            light.clip = intersect(clip, light.destination);
-            self.list.push(light);
-            if self.hd
-                && let Some(image) = art.images.get("art/props")
-            {
-                let n = l.prop as i32;
-                let size = w / 8 + variant % 12;
-                let left = if variant % 2 == 0 {
-                    x + 6
-                } else {
-                    x + w - size - 6
-                };
-                let bottom = y + h - size - 7;
-                let rect = [left, bottom, size, size];
-                let shadow = [left, bottom + size * 3 / 4, size, size / 4];
-                self.list.push(Layer {
-                    role: Role::Shadow,
-                    clip: intersect(shadow, clip),
-                    ..Layer::fill(shadow, [50, 25, 12, 150])
-                });
+            let rect = [left, y + h - size - 12, size, size];
+            let plaque = Layer {
+                role: Role::Panel,
+                clip: intersect(rect, area),
+                ..Layer::fill(rect, INK)
+            };
+            if plaque.clip[2] > 0 && plaque.clip[3] > 0 {
+                self.list.push(plaque);
                 self.list.push(Layer {
                     source: [n % 4 * 256, n / 4 * 256, 256, 256],
-                    clip: intersect(rect, clip),
+                    clip: intersect(rect, area),
                     ..Layer::raster(Role::Art, rect, image.clone())
                 });
             }
+        }
+    }
+    fn summary(&mut self, art: &Art, l: &Layout, d: &Layer) {
+        self.stage(art, l, SCREEN, SCREEN);
+        // Text and the scrolling actor share the original [100,19]..[360,443] clip.
+        self.shape(Role::Panel, [87, 12, 286, 438], [13, 23, 43, 209]);
+        if let Some(image) = &d.image {
+            // Use the bitmap's own palette, independent of actor remapping and fade.
+            self.plate([414, 10, 180, 248]);
+            self.list.push(Layer {
+                source: [296, 0, 344, 480],
+                frame: 1,
+                ..Layer::raster(Role::Art, [418, 14, 172, 240], image.clone())
+            });
+        }
+        self.plate([407, 262, 194, 39]);
+        self.label(&l.title, 504, 281, 26, IVORY);
+    }
+    fn event(&mut self, art: &Art, l: &Layout, d: &Layer) {
+        let [x, _, w, h] = d.destination;
+        let aperture = [70, 31, 500, 268];
+        if (w, h) == (264, 255) {
+            // The 57 mission cards are illustrations, not room backdrops.
+            self.stage(art, l, aperture, aperture);
+            self.plate([185, 34, 270, 261]);
+            if let Some(image) = &d.image {
+                self.list
+                    .push(Layer::raster(Role::Art, [188, 37, 264, 255], image.clone()));
+            }
+            return;
+        }
+        let b = if h == 1 {
+            [x, 31, 500, 268]
+        } else {
+            d.destination
+        };
+        self.stage(art, l, b, d.clip);
+        // The character in this scene is baked into the original bitmap.
+        if l.id == "event/bg254.bmp"
+            && let Some(image) = &d.image
+        {
+            let rect = [x + 100, b[1] + 54, 300, 161];
+            let frame = [rect[0] - 3, rect[1] - 3, 306, 167];
+            self.list.push(Layer {
+                role: Role::Panel,
+                clip: intersect(frame, d.clip),
+                ..Layer::fill(frame, INK)
+            });
+            self.list.push(Layer {
+                clip: intersect(rect, d.clip),
+                source: [0, 0, 500, 268],
+                ..Layer::raster(Role::Art, rect, image.clone())
+            });
         }
     }
 }
@@ -332,27 +396,8 @@ pub fn compose(f: &RenderFrame, art: &Art) -> Vec<Layer> {
                     c.stage(art, l, d.destination, d.clip);
                 }
             }
-            Role::Summary => {
-                c.stage(art, l, SCREEN, SCREEN);
-                c.shape(Role::Panel, [94, 14, 452, 452], [18, 23, 46, 136]);
-            }
-            Role::Event => {
-                let b = if h == 1 {
-                    [x, 31, 500, 268]
-                } else {
-                    d.destination
-                };
-                c.stage(art, l, b, d.clip);
-                if l.variant >= 49 && h > 1 && d.image.is_some() {
-                    let inset = [x + 18, y + 12, w * 2 / 5, h * 2 / 5];
-                    c.plate([inset[0] - 3, inset[1] - 3, inset[2] + 6, inset[3] + 6]);
-                    c.list.push(Layer {
-                        destination: inset,
-                        clip: inset,
-                        ..d.clone()
-                    });
-                }
-            }
+            Role::Summary => c.summary(art, l, d),
+            Role::Event => c.event(art, l, d),
             Role::Panel if name == "event-frame" => {
                 c.shape(Role::Fill, SCREEN, [8, 24, 40, 168]);
                 c.plate([55, 19, 530, 440]);
@@ -539,6 +584,92 @@ mod tests {
                     b.image.as_ref().unwrap()
                 ));
             }
+        }
+    }
+
+    fn story_frame(style: GraphicsStyle, id: &str, role: Role, bounds: Box2) -> (RenderFrame, Art) {
+        let (mut frame, mut art) = map(style);
+        frame.camera = CameraState::new(id);
+        art.layouts.insert(
+            id.into(),
+            Arc::new(Layout {
+                id: id.into(),
+                title: "医生".into(),
+                ..Default::default()
+            }),
+        );
+        art.images.insert(
+            format!("art/{id}"),
+            Arc::new(PixelImage {
+                width: 550,
+                height: 306,
+                ..Default::default()
+            }),
+        );
+        frame.layers = vec![Layer::raster(
+            role,
+            bounds,
+            Arc::new(PixelImage {
+                width: bounds[2] as u32,
+                height: bounds[3] as u32,
+                ..Default::default()
+            }),
+        )];
+        (frame, art)
+    }
+
+    #[test]
+    fn mission_illustration_stays_whole_inside_the_event_opening() {
+        for style in [GraphicsStyle::Hd, GraphicsStyle::Diorama] {
+            let (frame, art) = story_frame(style, "event/wjw01.bmp", Role::Event, [0, 0, 264, 255]);
+            let layers = compose(&frame, &art);
+            let card = layers.last().unwrap();
+            assert_eq!(card.source, [0, 0, 264, 255]);
+            assert_eq!(card.destination, [188, 37, 264, 255]);
+            assert_eq!(layers[0].destination, [70, 31, 500, 268]);
+            assert_eq!(
+                layers.iter().filter(|l| l.role == Role::World).count(),
+                usize::from(style == GraphicsStyle::Diorama)
+            );
+            for layer in layers {
+                assert_eq!(layer.clip, intersect(layer.clip, [70, 31, 500, 268]));
+            }
+        }
+    }
+
+    #[test]
+    fn animated_event_rows_never_repaint_neighbouring_scanlines() {
+        for style in [GraphicsStyle::Hd, GraphicsStyle::Diorama] {
+            let (mut frame, art) =
+                story_frame(style, "event/bg254.bmp", Role::Event, [75, 149, 500, 1]);
+            frame.layers[0].clip = [75, 149, 495, 1];
+            let layers = compose(&frame, &art);
+            for layer in layers {
+                assert_eq!(layer.clip[1], 149);
+                assert_eq!(layer.clip[3], 1);
+                assert!(layer.clip[0] >= 75 && layer.clip[0] + layer.clip[2] <= 570);
+            }
+        }
+    }
+
+    #[test]
+    fn evaluation_caption_and_portrait_stay_clear_of_the_scroll() {
+        for style in [GraphicsStyle::Hd, GraphicsStyle::Diorama] {
+            let (frame, art) = story_frame(style, "summary/edm01.bmp", Role::Summary, SCREEN);
+            let layers = compose(&frame, &art);
+            let scroll = layers
+                .iter()
+                .position(|l| l.role == Role::Panel && l.destination[0] == 87)
+                .unwrap();
+            let clip = [100, 19, 260, 424];
+            assert_eq!(intersect(layers[scroll].destination, clip), clip);
+            let side = &layers[scroll + 1..];
+            assert!(side.iter().all(|l| l.clip[0] >= 360));
+            assert_eq!(side.iter().filter(|l| l.role == Role::Glyph).count(), 2);
+            let portrait = side.iter().find(|l| l.role == Role::Art).unwrap();
+            assert_eq!(portrait.source, [296, 0, 344, 480]);
+            assert_eq!(portrait.destination[2] * 2, portrait.source[2]);
+            assert_eq!(portrait.destination[3] * 2, portrait.source[3]);
         }
     }
 

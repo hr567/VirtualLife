@@ -60,7 +60,13 @@ fn soft(p:vec2f,i:u32)->vec4f{
             let diff=z-textureLoad(depth,clamp(p+vec2i(dir*6.),vec2i(0),vec2i(dim)-1),0);
             occlusion+=select(0.,.032,diff>.004 && diff<.06);
         }
-        return vec4f(rgb/12.*(1.-occlusion-.16*dot(uv-.5,uv-.5)),1.);
+        // Painted distance behind a depth-tested foreground diorama. Only
+        // the ground and its cast shadows fade out towards the horizon.
+        var alpha=1.;
+        if draws[i].options.z==1 && z>=.839 {
+            alpha=smoothstep(.44,.75,uv.y);
+        }
+        return vec4f(rgb/12.*(1.-occlusion-.16*dot(uv-.5,uv-.5)),alpha);
     }
     if f.x==4{return vec4f(col.rgb,col.a*(1.-smoothstep(.18,.5,length(uv-.5))));}
     if f.x==5{
@@ -70,6 +76,16 @@ fn soft(p:vec2f,i:u32)->vec4f{
     if f.x==6 || f.x==7{
         let sample=soft(vec2f(src.xy)+uv*vec2f(src.zw)-.5,i);
         if f.x==6{return vec4f(col.rgb,col.a*sample.r);}
+        // At half size the original evaluation bitmap's palette dithering
+        // aliases strongly. Average a complete source footprint before toning.
+        if draws[i].options.z==1 {
+            let p=vec2f(src.xy)+uv*vec2f(src.zw)-.5;
+            let ink=(soft(p+vec2f(-.75,-.75),i).rgb+soft(p+vec2f(.75,-.75),i).rgb+
+                     soft(p+vec2f(-.75,.75),i).rgb+soft(p+vec2f(.75,.75),i).rgb)*.25;
+            let lum=dot(ink,vec3f(.28,.48,.24));
+            let print=mix(ink,vec3f(lum),.42);
+            return vec4f(clamp(pow(print,vec3f(.66))*1.34,vec3f(0.),vec3f(1.)),1.);
+        }
         return sample;
     }
     if f.x==8 {

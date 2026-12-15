@@ -36,4 +36,4 @@ Rust 模型与地图生成器在 [virtual-life-artwork](../crates/virtual-life-a
 
 ## 新增图集与道具
 
-校园、旅行、场所和舞台图集由内置 imagegen 生成，详见[提示词](prompts.md)。catalog.json 记录文件、列数、行数和格子序号。themes.json 按事件和职业配置地点。keepsakes.svg 是手工绘制的十二格道具，构建后按需读取。
+校园、旅行、场所和舞台图集由内置 imagegen 生成，详见[提示词](prompts.md)。catalog.json 记录文件、列数、行数和格子序号。[themes.json](themes.json) 按素材文件和职业配置故事地点、图集格子和道具。事件与结局新增的 6 张图集和完整提示词见[故事场景原画](story-prompts.md)，立体前景和位置由 [story.rs](../crates/virtual-life-artwork/src/story.rs) 生成。keepsakes.svg 是手工绘制的十二格道具，构建后按需读取。

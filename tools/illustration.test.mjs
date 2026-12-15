@@ -20,9 +20,25 @@ test('each map, arena supplement and board has a valid painted atlas cell',async
 
 test('story locations and careers use the authored sets for both endings',async()=>{
   const themes=await json('artwork/themes.json');
-  assert.equal(themes.events.length,114);
+  const original=(await json('assets/catalog/events.json')).backgrounds.records;
+  assert.deepEqual(Object.keys(themes.events).sort(),original.map(r=>r.text.toLowerCase()).sort());
   assert.equal(themes.careers.length,26);
-  for(const id of [...themes.events,...themes.careers])assert.ok(Number.isInteger(id)&&id>=0&&id<16);
+  const cells=new Set();
+  for(const {art:[file,columns,rows,index]} of Object.values(themes.locations)){
+    assert.ok(Number.isInteger(index)&&index>=0&&index<columns*rows);
+    assert.ok(!cells.has(file+'/'+index));
+    cells.add(file+'/'+index);
+  }
+  for(const {place,prop,title} of [...Object.values(themes.events),...themes.careers]){
+    assert.ok(themes.locations[place] && title);
+    assert.ok(Number.isInteger(prop)&&prop>=0&&prop<12);
+  }
+  assert.equal(themes.events['bg228.bmp'].place,'bank');
+  assert.equal(themes.events['bg248.bmp'].place,'rail');
+  assert.equal(themes.events['bg242.bmp'].place,'peak');
+  assert.equal(themes.events['bg230.bmp'].place,'chapel');
+  const {careers}=await json('assets/catalog/rules.json');
+  assert.deepEqual(themes.careers.slice(0,24).map(c=>c.title),careers.map(c=>c.name));
 });
 
 test('the browser adapter verifies style objects and only decodes approved formats',async()=>{

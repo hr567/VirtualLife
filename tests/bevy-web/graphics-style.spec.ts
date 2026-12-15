@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { control, create, diagnostic, freeze, inspectState, open, importScenario } from './helpers';
+import { advancePresentationFrame, control, create, diagnostic, freeze, inspectState, open, importScenario } from './helpers';
 
 async function selected(page: Page, style: string, status='ready') {
   const canvas=page.locator('#game-canvas');
@@ -76,6 +76,21 @@ for (const scenario of scenarios) {
       // the comparison frames or introduce unrelated UI differences.
       await importScenario(page,scenario,['2d','2dhd','3d'].indexOf(style)+1);
       await selected(page,style);
+      if(scenario==='activity-ending-summary') {
+        // The save starts on the black fade-in frame, before any paragraph
+        // enters the scroll. Exercise the actual text, not an empty panel.
+        await page.locator('#game-canvas').focus();
+        await page.keyboard.down('s');
+        try {
+          for(let i=0;i<8;i++) await advancePresentationFrame(page,250);
+        } finally {
+          await page.keyboard.up('s');
+        }
+        const summary=(await inspectState(page)).state.pending.state.summary;
+        expect(summary.showText).toBe(true);
+        expect(summary.paragraphs.some((p:{y:number;height:number})=>
+          p.y+summary.scrollY>=19 && p.y+summary.scrollY+p.height<=443)).toBe(true);
+      }
       const state=(await inspectState(page)).state;
       const controls=(await diagnostic(page)).controls;
       const canvas=page.locator('#game-canvas');

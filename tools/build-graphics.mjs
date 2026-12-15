@@ -43,7 +43,7 @@ export async function buildGraphics(destination) {
   for(const [id,scene] of Object.entries(scenes)){
     await store('map/'+id, Buffer.from(JSON.stringify(scene)),'json');
     const source = id.startsWith('battle-')?['arenas',3,3,Number(id.slice(7))]:
-      id.includes('/')?['places',3,4,scene.place%12]:catalog[id];
+      id.includes('/')?scene.art:catalog[id];
     if(!source)throw new Error('Missing painting for '+id);
     const key=source.join('/');
     if(!paintings.has(key))paintings.set(key,await paint(source));

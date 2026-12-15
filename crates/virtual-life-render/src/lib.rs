@@ -148,7 +148,7 @@ pub struct Layout {
     #[serde(default)]
     pub variant: usize,
     #[serde(default)]
-    pub place: usize,
+    pub title: String,
     #[serde(default)]
     pub prop: usize,
     #[serde(default)]

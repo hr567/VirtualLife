@@ -1,4 +1,5 @@
 //! Offline deterministic mesh authoring. All dimensions are logical world pixels.
+mod story;
 use serde_json::{Value, json};
 use std::{fs, path::Path};
 type P = [f32; 3];
@@ -401,6 +402,7 @@ fn kit() -> Vec<u8> {
             );
         }
     });
+    story::models(&mut k);
     k.export()
 }
 fn read(p: &str) -> Value {
@@ -570,129 +572,50 @@ fn backdrop(id: &str, variant: usize, place: usize) -> Value {
     ];
     let (light, dark, big, small) = sets[place];
     let mut props = vec![];
-    let indoor = matches!(place, 0 | 1 | 3 | 4 | 5 | 6 | 7 | 8) && id.contains('/');
-    if indoor {
-        for i in 0..6 {
-            let x = 45 + 110 * i;
-            props.push(json!(["window-bay", x, 86, 1.02, 0.]));
-            if (i + variant).is_multiple_of(3) || place == 1 && i % 2 == 1 {
-                props.push(json!(["bookcase", x, 117, 1.06, 0.]));
-            }
-        }
-        let focus = [
-            "books", "books", "globe", "gift", "case", "cup", "laptop", "awning", "easel",
-        ][place];
-        for i in 0..3 {
-            let x = 95 + 218 * i + (variant + i * 5) % 29;
-            props.push(json!([
-                if i == 1 { focus } else { "desk" },
-                x,
-                180 + (variant + i) % 4 * 12,
-                1.18,
-                if i == 0 { -0.46 } else { 0.46 }
-            ]));
-        }
-        for (i, x) in [43, 592].into_iter().enumerate() {
-            for (row, item) in ["lamp", "desk", focus].into_iter().enumerate() {
-                props.push(json!([
-                    item,
-                    x,
-                    206 + row * 71,
-                    1.19,
-                    if i == 0 { -0.62 } else { 0.62 }
-                ]));
-            }
-        }
-    } else {
-        let companion = [
-            "books", "globe", "bench", "shop", "case", "awning", "tower", "awning", "easel",
-            "flowers", "lamp", "tent", "maple", "rock", "wheel", "awning",
-        ][place];
-        for i in 0..7 {
-            let x = i * 105 + ((i * 139 + variant * 29) % 35);
-            let name = match (i + variant) % 5 {
-                0 => companion,
-                1 | 4 => small,
-                _ => big,
-            };
-            props.push(json!([
-                name,
-                x,
-                98 + (i * 32 + variant * 11) % 67,
-                0.91 + ((i * 7 + variant) % 9) as f32 * 0.09,
-                if i % 2 == 0 { 0.5 } else { -0.6 }
-            ]));
-        }
-        for (side, x) in [23, 610].into_iter().enumerate() {
-            for (i, y) in [216, 305, 376].into_iter().enumerate() {
-                let name = [small, companion, "flowers", "lamp"][(side + i + variant) % 4];
-                props.push(json!([name, x, y, 1.08, 0.65]));
-            }
-        }
-        let feature = match id {
-            "hammer" => "bench",
-            "gas" => "palm",
-            "fist" => "prize",
-            "tracking" => "gift",
-            "fire" => "rock",
-            "firebee" => "wheel",
-            "final" => "highrise",
-            "spiritSlots" => "tent",
-            _ => companion,
+    let companion = [
+        "books", "globe", "bench", "shop", "case", "awning", "tower", "awning", "easel", "flowers",
+        "lamp", "tent", "maple", "rock", "wheel", "awning",
+    ][place];
+    for i in 0..7 {
+        let x = i * 105 + ((i * 139 + variant * 29) % 35);
+        let name = match (i + variant) % 5 {
+            0 => companion,
+            1 | 4 => small,
+            _ => big,
         };
         props.push(json!([
-            feature,
-            80 + variant * 71 % 480,
-            164 + variant * 17 % 54,
-            1.32,
-            0.5
+            name,
+            x,
+            98 + (i * 32 + variant * 11) % 67,
+            0.91 + ((i * 7 + variant) % 9) as f32 * 0.09,
+            if i % 2 == 0 { 0.5 } else { -0.6 }
         ]));
-        if id.contains('/') {
-            for i in 0..5 {
-                let x = 100 + i * 105;
-                props.push(json!([
-                    if i % 2 == 0 { "flowers" } else { "bench" },
-                    x,
-                    433 + (i * variant + 5) % 30,
-                    1.04,
-                    0.57
-                ]));
-            }
+    }
+    for (side, x) in [23, 610].into_iter().enumerate() {
+        for (i, y) in [216, 305, 376].into_iter().enumerate() {
+            let name = [small, companion, "flowers", "lamp"][(side + i + variant) % 4];
+            props.push(json!([name, x, y, 1.08, 0.65]));
         }
     }
-    let props_by_place = [
-        [0, 1, 2],
-        [0, 9, 1],
-        [9, 2, 10],
-        [3, 7, 5],
-        [4, 3, 1],
-        [5, 3, 7],
-        [6, 1, 2],
-        [7, 5, 6],
-        [8, 2, 11],
-        [10, 3, 7],
-        [1, 6, 11],
-        [9, 5, 10],
-        [11, 0, 2],
-        [9, 10, 7],
-        [3, 7, 11],
-        [2, 9, 11],
-    ];
-    let prop = props_by_place[place][variant % 3];
-    if id.contains('/') {
-        let model = [
-            "books", "lamp", "prize", "blossom", "case", "cup", "laptop", "gift", "easel", "globe",
-            "flowers", "prize",
-        ][prop];
-        props.push(json!([
-            model,
-            if variant.is_multiple_of(2) { 58 } else { 581 },
-            405 + variant % 39,
-            1.55,
-            if variant.is_multiple_of(2) { -0.4 } else { 0.4 }
-        ]));
-    }
-    json!({"id":id,"light":light,"dark":dark,"props":props,"variant":variant,"place":place,"prop":prop})
+    let feature = match id {
+        "hammer" => "bench",
+        "gas" => "palm",
+        "fist" => "prize",
+        "tracking" => "gift",
+        "fire" => "rock",
+        "firebee" => "wheel",
+        "final" => "highrise",
+        "spiritSlots" => "tent",
+        _ => companion,
+    };
+    props.push(json!([
+        feature,
+        80 + variant * 71 % 480,
+        164 + variant * 17 % 54,
+        1.32,
+        0.5
+    ]));
+    json!({"id":id,"light":light,"dark":dark,"props":props,"variant":variant})
 }
 fn main() {
     let dir = std::env::args().nth(1).expect("output directory");
@@ -739,6 +662,9 @@ fn main() {
         stage(id, i, p);
     }
     let themes = read("artwork/themes.json");
+    let mut story = |id: &str, i: usize| {
+        scenes.insert(id.into(), story::layout(id, i, &themes));
+    };
     for (i, rec) in read("assets/catalog/events.json")["backgrounds"]["records"]
         .as_array()
         .unwrap()
@@ -746,11 +672,7 @@ fn main() {
         .enumerate()
     {
         let name = rec["text"].as_str().unwrap().to_lowercase();
-        stage(
-            &format!("event/{name}"),
-            i,
-            themes["events"][i].as_u64().unwrap() as usize,
-        );
+        story(&format!("event/{name}"), i);
     }
     for (i, rec) in read("assets/catalog/rules.json")["endingSummary"]["backgrounds"]
         .as_array()
@@ -760,11 +682,7 @@ fn main() {
         .enumerate()
     {
         let name = rec.as_str().unwrap().rsplit('/').next().unwrap();
-        stage(
-            &format!("summary/{name}"),
-            i,
-            themes["careers"][i % 26].as_u64().unwrap() as usize,
-        );
+        story(&format!("summary/{name}"), i);
     }
     fs::write(
         dir.join("scenes.json"),

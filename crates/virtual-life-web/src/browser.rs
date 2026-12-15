@@ -161,7 +161,7 @@ fn receive_events(
         for event in platform.incoming.borrow_mut().drain(..) {
             #[cfg(feature = "test-api")]
             if event.operation == "reviewScene" {
-                review.0 = review_frame(&event.value);
+                review.0 = review_frame(&event.value, event.bytes);
                 continue;
             }
             if event.operation == "styleAsset" {
@@ -353,7 +353,9 @@ fn load_style(
         {
             needed.push("art/props".into());
         }
-        if selected == GraphicsStyle::Hd && !art.images.contains_key(&painting) {
+        if (selected == GraphicsStyle::Hd || scene.contains('/'))
+            && !art.images.contains_key(&painting)
+        {
             needed.push(painting);
         }
         if needed.iter().any(|id| loader.failed.contains(id)) {
@@ -404,26 +406,40 @@ fn preview(preview: Res<Preview>, mut display: ResMut<DisplayFrame>) {
     }
 }
 #[cfg(feature = "test-api")]
-fn review_frame(value: &Value) -> Option<virtual_life_render::RenderFrame> {
+fn review_frame(value: &Value, bytes: Vec<u8>) -> Option<virtual_life_render::RenderFrame> {
     use virtual_life_render::{CameraState, Layer, RenderFrame, Role};
     let scene = value["scene"].as_str()?;
     if !scene.starts_with("event/") && !scene.starts_with("summary/") {
         return None;
     }
     let style = serde_json::from_value(value["style"].clone()).ok()?;
-    let role = if scene.starts_with("summary/") {
-        Role::Summary
+    let mut bank = virtual_life_app::pixels::ImageBank::default();
+    bank.insert(scene.to_owned(), bytes);
+    let image = bank.image(scene, 0)?;
+    let (role, x, y) = if scene.starts_with("summary/") {
+        (Role::Summary, 0, 0)
+    } else if (image.width, image.height) == (500, 268) {
+        (Role::Event, 70, 31)
     } else {
-        Role::Event
+        (Role::Event, 0, 0)
     };
-    let background = Layer {
+    let mut layers = vec![];
+    if role == Role::Event {
+        layers.push(Layer {
+            name: "event-frame".into(),
+            role: Role::Panel,
+            ..Layer::fill([0, 0, 640, 480], [255; 4])
+        });
+    }
+    layers.push(Layer::raster(
         role,
-        ..Layer::fill([0, 0, 640, 480], [255; 4])
-    };
+        [x, y, image.width as i32, image.height as i32],
+        image,
+    ));
     Some(RenderFrame {
         style,
         camera: CameraState::new(scene),
-        layers: vec![background],
+        layers,
         revision: u64::MAX,
         ..Default::default()
     })

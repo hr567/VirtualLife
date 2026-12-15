@@ -20,15 +20,15 @@
 
 `cargo run --locked -p virtual-life-artwork -- .cache/authoring` 生成模型、地面遮罩、道具布置和高清字形。字形取自光盘 `evaluate.ttf` 的 GBK cmap。运行 `node tools/build-graphics.mjs` 会调用这个生成器，将原画图集切分成 WebP，并按 SHA-256 去重。清单和画质对象不进入初始下载。
 
-8 张地图、9 个普通战斗场地、最终战、6 个小游戏、神灵转盘、菜单、建角、两个选项页、轮回选择和 166 个故事背景共 196 个场景。地图事件标记从原版区域按菱形裁剪。打地鼠等玩法沿用带有瞄准标记的原版面板。事件与评价按地点、职业复用底图和模型，通过裁切、光照、场景道具与位置区分。部分剧情图会以画中画保留。美术来源与提示词见[素材目录](../artwork/README.md)。
+8 张地图、9 个普通战斗场地、最终战、6 个小游戏、神灵转盘、菜单、建角、两个选项页、轮回选择和 166 个故事背景共 196 个场景。地图事件标记从原版区域按菱形裁剪。打地鼠等玩法沿用带有瞄准标记的原版面板。事件与评价按地点、职业复用底图和模型，通过裁切、光照、场景道具与位置区分。普通事件在 500×268 窗口内按比例取景。57 张任务插画保留原始 264×255 尺寸，居中置于画框内。结局在左侧预留原版滚动区域，右侧展示原版人物画与职业名。HD-3D 故事场景的手绘远景上叠加有深度和投影的立体前景。美术来源与提示词见[素材目录](../artwork/README.md)。
 
 ## 资源基线
 
-2026-12-14 本地正式构建的 WASM 约 44.42 MiB，Vite 报告 gzip 后约 6.69 MiB。启动清单按原始文件大小共约 58.26 MiB，含 WASM 和原游戏目录。预算为 WASM 48 MiB、启动清单 64 MiB。两种增强模式的 238 个可选对象合计约 12.79 MiB，按需下载。修改依赖和素材后可用 `node tools/verify-assets.mjs --dist` 复测。
+2026-12-15 本地正式构建的 WASM 约 44.42 MiB，Vite 报告 gzip 后约 6.69 MiB。启动清单按原始文件大小共约 58.26 MiB，含 WASM 和原游戏目录。预算为 WASM 48 MiB、启动清单 64 MiB。两种增强模式的 292 个可选对象合计约 18.27 MiB，按需下载。修改依赖和素材后可用 `node tools/verify-assets.mjs --dist` 复测。
 
 ## 验收
 
 - `pnpm build:test` 生成独立的本地测试站点，`pnpm test:fixtures` 生成玩法存档。
 - `pnpm test:graphics` 检查原版菜单像素、缩放、触摸、资源损坏与切换前后的状态和控件。`tests/bevy-web/gpu-probe.js` 只在需要逐帧取样的 Playwright 用例中读取 GPU 合成目标。
-- `pnpm audit:graphics` 在回环地址启动测试站点，按资源目录依次渲染 114 条事件和 52 个结局评价的两种增强背景。逐张检查尺寸、颜色数量和像素哈希，输出 `output/graphics-review/variants/index.html` 与 `checks.json`。该检查验证背景投影，不能覆盖每个故事分支或代替人工审美检查。
+- `pnpm audit:graphics` 在回环地址启动测试站点，按资源目录依次渲染 114 条事件和 52 个结局评价的两种增强背景。加载对应的原版图像，检查整帧尺寸、颜色、像素哈希和排除徽章或标题后的背景区域。逐张解码原 BMP，在固定验收尺寸下按取样和调色规则计算任务插画、雷暴来客和结局人物的参考像素，检查每通道误差并写入 `source-comparison.json`。默认输出 `output/graphics-review/variants/index.html` 与 `checks.json`，可用 `GRAPHICS_REVIEW_DIR` 指定新目录保留旧图。静帧不模拟全部故事分支，视觉检查见[逐张复验记录](graphics-variants.md)。
 - `pnpm review:graphics` 汇总玩法用例截图。测试机可用 SwiftShader 执行 WebGPU 命令，性能要在目标设备另测。

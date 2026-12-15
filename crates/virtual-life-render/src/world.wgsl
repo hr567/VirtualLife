@@ -24,9 +24,12 @@ fn sun()->vec3f{
  let rotate=mat2x2f(c,s,-s,c);
  let norm=rotate*mesh.n.xz;
  let world=rotate*mesh.p.xz*pose.z;
- let height=mesh.p.y*pose.z;
+ // The 500 x 268 event opening is wider than the logical 640 x 480 world.
+ // Correct mesh proportions without changing the placement of their feet.
+ let aspect=select(1.,(500.*480.)/(268.*640.),scene[3].w==1.);
+ let height=mesh.p.y*pose.z*aspect;
  let n=vec3f(norm.x,mesh.n.y,norm.y);
- let foot=pose.xy+world*vec2f(1.,.58);
+ let foot=pose.xy+world*vec2f(1.,.58*aspect);
  if v>=1000000u{
  let p=foot-sun().xz*height/sun().y*vec2f(1.,.58);
  return Out(project(p,.84),n,mesh.color.rgb,vec3f(p,height),1u);

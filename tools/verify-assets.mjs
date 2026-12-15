@@ -111,7 +111,7 @@ export async function verifyStyles(root) {
     resolve('art/'+id,'webp');
     const layout=await read(resolve('map/'+id,'json'));
     if(layout.id!==id || !layout.props?.length || layout.props.some(([name,...pose])=>!names.has(name)||pose.length!==4||!pose.every(Number.isFinite))) throw new Error('Invalid model for '+id);
-    if(id.includes('/') && (!Number.isInteger(layout.place)||layout.variant!==(id.startsWith('event/')?events:summaries).indexOf(id))) throw new Error('Invalid variant '+id);
+    if(id.includes('/') && (typeof layout.place!=='string'||!layout.place||!layout.title||!Number.isInteger(layout.prop)||layout.prop<0||layout.prop>=12||layout.variant!==(id.startsWith('event/')?events:summaries).indexOf(id))) throw new Error('Invalid variant '+id);
   }
   for(const id of Object.keys(styles.resources)) {
     if(!byHash.has(styles.resources[id].sha256)) throw new Error('Unresolved style resource '+id);

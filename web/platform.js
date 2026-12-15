@@ -220,7 +220,7 @@ export function createPlatform(callback) {
       inspections.set(id, value => { clearTimeout(timeout); resolve(value); });
       emit(0, 'testInspect', { id });
     });
-    if (testApi) api.reviewScene = (scene,style) => emit(0,'reviewScene',{scene,style});
+    if (testApi) api.reviewScene = (scene,style,bytes) => emit(0,'reviewScene',{scene,style},bytes);
     if (testApi) api.input = value => {
       if (!value || typeof value !== 'object') throw new Error('测试输入无效。');
       const input = {};

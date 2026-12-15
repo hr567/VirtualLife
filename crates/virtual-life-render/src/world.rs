@@ -168,7 +168,7 @@ fn stage(
             l.variant as f32,
             l.ground.first().map_or(0, String::len) as f32,
             l.ground.len() as f32,
-            l.place as f32,
+            if l.id.starts_with("event/") { 1. } else { 0. },
         ],
     ];
     for row in &l.ground {

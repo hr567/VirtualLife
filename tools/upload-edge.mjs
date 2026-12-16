@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { verifyEdge } from './verify-edge.mjs';
+import { requireReleaseEvent } from './ci-candidate.mjs';
 
 function cf(args, capture = false) {
   const { GH_TOKEN: _token, ...env } = process.env;
@@ -18,10 +19,10 @@ function cf(args, capture = false) {
 }
 
 export function checkRelease(env) {
-  if (env.GITHUB_ACTIONS !== 'true' || env.GITHUB_EVENT_NAME !== 'workflow_dispatch'
-      || env.GITHUB_REF !== 'refs/heads/main' || !/^[0-9a-f]{40}$/.test(env.GITHUB_SHA)
-      || env.GITHUB_SHA !== env.VERIFIED_RELEASE_SHA) {
-    throw new Error('Use the manual release workflow on main with the verified artifact.');
+  requireReleaseEvent(env);
+  if (env.GITHUB_SHA !== env.VERIFIED_RELEASE_SHA
+      || (env.GITHUB_EVENT_NAME === 'workflow_run' && env.TRIGGER_RUN !== env.CI_RUN)) {
+    throw new Error('Use the release workflow on main with the verified artifact from the selected CI run.');
   }
 }
 
@@ -66,5 +67,5 @@ export async function uploadEdge(mode, beforeSwitch) {
 }
 
 if (import.meta.main) {
-  throw Error('Use the manual deploy workflow for verified CI candidates.');
+  throw Error('Use the deploy workflow for verified CI candidates.');
 }

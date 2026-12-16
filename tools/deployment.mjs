@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { requireCurrentMain, requireDispatch } from './ci-candidate.mjs';
+import { requireCurrentMain, requireReleaseEvent } from './ci-candidate.mjs';
 import { checkRelease, uploadEdge } from './upload-edge.mjs';
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -43,7 +43,7 @@ async function cloudflare(path, body, allowMissing = false) {
 export async function deploy(env, {
   api = cloudflare, checkMain = requireCurrentMain, upload = uploadEdge, directory = '.cache/ci',
 } = {}) {
-  requireDispatch(env);
+  requireReleaseEvent(env);
   assert.match(env.CLOUDFLARE_ACCOUNT_ID, /^[a-f0-9]{32}$/);
   assert.ok(env.CLOUDFLARE_API_TOKEN);
   assert.ok(['preview', 'production', 'rollback-production'].includes(env.TARGET));

@@ -13,9 +13,9 @@
 
 ## 首次配置
 
-推送代码只会运行 [CI](../.github/workflows/ci.yml)。[部署](../.github/workflows/deploy.yml)需要在 GitHub Actions 手动触发。部署使用与 CI 相同的提交及其锁文件。正式和预览环境共用客户端和内容包，各自使用独立的 Worker 配置。
+推送到 `main` 会运行 [CI](../.github/workflows/ci.yml)。当前提交通过后，独立的[部署工作流](../.github/workflows/deploy.yml)自动发布到生产环境。部署使用与 CI 相同的提交及其锁文件。正式和预览环境共用客户端和内容包，各自使用独立的 Worker 配置。
 
-| 手动目标 | GitHub Environment | Worker | 私有 R2 桶 | 访问地址 |
+| 部署目标 | GitHub Environment | Worker | 私有 R2 桶 | 访问地址 |
 |---|---|---|---|---|
 | `production` | `cloudflare-production` | `virtual-life` | `virtual-life-assets` | `https://virtual-life.app/` |
 | `preview` | `cloudflare-preview` | `virtual-life-preview` | `virtual-life-preview-assets` | 账号下的预览 Worker `workers.dev` 地址 |
@@ -35,8 +35,8 @@ pnpm check:deploy-env preview
 ## 从提交到发布
 
 1. 等待当前 `main` 提交的 **Verify Virtual Life** 成功。只有 `push` 到 `main` 的 CI 会封装 `candidate-<完整 SHA>`，保留 7 天。候选包在准备阶段生成，只有整次运行通过才具备发布资格。PR 验证的是合并测试提交，PR 产物不能用于部署。
-2. 在 **Actions → Deploy verified Virtual Life → Run workflow** 选择 `main`，选择 `preview` 或 `production`，留空 `previous_version`。预览和正式发布可反复使用同一提交的候选包，发布任务不执行编译、打包或完整回归。
-3. 工作流按提交号查找本仓库指定 CI 的成功运行，核对事件、分支、来源仓库及产物归属。按 ID 下载后先校验 GitHub 记录的 ZIP SHA-256，再解包并核对提交和运行编号。仅恢复目标环境的预构建 Worker，重新校验域名、桶、静态文件、WASM 和全部资源响应。
+2. **Deploy verified Virtual Life** 收到 `workflow_run` 完成事件后，只有本仓库当前 `main` 的成功推送运行会自动发布到 `production`。自动发布严格绑定触发它的 CI 运行编号和提交。PR、失败、取消及过期提交均不能进入发布任务。重新执行该提交的 CI 并成功也会触发生产发布，回滚后尤其要注意。
+3. 预览或重试发布时，在 **Actions → Deploy verified Virtual Life → Run workflow** 选择 `main` 和 `preview` 或 `production`，留空 `previous_version`。手动发布按提交号查找合格的 CI。两种触发方式均核对事件、分支、来源仓库及产物归属，按 ID 下载后先校验 GitHub 记录的 ZIP SHA-256，再解包并核对提交和运行编号。仅恢复目标环境的预构建 Worker，重新校验域名、桶、静态文件、WASM 和全部资源响应。发布任务不执行编译、打包或完整回归。
 4. R2 包按内容寻址。长度与单段 ETag 均匹配才跳过上传。上传完成后再次核对生产或预览的当前版本和 GitHub `main`，随后执行 `cf deploy --prebuilt`。若分支或线上版本在上传期间发生变化，工作流停止切换。
 5. 观察任务摘要和 `deployment-*` 归档，核对前后 Worker 版本、来源提交、CI 运行、摘要和 Service Worker 构建号。发布后直接访问目标站点，检查应用壳、WASM 分段读取、R2 原始资源及增强模型，并用 Chromium 确认启动、设置、测试接口隔离及离线重启。留意说明书、风格切换和旧存档兼容性。
 

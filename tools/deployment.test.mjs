@@ -59,6 +59,18 @@ test('both targets recheck main after upload and record previous and active vers
   }
 });
 
+test('a completed push promotes the matching production candidate without allowing rollback', async t => {
+  const { env, services, calls, result } = await rehearsal(t, 'production');
+  env.GITHUB_EVENT_NAME = 'workflow_run';
+  env.TRIGGER_RUN = env.CI_RUN;
+  await assert.rejects(deploy({ ...env, TARGET:'rollback-production' }, services));
+  await assert.rejects(deploy({ ...env, TRIGGER_RUN:'123' }, services));
+  assert.deepEqual(calls, []);
+  await deploy(env, services);
+  assert.equal((await result()).ciRun, env.TRIGGER_RUN);
+  assert.deepEqual(calls, ['main','packs-release','main','switch']);
+});
+
 test('a stale main or changed Cloudflare deployment stops the switch after staging', async t => {
   for (const race of ['main', 'worker']) {
     const { env, services, calls, result } = await rehearsal(t, 'production');

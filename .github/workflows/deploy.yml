@@ -1,6 +1,10 @@
 name: Deploy verified Virtual Life
 
 on:
+  workflow_run:
+    workflows: [Verify Virtual Life]
+    branches: [main]
+    types: [completed]
   workflow_dispatch:
     inputs:
       target:
@@ -21,12 +25,20 @@ permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: deploy-${{ inputs.target == 'preview' && 'preview' || 'production' }}
-  cancel-in-progress: false
+env:
+  TARGET: ${{ github.event_name == 'workflow_run' && 'production' || inputs.target }}
+  TRIGGER_RUN: ${{ github.event.workflow_run.id }}
 
 jobs:
   resolve:
+    # workflow_run uses the default branch's HEAD, which may have moved since CI.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_sha == github.sha)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -36,7 +48,6 @@ jobs:
     steps:
       - name: Require main and exactly one operation
         env:
-          TARGET: ${{ inputs.target }}
           PREVIOUS: ${{ inputs.previous_version }}
         run: |
           test "$GITHUB_REF" = refs/heads/main
@@ -60,11 +71,13 @@ jobs:
 
   publish:
     needs: resolve
+    concurrency:
+      group: deploy-${{ inputs.target == 'preview' && 'preview' || 'production' }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     environment: ${{ inputs.target == 'preview' && 'cloudflare-preview' || 'cloudflare-production' }}
     env:
-      TARGET: ${{ inputs.target }}
       CI_RUN: ${{ needs.resolve.outputs.run }}
       CI_ARTIFACT: ${{ needs.resolve.outputs.artifact }}
       CI_DIGEST: ${{ needs.resolve.outputs.digest }}
@@ -121,7 +134,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: deployment-${{ inputs.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: deployment-${{ env.TARGET }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             .cache/ci/deployment.json
             .cache/edge/build.json

@@ -17,18 +17,26 @@ export function trustedRun(run, { repo, sha }) {
     && Number.isSafeInteger(run.id) && run.id > 0;
 }
 
-export async function findCandidate({ repo, sha }, get, retry) {
+export async function findCandidate({ repo, sha, triggerRun }, get, retry) {
   assert.match(sha, /^[a-f0-9]{40}$/);
-  const { workflow_runs } = await get('actions/workflows/ci.yml/runs?branch=main&event=push&status=success&head_sha=' + sha);
+  let runs;
+  if (triggerRun) {
+    assert.match(triggerRun, /^[1-9]\d*$/);
+    const run = await get('actions/runs/' + triggerRun);
+    assert.equal(String(run.id), triggerRun);
+    runs = [run];
+  } else {
+    runs = (await get('actions/workflows/ci.yml/runs?branch=main&event=push&status=success&head_sha=' + sha)).workflow_runs;
+  }
   // Re-running all jobs changes the original run's status to in_progress.
   // Only the last attempt can vouch for the artifacts currently on that run.
   if (retry?.attempt > 1) {
     const previous = await get('actions/runs/' + retry.id + '/attempts/' + (retry.attempt - 1));
     assert.equal(previous.id, retry.id);
     assert.equal(previous.run_attempt, retry.attempt - 1);
-    workflow_runs.unshift(previous);
+    runs.unshift(previous);
   }
-  for (const run of workflow_runs) {
+  for (const run of runs) {
     if (!trustedRun(run, { repo, sha })) continue;
     const name = 'candidate-' + sha;
     const { artifacts } = await get('actions/runs/' + run.id + '/artifacts?name=' + name);
@@ -46,11 +54,16 @@ export async function findCandidate({ repo, sha }, get, retry) {
   }
 }
 
-export function requireDispatch(env) {
+export function requireReleaseEvent(env) {
   assert.equal(env.GITHUB_ACTIONS, 'true');
-  assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch');
   assert.equal(env.GITHUB_REF, 'refs/heads/main');
   assert.match(env.GITHUB_SHA, /^[0-9a-f]{40}$/);
+  if (env.GITHUB_EVENT_NAME === 'workflow_run') {
+    assert.equal(env.TARGET, 'production');
+    assert.match(env.TRIGGER_RUN, /^[1-9]\d*$/);
+  } else {
+    assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch');
+  }
 }
 
 export async function github(path) {
@@ -89,9 +102,9 @@ if (import.meta.main) {
     output('full', full);
   } else {
     assert.equal(process.argv[2], 'resolve');
-    requireDispatch(env);
+    requireReleaseEvent(env);
     await requireCurrentMain(context.sha);
-    const candidate = await findCandidate(context, github);
+    const candidate = await findCandidate({ ...context, triggerRun: env.TRIGGER_RUN }, github);
     assert.ok(candidate, 'No valid candidate for this main SHA. Finish or re-run its push CI first.');
     for (const [key, value] of Object.entries(candidate)) output(key, value);
     console.log('Verified CI run', candidate.run, 'artifact', candidate.artifact, 'SHA-256', candidate.digest);

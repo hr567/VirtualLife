@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { docsOnly, trustedRun, requireDispatch, findCandidate, requireCurrentMain } from './ci-candidate.mjs';
+import { docsOnly, trustedRun, requireReleaseEvent, findCandidate, requireCurrentMain } from './ci-candidate.mjs';
 
 const context = { repo: 'owner/repo', sha: 'a'.repeat(40) };
 const repo = { full_name: context.repo, id: 1 };
@@ -64,10 +64,25 @@ test('reject expired, ambiguous, mismatched or incomplete archive metadata', asy
   ]) await assert.rejects(resolve([run], [{ ...artifact, ...change }]));
 });
 
-test('manual deployment must target the current main commit', async () => {
+test('automatic deployment only accepts the successful triggering push run and its own archive', async () => {
+  const triggered = { ...context, triggerRun:'23' };
+  const fromTrigger = (change, artifacts = [artifact]) => findCandidate(triggered, async path => {
+    if (path === 'actions/runs/23') return { ...run, ...change };
+    assert.equal(path, 'actions/runs/23/artifacts?name=' + artifact.name);
+    return { artifacts };
+  });
+  assert.equal((await fromTrigger({})).artifact, 45);
+  await assert.rejects(fromTrigger({ id:24 }));
+  for (const change of [{ conclusion:'failure' }, { event:'pull_request' }, { head_sha:'b'.repeat(40) }]) {
+    assert.equal(await fromTrigger(change), undefined);
+  }
+  assert.equal(await fromTrigger({}, []), undefined);
+});
+
+test('deployment must target the current main commit', async () => {
   const env = { GITHUB_ACTIONS:'true', GITHUB_REF:'refs/heads/main', GITHUB_EVENT_NAME:'workflow_dispatch', GITHUB_SHA:context.sha };
-  requireDispatch(env);
-  for (const key of Object.keys(env)) assert.throws(() => requireDispatch({ ...env, [key]:undefined }));
+  requireReleaseEvent(env);
+  for (const key of Object.keys(env)) assert.throws(() => requireReleaseEvent({ ...env, [key]:undefined }));
   await requireCurrentMain(context.sha, async () => ({ sha: context.sha }));
   await assert.rejects(requireCurrentMain(context.sha, async () => ({ sha: 'b'.repeat(40) })), /main changed/);
 });
@@ -79,6 +94,11 @@ test('CI owns the full suite and deploy verifies a GitHub digest before extracti
   assert.equal(ci.match(/pnpm build:candidate/g)?.length, 1);
   assert.match(ci, /needs: \[quick, prepare, native, graphics, browser\]/);
   assert.match(ci.slice(ci.indexOf('  graphics:')), /playwright install[^\n]+\n + - run: pnpm audit:graphics/);
+  assert.match(deploy, /workflow_run:\s+workflows: \[Verify Virtual Life\]\s+branches: \[main\]\s+types: \[completed\]/);
+  for (const guard of ["conclusion == 'success'", "event == 'push'", "head_branch == 'main'",
+    'head_repository.full_name == github.repository', 'head_sha == github.sha']) {
+    assert.ok(deploy.includes('github.event.workflow_run.' + guard));
+  }
   assert.doesNotMatch(deploy, /pnpm (build|test:core|test:web)|cargo |vite build|playwright test|^  (push|pull_request):/m);
   assert.match(deploy, /sha256sum --check[\s\S]+unzip -p[\s\S]+edge\/commit[\s\S]+edge\/run[\s\S]+tools\/deployment.mjs/);
 });

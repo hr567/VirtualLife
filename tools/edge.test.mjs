@@ -44,7 +44,7 @@ test('immutable objects respect validators, methods, missing packs and MIME',asy
   assert.equal(missing.status,503); assert.equal(missing.headers.get('cache-control'),'no-store');
 });
 
-test('production requires an explicit dispatch with the verified main commit', () => {
+test('production requires a verified main commit and the selected CI run', () => {
   const sha = 'a'.repeat(40);
   const release = { GITHUB_ACTIONS: 'true', GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_NAME: 'workflow_dispatch',
     GITHUB_SHA: sha, VERIFIED_RELEASE_SHA: sha };
@@ -52,6 +52,11 @@ test('production requires an explicit dispatch with the verified main commit', (
   for (const key of Object.keys(release)) assert.throws(() => checkRelease({ ...release, [key]: undefined }));
   assert.throws(() => checkRelease({ ...release, GITHUB_EVENT_NAME: 'push' }));
   assert.throws(() => checkRelease({ ...release, VERIFIED_RELEASE_SHA: 'b'.repeat(40) }));
+  const automatic = { ...release, GITHUB_EVENT_NAME:'workflow_run', TARGET:'production', TRIGGER_RUN:'23', CI_RUN:'23' };
+  checkRelease(automatic);
+  for (const change of [{ TARGET:'rollback-production' }, { TARGET:'preview' }, { TRIGGER_RUN:'' }, { CI_RUN:'24' }]) {
+    assert.throws(() => checkRelease({ ...automatic, ...change }));
+  }
 });
 
 test('incremental upload only skips packs with matching key, length and single-part digest', () => {

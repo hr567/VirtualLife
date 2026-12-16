@@ -219,16 +219,18 @@ pub(crate) fn attachment(view: &w::TextureView) -> Option<w::RenderPassColorAtta
         },
     })
 }
+const LAYER_SHADERS: [&str; 3] = ["fs", "original", "unscaled"];
+
 struct Cached {
     image: Arc<PixelImage>,
-    binding: [w::BindGroup; 2],
+    binding: [w::BindGroup; LAYER_SHADERS.len()],
     palette: Option<Box<Palette>>,
     bytes: usize,
     used: u64,
 }
 #[derive(Resource)]
 struct Renderer {
-    layers: [w::RenderPipeline; 2],
+    layers: [w::RenderPipeline; LAYER_SHADERS.len()],
     present: Option<(w::TextureFormat, w::RenderPipeline)>,
     textures: HashMap<usize, Cached>,
     blank: Arc<PixelImage>,
@@ -244,7 +246,7 @@ struct Renderer {
 impl Renderer {
     fn new(d: &w::Device) -> Self {
         Self {
-            layers: ["fs", "original"].map(|entry| {
+            layers: LAYER_SHADERS.map(|entry| {
                 make_pipeline(
                     d,
                     include_str!("layers.wgsl"),
@@ -480,8 +482,14 @@ impl Renderer {
                 }
                 // Keep the common original layers independent of the expensive
                 // filtering and panel shaders, especially on software adapters.
-                let simple = original && matches!(kind, 0 | 1 | 3 | 9);
-                ids.push((id, usize::from(simple)));
+                let shader = match kind {
+                    _ if !original => 0,
+                    0 if !layer.repeat && layer.source[2..] == layer.destination[2..] => 2,
+                    1 | 3 => 2,
+                    0 | 9 => 1,
+                    _ => 0,
+                };
+                ids.push((id, shader));
             }
             if !ids.is_empty() {
                 if palettes.is_empty() {

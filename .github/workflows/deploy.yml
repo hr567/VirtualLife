@@ -117,7 +117,7 @@ jobs:
           echo "VERIFIED_RELEASE_SHA=$GITHUB_SHA" >> "$GITHUB_ENV"
       - name: Install browser before switching traffic
         if: inputs.target != 'rollback-production'
-        run: pnpm exec playwright install --with-deps chromium
+        uses: ./.github/actions/chromium
       - name: Deploy verified packs and Worker or roll back to the previous version
         env:
           GH_TOKEN: ${{ github.token }}

@@ -88,10 +88,9 @@ jobs:
         run: pnpm build:test --source-checked
       - name: Build one production client, pack once and verify both Worker targets
         run: pnpm build:candidate --source-checked
+      - uses: ./.github/actions/chromium
       - name: Check the production client without the test API
-        run: |
-          pnpm exec playwright install --with-deps chromium
-          pnpm test:production
+        run: pnpm test:production
       - name: Package shared test inputs and native model fixtures
         id: inputs
         run: |
@@ -189,7 +188,7 @@ jobs:
       - uses: ./.github/actions/test-inputs
         with:
           digest: ${{ needs.prepare.outputs.digest }}
-      - run: pnpm exec playwright install --with-deps chromium
+      - uses: ./.github/actions/chromium
       - run: pnpm audit:graphics
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -218,8 +217,7 @@ jobs:
       - uses: ./.github/actions/test-inputs
         with:
           digest: ${{ needs.prepare.outputs.digest }}
-      - name: Install browser dependencies
-        run: pnpm exec playwright install --with-deps chromium
+      - uses: ./.github/actions/chromium
       - name: Test all three styles, game flows, local saves and offline behavior
         env:
           PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/virtual-life-web-qa

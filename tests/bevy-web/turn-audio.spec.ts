@@ -2,6 +2,7 @@
 // the test-only inspector observes actual Bevy AudioSink instances and cursors.
 import { test, expect, type Page } from '@playwright/test';
 import { control, diagnostic, importScenario, loadSelected, open as openGame, openSaves, ready } from './helpers';
+import { useReferenceProjection } from './reference';
 
 interface AudioTrack {
   id: string; entity: string; resource: string; serial: number;
@@ -60,7 +61,8 @@ async function enableChosenDie(page: Page): Promise<void> {
 // This public-command fixture was produced by NewGame/OpenStatus/close.
 // Actual sink pause/play and position are read against the running wall clock.
 test('a public map turn stops the same music player at landing and resumes it after N1', async ({ page }, info) => {
-  test.setTimeout(180_000);
+  test.setTimeout(420_000);
+  await useReferenceProjection(page);
   const errors = await open(page); await importScenario(page, 'map-seed-1');
   await enableChosenDie(page);
   await expect.poll(async () => (await mapTrack(page)).paused).toBe(false);
@@ -82,7 +84,11 @@ test('a public map turn stops the same music player at landing and resumes it af
     const actionable = ['event-continue', 'choice-0', 'minigame-start', 'tracking-next', 'tracking-choose-0', 'spirit-continue', 'level-continue', 'mission-continue', 'allocation-confirm', 'allocation-auto', 'native-presentation-continue'];
     // Original tracking feedback and summary now advance automatically. F1
     // remains visible during those phases and is not a request to proceed.
-    await expect.poll(async () => (await diagnostic(page)).controls.some(c => c.enabled && (c.label === '掷骰子' || actionable.includes(c.id))), { timeout: 30_000 }).toBe(true);
+    // Each real-time shuffle and settling sequence can span many software
+    // frames. Wait for the actual next choice without advancing the game clock.
+    await expect.poll(async () => (await diagnostic(page)).controls.some(c => c.enabled && (c.label === '掷骰子' || actionable.includes(c.id))), {
+      timeout: 100_000, message: 'The turn exposes the next action or returns to the roll control',
+    }).toBe(true);
     const state = await diagnostic(page);
     if (state.controls.some(c => c.enabled && c.label === '掷骰子')) break;
     const next = actionable

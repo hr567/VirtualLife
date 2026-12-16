@@ -125,6 +125,9 @@ for (const deviceScaleFactor of [1.5, 3]) {
 
 for (const [style, label] of [['2dhd', '2DHD 高清'], ['3d', '3D 像素立体']] as const) {
   test(style + ' keeps the same map across portrait and ultrawide layouts', async ({ page }, info) => {
+    // SwiftShader also renders the options panel and the returning map at
+    // 2560x1080. Keep per-control readiness checks and bound the whole route.
+    test.setTimeout(300_000);
     const errors = await open(page);
     await freeze(page);
     await control(page, '游戏选项');

@@ -75,6 +75,8 @@ pnpm test:production
 
 `prepare` 检查素材、说明书、Clippy 与衍生资源，生成四条路线及场景，构建测试站点。随后 `pnpm build:candidate` 只构建一次无测试接口的客户端和 R2 内容包，分别生成两种 Worker 配置并执行部署演练。CI 已执行源码检查时才传入 `--source-checked`。常规本地构建仍检查类型。
 
-原生测试、830 帧画面审查和 16 个浏览器分片在准备完成后并行运行。浏览器任务先安装 Chromium，每个分片只运行一个 WebGPU worker。Playwright 有 45 分钟执行预算，任务另留时间安装依赖和上传故障证据。最终 `build` 从矩阵取得分片总数，检查各任务结果，合并 blob 报告并对照完整用例清单。每个用例必须恰好成功执行一次。`pnpm test:ci` 覆盖报告、候选包来源和发布限制。发布及回滚见[维护说明](maintenance.md)。
+CI 和部署共用 [Chromium 安装步骤](../.github/actions/chromium/action.yml)。Playwright 安装系统库和字体时，临时 APT 配置只读取运行器的 Ubuntu 官方源，保留签名校验，避免其他软件源中断浏览器任务。
+
+原生测试、830 帧画面审查和 16 个浏览器分片在准备完成后并行运行。每个分片只运行一个 WebGPU worker。Playwright 有 45 分钟执行预算，任务另留时间安装依赖和上传故障证据。最终 `build` 从矩阵取得分片总数，检查各任务结果，合并 blob 报告并对照完整用例清单。每个用例必须恰好成功执行一次。`pnpm test:ci` 覆盖报告、候选包来源和发布限制。发布及回滚见[维护说明](maintenance.md)。
 
 历史 CPU 合成基准及逐字节等价性验证见 [Bevy 性能优化记录](performance-2026-10-30.md)。

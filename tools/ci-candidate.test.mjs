@@ -97,7 +97,7 @@ test('CI owns the full suite and deploy verifies a GitHub digest before extracti
   assert.ok(ci.includes('shards: ${{ strategy.job-total }}'));
   assert.ok(ci.includes('SHARDS: ${{ needs.browser.outputs.shards }}'));
   assert.match(ci, /verify-browser-coverage\.mjs .* "\$SHARDS"/);
-  assert.match(ci.slice(ci.indexOf('  graphics:')), /playwright install[^\n]+\n + - run: pnpm audit:graphics/);
+  assert.match(ci.slice(ci.indexOf('  graphics:')), /actions\/chromium\s+- run: pnpm audit:graphics/);
   assert.match(deploy, /workflow_run:\s+workflows: \[Verify Virtual Life\]\s+branches: \[main\]\s+types: \[completed\]/);
   for (const guard of ["conclusion == 'success'", "event == 'push'", "head_branch == 'main'",
     'head_repository.full_name == github.repository', 'head_sha == github.sha']) {
@@ -105,4 +105,17 @@ test('CI owns the full suite and deploy verifies a GitHub digest before extracti
   }
   assert.doesNotMatch(deploy, /pnpm (build|test:core|test:web)|cargo |vite build|playwright test|^  (push|pull_request):/m);
   assert.match(deploy, /sha256sum --check[\s\S]+unzip -p[\s\S]+edge\/commit[\s\S]+edge\/run[\s\S]+tools\/deployment.mjs/);
+});
+
+test('CI and deployment install the complete browser dependencies from signed Ubuntu sources', async () => {
+  for (const [workflow, count] of [['ci', 3], ['deploy', 1]]) {
+    const yaml = await readFile('.github/workflows/' + workflow + '.yml', 'utf8');
+    assert.equal(yaml.match(/uses: \.\/\.github\/actions\/chromium/g)?.length, count);
+    assert.doesNotMatch(yaml, /playwright install/);
+  }
+  const action = await readFile('.github/actions/chromium/action.yml', 'utf8');
+  assert.ok(action.includes('Dir::Etc::sourcelist "/etc/apt/sources.list.d/ubuntu.sources"'));
+  assert.ok(action.includes('Dir::Etc::sourceparts "-"'));
+  assert.match(action, /APT_CONFIG="\$config".*install-deps chromium\s+pnpm exec playwright install chromium/);
+  assert.doesNotMatch(action, /allow-unauthenticated|AllowInsecureRepositories|trusted=yes/i);
 });

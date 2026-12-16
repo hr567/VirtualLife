@@ -1,0 +1,18 @@
+name: Install Chromium for WebGPU checks
+description: Install the locked Playwright browser and its full Ubuntu dependencies
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        # The hosted Ubuntu runner also enables third-party repositories.
+        # Limit only Playwright's apt calls to the image's signed Ubuntu sources.
+        test -s /etc/apt/sources.list.d/ubuntu.sources
+        config=$(mktemp "$RUNNER_TEMP/playwright-apt.XXXXXXXX")
+        trap 'rm -f -- "$config"' EXIT
+        cat > "$config" <<'EOF'
+        Dir::Etc::sourcelist "/etc/apt/sources.list.d/ubuntu.sources";
+        Dir::Etc::sourceparts "-";
+        EOF
+        sudo env APT_CONFIG="$config" "$(command -v node)" node_modules/@playwright/test/cli.js install-deps chromium
+        pnpm exec playwright install chromium

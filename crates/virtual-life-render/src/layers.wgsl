@@ -58,15 +58,27 @@ fn original_layer(v:Vertex)->vec4f{
         }
         return vec4f(colour*(1.-.69*distance(uv,vec2f(.5)))+stitch,1.);
     }
-    if f.x==1{return col;}
+    if f.x==0{return bitmap(i,pt);}
+    return unscaled_layer(v);
+}
+fn unscaled_layer(v:Vertex)->vec4f{
+    let i=v.id;let f=draws[i].flags;
+    let d=draws[i].dst;
+    let pt=v.position.xy/f32(f.w)-vec2f(d.xy);
+    if f.x==1{return unpack4x8unorm(bitcast<u32>(f.y));}
     if f.x==3{
+        let uv=pt/vec2f(d.zw);
         let dim=vec2f(textureDimensions(stage));
         let p=vec2i(uv*dim);
         if textureLoad(depth,p,0)>=1. {discard;}
         let model=textureLoad(stage,p,0);
         return model;
     }
-    return bitmap(i,pt);
+    // Unscaled, non-repeated original sprites use a direct texel lookup.
+    return texel(draws[i].src.xy+vec2i(floor(pt)),i);
+}
+@fragment fn unscaled(v:Vertex)->@location(0) vec4f{
+    return unscaled_layer(v);
 }
 @fragment fn original(v:Vertex)->@location(0) vec4f{
     return original_layer(v);

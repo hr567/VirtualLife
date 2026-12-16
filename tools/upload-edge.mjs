@@ -5,17 +5,11 @@ import { readFile } from 'node:fs/promises';
 import { verifyEdge } from './verify-edge.mjs';
 import { requireReleaseEvent } from './ci-candidate.mjs';
 
-function cf(args, capture = false) {
+function cf(args) {
   const { GH_TOKEN: _token, ...env } = process.env;
-  const result = spawnSync(process.execPath, ['node_modules/cf/bin/cf', ...args], {
-    env,
-    stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
-    encoding: 'utf8',
-    maxBuffer: 8 * 1024 * 1024,
-  });
+  const result = spawnSync(process.execPath, ['node_modules/cf/bin/cf', ...args], { env, stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error('cf ' + args[0] + ' failed');
-  return result.stdout;
 }
 
 export function checkRelease(env) {
@@ -26,40 +20,67 @@ export function checkRelease(env) {
   }
 }
 
-export function listedPacks(page) {
-  const rows = page?.result ?? page;
-  return new Map((Array.isArray(rows) ? rows : rows?.objects ?? []).map(row => [row.key ?? row.name, row]));
-}
-
-function inventory(bucket) {
-  // The first page is only an optimization. Missing or ambiguous keys are uploaded.
-  try {
-    return listedPacks(JSON.parse(cf(['r2', 'objects', 'list', '--bucket-name', bucket, '--per-page', '1000'], true)));
-  } catch {
-    console.warn('No usable R2 inventory. Uploading all verified packs.');
-    return new Map();
+// Cloudflare authenticates bucket-scoped object tokens through its S3 API.
+// https://developers.cloudflare.com/r2/api/tokens/#get-s3-api-credentials-from-an-api-token
+export async function r2Client(env, bucket, request = fetch, run = spawnSync) {
+  const account = env.CLOUDFLARE_ACCOUNT_ID, token = env.CLOUDFLARE_API_TOKEN;
+  if (!/^[a-f0-9]{32}$/.test(account) || !token) throw Error('Missing Cloudflare credentials');
+  const owner = token.startsWith('cfat_') ? 'accounts/' + account : 'user';
+  const response = await request('https://api.cloudflare.com/client/v4/' + owner + '/tokens/verify', {
+    headers: { Authorization: 'Bearer ' + token }, redirect: 'error', signal: AbortSignal.timeout(30000),
+  });
+  const data = response.ok ? await response.json() : null;
+  if (!data?.success || data.result?.status !== 'active' || !/^[a-f0-9]{32}$/.test(data.result.id)) {
+    throw Error('Cloudflare token verification failed (HTTP ' + response.status + ')');
   }
+  // Only the CLI subprocess gets these credentials. No profiles or files.
+  const credentials = {
+    PATH: env.PATH, AWS_ACCESS_KEY_ID: data.result.id,
+    AWS_SECRET_ACCESS_KEY: createHash('sha256').update(token).digest('hex'),
+    AWS_REQUEST_CHECKSUM_CALCULATION: 'when_required', AWS_PAGER: '',
+  };
+  const endpoint = 'https://' + account + '.r2.cloudflarestorage.com';
+  return (operation, ...args) => {
+    const result = run('aws', ['s3api', operation, '--endpoint-url', endpoint, '--region', 'auto',
+      '--bucket', bucket, '--output', 'json', ...args], {
+      env: credentials, encoding: 'utf8', timeout: 120000, maxBuffer: 8 * 1024 * 1024,
+    });
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      const code = result.stderr?.match(/An error occurred \(([\w.-]+)\)/)?.[1];
+      throw Error('R2 ' + operation + ' failed: ' + (code ?? 'AWS CLI exit ' + result.status));
+    }
+    return JSON.parse(result.stdout || '{}');
+  };
 }
 
 export function reusablePack(row, data) {
-  // Use single-part ETags only for deduplication. verifyEdge checks SHA-256 first.
-  if (Number(row?.size) !== data.length) return false;
-  const etag = String(row.etag).replace(/^"|"$/g, '').toLowerCase();
-  return /^[a-f0-9]{32}$/.test(etag) && etag === createHash('md5').update(data).digest('hex');
+  // Only trust a matching single-part ETag after verifyEdge checks SHA-256.
+  if (row?.Size !== data.length) return false;
+  return row.ETag?.replace(/^"|"$/g, '').toLowerCase() === createHash('md5').update(data).digest('hex');
+}
+
+export async function uploadPacks(packs, s3, read = readFile) {
+  const { Contents = [] } = s3('list-objects-v2');
+  const existing = new Map(Contents.map(row => [row.Key, row]));
+  let uploaded = 0;
+  for (const { name } of packs) {
+    const file = '.cache/edge/packs/' + name;
+    const bytes = await read(file);
+    if (reusablePack(existing.get(name), bytes)) continue;
+    const md5 = createHash('md5').update(bytes).digest('base64');
+    const { ETag } = s3('put-object', '--key', name, '--body', file, '--content-md5', md5,
+      '--content-type', 'application/octet-stream');
+    if (!reusablePack({ Size: bytes.length, ETag }, bytes)) throw Error('Unconfirmed R2 upload: ' + name);
+    uploaded++;
+  }
+  return uploaded;
 }
 
 export async function uploadEdge(mode, beforeSwitch) {
   checkRelease(process.env);
   const { packs, bucket } = await verifyEdge(mode);
-  const existing = inventory(bucket);
-  let uploaded = 0;
-  for (const { name } of packs) {
-    const file = '.cache/edge/packs/' + name;
-    if (existing.has(name) && reusablePack(existing.get(name), await readFile(file))) continue;
-    cf(['r2', 'objects', 'put', name, '--bucket-name', bucket, '--file', file,
-      '--content-type', 'application/octet-stream']);
-    uploaded++;
-  }
+  const uploaded = await uploadPacks(packs, await r2Client(process.env, bucket));
   console.log('Uploaded', uploaded, 'of', packs.length, 'verified packs.');
   await beforeSwitch();
   const message = 'Virtual Life ' + process.env.VERIFIED_RELEASE_SHA + ' CI ' + process.env.CI_RUN;

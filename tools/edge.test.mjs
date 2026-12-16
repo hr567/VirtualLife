@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { serveObject } from '../edge/objects.js';
-import { checkRelease, listedPacks, reusablePack } from './upload-edge.mjs';
+import { createHash } from 'node:crypto';
+import { checkRelease, r2Client, reusablePack, uploadPacks } from './upload-edge.mjs';
 import { verifyTarget } from './verify-edge.mjs';
 
 test('preview and release cannot deploy each other’s Worker, domain or R2 bucket',()=>{
@@ -59,16 +60,50 @@ test('production requires a verified main commit and the selected CI run', () =>
   }
 });
 
-test('incremental upload only skips packs with matching key, length and single-part digest', () => {
-  const row = { key: 'abc.pack', size: 3, etag: '"900150983cd24fb0d6963f7d28e17f72"' };
-  const data = Buffer.from('abc');
-  for (const response of [[row], { result: [row] }, { objects: [{ ...row, key: undefined, name: row.key }] }]) {
-    const index = listedPacks(response);
-    assert.ok(reusablePack(index.get(row.key), data));
-    assert.equal(reusablePack(index.get('other.pack'), data), false);
+test('S3 signs requests with the verified token ID and derived secret in the child environment only', async () => {
+  const account = 'a'.repeat(32), id = '1'.repeat(32);
+  for (const [token, owner] of [['cfut_fixture', 'user'], ['cfat_fixture', 'accounts/' + account]]) {
+    const env = { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token, GH_TOKEN: 'github-fixture' };
+    const secret = createHash('sha256').update(token).digest('hex');
+    const s3 = await r2Client(env, 'virtual-life-assets', async (url, options) => {
+      assert.equal(url, 'https://api.cloudflare.com/client/v4/' + owner + '/tokens/verify');
+      assert.equal(options.headers.Authorization, 'Bearer ' + token);
+      assert.equal(options.redirect, 'error');
+      return Response.json({ success: true, result: { id, status: 'active' } });
+    }, (bin, args, options) => {
+      assert.equal(bin, 'aws');
+      assert.deepEqual(args, ['s3api', 'list-objects-v2', '--endpoint-url',
+        'https://' + account + '.r2.cloudflarestorage.com', '--region', 'auto',
+        '--bucket', 'virtual-life-assets', '--output', 'json']);
+      assert.equal(options.env.AWS_ACCESS_KEY_ID, id);
+      assert.equal(options.env.AWS_SECRET_ACCESS_KEY, secret);
+      assert.equal(options.env.GH_TOKEN, undefined);
+      assert.equal(options.env.CLOUDFLARE_API_TOKEN, undefined);
+      return { status: 0, stdout: '{}' };
+    });
+    assert.deepEqual(s3('list-objects-v2'), {});
+    await assert.rejects(r2Client(env, 'virtual-life-assets', async () =>
+      Response.json({ success: true, result: { id, status: 'disabled' } })), /verification failed/);
   }
+});
+
+test('incremental upload only skips packs with matching key, length and single-part digest', async () => {
+  const row = { Key: 'abc.pack', Size: 3, ETag: '"900150983cd24fb0d6963f7d28e17f72"' };
+  const data = Buffer.from('abc');
+  assert.ok(reusablePack(row, data));
   assert.equal(reusablePack(row, Buffer.from('xyz')), false);
-  assert.equal(reusablePack({ ...row, size: 4 }, data), false);
-  assert.equal(reusablePack({ ...row, etag: row.etag + '-2' }, data), false);
+  assert.equal(reusablePack({ ...row, Size: 4 }, data), false);
+  assert.equal(reusablePack({ ...row, ETag: row.ETag + '-2' }, data), false);
   assert.equal(reusablePack({}, data), false);
+  const calls = [];
+  const uploaded = await uploadPacks([{ name: row.Key }, { name: 'other.pack' }], (...args) => {
+    calls.push(args);
+    return args[0] === 'list-objects-v2' ? { Contents: [row] } : { ETag: row.ETag };
+  }, async () => data);
+  assert.equal(uploaded, 1);
+  assert.deepEqual(calls, [['list-objects-v2'], ['put-object', '--key', 'other.pack',
+    '--body', '.cache/edge/packs/other.pack', '--content-md5', 'kAFQmDzST7DWlj99KOF/cg==',
+    '--content-type', 'application/octet-stream']]);
+  await assert.rejects(uploadPacks([{ name: row.Key }], () => ({}), async () => data), /Unconfirmed R2 upload/);
+  await assert.rejects(uploadPacks([], () => { throw Error('AccessDenied'); }), /AccessDenied/);
 });

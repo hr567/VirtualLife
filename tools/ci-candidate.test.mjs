@@ -107,6 +107,16 @@ test('CI owns the full suite and deploy verifies a GitHub digest before extracti
   assert.match(deploy, /sha256sum --check[\s\S]+unzip -p[\s\S]+edge\/commit[\s\S]+edge\/run[\s\S]+tools\/deployment.mjs/);
 });
 
+test('live checks reuse the publish record without production credentials or a second deployment', async () => {
+  const yaml = await readFile('.github/workflows/deploy.yml', 'utf8');
+  const [publish, verify] = yaml.split(/^  verify:$/m);
+  assert.match(publish, /check-live\.mjs --prepare[\s\S]+tools\/deployment\.mjs[\s\S]+\.cache\/ci\/expected\.json/);
+  assert.match(publish, /record: .*steps\.record\.outputs\.artifact-id/);
+  assert.match(verify, /needs: publish[\s\S]+artifact-ids: .*needs\.publish\.outputs\.record/);
+  assert.match(verify, /run: node tools\/check-live\.mjs\s+[\s\S]+smoke-production\.mjs --live/);
+  assert.doesNotMatch(verify, /environment:|secrets\.|CLOUDFLARE_|deployment\.mjs|upload-edge|cf deploy/);
+});
+
 test('CI and deployment install the complete browser dependencies from signed Ubuntu sources', async () => {
   for (const [workflow, count] of [['ci', 3], ['deploy', 1]]) {
     const yaml = await readFile('.github/workflows/' + workflow + '.yml', 'utf8');

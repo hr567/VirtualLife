@@ -9,9 +9,10 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 export async function probe(url, expected, request = fetch) {
   async function get(path, headers) {
     const response = await request(new URL(path, url), {
-      headers, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(30000),
+      headers, redirect: 'error', cache: 'no-store',
+      signal: AbortSignal.timeout(!headers && path.endsWith('.wasm') ? 90000 : 30000),
     });
-    assert.equal(response.status, headers?.Range ? 206 : 200, 'Unexpected status for ' + path);
+    assert.equal(response.status, headers?.Range ? 206 : 200, 'Unexpected status ' + response.status + ' for ' + path);
     return response;
   }
   const html = await (await get('/')).text();
@@ -25,6 +26,14 @@ export async function probe(url, expected, request = fetch) {
   if (expected) {
     assert.ok(sw === expected.sw, 'Unexpected Service Worker build ' + build);
     assert.deepEqual(shell, expected.shell);
+    assert.ok(html.includes('/' + expected.entry), 'Homepage does not reference ' + expected.entry);
+    // A successful byte range does not prove a browser can load the full module.
+    for (const { path, sha256 } of expected.modules) {
+      const response = await get(path);
+      assert.match(response.headers.get('Content-Type'), path.endsWith('.wasm')
+        ? /^application\/wasm\b/ : /^(application|text)\/javascript\b/);
+      assert.equal(sha(new Uint8Array(await response.arrayBuffer())), sha256, 'Invalid module ' + path);
+    }
   }
   const range = await get(wasm, { Range: 'bytes=0-7' });
   assert.match(range.headers.get('Content-Type'), /^application\/wasm\b/);
@@ -37,25 +46,34 @@ export async function probe(url, expected, request = fetch) {
   return build;
 }
 
-if (import.meta.main) {
-  const file = '.cache/ci/deployment.json';
-  const deployment = await json(file);
-  let expected;
-  if (deployment.sha) {
-    const { staticRoot } = await json('.cache/edge/build.json');
-    const samples = [];
-    for (const manifest of ['assets/manifest.json', 'assets/styles/manifest.json']) {
-      const { objects } = await json('dist/' + manifest);
-      const sample = objects.filter(o => !manifest.includes('styles') || o.path.endsWith('.glb.gz'))
-        .sort((a,b) => a.bytes - b.bytes)[0];
-      assert.ok(sample, 'Missing sample in ' + manifest);
-      samples.push(sample);
-    }
-    expected = {
-      samples, sw: await readFile(staticRoot + '/sw.js', 'utf8'),
-      shell: await json('dist/shell-files.json'),
-    };
+async function prepare() {
+  const { staticRoot } = await json('.cache/edge/build.json');
+  const shell = await json('dist/shell-files.json');
+  const entry = shell.find(path => /^assets\/index-[\w-]+\.js$/.test(path));
+  assert.ok(entry, 'Missing entry script');
+  const modules = [];
+  for (const path of shell.filter(file => /\.(js|wasm)$/.test(file))) {
+    assert.match(path, /^assets\/[\w.-]+$/);
+    const directory = path.endsWith('.wasm') ? 'dist' : staticRoot;
+    modules.push({ path, sha256: sha(await readFile(directory + '/' + path)) });
   }
+  const samples = [];
+  for (const manifest of ['assets/manifest.json', 'assets/styles/manifest.json']) {
+    const { objects } = await json('dist/' + manifest);
+    const sample = objects.filter(o => !manifest.includes('styles') || o.path.endsWith('.glb.gz'))
+      .sort((a,b) => a.bytes - b.bytes)[0];
+    assert.ok(sample, 'Missing sample in ' + manifest);
+    samples.push({ path: sample.path, sha256: sample.sha256 });
+  }
+  return { entry, modules, samples, shell, sw: await readFile(staticRoot + '/sw.js', 'utf8') };
+}
+
+const manifest = '.cache/ci/expected.json';
+if (import.meta.main && process.argv.includes('--prepare')) {
+  await writeFile(manifest, JSON.stringify(await prepare()) + '\n');
+} else if (import.meta.main) {
+  const deployment = await json('.cache/ci/deployment.json');
+  const expected = deployment.sha ? await json(manifest) : undefined;
   for (let attempt = 1; ; ++attempt) {
     try {
       deployment.build = await probe(deployment.url, expected);
@@ -68,6 +86,5 @@ if (import.meta.main) {
       await delay(10000);
     }
   }
-  await writeFile(file, JSON.stringify(deployment, null, 2) + '\n');
   await appendFile(process.env.GITHUB_STEP_SUMMARY, 'Service Worker build ' + deployment.build + '\n');
 }

@@ -124,15 +124,18 @@ test('preflight reports absent credentials and branch policy including tag rules
 });
 
 const sw = "const BUILD = 'abcdef0123456789';";
-const shell = ['index.html', 'assets/game.wasm'];
+const entry = 'assets/index-example.js';
+const shell = ['index.html', entry, 'assets/game.wasm'];
 const samples = [{ path: 'assets/game/objects/a', sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' }];
-function fakeEdge({ body = 'abc', status = 206 } = {}) {
+function fakeEdge({ body = 'abc', status = 206, script = 'abc', wasm = 'abc' } = {}) {
   return async (url, init) => {
     switch (url.pathname) {
-      case '/': return new Response('<canvas id="game-canvas">');
+      case '/': return new Response('<script src="/' + entry + '"></script><canvas id="game-canvas">');
+      case '/' + entry: return new Response(script, { headers: { 'Content-Type':'text/javascript' } });
       case '/sw.js': return new Response(sw);
       case '/shell-files.json': return Response.json(shell);
       case '/assets/game.wasm':
+        if (!init.headers) return new Response(wasm, { headers: { 'Content-Type':'application/wasm' } });
         assert.equal(init.headers.Range, 'bytes=0-7');
         return new Response(Uint8Array.of(0,97,115,109,1,0,0,0), {
           status, headers: { 'Content-Type':'application/wasm', 'Content-Range':'bytes 0-7/18' },
@@ -142,10 +145,15 @@ function fakeEdge({ body = 'abc', status = 206 } = {}) {
     }
   };
 }
-test('live probes check actual Worker bytes, shell identity and ranged WASM', async () => {
+test('live probes verify the entry, full modules, ranged WASM, shell and R2 samples', async () => {
   const url = 'https://example.invalid/';
-  const expected = { sw, shell, samples };
+  const modules = [entry, 'assets/game.wasm'].map(path => ({ path, sha256: samples[0].sha256 }));
+  const expected = { sw, shell, samples, entry, modules };
   assert.equal(await probe(url, expected, fakeEdge()), 'abcdef0123456789');
+  assert.equal(await probe(url, undefined, fakeEdge()), 'abcdef0123456789');
+  await assert.rejects(probe(url, { ...expected, entry:'assets/stale.js' }, fakeEdge()), /Homepage/);
+  await assert.rejects(probe(url, expected, fakeEdge({ script:'stale' })), /Invalid module .*js/);
+  await assert.rejects(probe(url, expected, fakeEdge({ wasm:'truncated' })), /Invalid module .*wasm/);
   await assert.rejects(probe(url, expected, fakeEdge({ body:'bad' })), /Invalid R2/);
   await assert.rejects(probe(url, expected, fakeEdge({ status:200 })), /Unexpected status/);
   await assert.rejects(probe(url, { ...expected, sw:'stale' }, fakeEdge()), /Unexpected Service Worker/);

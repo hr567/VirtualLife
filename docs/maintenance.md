@@ -38,11 +38,12 @@ pnpm check:deploy-env preview
 2. **Deploy verified Virtual Life** 收到 `workflow_run` 完成事件后，只有本仓库当前 `main` 的成功推送运行会自动发布到 `production`。自动发布严格绑定触发它的 CI 运行编号和提交。PR、失败、取消及过期提交均不能进入发布任务。重新执行该提交的 CI 并成功也会触发生产发布，回滚后尤其要注意。
 3. 预览或重试发布时，在 **Actions → Deploy verified Virtual Life → Run workflow** 选择 `main` 和 `preview` 或 `production`，留空 `previous_version`。手动发布按提交号查找合格的 CI。两种触发方式均核对事件、分支、来源仓库及产物归属，按 ID 下载后先校验 GitHub 记录的 ZIP SHA-256，再解包并核对提交和运行编号。仅恢复目标环境的预构建 Worker，重新校验域名、桶、静态文件、WASM 和全部资源响应。发布任务不执行编译、打包或完整回归。
 4. R2 使用[兼容 S3 的对象接口](https://developers.cloudflare.com/r2/platform/troubleshooting/#object-level-api-tokens-fail-against-the-rest-api)，以保留单桶权限。脚本验证令牌状态，按 [Cloudflare 的说明](https://developers.cloudflare.com/r2/api/tokens/)用令牌 ID 和令牌值的 SHA-256 生成 S3 凭据。凭据仅传给 Ubuntu 运行器自带的 AWS CLI 子进程，无需额外配置密钥。内容寻址的包在长度与单段 ETag 均匹配时跳过上传。新上传带有 Content-MD5 并核对返回的 ETag。列举、写入或校验失败都会阻止切换。上传完成后再次核对生产或预览的当前版本和 GitHub `main`，随后执行 `cf deploy --prebuilt`。若分支或线上版本在上传期间发生变化，工作流停止切换。
-5. 观察任务摘要和 `deployment-*` 归档，核对前后 Worker 版本、来源提交、CI 运行、摘要和 Service Worker 构建号。发布后直接访问目标站点，检查应用壳、WASM 分段读取、R2 原始资源及增强模型，并用 Chromium 确认启动、设置、测试接口隔离及离线重启。留意说明书、风格切换和旧存档兼容性。
+5. `publish` 保存 `deployment-*` 归档，其中包含前后 Worker 版本、来源提交、CI 运行及候选包摘要。普通发布还会保存从候选包提取的验证清单。独立的 `verify` 作业按归档 ID 读取该记录，无需 Cloudflare 密钥。它访问目标站点的公开地址，核对首页脚本、Service Worker、应用壳、所有脚本及完整 WASM 的 SHA-256、WASM 分段读取和两类 R2 样本，再用 Chromium 确认启动、设置、测试接口隔离及离线重启。可在任务摘要查看线上 Service Worker 构建号。
 
 ## 故障与回滚
 
-- CI 仍在运行、失败、候选过期或已删除时，部署会停止。先等待、修复或在原 `main` 推送运行上重新执行 CI。手动重跑时，若上次已成功且候选仍有效，会复用原产物。失败任务依赖的中间产物保留 1 天，过期后需要重新执行完整 CI。普通发布失败可直接重试部署。
+- CI 仍在运行、失败、候选过期或已删除时，部署会停止。先等待、修复或在原 `main` 推送运行上重新执行 CI。手动重跑时，若上次已成功且候选仍有效，会复用原产物。失败任务依赖的中间产物保留 1 天，过期后需要重新执行完整 CI。如果准备作业在候选包上传完成前失败，重试该作业会重新构建。
+- 仅 `verify` 失败时，先核对线上版本仍与发布记录一致，排查日志中的资源路径、HTTP 状态和浏览器错误。通过 **Re-run failed jobs** 单独重试验证，不会重复写入 R2 或再次切换流量。重新运行整个部署工作流会再次发布。
 - 在线验收失败时，新 Worker 可能已在接收流量。先查看发布摘要、Cloudflare 当前版本和上一版本所需的 R2 包。工作流不会自动回滚。需要回退时，在相同部署工作流选择 `rollback-production`，在 `previous_version` 填写上次部署前的 Worker 版本 UUID。仅接受紧邻当前的上一个不同版本，两个部署都必须是单版本 100% 流量。首次发布尚无历史版本时不能回退。
 - 回滚通过 Cloudflare 重新激活历史 Worker，不需要历史候选包。完成后检查入口、Service Worker 和 WASM，手动复核历史版本的菜单、存档和资源。回滚不会恢复 R2 对象或修改本地存档。关闭站点全部旧标签页后再复验，涉及存档格式变更时先备份并确认向后兼容。
 - 版本记录和发布包清单申请保留 90 天，受仓库保留策略限制。清理 R2 前应合并在用及保留版本的包名集合。不要对整个内容桶按对象年龄自动过期。

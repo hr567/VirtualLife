@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { docsOnly, trustedRun, requireDispatch, findCandidate, requireCurrentMain } from './ci-candidate.mjs';
+
+const context = { repo: 'owner/repo', sha: 'a'.repeat(40) };
+const repo = { full_name: context.repo, id: 1 };
+const run = {
+  id: 23, head_branch: 'main', head_sha: context.sha, repository: repo, head_repository: repo,
+  event: 'push', path: '.github/workflows/ci.yml', status: 'completed', conclusion: 'success',
+};
+const artifact = {
+  name: 'candidate-' + context.sha, expired: false, digest: 'sha256:' + 'b'.repeat(64), id: 45,
+  workflow_run: { id: 23, head_sha: context.sha, head_branch: 'main', repository_id: 1, head_repository_id: 1 },
+};
+const resolve = (runs, artifacts) => findCandidate(context, async path => {
+  if (path.startsWith('actions/workflows/ci.yml/runs?')) return { workflow_runs: runs };
+  assert.equal(path, 'actions/runs/23/artifacts?name=' + artifact.name);
+  return { artifacts };
+});
+
+test('only documentation-only PRs can omit full validation without a candidate', () => {
+  assert.ok(docsOnly(['README.md', 'CONTRIBUTING.md', 'docs/design/graphics.md']));
+  for (const paths of [[], ['docs/dependencies-snapshot.json'], ['README.md','web/platform.js'], ['artwork/README.md']]) {
+    assert.ok(!docsOnly(paths));
+  }
+});
+
+test('select only successful same-repository push CI runs at the exact SHA', async () => {
+  assert.ok(trustedRun(run, context));
+  for (const change of [
+    { event: 'pull_request' }, { event: 'workflow_dispatch' }, { conclusion: 'failure' },
+    { status: 'in_progress' }, { head_sha: 'c'.repeat(40) }, { head_branch: 'other' },
+    { head_repository: { full_name: 'fork/repo' } }, { repository: null },
+    { path: '.github/workflows/deploy.yml' },
+  ]) assert.equal(await resolve([{ ...run, ...change }], [artifact]), undefined);
+  assert.deepEqual(await resolve([run], [artifact]), { run: 23, artifact: 45, digest: 'b'.repeat(64) });
+});
+
+test('a CI re-run can reuse the last successful attempt only while its candidate exists', async () => {
+  async function retry(conclusion, expired) {
+    return findCandidate(context, async path => {
+      if (path.startsWith('actions/workflows/')) return { workflow_runs: [] };
+      if (path === 'actions/runs/23/attempts/2') return { ...run, run_attempt: 2, conclusion };
+      assert.equal(path, 'actions/runs/23/artifacts?name=' + artifact.name);
+      return { artifacts: [{ ...artifact, expired }] };
+    }, { id: 23, attempt: 3 });
+  }
+  assert.equal((await retry('success', false)).artifact, 45);
+  assert.equal(await retry('failure', false), undefined);
+  assert.equal(await retry('success', true), undefined);
+});
+
+test('reject expired, ambiguous, mismatched or incomplete archive metadata', async () => {
+  for (const list of [[], [{ ...artifact, expired: true }], [{ ...artifact, name: 'unrelated' }]]) {
+    assert.equal(await resolve([run], list), undefined);
+  }
+  await assert.rejects(resolve([run], [artifact, artifact]), /Ambiguous/);
+  for (const change of [
+    { digest: '' }, { digest: 'sha256:bad' }, { id: -2 }, { workflow_run: undefined },
+    { workflow_run: { ...artifact.workflow_run, id: 24 } },
+    { workflow_run: { ...artifact.workflow_run, head_repository_id: 2 } },
+    { workflow_run: { ...artifact.workflow_run, head_sha: 'b'.repeat(40) } },
+  ]) await assert.rejects(resolve([run], [{ ...artifact, ...change }]));
+});
+
+test('manual deployment must target the current main commit', async () => {
+  const env = { GITHUB_ACTIONS:'true', GITHUB_REF:'refs/heads/main', GITHUB_EVENT_NAME:'workflow_dispatch', GITHUB_SHA:context.sha };
+  requireDispatch(env);
+  for (const key of Object.keys(env)) assert.throws(() => requireDispatch({ ...env, [key]:undefined }));
+  await requireCurrentMain(context.sha, async () => ({ sha: context.sha }));
+  await assert.rejects(requireCurrentMain(context.sha, async () => ({ sha: 'b'.repeat(40) })), /main changed/);
+});
+
+test('CI owns the full suite and deploy verifies a GitHub digest before extraction', async () => {
+  const ci = await readFile('.github/workflows/ci.yml', 'utf8');
+  const deploy = await readFile('.github/workflows/deploy.yml', 'utf8');
+  assert.doesNotMatch(ci, /workflow_dispatch|CLOUDFLARE_API_TOKEN|deploy:release/);
+  assert.equal(ci.match(/pnpm build:candidate/g)?.length, 1);
+  assert.match(ci, /needs: \[quick, prepare, native, graphics, browser\]/);
+  assert.match(ci.slice(ci.indexOf('  graphics:')), /playwright install[^\n]+\n + - run: pnpm audit:graphics/);
+  assert.doesNotMatch(deploy, /pnpm (build|test:core|test:web)|cargo |vite build|playwright test|^  (push|pull_request):/m);
+  assert.match(deploy, /sha256sum --check[\s\S]+unzip -p[\s\S]+edge\/commit[\s\S]+edge\/run[\s\S]+tools\/deployment.mjs/);
+});

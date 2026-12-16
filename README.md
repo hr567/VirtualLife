@@ -65,7 +65,7 @@ pnpm test:production
 
 `test:core` 会先生成路线探针和浏览器场景，首次检出也可直接使用。测试站点位于 `output/test-site/`，独立编译确定性输入和时间接口。生产站点位于 `dist/`，不启用测试输入接口。`pnpm test:graphics` 复核原版像素、横竖屏布局、设备像素密度、触摸、风格切换、存档恢复和降级。
 
-CI 对 `main` 推送和拉取请求运行验证。部署需在 `main` 手动选择预览或正式环境，所有检查通过后复用同一份构建。详见[发布与回滚](docs/maintenance.md)和[贡献指南](CONTRIBUTING.md)。生成的 WASM 绑定、`dist/`、测试报告和研究数据库不提交。验收层次与复核方法见 [验证说明](docs/validation.md)。
+[CI](.github/workflows/ci.yml) 自动验证拉取请求和 `main` 推送。通过后在 [Deploy verified Virtual Life](.github/workflows/deploy.yml) 手动选择 `main` 与 `preview` 或 `production`。发布直接复用该提交的已验证产物，保留期 7 天。首次配置可用 `pnpm check:deploy-env` 检查生产环境。详见[发布与回滚](docs/maintenance.md)和[贡献指南](CONTRIBUTING.md)。生成的 WASM 绑定、`dist/`、测试报告和研究数据库不提交。验收层次与复核方法见 [验证说明](docs/validation.md)。
 
 更多细节：[运行架构](docs/architecture.md) · [资源格式与提取](docs/resources.md) · [依赖冻结](docs/dependencies.md) · [音频时钟](docs/audio.md) · [保真边界](docs/fidelity.md)。
 

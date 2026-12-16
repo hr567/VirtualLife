@@ -75,7 +75,7 @@ test('independent slots preserve the valid record when another is corrupt and ol
 test('cached menu and map reload offline without changing the saved player', async ({ page, context }, info) => {
   const failures:{url:string;failure:string|null}[]=[];
   page.on('requestfailed',request=>failures.push({url:request.url(),failure:request.failure()?.errorText??null}));
-  const errors = await open(page); await freeze(page); await importScenario(page, 'map-seed-1');
+  const errors = await open(page, { cacheOpening: true }); await freeze(page); await importScenario(page, 'map-seed-1');
   await expect.poll(async () => !!(await records(page))['native-0']).toBe(true);
   // Give the displayed map one original frame online so its decoration
   // resources are actually visited, then save that complete presentation.

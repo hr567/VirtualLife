@@ -6,7 +6,6 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const LFS_HEADER = 'version https://git-lfs.github.com/spec/v1';
-const LIMIT = 1_000_000_000;
 const MIB = 1024 * 1024;
 const SHELL_LIMIT = 64 * MIB;
 const WASM_LIMIT = 48 * MIB;
@@ -187,8 +186,7 @@ export async function verifyAssets(root, { published = false, cloud = false } = 
     const serviceWorker = await readFile(localPath(root, 'sw.js'), 'utf8');
     if (serviceWorker.includes('__BUILD_ID__')) throw new Error('Service Worker build version was not injected');
   }
-  if (!cloud && totalBytes >= LIMIT) throw new Error(`Pages artifact exceeds budget: ${totalBytes} >= ${LIMIT}`);
-  return { root, resources: Object.keys(manifest.resources).length, objects: byHash.size, storedBytes, fileCount, totalBytes, budgetBytes: cloud?null:LIMIT, published, styles, startup };
+  return { root, resources: Object.keys(manifest.resources).length, objects: byHash.size, storedBytes, fileCount, totalBytes, published, styles, startup };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

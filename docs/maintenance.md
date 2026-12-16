@@ -11,20 +11,41 @@
 
 启动预算按原始文件大小计算。所有 WASM 合计最多 48 MiB，应用壳合计最多 64 MiB。2026-12-14 正式站点实测约 44.42 MiB 和 58.26 MiB，测试版约 44.57 MiB 和 58.41 MiB，预算涵盖两种构建。构建检查还拒绝重复项及误入应用壳的说明书、画质包和光盘对象。调整阈值时记录实测变化和原因。
 
-## 手动发布
+## 首次配置
 
-1. 推送或拉取请求只做验证。需要部署时，在 GitHub Actions 手动运行 `pages.yml`，选择 `main`。只选 `preview` 或 `release` 中的一项。均不选只做验证。
-2. 对应环境为 `cloudflare-preview` 和 `cloudflare-production`。发布步骤读取各环境的 `CLOUDFLARE_ACCOUNT_ID` 与 `CLOUDFLARE_API_TOKEN`。目标 Worker、域名和私有桶见[发布边界](graphics.md#发布边界)。环境凭据、审批和分支保护由仓库管理员单独管理。
-3. 准备任务构建一次，执行资源还原校验、部署演练和生产客户端冒烟测试。归档包含 Worker、静态资源、R2 内容包、验证输入和提交号。最终 `build` 要求快速检查、原生检查、四个浏览器分片和用例清单对账全部通过。
-4. 发布任务校验归档 SHA-256、构建提交与当前 `main`，重新验证包内容和目标环境。提交已更新时需在新提交重新运行。用环境变量做的本地误操作检查不能代替环境凭据隔离。
-5. 上传程序只对键名、长度和单段 ETag 与本地摘要一致的包跳过上传。列举失败、首批结果之外、分段 ETag 或元数据不足的包都会重新上传。所有包就绪后才切换 Worker。发布后检查入口、离线刷新、说明书、风格切换及测试档读取，记录运行链接、提交号和 Worker 版本。
+推送代码只会运行 [CI](../.github/workflows/ci.yml)。[部署](../.github/workflows/deploy.yml)需要在 GitHub Actions 手动触发。部署使用与 CI 相同的提交及其锁文件。正式和预览环境共用客户端和内容包，各自使用独立的 Worker 配置。
+
+| 手动目标 | GitHub Environment | Worker | 私有 R2 桶 | 访问地址 |
+|---|---|---|---|---|
+| `production` | `cloudflare-production` | `virtual-life` | `virtual-life-assets` | `https://virtual-life.app/` |
+| `preview` | `cloudflare-preview` | `virtual-life-preview` | `virtual-life-preview-assets` | 账号下的预览 Worker `workers.dev` 地址 |
+
+1. 在 Cloudflare 确认同名私有桶已存在，正式环境已接入域名。预览可选，使用前先启用账号的 `workers.dev` 子域名并准备独立的预览桶。
+2. 在 GitHub 仓库的 **Settings → Environments** 创建需要的环境。部署分支选择 **Selected branches and tags**，仅允许分支 `main`，不要添加同名标签规则。按需为生产启用审批。建议在主分支规则里要求唯一的 `build` 检查，禁止强制推送和删除分支。
+3. 在每个环境的 **Environment secrets** 中分别保存 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`。令牌应限定目标账号及适用的区域，允许查询和部署对应 Worker、读取版本、列举和写入目标 R2 对象。正式环境还需要自定义域名操作权限，预览需要查询账号子域名。不要把生产凭据放入仓库文件、普通变量或 PR 工作流。
+4. 在仓库目录中使用已登录且能查看环境配置的 GitHub CLI 运行下列只读检查。检查只读取环境、分支策略和密钥名称。实际令牌权限、桶和域名仍须在首次部署时核对。
+
+```sh
+pnpm check:deploy-env
+pnpm check:deploy-env preview
+```
+
+环境缺失时，检查工具会根据[环境模板](../.github/cloudflare-environment.json)打印对应的 GitHub CLI 配置命令，不会执行写入。仅在首次创建时使用这些命令，避免覆盖现有保护规则。确认仓库和分支规则后再按提示交互输入密钥。环境已存在时，在 Settings 中补齐缺失的配置并重跑检查。
+
+## 从提交到发布
+
+1. 等待当前 `main` 提交的 **Verify Virtual Life** 成功。只有 `push` 到 `main` 的 CI 会封装 `candidate-<完整 SHA>`，保留 7 天。候选包在准备阶段生成，只有整次运行通过才具备发布资格。PR 验证的是合并测试提交，PR 产物不能用于部署。
+2. 在 **Actions → Deploy verified Virtual Life → Run workflow** 选择 `main`，选择 `preview` 或 `production`，留空 `previous_version`。预览和正式发布可反复使用同一提交的候选包，发布任务不执行编译、打包或完整回归。
+3. 工作流按提交号查找本仓库指定 CI 的成功运行，核对事件、分支、来源仓库及产物归属。按 ID 下载后先校验 GitHub 记录的 ZIP SHA-256，再解包并核对提交和运行编号。仅恢复目标环境的预构建 Worker，重新校验域名、桶、静态文件、WASM 和全部资源响应。
+4. R2 包按内容寻址。长度与单段 ETag 均匹配才跳过上传。上传完成后再次核对生产或预览的当前版本和 GitHub `main`，随后执行 `cf deploy --prebuilt`。若分支或线上版本在上传期间发生变化，工作流停止切换。
+5. 观察任务摘要和 `deployment-*` 归档，核对前后 Worker 版本、来源提交、CI 运行、摘要和 Service Worker 构建号。发布后直接访问目标站点，检查应用壳、WASM 分段读取、R2 原始资源及增强模型，并用 Chromium 确认启动、设置、测试接口隔离及离线重启。留意说明书、风格切换和旧存档兼容性。
 
 ## 故障与回滚
 
-- 构建或上传中断时先确认 Worker 当前版本，保留已上传的内容包。下一次发布可复用已存在的包。
-- 新版本异常时，在对应环境恢复上一个已验证的 Worker 版本及其静态资源。核对该版本依赖的包仍在同一个桶内。若回滚需要修改源码，使用修复或回退提交，重新执行手动流程。
-- 回滚不清理浏览器存档。先导出重要进度，关闭该站点全部旧标签页，再打开验证版本和加载结果。数据库升级另行核对向后兼容性。
-- 发布归档和包清单保留 7 天。长期需要的回滚版本应另外留存其提交号、Worker 版本和 `build.json`。本工具不删除旧包。清理前先合并在用和保留版本的包名集合，核实候选文件没有引用。
+- CI 仍在运行、失败、候选过期或已删除时，部署会停止。先等待、修复或在原 `main` 推送运行上重新执行 CI。手动重跑时，若上次已成功且候选仍有效，会复用原产物。失败任务依赖的中间产物保留 1 天，过期后需要重新执行完整 CI。普通发布失败可直接重试部署。
+- 在线验收失败时，新 Worker 可能已在接收流量。先查看发布摘要、Cloudflare 当前版本和上一版本所需的 R2 包。工作流不会自动回滚。需要回退时，在相同部署工作流选择 `rollback-production`，在 `previous_version` 填写上次部署前的 Worker 版本 UUID。仅接受紧邻当前的上一个不同版本，两个部署都必须是单版本 100% 流量。首次发布尚无历史版本时不能回退。
+- 回滚通过 Cloudflare 重新激活历史 Worker，不需要历史候选包。完成后检查入口、Service Worker 和 WASM，手动复核历史版本的菜单、存档和资源。回滚不会恢复 R2 对象或修改本地存档。关闭站点全部旧标签页后再复验，涉及存档格式变更时先备份并确认向后兼容。
+- 版本记录和发布包清单申请保留 90 天，受仓库保留策略限制。清理 R2 前应合并在用及保留版本的包名集合。不要对整个内容桶按对象年龄自动过期。
 
 ## 来源与分发范围
 

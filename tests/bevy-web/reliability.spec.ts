@@ -93,7 +93,7 @@ test('portrait volume adjustment works on the canvas without an extra focus targ
 
 test('a missing optional manual cannot prevent shell activation and offline reload', async ({page,context}) => {
   await context.route('**/manual/**', route => route.fulfill({status:503}));
-  const errors = await open(page);
+  const errors = await open(page, { cacheOpening: true });
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), {timeout:60000}).toBe(true);
   const cached = await page.evaluate(async () => {
     const key = (await caches.keys()).find(x => x.startsWith('virtual-life-shell-'))!;

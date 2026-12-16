@@ -23,6 +23,9 @@ export async function verifyEdge(mode='preview'){
   const {packs,staticRoot}=await json(root+'/build.json');
   const index=await json(root+'/objects.json');
   const config=await json(worker+'/worker.config.json');
+  if ((await json('.cloudflare/output/v1/config.json')).buildContext?.mode !== mode) {
+    throw new Error('Unexpected prebuilt Worker mode');
+  }
   verifyTarget(config,mode);
   const files=await readdir(worker+'/assets',{recursive:true,withFileTypes:true});
   for(const file of files) if(file.isFile() && (await stat(join(file.parentPath,file.name))).size>25*1024*1024) {

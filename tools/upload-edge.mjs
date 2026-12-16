@@ -5,7 +5,9 @@ import { readFile } from 'node:fs/promises';
 import { verifyEdge } from './verify-edge.mjs';
 
 function cf(args, capture = false) {
+  const { GH_TOKEN: _token, ...env } = process.env;
   const result = spawnSync(process.execPath, ['node_modules/cf/bin/cf', ...args], {
+    env,
     stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
     encoding: 'utf8',
     maxBuffer: 8 * 1024 * 1024,
@@ -45,9 +47,8 @@ export function reusablePack(row, data) {
   return /^[a-f0-9]{32}$/.test(etag) && etag === createHash('md5').update(data).digest('hex');
 }
 
-if (import.meta.main) {
-  const mode = process.argv.includes('--release') ? 'release' : 'preview';
-  if (mode === 'release') checkRelease(process.env);
+export async function uploadEdge(mode, beforeSwitch) {
+  checkRelease(process.env);
   const { packs, bucket } = await verifyEdge(mode);
   const existing = inventory(bucket);
   let uploaded = 0;
@@ -59,5 +60,11 @@ if (import.meta.main) {
     uploaded++;
   }
   console.log('Uploaded', uploaded, 'of', packs.length, 'verified packs.');
-  cf(['deploy', '--prebuilt', '--mode', mode]);
+  await beforeSwitch();
+  const message = 'Virtual Life ' + process.env.VERIFIED_RELEASE_SHA + ' CI ' + process.env.CI_RUN;
+  cf(['deploy', '--prebuilt', '--mode', mode, '--message', message]);
+}
+
+if (import.meta.main) {
+  throw Error('Use the manual deploy workflow for verified CI candidates.');
 }

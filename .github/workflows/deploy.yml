@@ -1,0 +1,130 @@
+name: Deploy verified Virtual Life
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Deploy the current verified main build or restore the previous production version
+        type: choice
+        required: true
+        default: preview
+        options:
+          - preview
+          - production
+          - rollback-production
+      previous_version:
+        description: Only for rollback. Enter the previous production Worker version ID
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: deploy-${{ inputs.target == 'preview' && 'preview' || 'production' }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.candidate.outputs.run }}
+      artifact: ${{ steps.candidate.outputs.artifact }}
+      digest: ${{ steps.candidate.outputs.digest }}
+    steps:
+      - name: Require main and exactly one operation
+        env:
+          TARGET: ${{ inputs.target }}
+          PREVIOUS: ${{ inputs.previous_version }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          case "$TARGET" in
+            preview|production) test -z "$PREVIOUS" ;;
+            rollback-production) test -n "$PREVIOUS" ;;
+            *) exit 1 ;;
+          esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Resolve a successful push CI for this exact SHA
+        if: inputs.target != 'rollback-production'
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/ci-candidate.mjs resolve
+
+  publish:
+    needs: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment: ${{ inputs.target == 'preview' && 'cloudflare-preview' || 'cloudflare-production' }}
+    env:
+      TARGET: ${{ inputs.target }}
+      CI_RUN: ${{ needs.resolve.outputs.run }}
+      CI_ARTIFACT: ${{ needs.resolve.outputs.artifact }}
+      CI_DIGEST: ${{ needs.resolve.outputs.digest }}
+    steps:
+      - name: Require Cloudflare environment secrets
+        env:
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ -z "$ACCOUNT" || -z "$TOKEN" ]]; then
+            echo "::error::Configure the GitHub environment first. See docs/maintenance.md and pnpm check:deploy-env."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Verify the GitHub archive before extracting the prebuilt target
+        if: inputs.target != 'rollback-production'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -n "$CI_RUN" && test -n "$CI_ARTIFACT" && test -n "$CI_DIGEST"
+          archive="$RUNNER_TEMP/candidate.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$CI_ARTIFACT/zip" > "$archive"
+          printf '%s  %s\n' "$CI_DIGEST" "$archive" | sha256sum --check -
+          unzip -p "$archive" candidate.tar.zst | tar --zstd -xf -
+          test "$(cat .cache/edge/commit)" = "$GITHUB_SHA"
+          test "$(cat .cache/edge/run)" = "$CI_RUN"
+          mode=preview
+          if [[ "$TARGET" == production ]]; then mode=release; fi
+          mkdir -p .cloudflare
+          mv ".cache/ci/workers/$mode" .cloudflare/output
+          echo "VERIFIED_RELEASE_SHA=$GITHUB_SHA" >> "$GITHUB_ENV"
+      - name: Install browser before switching traffic
+        if: inputs.target != 'rollback-production'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Deploy verified packs and Worker or roll back to the previous version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIOUS_VERSION: ${{ inputs.previous_version }}
+        run: node tools/deployment.mjs
+      - name: Verify live Service Worker, application shell, WASM and R2 responses
+        run: node tools/check-live.mjs
+      - name: Check live startup, settings and offline restart
+        if: inputs.target != 'rollback-production'
+        run: node tools/smoke-production.mjs --live
+      - name: Preserve deployment and rollback information even on smoke failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deployment-${{ inputs.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .cache/ci/deployment.json
+            .cache/edge/build.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 90

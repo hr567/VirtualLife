@@ -80,10 +80,13 @@ export async function control(page: Page, label: string, waitForReady = true): P
   await page.evaluate(() => window.__gpuFrames?.drain());
   if (waitForReady) await ready(page);
 }
-export async function open(page: Page): Promise<string[]> {
+export async function open(page: Page, { cacheOpening = false } = {}): Promise<string[]> {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('./');
   await expect.poll(async () => (await diagnostic(page))?.screen, { timeout: 90_000 }).toBe('Menu');
+  // Skipping immediately can cancel an in-flight opening asset before it reaches
+  // CacheStorage. Offline restart checks must visit it once while still online.
+  if (cacheOpening) await ready(page, true);
   if ((await diagnostic(page)).controls.some(control=>control.id==='native-presentation-continue')) {
     await dismissOpening(page);
   }

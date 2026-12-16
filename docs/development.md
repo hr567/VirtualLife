@@ -71,6 +71,10 @@ pnpm test:production
 
 `pnpm build:cloud` 重新生成无测试接口的根路径 `dist/`。`pnpm test:production` 用临时本机服务检查主菜单、设置、测试接口隔离和离线重载。浏览器默认使用 Playwright 配套 Chromium，也可用 `PLAYWRIGHT_EXECUTABLE_PATH` 指定本机可执行文件。开发子路径构建用 `pnpm build` 和 `pnpm verify:dist`。测试产物目录、生成绑定、研究资料和输出证据均不作为源码提交；测试源码与固定 fixtures 应正常保存。各层验收解释见 [验证说明](validation.md)。
 
-`pnpm verify:quick` 包含全量格式、类型、依赖与 Node 测试，其中原格式测试需要 LFS 实体文件。CI 的 `quick` 在无 LFS 的检出上独立运行源码检查，`prepare` 执行原格式、说明书和 Clippy 检查。`prepare` 缓存 Rust/WASM 依赖与工具，但每次仍完整执行原生检查、生成四条路线和场景，并分别构建测试及生产站点。四个浏览器分片复用本次生成的素材和测试站点，每台机器只运行一个 WebGPU worker。最终 `build` 门禁合并 blob 报告，核对完整测试清单中的每个 ID 恰好通过一次；缺少分片、测试遗漏、重复或执行失败都会阻止[手动发布](maintenance.md)。`pnpm test:ci` 覆盖这些门禁的失败条件。
+`pnpm verify:source` 对应无 LFS 的 `quick`，包括格式、类型、依赖、CI、平台和边缘逻辑测试。`pnpm verify:quick` 还会执行格式与画面素材测试，要求完整 LFS 文件。仅改动 README、贡献指南和 docs 下 Markdown 的 PR 可通过快速验证结束。main 以完整 SHA 为发布单位，已有成功且未过期的同提交候选时可跳过重复的完整验证。
+
+`prepare` 检查素材、说明书、Clippy 与衍生资源，生成四条路线及场景，构建测试站点。随后 `pnpm build:candidate` 只构建一次无测试接口的客户端和 R2 内容包，分别生成两种 Worker 配置并执行部署演练。CI 已执行源码检查时才传入 `--source-checked`。常规本地构建仍检查类型。
+
+原生测试、830 帧画面审查和六个浏览器分片在准备完成后并行运行。浏览器任务先安装 Chromium，每个分片只运行一个 WebGPU worker。最终 `build` 检查各任务结果，合并 blob 报告并对照完整用例清单。每个用例必须恰好成功执行一次。`pnpm test:ci` 覆盖报告、候选包来源和发布限制。发布及回滚见[维护说明](maintenance.md)。
 
 历史 CPU 合成基准及逐字节等价性验证见 [Bevy 性能优化记录](performance-2026-10-30.md)。

@@ -25,7 +25,8 @@
 | 浏览器适配 | `pnpm test:platform` | 存档事务、缓存校验、下载合并、配额和预取调度 |
 | 完整解码 | `validate_assets` example | 原位图、PCX、FLIC 和固定异常资源的解码范围 |
 | 实际网页客户端 | `pnpm test:fixtures`、`pnpm build:test`、`pnpm test:web` | 当前测试用例执行的真实 Bevy WASM、输入、像素、存储和页面场景 |
-| 根路径发布包 | `pnpm build:release`、`pnpm test:production` | Worker 和 R2 包、无测试接口的真实浏览器启动、设置与离线重载 |
+| 根路径候选包 | `pnpm build:candidate`、`pnpm test:production` | 共享客户端、两套 Worker、R2 包校验、无测试接口的浏览器启动、设置与离线重载 |
+| 已上线站点 | `deploy.yml` 中的线上检查 | 真实域名上的版本、WASM 范围请求、R2 内容抽查、浏览器启动与离线重载 |
 | 生产产物 | `pnpm build`、`pnpm verify:dist` | 生产 WASM、实际 LFS 文件、静态子路径、应用壳和体积预算 |
 
 Rust 测试保留 `tests/fixtures/original-*.json` 中的原指令差分样本。场景测试从原素材自身推导几何和预期像素：例如从侧栏透明切口测量四个 HUD 按钮，核对正常、悬停、按下和释放帧，避免实现和测试共享同一套错误坐标。

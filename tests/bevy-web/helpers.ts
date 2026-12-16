@@ -82,6 +82,10 @@ export async function control(page: Page, label: string, waitForReady = true): P
 }
 export async function open(page: Page, { cacheOpening = false } = {}): Promise<string[]> {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  // Rust's panic hook reports the cause before WASM traps with "unreachable".
+  page.on('console', message => {
+    if (message.type() === 'error' && message.text().startsWith('panicked at ')) console.error(message.text());
+  });
   await page.goto('./');
   await expect.poll(async () => (await diagnostic(page))?.screen, { timeout: 90_000 }).toBe('Menu');
   // Skipping immediately can cancel an in-flight opening asset before it reaches

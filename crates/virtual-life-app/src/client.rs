@@ -48,9 +48,12 @@ pub fn configure(app: &mut App) {
             Update,
             bind_audio_clock.after(apply_actions).before(advance_game),
         )
-        .add_systems(PostUpdate, synchronize_audio);
+        // Bevy attaches sinks via deferred PostUpdate commands. Finish that
+        // queue before retiring a player (e.g. when skipping the opening).
+        // New players are still picked up on the following frame.
+        .add_systems(Last, synchronize_audio);
     #[cfg(feature = "test-api")]
-    app.add_systems(PostUpdate, inspect_audio.after(synchronize_audio));
+    app.add_systems(Last, inspect_audio.after(synchronize_audio));
 }
 
 fn bind_audio_clock(mut host: ResMut<GameHost>) {
@@ -452,7 +455,7 @@ fn synchronize_audio(
 }
 
 /// Capture the sink at the removal site, before deferred despawn can erase it.
-/// Polling sees only earlier PostUpdate snapshots and can miss a complete tail.
+/// Polling sees only earlier snapshots and can miss a complete tail.
 #[cfg(feature = "test-api")]
 fn record_audio_stop(
     observed: &mut TestAudioState,

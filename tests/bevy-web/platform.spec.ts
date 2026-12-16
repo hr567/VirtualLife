@@ -35,11 +35,22 @@ async function installedShell(page:Page):Promise<void>{
     return {active:registration?.active?.state,controlled:navigator.serviceWorker.controller?.scriptURL===registration?.active?.scriptURL};
   }),{timeout:60_000}).toEqual({active:'activated',controlled:true});
   const files=await page.evaluate(async()=>{const response=await fetch(new URL('shell-files.json',document.baseURI),{cache:'no-store'});if(!response.ok)throw new Error('Offline test requires the actual build shell manifest');return response.json()as Promise<string[]>;});
+  expect(files).toContain('index.html');
   expect(files.some(file=>file.endsWith('.wasm'))).toBe(true);
   await expect.poll(()=>page.evaluate(async files=>{
     const names=(await caches.keys()).filter(name=>name.startsWith('virtual-life-shell-'));
     const missing:Record<string,string[]>={};
-    for(const name of names){const cache=await caches.open(name);const absent=[];for(const file of files)if(!await cache.match(new URL(file,document.baseURI).href,{ignoreVary:true}))absent.push(file);if(absent.length===0)return [];missing[name]=absent;}
+    for(const name of names){
+      const cache=await caches.open(name);
+      const absent=[];
+      for(const file of files){
+        const entry=file==='index.html';
+        const response=await cache.match(new URL(entry?'./':file,document.baseURI).href,{ignoreVary:true});
+        if(!response || !response.ok || (entry && response.redirected)) absent.push(file);
+      }
+      if(absent.length===0)return [];
+      missing[name]=absent;
+    }
     return missing;
   },files),{timeout:60_000}).toEqual([]);
 }
@@ -315,7 +326,7 @@ test('service-worker install and activate preserve default waiting semantics (me
   listeners.get('install')!(event); await completion;
   expect(skipWaiting).toBe(0); expect(claimed).toBe(0);
   expect(names).toEqual(new Set(['virtual-life-shell-old', 'virtual-life-disc-v1', 'virtual-life-shell-new']));
-  expect(cachedFiles).toEqual(['https://example.test/VirtualLife/index.html', 'https://example.test/VirtualLife/assets/catalog/rules.json']);
+  expect(cachedFiles).toEqual(['https://example.test/VirtualLife/', 'https://example.test/VirtualLife/assets/catalog/rules.json']);
   // Only the browser's later activation event may clean the old application
   // shell. This isolated check does not claim an old game tab was closed E2E.
   listeners.get('activate')!(event); await completion;

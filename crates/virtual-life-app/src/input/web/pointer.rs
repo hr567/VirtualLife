@@ -484,6 +484,10 @@ pub(super) fn pointer_input(
         });
         last_native_mouse_record(records, window_entity, &edges, MouseButton::Left)
     } else {
+        // The menu consumes the button edges below. MessageReader::read is
+        // lazy, so also discard their WindowEvent copies before the next
+        // screen can mistake the same release for a new click (quiz intro).
+        window_events.clear();
         None
     };
     let buffered_mission_release = returning_from_mission

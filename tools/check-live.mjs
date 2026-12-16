@@ -23,7 +23,7 @@ export async function probe(url, expected, request = fetch) {
   const wasm = shell.find(path => path.endsWith('.wasm'));
   assert.match(wasm, /^assets\/[\w.-]+\.wasm$/);
   if (expected) {
-    assert.equal(sw, expected.sw, 'Unexpected Service Worker');
+    assert.ok(sw === expected.sw, 'Unexpected Service Worker build ' + build);
     assert.deepEqual(shell, expected.shell);
   }
   const range = await get(wasm, { Range: 'bytes=0-7' });
@@ -61,7 +61,9 @@ if (import.meta.main) {
       deployment.build = await probe(deployment.url, expected);
       break;
     } catch (error) {
-      if (attempt === 8) throw error;
+      // Allow the observed three-minute edge 404 to expire. Always retry the
+      // public URLs without cache-busting parameters, just like a new visitor.
+      if (attempt === 25) throw error;
       console.warn('Waiting for deployment propagation:', error.message.slice(0,180));
       await delay(10000);
     }

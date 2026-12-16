@@ -13,7 +13,9 @@ self.addEventListener('install', event => {
       !file.startsWith('manual/') && !file.startsWith('assets/styles/'));
     if (!files.includes('index.html')) throw new Error('Missing shell entry');
     const cache = await caches.open(SHELL);
-    await cache.addAll(files.map(file => new URL(file, base).href));
+    // Workers redirects index.html to the directory. A redirected response
+    // cannot satisfy a navigation with redirect mode "manual" while offline.
+    await cache.addAll(files.map(file => file === 'index.html' ? base.href : new URL(file, base).href));
   })());
 });
 
@@ -34,7 +36,7 @@ self.addEventListener('fetch', event => {
   const isDiscObject = url.pathname.includes('/assets/game/objects/') || url.pathname.includes('/assets/styles/objects/');
   event.respondWith((async () => {
     const gameEntry = url.pathname === base.pathname || url.pathname === new URL('index.html', base).pathname;
-    const key = event.request.mode === 'navigate' && gameEntry ? new URL('index.html', base).href : event.request;
+    const key = event.request.mode === 'navigate' && gameEntry ? base.href : event.request;
     // This scope contains only same-origin static files. Vite's CORS middleware
     // adds Vary: Origin although their bytes do not vary; module requests must
     // match the installation's precache requests when the browser is offline.

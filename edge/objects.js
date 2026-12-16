@@ -1,6 +1,9 @@
 // Keys and offsets are produced by the build, never derived from a request.
 // A Range header is relative to this asset, never to the surrounding pack.
-export async function serveObject(request, bucket, {pack,start,length,hash,type}) {
+export async function serveObject(request, bucket, item) {
+  // During propagation an older Worker may not know the new asset URL yet.
+  if (!item) return new Response('Not found',{status:404,headers:{'Cache-Control':'no-store'}});
+  const {pack,start,length,hash,type} = item;
   if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
   const headers = new Headers({
     'Content-Type':type, 'Cache-Control':'public, max-age=31536000, immutable',

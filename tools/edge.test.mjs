@@ -26,6 +26,11 @@ const bucket={get(key,{range:{offset,length}}) {
   assert.equal(key,'p');return {body:'leftHELLOright'.slice(offset,offset+length)};
 }};
 const read=(headers={}, method='GET',store=bucket)=>serveObject(new Request('https://test.invalid/asset',{headers,method}),store,item);
+test('a new asset missing from an older Worker cannot leave a cached 404',async()=>{
+  const response=await serveObject(new Request('https://test.invalid/assets/new.wasm'),null,null);
+  assert.equal(response.status,404);
+  assert.equal(response.headers.get('cache-control'),'no-store');
+});
 test('range requests cannot cross asset boundaries',async()=>{
   for(const [range,expected] of [['bytes=0-2','HEL'],['bytes=4-','O'],['bytes=-2','LO'],['bytes=1-20','ELLO']]){
     const r=await read({range});assert.equal(r.status,206);

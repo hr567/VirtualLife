@@ -12,7 +12,7 @@ if (process.argv.includes('--live')) {
   baseURL = JSON.parse(await readFile('.cache/ci/deployment.json','utf8')).url;
 } else {
   const base=(await readFile('dist/index.html','utf8')).includes('/VirtualLife/assets/')?'/VirtualLife/':'/';
-  server = staticServer('dist', base).listen(0, '127.0.0.1');
+  server = staticServer('dist', base, { redirectIndex: true }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   baseURL = 'http://127.0.0.1:' + server.address().port + base;
 }

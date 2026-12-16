@@ -1,7 +1,7 @@
 // Real Space input and normal application/device clocks. The inspector is
 // asynchronous: domain and the previous PostUpdate audio snapshot can differ
 // by a tick. Removal-site audioStops, not wall time alone, prove a natural end.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './reference';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { diagnostic, open, scenario, selectScenarioFile } from './helpers';
@@ -67,6 +67,8 @@ async function observe(page: Page): Promise<void> {
     const seenStops = new Set<string>();
     void (async () => {
       try {
+        // inspect() already waits for a game update. Capture consecutive
+        // ticks so Space can be repeated while the first sink is playing.
         while (data.running) {
           const requestedAt = performance.now(), requestedStage = data.stage;
           const inspected = await window.__virtualLifeBevy!.inspect!() as unknown as {
@@ -97,7 +99,6 @@ async function observe(page: Page): Promise<void> {
             queue: ui.runtime.one_shots.filter((sound: { resource_id: string }) => sound.resource_id === 'install/sound/gb/gbsg04.wav'),
             contexts: Array.from(contexts ?? [], (context, index) => ({ index, state: context.state, timeMs: context.currentTime * 1000 })),
           });
-          await new Promise(requestAnimationFrame);
         }
       } catch (error) {
         data.error = error instanceof Error ? error.message : String(error);
@@ -107,18 +108,24 @@ async function observe(page: Page): Promise<void> {
   }, source);
 }
 
-async function space(page: Page, label: string): Promise<void> {
+async function space(page: Page, label: string, playing?: Track | Stop): Promise<void> {
   // The import file chooser can leave focus outside the Bevy canvas. Check
   // the live input gate, not just a previously completed inspector sample.
-  await page.waitForFunction(() => {
+  await page.waitForFunction(({ label, playing }) => {
     const state = window.__virtualLifeBevy!.diagnostics;
-    return document.activeElement === document.querySelector('#game-canvas') &&
-      !state.loading && state.controls.some(control => control.id === 'firebee-fire' && control.enabled);
-  });
-  await page.evaluate(label => {
+    if (document.activeElement !== document.querySelector('#game-canvas') ||
+        state.loading || !state.controls.some(control => control.id === 'firebee-fire' && control.enabled)) return false;
     const data = window.__firebeeAudioObservation!;
     const key = (track: Pick<Track, 'resource' | 'id' | 'entity' | 'serial' | 'originMs'>): string =>
       `${track.resource}|${track.id}|${track.entity}|${track.serial}|${track.originMs}`;
+    // Loading can consume the initial 250 ms or pause the previous audio
+    // snapshot. Check and record the repeat request in the same browser tick.
+    // Keep a premature stop observable by the assertions below.
+    if (playing) {
+      const current = data.samples.at(-1)?.audio.find(track => key(track) === key(playing));
+      if (!(current?.paused === false && (current.positionMs ?? 0) > 0) &&
+          !data.stopJournal.some(({ stop }) => key(stop) === key(playing))) return false;
+    }
     const contexts = (globalThis as unknown as Record<symbol, Set<AudioContext>>)[Symbol.for('virtual-life-bevy.audio-contexts')];
     data.stage = label;
     data.inputs.push({
@@ -126,7 +133,8 @@ async function space(page: Page, label: string): Promise<void> {
       contexts: Array.from(contexts ?? [], (context, index) => ({ index, state: context.state, timeMs: context.currentTime * 1000 })),
       knownIdentities: [...new Set([...data.samples.flatMap(sample => sample.audio.map(key)), ...data.stopJournal.map(({ stop }) => key(stop))])],
     });
-  }, label);
+    return true;
+  }, { label, playing }, { timeout: 30_000 });
   await page.keyboard.down('Space');
   try {
     // Firebee polls only the last key edge per tick. Browser animation frames
@@ -211,9 +219,7 @@ test('Firebee keeps its shooting buffer across empty event ticks and repeated re
     primaryLabel = 'optional-followup-after-no-sink';
     primary = shotEvidence(data, primaryLabel);
   }
-  // Do not insert ready() here: its loading poll can outlast a fully played
-  // native buffer. Repeat while the just-observed player is still alive.
-  await space(page, 'repeat-shot');
+  await space(page, 'repeat-shot', primary.hasSink ? primary.track : undefined);
   // Continue even when BEFORE already removed the primary sink. Waiting out
   // the actual device interval cannot by itself satisfy natural completion.
   await deviceWindow(page, 'repeat-shot', (primary.track?.durationMs ?? 1654) + 300);

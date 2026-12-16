@@ -2,7 +2,7 @@
 // AudioContext is controlled; domain/presentation clocks and cues are untouched.
 // inspect() is asynchronous. A sampled player and a removal-site sink record
 // are distinguished, and decoder state is not a physical speaker measurement.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './reference';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { diagnostic, importScenario, open, scenario } from './helpers';
@@ -100,6 +100,8 @@ async function observe(page: Page, mode: Mode): Promise<void> {
     const seenStops = new Set<string>();
     void (async () => {
       try {
+        // inspect() already waits for a game update. An extra RAF here can
+        // skip the last visible frame before the strict birthday timeout.
         while (data.running) {
           const requestedAt = performance.now(), requestedStage = data.stage;
           const inspected = await window.__virtualLifeBevy!.inspect!() as unknown as {
@@ -126,7 +128,6 @@ async function observe(page: Page, mode: Mode): Promise<void> {
               started: cue.started, resource: cue.data?.resource ?? null } : null,
             contexts: window.__nativeEventDeviceClocks!(), audio: inspected.audio,
           });
-          await new Promise(requestAnimationFrame);
         }
       } catch (error) {
         data.error = error instanceof Error ? error.message : String(error); data.running = false;
@@ -146,7 +147,15 @@ async function markInput(page: Page, label: string, key: string): Promise<void> 
 
 async function cancelFortuneAndSuspend(page: Page): Promise<void> {
   await markInput(page, 'fortune-cancel', 'Escape');
-  await page.keyboard.press('Escape');
+  // A release in the same game tick can overwrite the cancel edge. Hold it
+  // through the actual transition, then suspend before the birthday appears.
+  await page.keyboard.down('Escape');
+  try {
+    await page.waitForFunction(() => !window.__virtualLifeBevy!.diagnostics.controls
+      .some(control => control.id === 'fortune-exit' && control.enabled));
+  } finally {
+    await page.keyboard.up('Escape');
+  }
   // keydown unlocks the device. Suspend after that real gesture, immediately,
   // while the original outgoing transition still precedes the birthday.
   await page.evaluate(async () => {
@@ -239,7 +248,10 @@ for (const mode of ['resume', 'timeout', 'skip'] as const) test(titles[mode], as
   expect((await diagnostic(page)).screen).toBe('Menu');
   await observe(page, mode);
   await importScenario(page, sourceName);
-  await expect.poll(async () => (await diagnostic(page)).controls.some(control => control.id === 'fortune-exit' && control.enabled)).toBe(true);
+  await expect.poll(async () => {
+    const state = await diagnostic(page);
+    return !state.loading && state.controls.some(control => control.id === 'fortune-exit' && control.enabled);
+  }).toBe(true);
   await expect.poll(() => page.evaluate(() => {
     const contexts = window.__nativeEventDeviceClocks!();
     return contexts.length > 0 && contexts.every(context => context.state === 'running');
@@ -288,8 +300,13 @@ for (const mode of ['resume', 'timeout', 'skip'] as const) test(titles[mode], as
     'The original sink advances after resume without a replacement or a new cue').toBe(true);
   } else if (mode === 'skip') {
     await markInput(page, 'birthday-skip', 'Enter');
-    await page.keyboard.press('Enter');
-    await page.evaluate(() => { window.__nativeEventAudio!.inputs.at(-1)!.completedAt = performance.now(); });
+    await page.keyboard.down('Enter');
+    try {
+      await page.evaluate(() => { window.__nativeEventAudio!.inputs.at(-1)!.completedAt = performance.now(); });
+      await page.waitForFunction(() => window.__nativeEventAudio!.samples.at(-1)?.cue?.kind !== 'birthday');
+    } finally {
+      await page.keyboard.up('Enter');
+    }
   }
   const ended = await waitBirthdayEnd(page, serial);
   const final = await page.evaluate(() => window.__nativeEventAudio!);

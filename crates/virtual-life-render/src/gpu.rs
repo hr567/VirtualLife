@@ -99,10 +99,18 @@ pub(crate) fn pipeline(
     depth: bool,
     blend: bool,
 ) -> w::RenderPipeline {
-    make_pipeline(device, source, format, depth, blend, false)
+    let fragment = (format != w::TextureFormat::Depth32Float).then_some("fs");
+    make_pipeline(device, source, format, depth, blend, fragment)
 }
 pub(crate) fn cutout_shadow(d: &w::Device, source: &str) -> w::RenderPipeline {
-    make_pipeline(d, source, w::TextureFormat::Depth32Float, true, false, true)
+    make_pipeline(
+        d,
+        source,
+        w::TextureFormat::Depth32Float,
+        true,
+        false,
+        Some("sun_fs"),
+    )
 }
 fn make_pipeline(
     device: &w::Device,
@@ -110,7 +118,7 @@ fn make_pipeline(
     format: w::TextureFormat,
     depth: bool,
     blend: bool,
-    cutout: bool,
+    fragment: Option<&str>,
 ) -> w::RenderPipeline {
     let shader = device.create_shader_module(w::ShaderModuleDescriptor {
         label: Some("Virtual Life"),
@@ -131,21 +139,12 @@ fn make_pipeline(
             compilation_options: Default::default(),
             buffers: &[],
         },
-        fragment: if cutout {
-            Some(w::FragmentState {
-                module: &shader,
-                entry_point: Some("sun_fs"),
-                compilation_options: Default::default(),
-                targets: &[],
-            })
-        } else {
-            (!shadow).then_some(w::FragmentState {
-                module: &shader,
-                entry_point: Some("fs"),
-                compilation_options: Default::default(),
-                targets: &targets,
-            })
-        },
+        fragment: fragment.map(|entry| w::FragmentState {
+            module: &shader,
+            entry_point: Some(entry),
+            compilation_options: Default::default(),
+            targets: if shadow { &[] } else { &targets },
+        }),
         primitive: Default::default(),
         depth_stencil: depth.then_some(w::DepthStencilState {
             format: w::TextureFormat::Depth32Float,
@@ -222,14 +221,14 @@ pub(crate) fn attachment(view: &w::TextureView) -> Option<w::RenderPassColorAtta
 }
 struct Cached {
     image: Arc<PixelImage>,
-    binding: w::BindGroup,
+    binding: [w::BindGroup; 2],
     palette: Option<Box<Palette>>,
     bytes: usize,
     used: u64,
 }
 #[derive(Resource)]
 struct Renderer {
-    layers: w::RenderPipeline,
+    layers: [w::RenderPipeline; 2],
     present: Option<(w::TextureFormat, w::RenderPipeline)>,
     textures: HashMap<usize, Cached>,
     blank: Arc<PixelImage>,
@@ -245,13 +244,16 @@ struct Renderer {
 impl Renderer {
     fn new(d: &w::Device) -> Self {
         Self {
-            layers: pipeline(
-                d,
-                include_str!("layers.wgsl"),
-                w::TextureFormat::Rgba8Unorm,
-                false,
-                true,
-            ),
+            layers: ["fs", "original"].map(|entry| {
+                make_pipeline(
+                    d,
+                    include_str!("layers.wgsl"),
+                    w::TextureFormat::Rgba8Unorm,
+                    false,
+                    true,
+                    Some(entry),
+                )
+            }),
             present: None,
             textures: HashMap::new(),
             blank: Arc::new(PixelImage {
@@ -311,14 +313,12 @@ impl Renderer {
                 }
                 colors
             });
-            let binding = bind(
-                d,
-                &self.layers,
-                1,
-                &[w::BindingResource::TextureView(
-                    &texture.create_view(&Default::default()),
-                )],
-            );
+            // WebGPU's inferred bind group layouts are pipeline-specific.
+            let view = texture.create_view(&Default::default());
+            let binding = self
+                .layers
+                .each_ref()
+                .map(|pipeline| bind(d, pipeline, 1, &[w::BindingResource::TextureView(&view)]));
             Cached {
                 image: image.clone(),
                 binding,
@@ -341,8 +341,9 @@ impl Renderer {
     ) {
         let [w, h] = f.camera.view.extent();
         let (width, height) = (w as u32, h as u32);
-        let scale = if f.style == GraphicsStyle::Original || art.selected == GraphicsStyle::Original
-        {
+        let original =
+            f.style == GraphicsStyle::Original || art.selected == GraphicsStyle::Original;
+        let scale = if original {
             1
         } else if surface.width() > width * 2 && surface.height() > height * 2 {
             4
@@ -462,10 +463,7 @@ impl Renderer {
                 ]);
                 commands.extend([
                     i32::from(image.indices.is_some() && layer.role != Role::Glyph),
-                    i32::from(
-                        art.selected != GraphicsStyle::Original
-                            && f.style != GraphicsStyle::Original,
-                    ),
+                    i32::from(!original),
                     layer.frame as i32,
                     palettes.len() as i32,
                 ]);
@@ -480,7 +478,10 @@ impl Renderer {
                         });
                     }
                 }
-                ids.push(id);
+                // Keep the common original layers independent of the expensive
+                // filtering and panel shaders, especially on software adapters.
+                let simple = original && matches!(kind, 0 | 1 | 3 | 9);
+                ids.push((id, usize::from(simple)));
             }
             if !ids.is_empty() {
                 if palettes.is_empty() {
@@ -511,23 +512,30 @@ impl Renderer {
                 ..Default::default()
             });
             if !ids.is_empty() {
-                let header = bind(
-                    d,
-                    &self.layers,
-                    0,
-                    &[
-                        self.draws.as_ref().unwrap().as_entire_binding(),
-                        w::BindingResource::TextureView(&world.0),
-                        w::BindingResource::TextureView(&world.1),
-                        self.palettes.as_ref().unwrap().as_entire_binding(),
-                    ],
-                );
-                pass.set_pipeline(&self.layers);
-                pass.set_bind_group(0, &header, &[]);
+                let headers = self.layers.each_ref().map(|pipeline| {
+                    bind(
+                        d,
+                        pipeline,
+                        0,
+                        &[
+                            self.draws.as_ref().unwrap().as_entire_binding(),
+                            w::BindingResource::TextureView(&world.0),
+                            w::BindingResource::TextureView(&world.1),
+                            self.palettes.as_ref().unwrap().as_entire_binding(),
+                        ],
+                    )
+                });
+                let mut active = None;
                 let mut i = 0;
                 while i < ids.len() {
                     let end = i + ids[i..].iter().take_while(|id| **id == ids[i]).count();
-                    pass.set_bind_group(1, &self.textures[&ids[i]].binding, &[]);
+                    let (id, pipeline) = ids[i];
+                    if active != Some(pipeline) {
+                        pass.set_pipeline(&self.layers[pipeline]);
+                        pass.set_bind_group(0, &headers[pipeline], &[]);
+                        active = Some(pipeline);
+                    }
+                    pass.set_bind_group(1, &self.textures[&id].binding[pipeline], &[]);
                     pass.draw(0..6, i as u32..end as u32);
                     i = end;
                 }

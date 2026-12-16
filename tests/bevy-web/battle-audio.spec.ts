@@ -2,6 +2,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { control, diagnostic, importScenario, open, ready } from './helpers';
+import { useReferenceProjection } from './reference';
 
 interface Track {
   id: string; entity: string; serial: number; resource: string; paused: boolean | null; positionMs: number | null;
@@ -38,6 +39,8 @@ async function observe(page: Page, running: boolean, skipTailSamples = false): P
     const observation: AudioObservation = { running: true, samples: [], stops: [] };
     window.__battleAudioObservation = observation;
     void (async () => {
+      // inspect() is resolved on a game update. Queue the next sample without
+      // an extra RAF so the next round can be observed on software adapters.
       while (observation.running) {
         const requestedAt = performance.now();
         const inspected = await window.__virtualLifeBevy!.inspect!() as unknown as { audio: Track[]; audioStops: AudioStop[] };
@@ -68,13 +71,15 @@ async function observe(page: Page, running: boolean, skipTailSamples = false): P
             observation.pollingGap.endedAt = performance.now();
           }
         }
-        await new Promise(requestAnimationFrame);
       }
     })();
   }, { running, skipTailSamples });
 }
 
 test('tracking feedback keeps playing into the next round while its ambient buffer resumes', async ({ page }, info) => {
+  // Exercise the original 640x480 stage on the live clock without the
+  // responsive surround competing with audio for software rasterizer time.
+  await useReferenceProjection(page);
   const errors = await open(page);
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-renderer', 'webgpu');

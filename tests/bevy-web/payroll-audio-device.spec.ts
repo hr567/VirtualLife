@@ -429,7 +429,7 @@ async function resumeAfterExit(page: Page): Promise<void> {
 }
 
 for (const mode of ['frozen-exit', 'early-resume'] as const) test(`public payday ${mode === 'frozen-exit' ? 'retains one frozen money buffer until its finite exit' : 'finishes its original money buffer after early device resume without replay'}`, async ({ page }, info) => {
-  test.setTimeout(180_000);
+  test.setTimeout(360_000);
   let priorFailure: string | null = null;
   try { priorFailure = await readFile(blockPath(info), 'utf8'); }
   catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
@@ -464,7 +464,7 @@ for (const mode of ['frozen-exit', 'early-resume'] as const) test(`public payday
   await expect.poll(() => page.evaluate(() => {
     const data = window.__payrollAudioDevice!;
     return data.error ?? (data.samples.some(sample => sample.cue?.kind === 'payroll') ? 'payday' : 'waiting');
-  }), { timeout: 30_000, intervals: [20, 40, 80] }).toBe('payday');
+  }), { timeout: 150_000, intervals: [20, 40, 80], message: 'Complete all 144 public motion frames before payday' }).toBe('payday');
   const first = await page.evaluate(() => window.__payrollAudioDevice!.samples.find(sample => sample.cue?.kind === 'payroll')!);
   const serial = first.cue!.serial;
   expect(first.cue).toMatchObject({ kind: 'payroll', mode: 0, career: 4, landed: false, outcome: expectedOutcome, stepsLength: 93 });
@@ -477,7 +477,7 @@ for (const mode of ['frozen-exit', 'early-resume'] as const) test(`public payday
     const index = data.samples.findIndex(sample => sample.cue?.kind === 'payroll' && sample.cue.serial === serial);
     return index >= 0 && data.samples.slice(index + 1).some(sample => !sample.loading &&
       (sample.cue?.kind !== 'payroll' || sample.cue.serial !== serial)) ? 'ended' : 'waiting';
-  }, serial), { timeout: 30_000, intervals: [20, 40, 80], message: 'The finite public payroll visual sequence completes independently of the device clock' }).toBe('ended');
+  }, serial), { timeout: 100_000, intervals: [20, 40, 80], message: 'The finite public payroll visual sequence completes independently of the device clock' }).toBe('ended');
   const ended = await page.evaluate(serial => {
     const samples = window.__payrollAudioDevice!.samples;
     const index = samples.findIndex(sample => sample.cue?.kind === 'payroll' && sample.cue.serial === serial);

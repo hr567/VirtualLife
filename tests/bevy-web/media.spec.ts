@@ -673,7 +673,12 @@ test('new-game entry submits a complete bare map before waiting for the light', 
       return { hashes, stop: () => { prototype.submit = real; } };
     });
     try {
-      const submissions = () => trace.evaluate(trace => trace.hashes);
+      // The light request can arrive before mapAsync completes for the
+      // preceding submission. Read exactly the work already queued on the GPU.
+      const submissions = () => trace.evaluate(async trace => {
+        await window.__gpuFrames.drain();
+        return trace.hashes;
+      });
       // 0045B4C0's four source rectangles at (960, 582), with the
       // original-map-gdi fixture's initial remap and entry palette.
       const complete = 893406505;

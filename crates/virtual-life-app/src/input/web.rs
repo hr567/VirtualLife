@@ -980,12 +980,12 @@ fn touch_input(
     let Ok(window) = windows.single() else { return };
     let (width, height) = viewport.size.unwrap_or((window.width(), window.height()));
     for event in events.read() {
-        let point = touch_point(
-            &scene.0,
-            width,
-            height,
-            (event.position.x, event.position.y),
-        );
+        let position = (event.position.x, event.position.y);
+        let point = touch_point(&scene.0, width, height, position);
+        // Hit testing can map the whole overview background to (0, 0).
+        // Measure a drag in view coordinates before snapping to controls.
+        let [x, y] = scene.0.camera.view.position((width, height), position);
+        let contact = (x.floor() as i32, y.floor() as i32);
         let source = Source::Touch(event.id);
         if blocked(&host, &inputs) {
             continue;
@@ -1003,7 +1003,7 @@ fn touch_input(
                     host.reincarnation_poll = None;
                 }
                 if key_control(&scene.0, &["MouseRight".into()], false).is_some() {
-                    inputs.start_touch_hold(event.id, point, host.ui.time_ms);
+                    inputs.start_touch_hold(event.id, contact, host.ui.time_ms);
                 }
 
                 let target = hit(&scene.0, point, HitMode::Touch);
@@ -1022,7 +1022,7 @@ fn touch_input(
                 }
             }
             TouchPhase::Moved => {
-                inputs.move_touch_hold(event.id, point);
+                inputs.move_touch_hold(event.id, contact);
                 move_volume(&source, point, &scene.0, &host, &inputs, &mut actions);
                 if let Some(action) = inputs.scroll_action(&source, point, &scene.0) {
                     emit(&mut actions, action);

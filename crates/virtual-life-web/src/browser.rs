@@ -243,6 +243,8 @@ use virtual_life_render::{Art, DisplayFrame, GraphicsStyle, Layout, PixelImage, 
 
 #[derive(Default, Resource)]
 struct StyleLoader {
+    started: u64,
+    preview_ms: Option<u32>,
     scene: String,
     requested: GraphicsStyle,
     epoch: u32,
@@ -272,6 +274,10 @@ impl StyleLoader {
         } else if id.starts_with("map/") {
             if let Ok(layout) = serde_json::from_slice::<Layout>(&bytes)
                 && layout.id == self.scene
+                && layout
+                    .hd
+                    .as_ref()
+                    .is_some_and(|s| !s.model.is_empty() && !s.keys.is_empty())
             {
                 art.layouts.insert(self.scene.clone(), Arc::new(layout));
                 true
@@ -293,6 +299,7 @@ impl StyleLoader {
                 );
                 true
             } else if id.starts_with("art/")
+                && (id != "art/hd2d/pixels" || (width, height) == (3840, 4064))
                 && width > 0
                 && height > 0
                 && width <= 4096
@@ -322,6 +329,7 @@ impl StyleLoader {
 }
 fn load_style(
     display: Res<DisplayFrame>,
+    host: Option<Res<virtual_life_app::runtime::GameHost>>,
     mut loader: ResMut<StyleLoader>,
     mut art: ResMut<Art>,
     mut requests: ResMut<PlatformRequests>,
@@ -330,7 +338,9 @@ fn load_style(
     let frame = &display.0;
     let scene = &frame.camera.scene;
     let requested = frame.style;
+    let clock = host.as_ref().map_or(0, |h| h.ui.time_ms);
     if &loader.scene != scene || loader.requested != requested {
+        loader.started = clock;
         loader.epoch = loader.epoch.wrapping_add(1);
         loader.scene.clone_from(scene);
         loader.requested = requested;
@@ -338,7 +348,8 @@ fn load_style(
         loader.failed.clear();
         art.layouts.retain(|k, _| k == scene);
         art.images.retain(|k, _| {
-            requested != GraphicsStyle::Original && (k == "font" || k == "art/satin")
+            requested != GraphicsStyle::Original
+                && matches!(k.as_str(), "font" | "art/satin" | "art/hd2d/pixels")
         });
         art.models.clear();
         art.selected = GraphicsStyle::Original;
@@ -347,13 +358,24 @@ fn load_style(
     }
     let mut selected = requested;
     let mut needed = HashSet::new();
-    if selected != GraphicsStyle::Original && !scene.is_empty() {
+    if selected != GraphicsStyle::Original && (!scene.is_empty() || selected == GraphicsStyle::Hd) {
         let mut images = HashSet::from(["font".to_string()]);
         let mut models = HashSet::new();
         if let Some(layout) = art.layouts.get(scene) {
-            images.extend(frame.layers.iter().filter_map(|d| d.plate(layout)));
             if selected == GraphicsStyle::Diorama {
-                if let Some(model) = &layout.model {
+                images.extend(frame.layers.iter().filter_map(|d| d.plate(layout)));
+                if frame.camera.view.page == virtual_life_render::viewport::Page::Map {
+                    models.insert(frame.model_key("toolbar"));
+                    if scene == "spiritSlots"
+                        && let Some((name, _, _)) = frame.layers.iter().find_map(|d| d.board_tile())
+                    {
+                        models.insert(frame.model_key(name));
+                    }
+                }
+                if scene == "menu" {
+                    models.insert(frame.model_key("m27"));
+                }
+                if let Some(model) = layout.stage() {
                     models.insert(frame.model_key(model));
                 }
                 models.extend(
@@ -366,14 +388,25 @@ fn load_style(
                     images.insert("art/satin".into());
                 }
             }
-        } else {
+        } else if !scene.is_empty() {
             needed.insert(format!("map/{scene}"));
         }
         if models.iter().any(|id| loader.failed.contains(id)) || loader.failed.contains("art/satin")
         {
             selected = GraphicsStyle::Hd;
             models.clear();
-            images.remove("art/satin");
+            images.retain(|id| id == "font");
+        }
+        if selected == GraphicsStyle::Hd {
+            images.insert("art/hd2d/pixels".to_owned());
+            if let Some(shot) = art.layouts.get(scene).and_then(|l| l.hd.as_ref()) {
+                models.insert(frame.model_key(&format!("hd2d/{}", shot.model)));
+                if scene == "spiritSlots"
+                    && let Some((board, _, _)) = frame.layers.iter().find_map(|s| s.board_tile())
+                {
+                    models.insert(frame.model_key(&format!("hd2d/{board}")));
+                }
+            }
         }
         if art.images.len() > images.len() + 8 {
             art.images.retain(|id, _| images.contains(id));
@@ -402,6 +435,19 @@ fn load_style(
         art.fallback = requested != selected;
         art.generation += 1;
     }
+    if art.selected == GraphicsStyle::Hd {
+        let time = frame
+            .review_ms
+            .unwrap_or_else(|| clock.saturating_sub(loader.started) as u32);
+        if art.hd_ms != time {
+            art.hd_ms = time;
+        }
+    }
+    if loader.preview_ms != frame.review_ms {
+        loader.preview_ms = frame.review_ms;
+        art.generation += 1;
+        loader.status = None;
+    }
     let [_, generation, bytes, count] = *receipt.0.lock().unwrap();
     let status = if !loader.pending.is_empty() || count == 0 || generation != art.generation {
         "loading"
@@ -412,7 +458,7 @@ fn load_style(
     };
     if loader.status != Some((loader.epoch, art.selected, status)) {
         loader.status = Some((loader.epoch, art.selected, status));
-        requests.0.push_back(PlatformRequest{id:0,operation:"graphicsStatus".into(),payload:json!({"requested":requested,"style":art.selected,"status":status,"scene":scene,"bytes":bytes})});
+        requests.0.push_back(PlatformRequest{id:0,operation:"graphicsStatus".into(),payload:json!({"requested":requested,"style":art.selected,"status":status,"scene":scene,"bytes":bytes,"time":frame.review_ms})});
     }
 }
 
@@ -462,6 +508,7 @@ fn review_frame(value: &Value, bytes: Vec<u8>) -> Option<virtual_life_render::Re
         image,
     ));
     Some(RenderFrame {
+        review_ms: value["time"].as_u64().map(|n| n as u32),
         style,
         camera: CameraState::new(scene),
         layers,

@@ -8,11 +8,12 @@ import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 
 import {scenes,models} from './blender/catalog.mjs';
+import {environments,shot} from './blender/hd2d.mjs';
 
 export async function buildGraphics(destination) {
   const dir='.cache/authoring';
   await promisify(execFile)('cargo',['run','--locked','--quiet','-p','virtual-life-artwork','--',dir]);
-  const manifest = {version:3, objects:[], resources:{}};
+  const manifest = {version:4, objects:[], resources:{}};
   const seen=new Set();
   async function store(id,bytes,format) {
     const sha256=createHash('sha256').update(bytes).digest('hex');
@@ -43,8 +44,13 @@ export async function buildGraphics(destination) {
     const id=model+suffix;
     await store('model/'+id,gzipSync(await readFile('artwork/exported/'+id+'.glb'),{level:6}),'glb.gz');
   }
+  await store('art/hd2d/pixels',await readFile('artwork/hd2d/pixels.webp'),'webp');
+  for(const name of environments)for(const suffix of ['','.mobile']){
+    const key=name+suffix;
+    await store('model/hd2d/'+key,gzipSync(await readFile('artwork/hd2d/'+key+'.glb'),{level:6}),'glb.gz');
+  }
   for(const scene of scenes()){
-    await store('map/'+scene.id,Buffer.from(JSON.stringify(scene)),'json');
+    await store('map/'+scene.id,Buffer.from(JSON.stringify({...scene,hd:shot(scene)})),'json');
   }
   await writeFile(path.join(destination,'manifest.json'),JSON.stringify(manifest));
 }

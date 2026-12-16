@@ -260,8 +260,23 @@ def monster(m,n):
 
 def arcade(m,name):
     m.bone='Head'
-    if name=='mouse':
-        m.oval((0,0,39),(39,26,35),'d99450',n=24)
+    if name.startswith('mouse'):
+        fur={'mouse':'e2994d','mouse-grey':'858998','mouse-pink':'fd91ae'}[name]
+        m.oval((0,0,39),(39,26,35),fur,n=24)
+        if name=='mouse-grey':
+            m.surface='metal'
+            m.rings((0,0,0),[(57,37,25),(62,36,24),(72,24,19),(76,11,8)],'637088',24)
+            m.rings((0,0,0),[(57,37.5,25.5),(60,38,26)],'b1c8db',24)
+            for s in (-1,1):
+                m.sweep([(s*6,-26,54),(s*14,-26,57),(s*21,-24,62)],[2,2.2,.8],INK)
+            m.surface='porcelain'
+        elif name=='mouse-pink':
+            m.surface='cloth'
+            for s in (-1,1):
+                m.oval((24+s*8,-16,72-4*s),(9,5,8),'ff6743',(0,-.55,0))
+                m.rod((24,-21,72),(24+s*8,-20,61),3,'f85846',5)
+            m.oval((24,-22,72),(5,4,5),GOLD)
+            m.surface='porcelain'
         m.oval((0,-20,26),(29,13,16),IVORY)
         m.oval((0,-32,33),(5,3,3),INK)
         eyes(m,13,-24,45,1.02)
@@ -272,7 +287,7 @@ def arcade(m,name):
             for j in range(3):
                 m.rod((s*12,-33,30-j*2),(s*39,-34,35-j*7),.62,INK,.17,n=6)
             m.bone=side_joint(s,'Sleeve')
-            m.oval((s*22,-32,17),(8,6,6),'ce8149')
+            m.oval((s*22,-32,17),(8,6,6),fur)
             m.bone='Head'
         m.bone='Body'
         m.surface='leaf'
@@ -292,7 +307,11 @@ def arcade(m,name):
             m.bone=side_joint(s,'Sleeve')
             m.oval((-6,s*19,40),(12,5,6),'d9df8d',(0,-.48,0))
             m.bone='Head'
-        m.oval((-11,0,62),(12,5,8),'c5d374')
+        m.oval((-11,0,62),(16,5,9),'ff693d')
+        m.rod((-36,0,43),(-50,0,56),2.5,'679baf',5)
+        for side in (-1,1):
+            for i in range(5):
+                m.oval((-20+i*7,side*(18+3*sin(i)),40+3*sin(i)),(3,2,3),'90b3c0',n=8)
     elif name=='night':
         m.oval((0,0,66),(21,18,20),'211934')
         m.oval((0,0,34),(13,11,17),'383054')
@@ -309,6 +328,9 @@ def arcade(m,name):
                         [7,13,1],'bb345e')
                 m.sweep([(s*13,-4,46),(s*33,-8,59),(s*(36+i*10),3,26-i*3)],
                         [1.6,1.8,.6],INK)
+            for i in range(3):
+                m.sweep([(s*18,-6,49),(s*32,-10,58),(s*(39+i*10),-2,30-i*3)],
+                        [1.2,2.1,.5],'ff758e',12)
             m.rod((s*10,0,42),(s*25,-12,36),3,VIOLET)
             m.oval((s*25,-12,36),(5,5,4),IVORY)
             m.bone='Head'
@@ -331,6 +353,8 @@ def creature(name):
     shoulders={'mos03':(30,-10,34),'mos04':(9,0,53),'mos05':(14,0,42),'mos06':(20,0,29),
                'mos07':(15,0,40),'mos08':(16,0,33),'mos10':(20,2,66),'mos12':(23,0,49),
                'mos15':(14,0,38),'mouse':(22,-26,17),'fish':(0,14,42),'night':(13,0,46)}
+    if name.startswith('mouse'):
+        shoulders[name]=shoulders['mouse']
     anchors={'Sleeve':shoulders[name]} if name in shoulders else {}
     if name=='mos04':
         anchors['Boot']=(9,0,53)

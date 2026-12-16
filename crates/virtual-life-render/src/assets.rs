@@ -1,5 +1,19 @@
 use super::*;
 
+impl Layout {
+    // The diorama and pixel stage have independent art directions.
+    pub fn stage(&self) -> Option<&str> {
+        static SETS: std::sync::LazyLock<HashMap<String, String>> =
+            std::sync::LazyLock::new(|| {
+                serde_json::from_str(include_str!("../../../artwork/reference/diorama.json"))
+                    .unwrap()
+            });
+        SETS.get(self.id.split('/').next()?)
+            .map(String::as_str)
+            .or(self.model.as_deref())
+    }
+}
+
 impl Layer {
     pub fn plate(&self, layout: &Layout) -> Option<String> {
         let Some(im) = self.image.as_ref() else {
@@ -22,9 +36,40 @@ impl Layer {
             .then(|| format!("art/{asset}"))
     }
 
+    /// Slots temporarily replace the scene ID while retaining a map. Its
+    /// resident tile names encode row and column in the original .mRC grid.
+    pub fn board_tile(&self) -> Option<(&str, i32, i32)> {
+        if self.role != Role::Terrain {
+            return None;
+        }
+        let (dir, file) = self.asset.rsplit_once('/')?;
+        let id = dir.rsplit('/').next()?;
+        let rc = file.strip_prefix(id)?.strip_prefix(".m")?.as_bytes();
+        if rc.len() != 2 || !rc.iter().all(u8::is_ascii_digit) {
+            return None;
+        }
+        Some((
+            id,
+            i32::from(rc[1] - b'0') * 640,
+            i32::from(rc[0] - b'0') * 480,
+        ))
+    }
+
     pub fn actor(&self) -> Option<&str> {
         let (path, file) = self.asset.rsplit_once('/')?;
         let stem = file.strip_suffix(".flc").unwrap_or(file);
+        if self.name.starts_with("gas-fish-") {
+            return None;
+        }
+        if path.ends_with("/gas") && matches!(stem, "gan01" | "gan05" | "gan06" | "gan04") {
+            return Some("fish");
+        }
+        if path.ends_with("/gas") && stem.starts_with("gau") && stem != "gau09" {
+            return Some("cub");
+        }
+        if path.ends_with("/firebee") && stem.starts_with("plane") {
+            return Some("comet");
+        }
         if path.contains("/charani/") || path.contains("/n222/character/") {
             return stem.get(..3);
         }
@@ -48,12 +93,17 @@ impl Layer {
             return Some("skater");
         }
         match self.asset.as_str() {
+            "install/fire/yao3.bmp" => Some("tinder"),
+            "install/hammer/ham.bmp" => Some("mallet"),
             "install/ani/pm0316.flc" => Some("m27"),
             "install/ani/pm0317.flc" => Some("w27"),
-            "install/fistgame/boss01.flc" => Some("mos15"),
-            "install/hammer/mouse01.bmp"
-            | "install/hammer/mouse02.bmp"
-            | "install/hammer/mouse03.bmp" => Some("mouse"),
+            "install/fistgame/boss01.flc"
+            | "install/fistgame/boss02.flc"
+            | "install/fistgame/boss03.flc"
+            | "install/fistgame/boss04.flc" => Some("mos15"),
+            "install/hammer/mouse01.bmp" => Some("mouse"),
+            "install/hammer/mouse02.bmp" => Some("mouse-grey"),
+            "install/hammer/mouse03.bmp" => Some("mouse-pink"),
             "install/gas/fish.flc" => Some("fish"),
             "install/fire/1.flc" | "install/fire/2.flc" => Some("ember"),
             "install/endfight/xma01.flc" | "cd/data/endfight/xma01.flc" => Some("night"),
@@ -65,7 +115,9 @@ impl Layer {
 impl RenderFrame {
     pub fn model_key(&self, name: &str) -> String {
         let [w, h] = self.camera.view.size;
-        let suffix = if w > 0 && w < h { ".mobile" } else { "" };
+        let low_detail =
+            (w > 0 && w < h) || (name.starts_with("hd2d/") && self.camera.view.compact_hd);
+        let suffix = if low_detail { ".mobile" } else { "" };
         format!("model/{name}{suffix}")
     }
 }
@@ -73,6 +125,16 @@ impl RenderFrame {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn landscape_phone_uses_the_light_pixel_stage_only() {
+        let mut frame = RenderFrame::default();
+        frame.camera.view = viewport::View::new(viewport::Page::Map, (844., 390.), [0.; 4]);
+        assert_eq!(frame.model_key("hd2d/park"), "model/hd2d/park.mobile");
+        assert_eq!(frame.model_key("park"), "model/park");
+        frame.camera.view = viewport::View::new(viewport::Page::Map, (1920., 1080.), [0.; 4]);
+        assert_eq!(frame.model_key("hd2d/park"), "model/hd2d/park");
+    }
 
     fn layer(asset: &str) -> Layer {
         Layer {
@@ -87,6 +149,21 @@ mod tests {
                 }),
             )
         }
+    }
+
+    #[test]
+    fn arcade_targets_keep_their_identities() {
+        for (n, model) in ["mouse", "mouse-grey", "mouse-pink"].iter().enumerate() {
+            assert_eq!(
+                layer(&format!("install/hammer/mouse0{}.bmp", n + 1)).actor(),
+                Some(*model)
+            );
+        }
+        assert_eq!(layer("install/gas/gau09.flc").actor(), None);
+        let mut fish = layer("install/gas/gan01.flc");
+        assert_eq!(fish.actor(), Some("fish"));
+        fish.name = "gas-fish-0".into();
+        assert_eq!(fish.actor(), None);
     }
 
     #[test]

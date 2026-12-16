@@ -76,6 +76,7 @@ impl Area {
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct View {
     pub page: Page,
+    pub compact_hd: bool,
     pub size: [i32; 2],
     pub safe: Box2,
     pub base: Area,
@@ -101,6 +102,7 @@ impl View {
         let safe = [l, t, (w - l - r).max(1), (h - t - b).max(1)];
         let mut v = Self {
             page,
+            compact_hd: sw.min(sh) <= 450.,
             size: [w, h],
             safe,
             base: Area::fit(SCREEN, safe),

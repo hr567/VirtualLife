@@ -4,8 +4,66 @@ import { readFile } from 'node:fs/promises';
 
 const json=async file=>JSON.parse(await readFile(file,'utf8'));
 
-import {models,scenes,gltf} from './blender/catalog.mjs';
+import {models,scenes,gltf,stage,sets} from './blender/catalog.mjs';
 import {reconstruct} from './blender/reconstruct.mjs';
+import {environments,shot} from './blender/hd2d.mjs';
+
+test('HD-2D stage cues, cast, animation and material pages cover the full scene inventory',async()=>{
+  const {actors}=await json('artwork/reference/index.json');
+  assert.equal(environments.length,95);
+  const cues=scenes().filter(s=>s.id.includes('/')).map(shot);
+  assert.equal(cues.length,166);
+  for(const cue of cues){
+    assert.ok(cue.model.startsWith('set-')&&cue.title&&actors.includes(cue.actor));
+    assert.ok(!cue.partner||actors.includes(cue.partner));
+      assert.ok(Number.isInteger(cue.prop)&&cue.prop>=0&&cue.prop<=20);
+      if(cue.title==='宝石')assert.equal(cue.prop,1);
+    assert.deepEqual(cue.keys.map(k=>k[0]),[0,1200,2800]);
+    assert.ok(cue.keys.every(k=>k.length===6&&k.every(Number.isFinite)));
+  }
+  const {default:sharp}=await import('sharp');
+  const {data,info}=await sharp('artwork/hd2d/pixels.webp').ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  assert.equal(info.width,3840);assert.equal(info.height,4064);
+  // An opaque border bleeds into a neighbour's rim light, even when the
+  // nearest-neighbour colour sample itself stays inside the cutout.
+  for(let row=0;row<58;row++){
+    const keys=new Set();
+    for(let key=0;key<96;key++){
+      const cell=Buffer.alloc(40*48*4);
+      for(let y=0;y<48;y++){
+        const start=((row*48+y)*info.width+key*40)*4;
+        data.copy(cell,y*160,start,start+160);
+      }
+      const message=actors[row]+' pose '+key;
+      for(let y=0;y<48;y++){
+        assert.equal(cell[y*160+3]|cell[y*160+159],0,message);
+      }
+      for(let x=0;x<40;x++){
+        assert.equal(cell[x*4+3]|cell[47*160+x*4+3],0,message);
+      }
+      const stamp=cell.toString('base64');
+      // The attack starts and finishes with the same guard.
+      assert.equal(keys.has(stamp),key===75,message);
+      keys.add(stamp);
+    }
+  }
+  const lengths=await json('artwork/hd2d/clips.json');
+  for(const actor of actors)for(const dir of 'abcd'){
+    assert.equal(lengths[actor+'w1'+dir],24,actor);
+  }
+    for(const [n,cols,width,height,offset,left] of [[58*96,96,40,48,0,0],[55*16,60,64,64,2784,0],
+        [20,48,32,32,3744,512],[80,48,32,32,3776,512],[16,8,64,64,3744,0],[12,12,128,128,3872,0]]){
+    for(let i=0;i<n;i++){
+      let ink=0;
+      for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+          const p=((offset+Math.floor(i/cols)*height+y)*info.width+left+i%cols*width+x)*4;
+        if(data[p+3])ink++;
+      }
+        assert.ok(ink>18,'Empty sprite cell '+offset+' / '+i);
+        if(width===64 && offset===3744)assert.equal(ink,4096);
+    }
+  }
+});
 
 test('plate reconstruction preserves solid UI strips and RGB channel order',()=>{
   for(const style of ['line','portrait','scene','map']){
@@ -77,11 +135,38 @@ test('both Blender detail levels have UVs, colours and matching rig and event no
     const faces=doc=>doc.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+doc.accessors[p.indices].count/3,0);
     assert.ok(faces(mobile)<=faces(full));
     if(full.skins){
-      assert.equal(full.skins[0].joints.length,6);
+      const bones = reference.actors.includes(name) || name==='skater' ? 10 : 6;
+      assert.equal(full.skins[0].joints.length,bones);
       assert.ok(full.animations[0].channels.length>=6);
-      assert.equal(mobile.skins[0].joints.length,6);
+      assert.equal(mobile.skins[0].joints.length,bones);
       assert.ok(faces(mobile)<faces(full));
     }
+  }
+});
+
+test('diorama models cover every scene and keep the original map anchors in both LODs',async()=>{
+  const layouts=scenes();
+  assert.equal(new Set(models).size,models.length);
+  for(const layout of layouts) assert.ok(sets.includes(stage(layout)) && stage(layout),layout.id);
+  for(const suffix of ['', '.mobile']){
+    const read=async name=>gltf(await readFile('artwork/exported/'+name+suffix+'.glb'));
+    const toolbar=await read('toolbar');
+    assert.deepEqual(toolbar.meshes.map(m=>m.name).sort(),Array.from({length:6},(_,i)=>'control-'+i));
+    let count=0;
+    for (const scene of layouts.filter(s=>s.cells)){
+      const doc=await read(stage(scene));
+      const named=prefix=>doc.nodes.filter(n=>doc.meshes[n.mesh]?.name?.startsWith(prefix));
+      assert.equal(named('ground-').length,1);
+      assert.equal(named('paving').length,1);
+      for(const kind of ['tile','badge-']){
+        const nodes=named(kind);
+        assert.equal(nodes.length,scene.cells.length);
+        for(const [x,y] of scene.cells)
+          assert.ok(nodes.some(n=>Math.abs(n.translation[0]-x)<.01&&Math.abs(n.translation[2]*.56-y)<.01),scene.id+' '+kind);
+      }
+      count+=scene.cells.length;
+    }
+    assert.equal(count,683);
   }
 });
 

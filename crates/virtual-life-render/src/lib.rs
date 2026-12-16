@@ -129,6 +129,7 @@ impl Layer {
 }
 #[derive(Default, Clone)]
 pub struct RenderFrame {
+    pub review_ms: Option<u32>,
     pub revision: u64,
     pub submission: Option<u32>,
     pub style: GraphicsStyle,
@@ -140,6 +141,7 @@ pub struct RenderFrame {
 pub struct DisplayFrame(pub Arc<RenderFrame>);
 #[derive(Default, Resource, Clone)]
 pub struct Art {
+    pub hd_ms: u32,
     pub generation: u64,
     pub images: HashMap<String, Arc<PixelImage>>,
     pub models: HashMap<String, Arc<Model>>,
@@ -154,6 +156,37 @@ pub struct Layout {
     pub model: Option<String>,
     #[serde(default)]
     pub source: String,
+    #[serde(default)]
+    pub hd: Option<Shot>,
+}
+#[derive(Deserialize, Default, Debug)]
+pub struct Shot {
+    pub model: String,
+    #[serde(default)]
+    pub prop: u32,
+    pub actor: String,
+    pub partner: String,
+    pub action: String,
+    pub light: u32,
+    pub title: String,
+    pub variant: u32,
+    pub keys: Vec<[f32; 6]>,
+}
+impl Shot {
+    pub fn camera(&self, ms: u32) -> [f32; 6] {
+        let t = ms as f32;
+        for pair in self.keys.windows(2) {
+            let (a, b) = (pair[0], pair[1]);
+            if t <= b[0] {
+                let p = ((t - a[0]) / (b[0] - a[0]).max(1.)).clamp(0., 1.);
+                return std::array::from_fn(|i| a[i] + (b[i] - a[i]) * p * p * (3. - 2. * p));
+            }
+        }
+        self.keys
+            .last()
+            .copied()
+            .unwrap_or([0., 1., 0., 0., 240., 1.])
+    }
 }
 mod model;
 pub use model::Model;

@@ -7,19 +7,9 @@ def scene(name):
     def put(m,label,x,y):
         obj=m.object(label)
         obj.location=(x,-y/TILT,0)
-    if name=='studio':
-        # Bevelled, brass pivot of the original clapperboard.
-        m=Mesh()
-        for radius,c,y in [(13,INK,0),(10,GOLD,-2),(7,INK,-4),(3,'f2d08a',-6)]:
-            m.rod((0,y,0),(0,y-2,0),radius,c,n=24)
-        m.surface='metal'
-        for i in range(8):
-            a=i*tau/8
-            m.rod((8*cos(a),-4,8*sin(a)),(8*cos(a),-5,8*sin(a)),.85,'f7dfa6',n=8)
-        m.box((0,-8,0),(4,.74,1),INK)
-        put(m,'hinge',0,0)
-        return
+    from stages import battle
     n=int(name[-1])
+    battle(n)
     if n in (0,4,5):
         m=Mesh()
         m.surface='metal'

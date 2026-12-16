@@ -216,7 +216,7 @@ export function createPlatform(callback) {
       inspections.set(id, value => { clearTimeout(timeout); resolve(value); });
       emit(0, 'testInspect', { id });
     });
-    if (testApi) api.reviewScene = (scene,style,bytes) => emit(0,'reviewScene',{scene,style},bytes);
+  if (testApi) api.reviewScene = (scene,style,bytes,time=0) => emit(0,'reviewScene',{scene,style,time},bytes);
     if (testApi) api.input = value => {
       if (!value || typeof value !== 'object') throw new Error('测试输入无效。');
       const input = {};
@@ -321,9 +321,9 @@ export function createPlatform(callback) {
     styles=undefined;
   }
   const operations = {
-    async graphicsStatus({requested,style,status,scene,bytes}){
+  async graphicsStatus({requested,style,status,scene,bytes,time}){
       if(viewportCanvas) Object.assign(viewportCanvas.dataset,{
-        requestedStyle:requested,graphicsStyle:style,graphicsStatus:status,graphicsMap:scene,textureBytes:String(bytes)
+      requestedStyle:requested,graphicsStyle:style,graphicsStatus:status,graphicsMap:scene,textureBytes:String(bytes),graphicsTime:String(time??0)
       });
       return null;
     },
@@ -332,7 +332,7 @@ export function createPlatform(callback) {
         styles=fetch(new URL('assets/styles/manifest.json',baseUrl)).then(async response=>{
           if(!response.ok) throw new Error('增强资源目录不可用');
           const catalog=await response.json();
-          if(catalog.version!==3)throw new Error('增强资源版本不匹配');
+          if(catalog.version!==4)throw new Error('增强资源版本不匹配');
           return new VerifiedAssets(catalog,baseUrl);
         });
         const current=styles;

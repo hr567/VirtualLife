@@ -2,7 +2,7 @@
 // A small software rasterizer reads the exported accessors, independent of the game.
 import {mkdirSync,readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs';
 import sharp from 'sharp';
-import {gltf,models,scenes} from './catalog.mjs';
+import {gltf,models,scenes,stage} from './catalog.mjs';
 const out='output/style-review/';
 mkdirSync(out+'meshes',{recursive:true});
 const inventory=[];
@@ -63,7 +63,7 @@ function plate(file,doc){
        if(k===4){
          const ink=Math.min(t,u,v)<.085;
          const joint=joints[4*tri[i]];
-         const dye=[[84,144,163],[216,165,111],[162,114,146],[126,128,191],[110,154,113],[99,168,172]][joint];
+         const dye=[[84,144,163],[216,165,111],[162,114,146],[126,128,191],[110,154,113],[99,168,172],[76,193,152],[206,109,141],[102,168,240],[198,173,75]][joint];
          for(let p=0;p<3;p++)pixels[idx*3+p]=ink?50:dye[p];
        }else{
          for(let p=3;p<6;p++)pixels[idx*3+p-3]=clamp(t*a[p]+u*b[p]+v*c[p]);
@@ -84,14 +84,14 @@ for(const name of models){
  const entry={name,source:source.replaceAll('\\','/'),meshCount:doc.meshes.length,instances:doc.nodes.filter(n=>n.mesh!=null).length,
    triangles:faces(doc),mobileTriangles:faces(gltf(mobile)),bytes:full.length,mobileBytes:mobile.length,
    joints:doc.skins?.[0].joints.length??0,channels:doc.animations?.[0].channels.length??0,
-   notes:doc.skins?'分件骨骼模型，动作按帧采样':'场景局部建模，原画保留在底层'};
+   notes:doc.skins?'分件骨骼模型，动作按帧采样':'立体布景或装饰，按原版坐标投影'};
  inventory.push(entry);
  if(entry.joints){
    await plate(full,doc).toFile(out+'meshes/'+name+'.png');
    photos.push('<section><h2>'+name+' · '+entry.triangles+' / '+entry.mobileTriangles+' 三角形</h2><img loading="lazy" src="meshes/'+name+'.png" alt="正面、斜面、侧面、背面及蒙皮分组"></section>');
  }
 }
-const report={inventory,plates,scenes:scenes().map(s=>({...s,hd:plates[s.source],method:s.id.includes('/')?'按原图重建两倍分辨率色彩和轮廓，三维共用':s.model?'原画底图与局部模型':'界面及动画分层'}))};
+const report={inventory,plates,scenes:scenes().map(s=>({...s,model:stage(s),hd:plates[s.source],method:s.id.includes('/')?'按原图重建两倍分辨率色彩和轮廓，三维共用':stage(s)?'按原图布局制作的三维场景或立体装饰':'界面及动画分层'}))};
 writeFileSync(out+'inventory.json',JSON.stringify(report,null,2));
 const links=[['compare.html','精修前后'],['game/index.html','实机对照'],['variants/index.html','事件与结局'],['inventory.json','资源清单'],['motions.json','动画映射']]
  .filter(([path])=>existsSync(out+path)).map(([path,label])=>'<a href="'+path+'">'+label+'</a>').join('　');
@@ -108,7 +108,7 @@ const page=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="
 <title>虚拟人生 · 模型校样</title><style>body{font:16px/1.6 system-ui;background:#231e1a;color:#efe9db;max-width:1050px;margin:2em auto;padding:0 18px}nav{position:sticky;top:0;background:#231e1a;padding:10px 0}a,h2{color:#edc887}img{width:100%}h2{font-size:16px;margin:28px 0 8px}table{width:100%;text-align:left;border-collapse:collapse}td{border-bottom:1px solid #443a32}p{max-width:52em}</style>
 <h1>虚拟人生 · 模型校样</h1><nav>${links}</nav>
 <p>动画映射按运行时的资源名列出可用模型。值为 null 的动画保留二维帧，映射到模型的资源还要根据当前图层的透明区域和加载情况决定是否绘制。</p>
-<p>${models.length} 个工程，两档精度。角色和生物使用六骨分件绑定。地图与战斗场景在原画底图上叠加局部模型，建筑背面按原画的窗格、檐口和配色延伸。高清位图采用程序处理，未逐张手绘。下表列出独立网格的三角形数量，重复实例只计一次。</p>
+<p>${models.length} 个工程，两档精度。人物使用十骨关节绑定，生物使用六骨绑定。地图与战斗场景使用立体地形与实例化模型，建筑背面按原画的窗格、檐口和配色延伸。高清位图采用程序处理，未逐张手绘。下表列出独立网格的三角形数量，重复实例只计一次。</p>
 <table><thead><tr><th>场景</th><th>实例数</th><th>常规</th><th>移动</th></tr></thead>${rows}</table>
 ${measurements}<h1>地图、战斗与菜单构件</h1><p>每个共享网格展示一次，按单元格居中缩放。游戏中的位置和比例见实机对照。</p>${inventory.filter(r=>!r.joints && existsSync(out+'sets/'+r.name+'.png')).map(r=>'<h2>'+r.name+'</h2><img loading="lazy" style="width:auto;max-width:100%" src="sets/'+r.name+'.png">').join('')}
 <h1>Blender 工程预览</h1>${samples.map(p=>'<h2>'+p+'</h2><img loading="lazy" src="models/'+p+'">').join('')}

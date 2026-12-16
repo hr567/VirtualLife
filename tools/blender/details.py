@@ -135,8 +135,14 @@ def details(m,kind,c):
             x,y,z=42*cos(a),37*cos(a),56+51*sin(a)
             m.oval((x-2,y+2,z),(1.58,1.58,1.58),['ff80c4','38cdda','f7c844'][j%3],n=8)
             if j%2==0:
-                m.box((x,y,z-4),(6,6,5),'508bad',.45)
-                m.box((x,y,z-1),(7,7,1.5),IVORY)
+                m.surface='glass'
+                m.box((x,y,z-5),(7,7,6),'7fdaf1',.58)
+                m.surface='metal'
+                m.box((x,y,z-7),(7.6,7.6,3.2),['ef597b','50a3e6','fac65c'][(j//2)%3],.65)
+                m.box((x,y,z-1.8),(8,8,1.65),IVORY,.6)
+                for ix in (-1,1):
+                    for iy in (-1,1):
+                        m.rod((x+ix*3.2,y+iy*3.2,z-6),(x+ix*3.2,y+iy*3.2,z-2),.38,IVORY,n=6)
         m.rod((-9,9,56),(9,-9,56),5,'78c85b')
     elif kind=='arch':
         for j in (-1,1):

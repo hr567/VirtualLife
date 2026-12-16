@@ -6,6 +6,7 @@ import bpy
 
 ROOT = Path.cwd() / "artwork"
 LOW = False
+PORTRAIT = False
 INK, IVORY, GOLD = "271f29", "fff6df", "f7bd54"
 
 
@@ -116,7 +117,9 @@ class Mesh:
     def sweep(self, spine, radii, color, n=8):
         """Parallel transport a tapered profile along a curved centre line."""
         path = [Vector(p) for p in spine]
-        if not LOW and len(path)>3:
+        if PORTRAIT and not LOW and len(path)>=3:
+            n=max(12,n)
+        if not LOW and len(path)>(2 if PORTRAIT else 3):
             # Interpolate between controls without shrinking the silhouette.
             curve, sizes = [path[0]], [radii[0]]
             for j in range(len(path)-1):
@@ -148,6 +151,8 @@ class Mesh:
 
     def oval(self, pos, size, color, rot=(0,0,0), n=16):
         x,y,z = size
+        if PORTRAIT and not LOW and max(size)>=5:
+            n+=4 if max(size)<15 else 8
         bands = 5 if LOW else max(n//2,6)
         profile = [(z*sin(a),x*cos(a),y*cos(a)) for a in
                    (3.09*(i/bands-.5) for i in range(bands+1))]
@@ -186,7 +191,18 @@ class Mesh:
             obj.parent = rig
             obj.modifiers.new('Pose','ARMATURE').object = rig
             for part,indices in self.groups.items():
-                obj.vertex_groups.new(name=part).add(indices,1.,'REPLACE')
+                upper=obj.vertex_groups.new(name=part)
+                upper.add(indices,1.,'REPLACE')
+                if part.startswith(('Boot.','Sleeve.')) and 'Knee.L' in rig.data.bones:
+                    leg=part.startswith('Boot.')
+                    lower=obj.vertex_groups.new(name=('Knee.' if leg else 'Elbow.')+part[-1])
+                    pivot=rig.data.bones[lower.name].head_local.z
+                    # A short blend through the elbow/knee prevents splitting hems.
+                    for i in indices:
+                        weight=max(0,min(1,(pivot+3-self.points[i][2])/6))
+                        if weight:
+                            upper.add([i],1-weight,'REPLACE')
+                            lower.add([i],weight,'REPLACE')
         return obj
 
 
@@ -206,6 +222,13 @@ def skeleton(name, flying=False, anchors=None):
         bone.tail=(p[0],0,p[2]+12)
         if part!='Body':
             bone.parent=data.edit_bones['Body']
+    if not flying:
+        for side,sign in [('L',1),('R',-1)]:
+            for joint,parent,x,y,z in [('Knee','Boot',5.4,0,15),('Elbow','Sleeve',12.5,-1,36)]:
+                child=data.edit_bones.new(joint+'.'+side)
+                child.head=(sign*x,y,z)
+                child.tail=(sign*x,y,z+6)
+                child.parent=data.edit_bones[parent+'.'+side]
     bpy.ops.object.mode_set(mode='POSE')
     for t in range(49):
         phase=t*tau/24
@@ -226,6 +249,11 @@ def skeleton(name, flying=False, anchors=None):
             elif b.name=='Head':
                 nod=.42 if flying else 1.
                 b.rotation_euler=(nod*(.05*cos(phase*2)-attack*.29),-nod*.09*sin(phase),.03*sin(phase))
+            elif b.name.startswith('Knee'):
+                bend=max(0,sign*cos(phase))**2
+                b.rotation_euler=(.27*bend+.14*attack,0,0)
+            elif b.name.startswith('Elbow'):
+                b.rotation_euler=(-.12-.19*max(0,-sign*cos(phase))-.24*attack,0,0)
             elif b.name.startswith('Sleeve'):
                 reach=(.52 if flying else 1.48) if sign==1 else (.26 if flying else .65)
                 flutter=.39 if winged else .13 if flying else .09

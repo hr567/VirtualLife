@@ -57,7 +57,8 @@ function display(){
   if(!item)return;
   document.querySelectorAll('figure').forEach((el,i)=>{
     const url=i?item.after:item.before;
-    el.querySelector('img').src=el.querySelector('a').href=url;
+    el.hidden=!url;
+    if(url)el.querySelector('img').src=el.querySelector('a').href=url;
   });
 }
 function filter(){

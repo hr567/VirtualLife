@@ -27,7 +27,7 @@ def render(path):
     models={}
     for obj in list(scene.objects):
         obj.hide_render=True
-        if obj.type=='MESH' and not obj.name.startswith('Reference'):
+        if obj.type=='MESH' and obj.data.polygons and not obj.name.startswith('Reference'):
             models.setdefault(obj.data.name,obj)
     count=len(models)
     columns=min(5,count)
@@ -66,4 +66,5 @@ def render(path):
 
 for group in ('maps','arenas'):
     for path in sorted((root/'blender'/group).glob('*.blend')):
-        render(path)
+        if len(args)<=2 or path.stem in args[2:]:
+            render(path)

@@ -20,7 +20,7 @@ function decode(bmp,media){
 export async function checkIllustrations(dir,output,records,manifest){
   const results=[],hashes=new Map(),slots=new Set();
   const plates=JSON.parse(await readFile('artwork/hd/index.json','utf8'));
-  for(const {file,style,resource,scene} of records){
+  for(const {file,style,resource,scene,time} of records){
     const hash=manifest.resources[resource].sha256;
     const object=manifest.objects.find(o=>o.sha256===hash);
     const {width,height}=object.media;
@@ -29,11 +29,18 @@ export async function checkIllustrations(dir,output,records,manifest){
     const left=width===500?70:0,top=width===500?31:0;
     const expected=decode(bmp,object.media);
     const actual=await sharp(output+'/'+file).extract({left,top,width,height}).removeAlpha().raw().toBuffer();
-    if(slots.has(style+'-'+scene))throw Error('Duplicate slot '+scene);
-    slots.add(style+'-'+scene);
+    const key=style+'-'+scene+'-'+time;
+    if(slots.has(key))throw Error('Duplicate slot '+scene);
+    slots.add(key);
     const signature=createHash('sha256').update(actual).digest('hex');
-    if(style==='2dhd')hashes.set(scene,signature);
-    if(style==='3d' && hashes.get(scene)!==signature)throw Error('Illustration changed in 3D '+file);
+    if(style==='2dhd'){
+      const frames=hashes.get(scene)??new Set();
+      if(frames.has(signature))throw Error('Frozen HD-2D cue '+file);
+      frames.add(signature);
+      hashes.set(scene,frames);
+      results.push({file,resource,time,signature});
+      continue;
+    }
     // Compare broad features separately from the high-frequency dither removed
     // during reconstruction. The original renderer must remain pixel exact.
     const reduce=buffer=>sharp(buffer,{raw:{width,height,channels:3}}).resize(32,24,{fit:'fill'}).raw().toBuffer();
@@ -58,12 +65,12 @@ export async function checkIllustrations(dir,output,records,manifest){
     results.push({file,resource,original:hash,signature,meanAbsError:mae});
   }
   await writeFile(output+'/source-comparison.json',JSON.stringify(results,null,2));
-  if(results.length!==166*3)throw Error('Incomplete illustration review');
-  console.log(results.length,'illustrations checked against BMP and HD plate pixels');
+  if(results.length!==166*5||hashes.size!==166||[...hashes.values()].some(s=>s.size!==3))throw Error('Incomplete illustration review');
+  console.log('332 original and diorama frames match source pixels, 498 HD-2D frames checked for motion');
 }
 
 export async function renderIndex(output,records){
  const slots=records.filter(r=>r.style==='2d').map(r=>r.scene);
- const html=slots.map((scene,i)=>'<article><h2>'+scene+'</h2>'+[0,1,2].map(k=>records[i+k*slots.length]).map(r=>'<a href="'+r.file+'"><img loading="lazy" alt="'+r.style+'" src="'+r.file+'"></a>').join('')+'</article>').join('\n');
- await writeFile(output+'/index.html','<!doctype html><meta charset="utf-8"><title>事件与结局场景校验</title><style>body{background:#241e1b;color:#fff2c7;font:15px system-ui;text-align:center}img{max-width:32%;height:auto;margin:3px}article{margin:2em auto}</style><h1>事件与结局 · 2D / 2DHD / 3D</h1>'+html);
+ const html=slots.map((scene,i)=>'<article id="s'+i+'"><h2>'+(i+1)+' / '+slots.length+' · '+scene+'</h2><div>'+records.filter(r=>r.scene===scene).map(r=>'<a href="'+r.file+'"><img loading="lazy" alt="'+r.style+' '+r.time+'ms" src="'+r.file+'">'+(r.style==='2dhd'?'2DHD · '+r.time+' ms':r.style==='2d'?'原版':'3D')+'</a>').join('')+'</div></article>').join('\n');
+ await writeFile(output+'/index.html','<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>事件与结局场景校验</title><style>body{background:#091324;color:#fff2d2;font:15px system-ui;text-align:center}img{width:100%;display:block;aspect-ratio:4/3;margin-bottom:8px}article{margin:2em auto;border-top:1px solid #46657a}div{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}a{color:#c8e1ec;text-decoration:none}a:nth-child(4){grid-column:1/2}a:nth-child(5){grid-column:3/4}@media(max-width:760px){div{display:block}}</style><h1>事件与结局 · 三个镜头时间点及原版与 3D 对照</h1><p>点击任意帧可查看原始尺寸。场景回放不含对话和滚动文字，三个时间点对应镜头曲线的起点、转折和终点。</p>'+html);
 }

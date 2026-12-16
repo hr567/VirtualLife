@@ -444,9 +444,12 @@ impl PixelCanvas {
         camera.x -= scene.offset.0;
         camera.y -= scene.offset.1;
         self.frame = RenderFrame {
+            review_ms: None,
             revision: self.revision.wrapping_add(1),
             submission: scene.submission,
-            style: if scene.video.is_some() || scene.transform.is_some() {
+            style: if scene.video.is_some()
+                || (scene.transform.is_some() && self.style != GraphicsStyle::Hd)
+            {
                 GraphicsStyle::Original
             } else {
                 self.style

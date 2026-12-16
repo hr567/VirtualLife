@@ -7,6 +7,7 @@ async function selected(page: Page, style: string, status='ready') {
   await expect(canvas).toHaveAttribute('data-graphics-status',status,{timeout:20000});
 }
 test('both options screens use the same device preference without advancing a turn',async({page},info)=>{
+  test.setTimeout(360_000); // Three boots plus both style switches on software WebGPU.
   const requests:string[]=[];
   page.on('request',request=>{if(request.url().includes('/styles/objects/')) requests.push(request.url());});
   const errors=await open(page);
@@ -21,7 +22,7 @@ test('both options screens use the same device preference without advancing a tu
   await control(page,'返回'); await selected(page,'2dhd');
   await shot('hd-menu');
   expect(requests.some(url=>url.endsWith('.webp'))).toBe(true);
-  expect(requests.some(url=>/\.glb(?:\.gz)?$/.test(url))).toBe(false);
+  expect(requests.some(url=>/\.glb(?:\.gz)?$/.test(url))).toBe(true);
   await open(page);await freeze(page);
   await selected(page,'2dhd');
   await create(page);await freeze(page);await selected(page,'2dhd');
@@ -51,6 +52,8 @@ test('the original street and Blender actor render in the menu and creator and s
   const errors=await open(page);
   await freeze(page);await control(page,'游戏选项');await control(page,'3D 像素立体');
   await selected(page,'3d');await control(page,'返回');
+  await expect(page.locator('#game-canvas')).toHaveAttribute('data-graphics-map','menu');
+  await selected(page,'3d');
   await page.locator('#game-canvas').screenshot({path:info.outputPath('pixel-menu.png')});
   await control(page,'开始新游戏');await selected(page,'3d');
   await page.setViewportSize({width:1440,height:1080});
@@ -69,7 +72,7 @@ const scenarios = [
 ];
 for (const scenario of scenarios) {
   test('Blender projection keeps the loaded activity '+scenario, async({page},info)=>{
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
     const errors=await open(page); await freeze(page);
     const capture=async(style:string)=>{
       // Use empty slots in each run so migration warnings do not cover
@@ -94,7 +97,7 @@ for (const scenario of scenarios) {
       const state=(await inspectState(page)).state;
       const controls=(await diagnostic(page)).controls;
       const canvas=page.locator('#game-canvas');
-      if(scenario.startsWith('map-') && style==='3d') {
+      if(scenario.startsWith('map-') && style!=='2d') {
         await expect(canvas).toHaveAttribute('data-graphics-map',scenario.slice(4));
       }
       // The first playing fixture is the authentic all-black opening clear.
@@ -103,6 +106,12 @@ for (const scenario of scenarios) {
         await expect(canvas).toHaveAttribute('data-graphics-map','final');
       }
       await canvas.screenshot({path:info.outputPath(style+'-'+scenario+'.png')});
+      if(style==='2dhd' && scenario.startsWith('map-')){
+        await control(page,'地图浏览');
+        await selected(page,style);
+        await expect(canvas).toHaveAttribute('data-graphics-map',scenario.slice(4));
+        await canvas.screenshot({path:info.outputPath('2dhd-overview-'+scenario+'.png')});
+      }
       return {state,controls};
     };
     const baseline=await capture('2d');
@@ -134,7 +143,12 @@ test.describe('verified packs',()=>{
   test('damaged model kit falls back without replacing the preference or reloading',async({page})=>{
     const images:string[]=[];
     page.on('response',r=>{if(r.url().endsWith('.webp')) images.push(r.url());});
-    await page.route('**/*.glb*', route=>route.fulfill({body:'bad glb'}));
+    const catalog=await (await page.request.get('assets/styles/manifest.json')).json();
+    const modelHashes=new Set(Object.entries(catalog.resources)
+      .filter(([id])=>id.startsWith('model/')&&!id.startsWith('model/hd2d/'))
+      .map(([,value])=>(value as {sha256:string}).sha256));
+    await page.route('**/*.glb*', route=>modelHashes.has(route.request().url().split('/').at(-1)?.split('.')[0]??'')
+      ?route.fulfill({body:'bad glb'}):route.continue());
     const errors=await open(page);
     await freeze(page);await control(page,'游戏选项');await control(page,'3D 像素立体');
     await selected(page,'2dhd','fallback');
@@ -142,6 +156,14 @@ test.describe('verified packs',()=>{
     await expect(page.locator('#game-canvas')).toHaveAttribute('data-requested-style','3d');
     await control(page,'2D 原版');await selected(page,'2d');
     await control(page,'返回');
+    expect(errors).toEqual([]);
+  });
+  test('a missing pixel stage returns to the original without losing the selected style',async({page})=>{
+    await page.route('**/*.glb*',route=>route.fulfill({body:'damaged'}));
+    const errors=await open(page);
+    await freeze(page);await control(page,'游戏选项');await control(page,'2DHD 高清');
+    await selected(page,'2d','fallback');
+    await expect(page.locator('#game-canvas')).toHaveAttribute('data-requested-style','2dhd');
     expect(errors).toEqual([]);
   });
 });

@@ -22,9 +22,10 @@ const dirs=['before/meshes','before/hd'];
 for(const folder of dirs)mkdirSync(join(dir,folder),{recursive:true});
 
 function compare(file) {
-  const previous=readFileSync(join(baseline,'artwork',file));
+  const path=join(baseline,'artwork',file);
+  const previous=existsSync(path)?readFileSync(path):null;
   const latest=readFileSync(join('artwork',file));
-  const before=digest(previous), after=digest(latest);
+  const before=previous?digest(previous):null, after=digest(latest);
   return {file,before,after,changed:before!==after,bytes:latest.length};
 }
 
@@ -46,10 +47,10 @@ for(const name of models){
   ledger.models.push({name,blend,files});
   const group=item.source.split('/')[0];
   const image=(item.joints?'meshes/':'sets/')+name+'.png';
-  if(item.joints) copyFileSync(join(baseline,dir,image),join(dir,'before',image));
-  for(const path of [image,'before/'+image])assert.ok(existsSync(join(dir,path)),path);
-  items.push({name,group,before:'before/'+image,after:image,
-    note:item.triangles+' / '+item.mobileTriangles+' 三角形 · '+(item.joints?'正面、斜面、侧面、背面和关节线框':'按独立网格展示，每格单独缩放'),
+  if(item.joints && blend.before) copyFileSync(join(baseline,dir,image),join(dir,'before',image));
+  for(const path of blend.before?[image,'before/'+image]:[image])assert.ok(existsSync(join(dir,path)),path);
+  items.push({name,group,before:blend.before?'before/'+image:null,after:image,
+    note:(blend.before?'':'新增模型 · ')+item.triangles+' / '+item.mobileTriangles+' 三角形 · '+(item.joints?'正面、斜面、侧面、背面和关节线框':'按独立网格展示，每格单独缩放'),
     source:'../../artwork/blender/'+item.source,preview:item.joints?'models/'+name+'.png':null});
 }
 

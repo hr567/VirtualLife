@@ -1,7 +1,7 @@
 //! WebGPU passes run in Bevy's render graph and share its device, surface and queue.
 use super::*;
 use crate::compose::compose;
-use crate::world::WorldPass;
+use crate::world::{HdPass, WorldPass};
 use bevy::{
     prelude::*,
     render::{
@@ -99,29 +99,53 @@ pub(crate) fn pipeline(
     depth: bool,
     blend: bool,
 ) -> w::RenderPipeline {
+    make_pipeline(device, source, format, depth, blend, false)
+}
+pub(crate) fn cutout_shadow(d: &w::Device, source: &str) -> w::RenderPipeline {
+    make_pipeline(d, source, w::TextureFormat::Depth32Float, true, false, true)
+}
+fn make_pipeline(
+    device: &w::Device,
+    source: &str,
+    format: w::TextureFormat,
+    depth: bool,
+    blend: bool,
+    cutout: bool,
+) -> w::RenderPipeline {
     let shader = device.create_shader_module(w::ShaderModuleDescriptor {
         label: Some("Virtual Life"),
         source: w::ShaderSource::Wgsl(source.into()),
     });
+    let shadow = format == w::TextureFormat::Depth32Float;
+    let targets = [Some(w::ColorTargetState {
+        format,
+        blend: blend.then_some(w::BlendState::ALPHA_BLENDING),
+        write_mask: w::ColorWrites::ALL,
+    })];
     device.create_render_pipeline(&w::RenderPipelineDescriptor {
         label: Some("Virtual Life"),
         layout: None,
         vertex: w::VertexState {
             module: &shader,
-            entry_point: Some("vs"),
+            entry_point: Some(if shadow { "sun_vs" } else { "vs" }),
             compilation_options: Default::default(),
             buffers: &[],
         },
-        fragment: Some(w::FragmentState {
-            module: &shader,
-            entry_point: Some("fs"),
-            compilation_options: Default::default(),
-            targets: &[Some(w::ColorTargetState {
-                format,
-                blend: blend.then_some(w::BlendState::ALPHA_BLENDING),
-                write_mask: w::ColorWrites::ALL,
-            })],
-        }),
+        fragment: if cutout {
+            Some(w::FragmentState {
+                module: &shader,
+                entry_point: Some("sun_fs"),
+                compilation_options: Default::default(),
+                targets: &[],
+            })
+        } else {
+            (!shadow).then_some(w::FragmentState {
+                module: &shader,
+                entry_point: Some("fs"),
+                compilation_options: Default::default(),
+                targets: &targets,
+            })
+        },
         primitive: Default::default(),
         depth_stencil: depth.then_some(w::DepthStencilState {
             format: w::TextureFormat::Depth32Float,
@@ -210,9 +234,10 @@ struct Renderer {
     textures: HashMap<usize, Cached>,
     blank: Arc<PixelImage>,
     sequence: u64,
-    last: Option<(u64, u64, u32, [i32; 2])>,
+    last: Option<(u64, u64, u32, [i32; 2], u32)>,
     output: w::Texture,
     world: WorldPass,
+    hd: Option<HdPass>,
     draws: Option<w::Buffer>,
     palettes: Option<w::Buffer>,
     blit: Option<([[i32; 4]; 3], w::BindGroup)>,
@@ -239,6 +264,7 @@ impl Renderer {
             sequence: 0,
             output: target(d, 640, 480, w::TextureFormat::Rgba8Unorm),
             world: WorldPass::new(d),
+            hd: None,
             draws: None,
             palettes: None,
             blit: None,
@@ -328,7 +354,13 @@ impl Renderer {
         while scale > 1 && width * height * scale * scale > 12_000_000 {
             scale -= 1;
         }
-        let key = (f.revision, art.generation, scale, [w, h]);
+        let hd = art.selected == GraphicsStyle::Hd && f.style != GraphicsStyle::Original;
+        let phase = if hd && !f.camera.scene.is_empty() {
+            art.hd_ms
+        } else {
+            0
+        };
+        let key = (f.revision, art.generation, scale, [w, h], phase);
         let mut encoder = d.create_command_encoder(&Default::default());
         let redraw = self.last != Some(key);
         if redraw {
@@ -343,9 +375,23 @@ impl Renderer {
                 );
             }
             let mut layers = compose(f, art);
-            let world = self
-                .world
-                .render(d, &mut encoder, f, art, scale, &mut layers);
+            let world = if hd {
+                self.hd.get_or_insert_with(|| HdPass::new(d)).render(
+                    d,
+                    &mut encoder,
+                    f,
+                    art,
+                    scale,
+                    &mut layers,
+                )
+            } else {
+                // Keep compiled pipelines across a temporary loading frame.
+                if f.style != GraphicsStyle::Hd || art.fallback {
+                    self.hd = None;
+                }
+                self.world
+                    .render(d, &mut encoder, f, art, scale, &mut layers)
+            };
             let mut commands = Vec::<i32>::with_capacity(layers.len() * 28);
             let mut palettes = Vec::<i32>::new();
             let mut ids = vec![];
@@ -373,11 +419,37 @@ impl Renderer {
                     Role::Surround => 9,
                     Role::MenuArt => 10,
                     Role::Art => 7,
-                    Role::Terrain if layer.refined && art.selected == GraphicsStyle::Diorama => 11,
                     _ if layer.refined => 7,
                     _ => 0,
                 };
-                commands.extend([w, h, 0, 0]);
+                let modern =
+                    f.style == GraphicsStyle::Diorama && art.selected == GraphicsStyle::Diorama;
+                let label = if layer.group.is_empty() {
+                    layer.name.as_str()
+                } else {
+                    layer.group.as_str()
+                };
+                let panel = match label {
+                    "pixel-portrait" if hd => 4,
+                    "dice-cannon" if hd => 5,
+                    "hud-help" if hd => 6,
+                    "spirit-description" | "spirit-die-help" if hd => 7,
+                    _ if hd && (label.ends_with("-goal") || label.ends_with("-help")) => 6,
+                    _ if hd
+                        && (label.contains("background")
+                            || label.contains("panel")
+                            || label.contains("button")
+                            || matches!(
+                                layer.role,
+                                Role::Control(_) | Role::Hud | Role::Status | Role::Backdrop
+                            )) =>
+                    {
+                        3
+                    }
+                    "pm06a012" | "pm06a010" | "hud-faceback" => 1,
+                    _ => 0,
+                };
+                commands.extend([w, h, if hd { 2 } else { i32::from(modern) }, panel]);
                 commands.extend(layer.destination);
                 commands.extend(layer.clip);
                 commands.extend(layer.source);

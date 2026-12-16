@@ -27,7 +27,8 @@ def character(name):
         m.surface='cloth'
         x=side*5.4
         m.bone='Boot.L' if side==1 else 'Boot.R'
-        m.rod((x,0,5),(x,0,26),3.3,SKIN if girl else pants,4.7)
+        m.rings((x,0,0),[(5,3.3,3.3),(11,3.85,3.9),(15,3.9,4.1),(18,4,4.2),(26,4.7,4.7)],SKIN if girl else pants)
+        m.rings((x,0,0),[(8,3.8,3.8),(9,4,4),(10,3.84,3.84)],tint(pants,1.17))
         m.surface='timber' if job==16 else 'porcelain'
         m.oval((x,-2,4),(4.5,7,3.9),tint(pants,.82))
         m.oval((x,-2,2),(4.7,7.1,1.5),INK)
@@ -36,7 +37,9 @@ def character(name):
             m.rod((x-2.1,y,7.23),(x+2.1,y,7.23),.45,IVORY,n=6)
         m.surface='cloth'
         m.bone='Sleeve.L' if side==1 else 'Sleeve.R'
-        m.rod((side*10,0,43),(side*15,-2,29),4.5,coat,3.1)
+        m.sweep([(side*10,0,43),(side*11.6,-.6,39),(side*12.5,-1,36),
+                 (side*13.7,-1.3,33),(side*15,-2,29)],[4.5,4.45,4.13,3.6,3.1],coat,14)
+        m.rod((side*14,-1.8,31.5),(side*14.3,-2,30.8),3.8,GOLD)
         m.oval((side*10,0,42),(4.6,4.6,5.3),coat)
         m.oval((side*15,-2,29),(3.4,3.6,2),IVORY)
         m.rod((side*14,-2,31),(side*15,-2,29.8),3.9,tint(coat,.72))

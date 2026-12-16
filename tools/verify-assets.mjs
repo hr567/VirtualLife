@@ -66,7 +66,7 @@ async function walk(root, relative = '') {
 export async function verifyStyles(root) {
   const read = async relative => JSON.parse(await readFile(localPath(root,relative),'utf8'));
   const styles=await read('assets/styles/manifest.json');
-  if(styles.version!==3 || !styles.resources || !Array.isArray(styles.objects)) throw new Error('Unsupported style catalog');
+  if(styles.version!==4 || !styles.resources || !Array.isArray(styles.objects)) throw new Error('Unsupported style catalog');
   const byHash=new Map();
   for(const object of styles.objects) {
     const {sha256,bytes,path:relative}=object;
@@ -84,7 +84,9 @@ export async function verifyStyles(root) {
     if(!item?.endsWith('.'+extension)) throw new Error('Missing '+extension+' for '+id);
     return item;
   };
-  const {gltf,models,scenes}=await import('./blender/catalog.mjs');
+  const {gltf,models,scenes,sets}=await import('./blender/catalog.mjs');
+  const {environments,shot}=await import('./blender/hd2d.mjs');
+  resolve('art/hd2d/pixels','webp');
   const maps=(await read('assets/catalog/maps.json')).maps;
   const layouts=scenes();
   if(maps.length!==8 || layouts.length!==196 || new Set(layouts.map(s=>s.id)).size!==196)
@@ -93,7 +95,7 @@ export async function verifyStyles(root) {
   resolve('art/satin','webp');
   for(const expected of layouts){
     const layout=await read(resolve('map/'+expected.id,'json'));
-    if(JSON.stringify(layout)!==JSON.stringify(expected))throw Error('Wrong source for '+expected.id);
+    if(JSON.stringify(layout)!==JSON.stringify({...expected,hd:shot(expected)}))throw Error('Wrong source for '+expected.id);
     resolve('art/'+layout.source,'webp');
   }
   for(const map of maps)for(const tile of map.backgroundTiles)resolve('art/'+tile.resourceId,'webp');
@@ -103,21 +105,26 @@ export async function verifyStyles(root) {
         throw Error('Overview uses a different tile from the world');
     }
   }
-  for(const name of models)for(const suffix of ['','.mobile']){
-    const doc=gltf(gunzipSync(await readFile(localPath(root,resolve('model/'+name+suffix,'glb.gz')))));
+  for(const key of [...models,...environments.map(k=>'hd2d/'+k)])for(const suffix of ['','.mobile']){
+    const doc=gltf(gunzipSync(await readFile(localPath(root,resolve('model/'+key+suffix,'glb.gz')))));
+    const name=key.replace(/^hd2d\//,'');
     const map=maps.find(m=>m.id===name);
     if(map){
       const tiles=doc.nodes.filter(n=>doc.meshes[n.mesh]?.name==='tile');
       const cells=layouts.find(l=>l.id===name).cells;
       if(tiles.length!==cells.length || cells.some(([x,y])=>!tiles.some(n=>Math.abs(n.translation[0]-x)<.01&&Math.abs(n.translation[2]*.56-y)<.01)))
         throw Error('Event mesh misplaced in '+name);
-    }else if(!name.startsWith('battle-')&&name!=='studio'&&(!doc.skins?.length||!doc.animations?.length))
+      const relief=doc.nodes.filter(n=>doc.meshes[n.mesh]?.name?.startsWith('badge-'));
+      if(!doc.meshes.some(m=>m.name==='ground-'+name)||!doc.meshes.some(m=>m.name==='paving')||
+        relief.length!==tiles.length || tiles.some(t=>!relief.some(r=>r.translation.every((v,i)=>v===t.translation[i]))))
+        throw Error('Missing board surface or raised event symbol in '+name);
+    }else if(!key.startsWith('hd2d/')&&!sets.includes(name)&&(!doc.skins?.length||!doc.animations?.length))
       throw Error('Missing skeleton or animation in '+name);
   }
   for(const id of Object.keys(styles.resources)) {
     if(!byHash.has(styles.resources[id].sha256)) throw new Error('Unresolved style resource '+id);
   }
-  return {objects:byHash.size,scenes:layouts.length,variants:layouts.filter(l=>l.id.includes('/')).length,maps:maps.length,models:models.length,events:maps.reduce((n,m)=>n+m.chips.length,0)};
+  return {objects:byHash.size,scenes:layouts.length,variants:layouts.filter(l=>l.id.includes('/')).length,maps:maps.length,models:models.length,hdStages:environments.length,events:maps.reduce((n,m)=>n+m.chips.length,0)};
 }
 
 export async function verifyAssets(root, { published = false, cloud = false } = {}) {

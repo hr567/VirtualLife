@@ -38,6 +38,13 @@ fn panel(out: &mut Vec<Layer>, b: Box2, style: GraphicsStyle) {
         GraphicsStyle::Diorama => ([236, 174, 102, 255], [46, 42, 72, 248]),
     };
     out.push(Layer::fill([x + 2, y + 3, w, h], [9, 11, 24, 96]));
+    if style == GraphicsStyle::Diorama {
+        out.push(Layer {
+            role: Role::Panel,
+            ..Layer::fill(b, [31, 54, 91, 255])
+        });
+        return;
+    }
     out.push(Layer::fill(b, edge));
     out.push(Layer::fill([x + 1, y + 1, w - 2, h - 2], body));
 }
@@ -53,12 +60,18 @@ fn name(d: &Layer) -> &str {
     }
 }
 
-pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>) -> Vec<Layer> {
+pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>, selected: GraphicsStyle) -> Vec<Layer> {
     let v = &f.camera.view;
     let [x, y, w, h] = v.safe;
     let [width, height] = v.size;
     let full = [0, 0, width, height];
-    let style = GraphicsStyle::Original;
+    let style = if selected == GraphicsStyle::Hd && f.style != GraphicsStyle::Original
+        || selected == GraphicsStyle::Diorama && f.style == selected
+    {
+        selected
+    } else {
+        GraphicsStyle::Original
+    };
     let mut out = Vec::with_capacity(layers.len() + 20);
     let mut backdrop = Layer {
         role: Role::Surround,
@@ -126,7 +139,7 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>) -> Vec<Layer> {
                     scenery.destination = v.safe;
                     scenery.clip = full;
                     out.push(scenery);
-                    if v.portrait() {
+                    if v.portrait() && style == GraphicsStyle::Original {
                         let title = Area::fit(
                             [463, 20, 149, 110],
                             [
@@ -307,8 +320,20 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>) -> Vec<Layer> {
                 }
             }
             Page::Arcade => {
-                if background {
-                    for a in &parts[1..] {
+                let modern = style != GraphicsStyle::Original;
+                if modern && id == "fire-bottom" {
+                    continue;
+                }
+                if background || (modern && d.role == Role::Backdrop && dw >= 600) {
+                    // The score and title are painted onto the original backdrop.
+                    let start = if modern && f.camera.scene == "fire" {
+                        3
+                    } else if modern {
+                        2
+                    } else {
+                        1
+                    };
+                    for a in &parts[start..] {
                         place(&mut out, d, *a, true);
                     }
                 } else {
@@ -327,7 +352,8 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>) -> Vec<Layer> {
                     } else {
                         parts[0]
                     };
-                    place(&mut out, d, a, false);
+                    // The old lower strip hid the entering silhouette below the stage.
+                    place(&mut out, d, a, modern && id == "fire-actor");
                 }
             }
             Page::Story => {
@@ -361,7 +387,7 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>) -> Vec<Layer> {
                 place(&mut out, d, a, true);
             }
             Page::Summary if v.portrait() => {
-                if background {
+                if background || (style == GraphicsStyle::Hd && d.role == Role::Summary) {
                     place(&mut out, d, parts[0], true);
                     frame(&mut out, parts[1], style, 2);
                 } else if l >= 380 {
@@ -374,6 +400,19 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>) -> Vec<Layer> {
                         false,
                     );
                 }
+            }
+            Page::Summary
+                if style == GraphicsStyle::Hd
+                    && !background
+                    && d.role != Role::Summary
+                    && l < 380
+                    && dw < 600 =>
+            {
+                // The scrolling copy originally occupied x=100..356. Keep its
+                // line spacing, timing and clip together inside the left pane.
+                let mut column = v.base;
+                column.src[0] += 81;
+                place(&mut out, d, column, false);
             }
             _ => place(&mut out, d, v.base, false),
         }

@@ -11,9 +11,9 @@ async function resultVisible(page: Page): Promise<boolean> {
 }
 async function canvasCrop(page: Page, x: number, y: number, width: number, height: number): Promise<number[]> {
   return page.locator('#game-canvas').evaluate((canvas: HTMLCanvasElement, [x, y, width, height]) => {
-    const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })!;
-    context.drawImage(canvas, x, y, width, height, 0, 0, width, height);
-    return [...context.getImageData(0, 0, width, height).data];
+    // Use the submitted WebGPU pixels, just like firstPaint below. The
+    // presentation texture can already have been discarded after ready().
+    return [...window.__gpuFrames.read(canvas).getImageData(x, y, width, height).data];
   }, [x, y, width, height] as const);
 }
 async function step(page: Page, frameMs: number): Promise<void> {

@@ -5,6 +5,7 @@ from pathlib import Path
 import bpy
 from details import details, park_house
 import mesh
+import board, districts
 from mesh import Mesh, IVORY, GOLD, INK, tint
 
 TILT = .56
@@ -17,7 +18,7 @@ GLASS='71bcda'
 # base centres, footprint widths and cornice heights, in plan pixels
 LANDMARKS = {
  'park':[
-    ('pool',231,181,67,3,'519ee1'),('kiosk',122,251,34,32,'48bfd3'),
+    ('cart',336,247,31,24,'e06142'),('pool',231,181,67,3,'519ee1'),('kiosk',122,251,34,32,'48bfd3'),
     ('arch',374,197,35,39,'ffdf62'),('arch',398,211,26,29,'ffdf62'),('arch',419,222,17,22,'ffdf62'),
     ('clock',115,329,24,43,'eb5944'),('clock',248,316,30,45,'ec6531'),
     ('balloon',146,80,21,31,'efc134'),('van',402,153,38,22,'faf5dc'),
@@ -76,13 +77,34 @@ SETS={
 
 
 def kit(kind,c):
+    if kind=='tile':
+        return board.base()
+    if kind.startswith('badge-'):
+        return board.icon(kind[6:])
+    if kind in ('garden','avenue','promenade','sedan','rock'):
+        return districts.feature(kind,c)
     m=Mesh()
     dark=tint(c,.58)
     m.surface='plaster'
-    if kind=='toy':
+    if kind=='cart':
+        m.surface='timber'
+        rot=(0,0,.63)
+        m.box((0,0,33),(87,48,29),'efa461',.41,rot)
+        m.box((0,0,47),(91,51,6),IVORY,.41,rot)
+        for i in (-1,0,1):
+            x,y=20*i,15*i
+            m.box((x,y,60),(26,26,26),['51bbc2',c,'87bd4a'][i+1],.32,rot)
+            for a in range(i+2):
+                m.rod((x+4*(a-i/2-.5),y,73),(x+4*(a-i/2-.5),y,74),1.7,IVORY)
+        for i in (-1,1):
+            for j in (-1,1):
+                x,y=i*21-j*14,i*15+j*19
+                m.rod((x,y,14),(x-j*4,y+j*5,14),14,GOLD,n=20)
+                m.rod((x-j*4,y+j*5,14),(x-j*5,y+j*6,14),9,c,n=16)
+            m.rod((31-i*9,24+i*12,35),(54-i*9,41+i*12,59),2.3,IVORY)
+        m.rod((45,53,59),(63,29,59),2.9,c)
+    elif kind=='toy':
         park_house(m,c)
-    elif kind=='tile':
-        m.rings((0,0,0),[(-1,50,50),(0,50,50),(.6,49,49),(1,47,47)],c,4,smooth=False)
     elif kind in ('villa','office','hall','chapel'):
         rot=(0,0,pi/4)
         def block(x,y,z,w,d,h,color,b=.08):
@@ -226,9 +248,20 @@ def kit(kind,c):
                 x,y,z=rim(i)
                 m.oval((x,y,z-4),(3,3,4),[BLUE,c,GOLD][i%3],n=10)
         if wheel:
+            # Seat both footings inside the pier, clear of the diagonal
+            # between the heart at (403.5,342) and the next monster.
+            m.surface='metal'
             for i in (-1,1):
-                m.rod((0,0,56),(i*27,0,0),2,'196688')
+                x,y=i*13-4,i*10+9
+                m.rod((0,0,56),(x,y,0),2.3,'317997',3.6,n=16)
+                m.rod((x,y,-1),(x,y,4),5.1,'204872',4.5,n=16)
+                m.rod((x,y,4),(x,y,5),4.4,GOLD,n=16)
             m.oval((0,0,56),(7,7,7),GOLD)
+            for i in range(12):
+                a=tau*i/12
+                m.rod((-4+42*cos(a),4+37*cos(a),56+51*sin(a)),
+                      (-4+42*cos(a+pi/6),4+37*cos(a+pi/6),56+51*sin(a+pi/6)),.82,'ff8cdc')
+                m.rod(rim(2*i),(42*cos(a),37*cos(a),52+51*sin(a)),.64,'ffc764')
     else:
         raise ValueError(kind)
     details(m,kind,c)
@@ -238,8 +271,11 @@ def kit(kind,c):
 def scene(name):
     data=DATA[name]
     items={}
+    occupied=[]
 
     def put(kind,x,y,w,h,c,depth=None):
+        if kind!='tile' and not kind.startswith('badge-'):
+            occupied.append((x,y,w*.55))
         key=(kind,c)
         if key in items:
             obj=items[key].copy()
@@ -247,7 +283,10 @@ def scene(name):
         else:
             obj=kit(kind,c).object(kind)
             items[key]=obj
-        obj.location=(x*4,-y*4/TILT,0)
+        # Plant roots, posts and foundations are embedded in the surface
+        # below them. Correct Y so the original screen anchor is retained.
+        base=0 if kind=='tile' or kind.startswith('badge-') else -15 if kind in ('avenue','rock','garden','promenade','sedan','lamp') or w<16 else -2
+        obj.location=(x*4,(-y*4-base*.8284926)/TILT,base)
         obj.scale=(w*.04,(depth or w)*.04,h*.04)
     for entry in LANDMARKS[name]:
         put(*entry)
@@ -255,11 +294,15 @@ def scene(name):
         for x,y in coords:
             put(kind,x,y,w,h,c)
     w,h=data['chipSize']['width'],data['chipSize']['height']
+    centers={}
     for chip in data['chips']:
         i,j=chip['column']+1,chip['row']+1
         x=data['chipOrigin']['x']+w*i//2-i//2
         y=data['chipOrigin']['y']+h*j//2
-        put('tile',x/4,y/4,w/4,44,'f8eac3',h/(4*TILT))
+        centers[i-1,j-1]=(x/4,y/4)
+        for kind in ('tile','badge-'+board.ICONS[chip['eventId']]):
+            put(kind,x/4,y/4,w/4,25,'f8eac3',h/(4*TILT))
+    districts.district(name,data,put,occupied.copy(),centers)
 
 
 def reference(name):
@@ -269,6 +312,8 @@ def reference(name):
     bpy.ops.mesh.primitive_plane_add(size=2,location=(w/2,-h/(2*TILT),-2))
     plane=bpy.context.object
     plane.name='Reference • '+name
+    plane.hide_render=True
+    plane.hide_set(True)
     plane.scale=(w/2,h/(2*TILT),1)
     mat=bpy.data.materials.new('Original plate')
     mat.use_nodes=True

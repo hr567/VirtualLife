@@ -7,7 +7,10 @@ use std::ops::Range;
 pub struct Part {
     pub indices: Range<u32>,
     pub instances: Vec<Mat4>,
-    pub tile: bool,
+    pub surface: u32,
+    pub slot: Option<u8>,
+    pub center: Vec3,
+    pub radius: f32,
 }
 
 pub struct Model {
@@ -308,10 +311,33 @@ impl Model {
                 if !indices.len().is_multiple_of(3) {
                     return None;
                 }
+                let mut lo = Vec3::splat(f32::INFINITY);
+                let mut hi = -lo;
+                for &xyz in &pos {
+                    let point = Vec3::from_array(xyz);
+                    lo = lo.min(point);
+                    hi = hi.max(point);
+                }
                 parts.push(Part {
                     indices: first..indices.len() as u32,
                     instances: instances.clone(),
-                    tile: mesh["name"] == "tile",
+                    slot: mesh["name"]
+                        .as_str()
+                        .and_then(|n| n.strip_prefix("control-"))
+                        .and_then(|v| v.parse().ok()),
+                    center: (lo + hi) * 0.5,
+                    radius: lo.distance(hi) * 0.5,
+                    surface: match mesh["name"].as_str().unwrap_or_default().split('.').next() {
+                        Some("tile") => 1,
+                        Some("water") => 4,
+                        Some("paving") => 5,
+                        Some("neon" | "promenade" | "lamp") => 6,
+                        Some("sky") => 7,
+                        Some("ground") => 8,
+                        Some(s) if s.starts_with("ground-") => 8,
+                        Some(s) if s.starts_with("badge-") => 9,
+                        _ => 0,
+                    },
                 });
             }
         }
@@ -347,7 +373,10 @@ mod tests {
                         && (v[20..].iter().sum::<f32>() - 1.).abs() < 0.001)
             );
             if model.poses.len() > 1 {
-                assert_eq!(model.poses[0].len(), 6);
+                let id = path.file_stem().unwrap().to_string_lossy();
+                let human = id.starts_with("skater")
+                    || (id.starts_with(['m', 'w']) && id.as_bytes()[1].is_ascii_digit());
+                assert_eq!(model.poses[0].len(), if human { 10 } else { 6 });
                 assert_ne!(model.poses[0], model.poses[6]);
                 assert_ne!(model.poses[6], model.poses[36]);
             }

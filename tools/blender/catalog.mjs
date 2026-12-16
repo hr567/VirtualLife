@@ -34,10 +34,15 @@ export function scenes(){
   return result;
 }
 
+const diorama=read('artwork/reference/diorama.json');
+export function stage(scene){
+  return diorama[scene.id.split('/')[0]]??scene.model;
+}
+export const sets=[...new Set(scenes().map(stage)),'toolbar'];
 export const models=[
  ...reference.actors,...reference.spirits.map(s=>s.split('/').at(-1).slice(0,3)),
  ...reference.monsters.map(s=>s.split('/').at(-1).slice(0,5)),
- 'mouse','night','fish','ember','skater',...new Set(scenes().map(v=>v.model).filter(Boolean)),
+ 'mouse','mouse-grey','mouse-pink','night','fish','ember','skater','cub','comet','mallet','tinder',...sets,
 ];
 
 export function gltf(bytes){

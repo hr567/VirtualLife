@@ -90,7 +90,8 @@ async function clock(page: Page, frameMs: number): Promise<void> {
 }
 
 function videoImage(page: Page): Promise<string> {
-  return page.locator('#game-canvas').evaluate((element: HTMLCanvasElement) => {
+  return page.locator('#game-canvas').evaluate(async (element: HTMLCanvasElement) => {
+    await window.__gpuFrames.drain();
     const rgba = window.__gpuFrames.read(element).getImageData(0, 80, 640, 120).data;
     return Array.from({ length: Math.ceil(rgba.length / 32768) }, (_, index) =>
       String.fromCharCode(...rgba.subarray(index * 32768, (index + 1) * 32768))).join('');
@@ -195,7 +196,7 @@ async function dispose(reference: JSHandle<ReferenceVideo>): Promise<void> {
   await reference.evaluate(({ video, url }) => { video.pause(); video.removeAttribute('src'); video.load(); video.remove(); URL.revokeObjectURL(url); });
   await reference.dispose();
 }
-function expectedFrame(source: Pixels, pending: EndingPending, centered = true): Pixels {
+function expectedPicture(source: Pixels): Pixels {
   const target: Pixels = { width: 640, height: 480, rgba: new Uint8Array(640 * 480 * 4) };
   for (let i = 3; i < target.rgba.length; i += 4) target.rgba[i] = 255;
   const b = epilogue.video;
@@ -204,6 +205,10 @@ function expectedFrame(source: Pixels, pending: EndingPending, centered = true):
     const dst = ((y + b.y) * target.width + x + b.x) * 4;
     target.rgba.set(source.rgba.subarray(src, src + 4), dst);
   }
+  return target;
+}
+function expectedFrame(source: Pixels, pending: EndingPending, centered = true): Pixels {
+  const target = expectedPicture(source);
   const displayed = pending.state.movie.displayedSubtitle;
   if (displayed !== null) {
     const caption = epilogue.subtitles[Number(pending.state.victory)]![displayed];
@@ -576,6 +581,8 @@ test('new-life captions advance while a single decoded picture is delayed', asyn
     const prototype = HTMLVideoElement.prototype;
     const request = prototype.requestVideoFrameCallback;
     prototype.requestVideoFrameCallback = function (callback) {
+      // The independent reference decoder is attached to the document.
+      if (this.isConnected) return request.call(this, callback);
       return request.call(this, (now, metadata) => {
         const frame = Math.round(metadata.mediaTime * 24);
         const deliver = () => { gate.delivered = frame; callback(now, metadata); };
@@ -603,14 +610,25 @@ test('new-life captions advance while a single decoded picture is delayed', asyn
     return { waiting, delivered };
   });
   await expect.poll(gate).toMatchObject({ waiting: false, delivered: 42 });
-  await frames(page, 3);
+  // Decoder delivery can precede Bevy's upload and asynchronous GPU readback.
+  // Verify the actual retained picture before blocking the next decode.
+  const reference = await referenceVideo(page);
+  let oldPicture: string;
+  try {
+    const picture = expectedPicture((await decode(reference, 42)).pixels);
+    oldPicture = Buffer.from(picture.rgba.subarray(80 * 640 * 4, 200 * 640 * 4)).toString('latin1');
+    await expect.poll(async () => await videoImage(page) === oldPicture,
+      { message: 'The retained video strip matches independently decoded frame 42' }).toBe(true);
+  } finally {
+    await dispose(reference);
+  }
   const canvas = page.locator('#game-canvas');
-  const subtitle = () => canvas.evaluate((element: HTMLCanvasElement) => {
+  const subtitle = () => canvas.evaluate(async (element: HTMLCanvasElement) => {
+    await window.__gpuFrames.drain();
     const rgba = window.__gpuFrames.read(element).getImageData(0, 430, 640, 25).data;
     return rgba.reduce((sum, value, index) => index % 4 === 3 ? sum : sum + value, 0);
   });
   const oldText = await subtitle();
-  const oldPicture = await videoImage(page);
   await page.evaluate(() => {
     (window as unknown as { captionDecodeGate: Gate }).captionDecodeGate.armed = true;
     window.__virtualLifeBevy!.input!({ frameMs: 19 });
@@ -623,7 +641,7 @@ test('new-life captions advance while a single decoded picture is delayed', asyn
     await clock(page, 100);
     const cue = (await inspectState(page)).presentation.runtime.sequence?.cues[0];
     expect(cue.data.movie).toMatchObject({ clockMs: 2012, displayedSubtitle: 2 });
-    expect(await videoImage(page)).toBe(oldPicture);
+    expect(await videoImage(page) === oldPicture, 'Frame 42 remains displayed while frame 43 is blocked').toBe(true);
     await canvas.screenshot({ path: info.outputPath('captions-with-delayed-video-frame.png') });
   } finally {
     await page.evaluate(() => (window as unknown as { captionDecodeGate: Gate }).captionDecodeGate.open());

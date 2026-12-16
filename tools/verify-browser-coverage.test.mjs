@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { verifyBrowserCoverage } from './verify-browser-coverage.mjs';
+import { browserShard, verifyBrowserCoverage } from './verify-browser-coverage.mjs';
 
 function report(ids, shard = null, executed = true) {
   return {
@@ -14,7 +14,7 @@ function report(ids, shard = null, executed = true) {
 
 function fixture() {
   const list = report(['a', 'b', 'c', 'd'], null, false);
-  const shards = ['a', 'b', 'c', 'd'].map((id, index) => report([id], { current: index + 1, total: 4 }));
+  const shards = ['a', 'b', 'c', 'd'].map(id => report([id]));
   return { list, shards, merged: report(['a', 'b', 'c', 'd']) };
 }
 
@@ -34,15 +34,24 @@ test('a missing test, duplicate test or unexpected test blocks deployment', () =
   assert.throws(() => verifyBrowserCoverage(list, shards), /unexpected test/);
 });
 
-test('missing, duplicated or incorrectly numbered shard reports block deployment', () => {
+test('round-robin selection spreads adjacent cases and preserves the full test name', () => {
+  const list = report(['a','b','c','d','e'], null, false);
+  const suite = list.suites[0].suites[0];
+  suite.title = 'original';
+  for (const spec of suite.specs) spec.file = 'game.spec.ts';
+  assert.deepEqual(browserShard(list, 1, 2), ['a','c','e'].map(id => 'game.spec.ts › original › test ' + id));
+  assert.deepEqual(browserShard(list, 2, 2), ['b','d'].map(id => 'game.spec.ts › original › test ' + id));
+  assert.throws(() => browserShard(list, 3, 2), /Invalid shard/);
+  assert.throws(() => browserShard(list, 1, 0), /Invalid shard/);
+  assert.throws(() => browserShard(list, 6, 6), /Empty browser/);
+});
+
+test('missing, swapped or twice-sharded reports block deployment', () => {
   const { list, shards } = fixture();
   assert.throws(() => verifyBrowserCoverage(list, shards.slice(0, 3)), /Missing shard/);
-  shards[3].config.shard.current = 3;
-  assert.throws(() => verifyBrowserCoverage(list, shards), /Duplicate shard/);
-  shards[3].config.shard.current = 5;
-  assert.throws(() => verifyBrowserCoverage(list, shards), /Invalid shard/);
+  assert.throws(() => verifyBrowserCoverage(list, shards.toReversed()), /Wrong shard/);
   shards[3].config.shard = { current: 4, total: 5 };
-  assert.throws(() => verifyBrowserCoverage(list, shards), /Incorrect shard total/);
+  assert.throws(() => verifyBrowserCoverage(list, shards), /second sharding pass/);
 });
 
 test('listing a test without executing it does not satisfy coverage', () => {

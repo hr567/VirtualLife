@@ -93,7 +93,11 @@ test('CI owns the full suite and deploy verifies a GitHub digest before extracti
   assert.doesNotMatch(ci, /workflow_dispatch|CLOUDFLARE_API_TOKEN|deploy:release/);
   assert.equal(ci.match(/pnpm build:candidate/g)?.length, 1);
   assert.match(ci, /needs: \[quick, prepare, native, graphics, browser\]/);
-  assert.ok(ci.includes('--shard=${{ matrix.shard }}/${{ strategy.job-total }}'));
+  assert.ok(ci.includes('node tools/browser-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }}'));
+  assert.match(ci, /browser-inputs\.tar\.zst \.cache\/ci\/browser-tests\.json/);
+  assert.ok(ci.includes('--test-list=.cache/ci/browser-shard.txt'));
+  assert.ok(ci.includes('PLAYWRIGHT_BLOB_OUTPUT_FILE: output/browser-reports/blob/report-${{ matrix.shard }}.zip'));
+  assert.doesNotMatch(ci, /--shard=/);
   assert.ok(ci.includes('shards: ${{ strategy.job-total }}'));
   assert.ok(ci.includes('SHARDS: ${{ needs.browser.outputs.shards }}'));
   assert.match(ci, /verify-browser-coverage\.mjs .* "\$SHARDS"/);

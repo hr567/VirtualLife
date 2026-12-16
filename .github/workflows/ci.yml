@@ -96,7 +96,7 @@ jobs:
         run: |
           mkdir -p .cache/ci
           pnpm exec playwright test --list --forbid-only --fully-parallel --reporter=json > .cache/ci/browser-tests.json
-          tar -I 'zstd -T2 -3' -cf .cache/ci/browser-inputs.tar.zst output/test-site output/bevy-scenarios output/life-probes artwork/hd
+          tar -I 'zstd -T2 -3' -cf .cache/ci/browser-inputs.tar.zst .cache/ci/browser-tests.json output/test-site output/bevy-scenarios output/life-probes artwork/hd
           echo "digest=$(sha256sum .cache/ci/browser-inputs.tar.zst | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           tar -I 'zstd -T2 -3' -cf .cache/ci/native-models.tar.zst artwork/exported
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -221,10 +221,12 @@ jobs:
       - name: Test all three styles, game flows, local saves and offline behavior
         env:
           PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/virtual-life-web-qa
-          PLAYWRIGHT_BLOB_OUTPUT_DIR: output/browser-reports/blob
+          PLAYWRIGHT_BLOB_OUTPUT_FILE: output/browser-reports/blob/report-${{ matrix.shard }}.zip
           PLAYWRIGHT_JSON_OUTPUT_FILE: output/browser-reports/shard-${{ matrix.shard }}.json
         # Stop Playwright before the job deadline so failed shards retain diagnostics.
-        run: pnpm exec playwright test --forbid-only --fully-parallel --shard=${{ matrix.shard }}/${{ strategy.job-total }} --workers=1 --global-timeout=2700000 --reporter=list,blob,json
+        run: |
+          node tools/browser-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }}
+          pnpm exec playwright test --forbid-only --fully-parallel --test-list=.cache/ci/browser-shard.txt --workers=1 --global-timeout=2700000 --reporter=list,blob,json
       - name: Preserve shard reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

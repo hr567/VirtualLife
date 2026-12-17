@@ -48,7 +48,7 @@
     "cf": "1.1.0",
     "sharp": "0.35.6",
     "typescript": "7.0.2",
-    "vite": "8.3.5"
+    "vite": "8.3.7"
   },
   "packageManager": "pnpm@12.16.1",
   "engines": {

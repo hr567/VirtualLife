@@ -30,7 +30,7 @@ jobs:
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node tools/ci-candidate.mjs plan
+        run: node tools/deployment/ci-candidate.mjs plan
       - name: Verify source without LFS or generated fixtures
         run: pnpm verify:source
 
@@ -67,7 +67,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Verify pinned WebAssembly tool version
         run: |
-          VERSION=$(node tools/wasm-bindgen-version.mjs)
+          VERSION=$(node tools/dependencies/wasm-bindgen-version.mjs)
           if ! command -v wasm-bindgen >/dev/null || [ "$(wasm-bindgen --version)" != "wasm-bindgen $VERSION" ]; then
             cargo install wasm-bindgen-cli --version "$VERSION" --locked --force
           fi
@@ -76,10 +76,12 @@ jobs:
         run: |
           pnpm test:formats
           pnpm test:artwork
-          python3 tools/test_bitmap_font.py
-          python3 tools/export-bitmap-font.py --check
-          node tools/export-native-ui.mjs --check
-          node tools/export-native-school.mjs --check
+          python3 tests/tools/fixtures/test_bitmap_font.py
+          python3 graphics-2d/tools/export-bitmap-font.py --check
+          node framework/tools/catalogs/export-native-ui.mjs --check
+          node framework/tools/catalogs/export-native-school.mjs --check
+      - name: Test the isolated game framework
+        run: pnpm verify:framework
       - name: Check Rust correctness and suspicious code
         run: cargo clippy --locked --workspace --all-targets -- -D clippy::correctness -D clippy::suspicious
       - name: Generate shared game states for native and browser tests
@@ -96,9 +98,9 @@ jobs:
         run: |
           mkdir -p .cache/ci
           pnpm exec playwright test --list --forbid-only --fully-parallel --reporter=json > .cache/ci/browser-tests.json
-          tar -I 'zstd -T2 -3' -cf .cache/ci/browser-inputs.tar.zst .cache/ci/browser-tests.json output/test-site output/bevy-scenarios output/life-probes artwork/hd
+          tar -I 'zstd -T2 -3' -cf .cache/ci/browser-inputs.tar.zst .cache/ci/browser-tests.json output/test-site output/bevy-scenarios output/life-probes graphics-3d/assets/hd
           echo "digest=$(sha256sum .cache/ci/browser-inputs.tar.zst | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          tar -I 'zstd -T2 -3' -cf .cache/ci/native-models.tar.zst artwork/exported
+          tar -I 'zstd -T2 -3' -cf .cache/ci/native-models.tar.zst graphics-3d/assets/exported
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: native-models
@@ -173,7 +175,7 @@ jobs:
       - name: Verify native gameplay and asset loading
         run: |
           cargo test --locked --workspace --all-targets
-          cargo run --locked --release -p virtual-life-core --example validate_assets -- assets/game/objects
+          cargo run --locked --release -p virtual-life-integration --example validate_assets -- graphics-2d/assets/game/objects
 
   graphics:
     needs: prepare
@@ -225,7 +227,7 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_FILE: output/browser-reports/shard-${{ matrix.shard }}.json
         # Stop Playwright before the job deadline so failed shards retain diagnostics.
         run: |
-          node tools/browser-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }}
+          node tests/tools/browser/browser-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }}
           pnpm exec playwright test --forbid-only --fully-parallel --test-list=.cache/ci/browser-shard.txt --workers=1 --global-timeout=2700000 --reporter=list,blob,json
       - name: Preserve shard reports
         if: always()
@@ -302,7 +304,7 @@ jobs:
         if: always() && steps.reports.outcome == 'success'
         env:
           SHARDS: ${{ needs.browser.outputs.shards }}
-        run: node tools/verify-browser-coverage.mjs output/browser-test-list/browser-tests.json output/browser-reports "$SHARDS"
+        run: node tests/tools/browser/verify-browser-coverage.mjs output/browser-test-list/browser-tests.json output/browser-reports "$SHARDS"
       - name: Preserve merged regression report
         if: always() && needs.prepare.result == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

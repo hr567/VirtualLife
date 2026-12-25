@@ -67,7 +67,7 @@ jobs:
         id: candidate
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node tools/ci-candidate.mjs resolve
+        run: node tools/deployment/ci-candidate.mjs resolve
 
   publish:
     needs: resolve
@@ -90,7 +90,7 @@ jobs:
           TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [[ -z "$ACCOUNT" || -z "$TOKEN" ]]; then
-            echo "::error::Configure the GitHub environment first. See docs/maintenance.md and pnpm check:deploy-env."
+            echo "::error::Configure the GitHub environment first. See docs/development/maintenance.md and pnpm check:deploy-env."
             exit 1
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -119,14 +119,14 @@ jobs:
           echo "VERIFIED_RELEASE_SHA=$GITHUB_SHA" >> "$GITHUB_ENV"
       - name: Record expected live responses from the verified candidate
         if: inputs.target != 'rollback-production'
-        run: node tools/check-live.mjs --prepare
+        run: node tools/deployment/check-live.mjs --prepare
       - name: Deploy verified packs and Worker or roll back to the previous version
         env:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PREVIOUS_VERSION: ${{ inputs.previous_version }}
-        run: node tools/deployment.mjs
+        run: node tools/deployment/deployment.mjs
       - name: Preserve the version change and inputs for read-only verification
         id: record
         if: always()
@@ -158,9 +158,9 @@ jobs:
           merge-multiple: true
           path: .cache
       - name: Verify live Service Worker, scripts, WASM and R2 responses
-        run: node tools/check-live.mjs
+        run: node tools/deployment/check-live.mjs
       - uses: ./.github/actions/chromium
         if: inputs.target != 'rollback-production'
       - name: Check live startup, settings and offline restart
         if: inputs.target != 'rollback-production'
-        run: node tools/smoke-production.mjs --live
+        run: node tests/tools/browser/smoke-production.mjs --live

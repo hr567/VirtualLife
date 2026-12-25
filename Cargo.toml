@@ -1,5 +1,17 @@
 [workspace]
-members = ["crates/virtual-life-core", "crates/virtual-life-app", "crates/virtual-life-web", "crates/virtual-life-render", "crates/virtual-life-artwork"]
+members = [
+    "framework/core",
+    "framework/protocol",
+    "framework/runtime",
+    "graphics-2d",
+    "graphics-2dhd",
+    "graphics-3d",
+    "frontend/client/render-common",
+    "frontend/client/render",
+    "frontend/client/web",
+    "frontend/client/artwork",
+    "tests/integration",
+]
 resolver = "3"
 
 [workspace.dependencies]

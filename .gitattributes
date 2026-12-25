@@ -1,13 +1,26 @@
 * text=auto
 *.rs text eol=lf
-assets/manifest.json text eol=lf
+framework/data/manifest.json text eol=lf
 # The original GB2312 manual's recorded byte lengths and hashes include CRLF.
-public/manual/*.htm text eol=crlf
+docs/manual/*.htm text eol=crlf
 tests/fixtures/*.json text eol=lf
 tests/fixtures/public-captures/*.state.json text eol=lf
-assets/game/** filter=lfs diff=lfs merge=lfs -text
-artwork/**/*.png filter=lfs diff=lfs merge=lfs -text
-
-artwork/**/*.blend filter=lfs diff=lfs merge=lfs -text
-artwork/**/*.glb filter=lfs diff=lfs merge=lfs -text
-artwork/**/*.webp filter=lfs diff=lfs merge=lfs -text
+graphics-2d/assets/game/** filter=lfs diff=lfs merge=lfs -text
+frontend/client/assets/game/** filter=lfs diff=lfs merge=lfs -text
+framework/data/game/** filter=lfs diff=lfs merge=lfs -text
+graphics-2dhd/assets/**/*.png filter=lfs diff=lfs merge=lfs -text
+graphics-2dhd/assets/**/*.blend filter=lfs diff=lfs merge=lfs -text
+graphics-2dhd/assets/**/*.glb filter=lfs diff=lfs merge=lfs -text
+graphics-2dhd/assets/**/*.webp filter=lfs diff=lfs merge=lfs -text
+graphics-3d/assets/**/*.png filter=lfs diff=lfs merge=lfs -text
+graphics-3d/assets/**/*.blend filter=lfs diff=lfs merge=lfs -text
+graphics-3d/assets/**/*.glb filter=lfs diff=lfs merge=lfs -text
+graphics-3d/assets/**/*.webp filter=lfs diff=lfs merge=lfs -text
+frontend/client/artwork/reference/**/*.png filter=lfs diff=lfs merge=lfs -text
+frontend/client/artwork/reference/**/*.blend filter=lfs diff=lfs merge=lfs -text
+frontend/client/artwork/reference/**/*.glb filter=lfs diff=lfs merge=lfs -text
+frontend/client/artwork/reference/**/*.webp filter=lfs diff=lfs merge=lfs -text
+docs/artwork/**/*.png filter=lfs diff=lfs merge=lfs -text
+docs/artwork/**/*.blend filter=lfs diff=lfs merge=lfs -text
+docs/artwork/**/*.glb filter=lfs diff=lfs merge=lfs -text
+docs/artwork/**/*.webp filter=lfs diff=lfs merge=lfs -text

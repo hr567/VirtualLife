@@ -1,0 +1,345 @@
+use std::{cell::RefCell, collections::VecDeque, rc::Rc};
+
+use bevy::prelude::*;
+use js_sys::{Function, Reflect, Uint8Array};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use virtual_life_app::{PlatformEvent, PlatformEvents, PlatformRequests};
+use wasm_bindgen::{JsCast, prelude::*};
+
+#[wasm_bindgen(module = "/../../src/platform.js")]
+extern "C" {
+    #[wasm_bindgen(js_name = createPlatform, catch)]
+    fn create_platform(callback: &Function) -> Result<JsValue, JsValue>;
+}
+
+/// JS handles intentionally remain on the browser thread, outside Send resources.
+struct BrowserPlatform {
+    handle: JsValue,
+    incoming: Rc<RefCell<VecDeque<PlatformEvent>>>,
+    _callback: Closure<dyn FnMut(JsValue)>,
+}
+
+#[derive(Deserialize)]
+struct EventMetadata {
+    id: u32,
+    operation: String,
+    value: Value,
+    error: Option<String>,
+}
+
+impl BrowserPlatform {
+    fn new() -> Result<Self, JsValue> {
+        let incoming = Rc::new(RefCell::new(VecDeque::new()));
+        let received = incoming.clone();
+        let callback = Closure::<dyn FnMut(JsValue)>::new(move |event: JsValue| {
+            // Deserialize only metadata; binary bytes never travel through JSON.
+            let metadata = js_sys::Object::new();
+            for field in ["id", "operation", "value", "error"] {
+                if let Ok(value) = Reflect::get(&event, &JsValue::from_str(field)) {
+                    let _ = Reflect::set(&metadata, &JsValue::from_str(field), &value);
+                }
+            }
+            match serde_wasm_bindgen::from_value::<EventMetadata>(metadata.into()) {
+                Ok(metadata) => {
+                    let bytes = Reflect::get(&event, &JsValue::from_str("bytes"))
+                        .ok()
+                        .filter(|value| value.is_instance_of::<Uint8Array>())
+                        .map(|value| value.unchecked_into::<Uint8Array>().to_vec())
+                        .unwrap_or_default();
+                    received.borrow_mut().push_back(PlatformEvent {
+                        id: metadata.id,
+                        operation: metadata.operation,
+                        value: metadata.value,
+                        error: metadata.error,
+                        bytes,
+                    });
+                }
+                Err(error) => received.borrow_mut().push_back(PlatformEvent {
+                    id: 0,
+                    operation: "platformError".into(),
+                    value: Value::Null,
+                    error: Some(format!("浏览器操作返回无效数据：{error}")),
+                    bytes: Vec::new(),
+                }),
+            }
+        });
+        let handle = create_platform(callback.as_ref().unchecked_ref())?;
+        Ok(Self {
+            handle,
+            incoming,
+            _callback: callback,
+        })
+    }
+
+    fn request(&self, id: u32, operation: &str, payload: &Value) -> Result<(), JsValue> {
+        let request =
+            Reflect::get(&self.handle, &JsValue::from_str("request"))?.dyn_into::<Function>()?;
+        let payload = payload
+            .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
+            .map_err(|error| JsValue::from_str(&error.to_string()))?;
+        request.call3(
+            &self.handle,
+            &JsValue::from_f64(f64::from(id)),
+            &JsValue::from_str(operation),
+            &payload,
+        )?;
+        Ok(())
+    }
+}
+
+impl Drop for BrowserPlatform {
+    fn drop(&mut self) {
+        if let Ok(dispose) = Reflect::get(&self.handle, &JsValue::from_str("dispose"))
+            && let Some(dispose) = dispose.dyn_ref::<Function>()
+        {
+            let _ = dispose.call0(&self.handle);
+        }
+    }
+}
+
+pub struct BrowserPlatformPlugin;
+
+impl Plugin for BrowserPlatformPlugin {
+    fn build(&self, app: &mut App) {
+        #[cfg(feature = "test-api")]
+        app.init_resource::<Preview>()
+            .add_systems(Last, preview.after(present_canvas).before(load_style));
+        app.insert_resource(bevy::render::error_handler::RenderErrorHandler(
+            on_gpu_error,
+        ));
+        app.init_resource::<StyleLoader>()
+            .init_resource::<PlatformRequests>()
+            .init_resource::<PlatformEvents>()
+            .add_systems(Startup, initialize)
+            .add_systems(
+                PreUpdate,
+                receive_events.before(virtual_life_app::input::GameInputSystems),
+            )
+            .add_systems(Last, (present_canvas, load_style, send_requests).chain());
+    }
+}
+
+fn initialize(world: &mut World) {
+    match BrowserPlatform::new() {
+        Ok(platform) => {
+            if let Ok(lookup) = Reflect::get(&platform.handle, &JsValue::from_str("cachedAsset"))
+                && let Some(lookup) = lookup.dyn_ref::<Function>()
+            {
+                let lookup = lookup.clone();
+                world.insert_non_send(virtual_life_app::CachedAsset(Box::new(move |id| {
+                    lookup
+                        .call1(&JsValue::UNDEFINED, &JsValue::from_str(id))
+                        .ok()?
+                        .dyn_into::<Uint8Array>()
+                        .ok()
+                        .map(|bytes| bytes.to_vec())
+                })));
+            }
+            world.insert_non_send(platform);
+        }
+        Err(error) => world
+            .resource_mut::<PlatformEvents>()
+            .0
+            .push_back(PlatformEvent {
+                id: 0,
+                operation: "platformError".into(),
+                value: Value::Null,
+                error: Some(format!("浏览器平台初始化失败：{error:?}")),
+                bytes: Vec::new(),
+            }),
+    }
+}
+
+fn present_canvas(
+    pixels: Res<virtual_life_2d::pixels::PixelCanvas>,
+    mut display: ResMut<virtual_life_render::DisplayFrame>,
+    mut revision: Local<Option<u64>>,
+) {
+    if *revision != Some(pixels.revision) {
+        let mut frame = pixels.frame.clone();
+        frame.revision = pixels.revision;
+        display.0 = std::sync::Arc::new(frame);
+        *revision = Some(pixels.revision);
+    }
+}
+fn receive_events(
+    platform: Option<NonSend<BrowserPlatform>>,
+    mut events: ResMut<PlatformEvents>,
+    #[cfg(feature = "test-api")] mut review: ResMut<Preview>,
+    mut loader: ResMut<StyleLoader>,
+    mut art: ResMut<Art>,
+    mut surface: ResMut<virtual_life_render::SurfaceSize>,
+    mut viewport: ResMut<virtual_life_app::input::CanvasViewport>,
+) {
+    if let Some(platform) = platform {
+        for event in platform.incoming.borrow_mut().drain(..) {
+            #[cfg(feature = "test-api")]
+            if event.operation == "reviewScene" {
+                review.0 = review_frame(&event.value, event.bytes);
+                continue;
+            }
+            if event.operation == "styleAsset" {
+                loader.receive(event, &mut art);
+            } else if event.operation == "viewportSize" {
+                if let (Some(width), Some(height)) = (
+                    event.value["width"].as_f64(),
+                    event.value["height"].as_f64(),
+                ) && width.is_finite()
+                    && height.is_finite()
+                    && width > 0.0
+                    && height > 0.0
+                {
+                    #[cfg(feature = "test-api")]
+                    {
+                        viewport.reference = event.value["reference"] == true;
+                    }
+                    viewport.size = Some((width as f32, height as f32));
+                    viewport.insets = std::array::from_fn(|i| {
+                        event.value["insets"][i].as_f64().unwrap_or(0.).max(0.) as f32
+                    });
+                }
+            } else if matches!(event.operation.as_str(), "marginPointer" | "canvasPointer") {
+                let pointer = event.value[0]
+                    .as_f64()
+                    .zip(event.value[1].as_f64())
+                    .filter(|(x, y)| x.is_finite() && y.is_finite())
+                    .map(|(x, y)| (x as f32, y as f32));
+                if event.operation == "marginPointer" {
+                    viewport.margin_pointer = pointer;
+                } else {
+                    viewport.cursor = pointer;
+                }
+            } else {
+                events.0.push_back(event);
+            }
+        }
+    }
+    // Changing display density alone may not fire ResizeObserver or matchMedia.
+    if let Some((width, height)) = viewport.size
+        && let Some(window) = web_sys::window()
+    {
+        let scale = window
+            .device_pixel_ratio()
+            .clamp(0.25, 8.)
+            .min(8192. / f64::from(width.max(height)));
+        surface.set_if_neq(virtual_life_render::SurfaceSize(
+            (f64::from(width) * scale).round().max(1.) as u32,
+            (f64::from(height) * scale).round().max(1.) as u32,
+        ));
+    }
+}
+
+fn send_requests(
+    platform: Option<NonSend<BrowserPlatform>>,
+    mut requests: ResMut<PlatformRequests>,
+    mut events: ResMut<PlatformEvents>,
+) {
+    let Some(platform) = platform else {
+        return;
+    };
+    for request in requests.0.drain(..) {
+        if let Err(error) = platform.request(request.id, &request.operation, &request.payload) {
+            events.0.push_back(PlatformEvent {
+                id: request.id,
+                operation: request.operation,
+                value: Value::Null,
+                error: Some(format!("浏览器操作执行失败：{error:?}")),
+                bytes: Vec::new(),
+            });
+        }
+    }
+}
+
+#[cfg(feature = "test-api")]
+use std::sync::Arc;
+#[cfg(feature = "test-api")]
+use virtual_life_render::DisplayFrame;
+use virtual_life_render::{Art, StyleLoader, StyleLoading};
+
+fn load_style(
+    clock: virtual_life_app::runtime::ClientClock,
+    loading: StyleLoading,
+    mut requests: ResMut<PlatformRequests>,
+) {
+    loading.update(clock.time_ms(), |request| requests.0.push_back(request));
+}
+
+// Only available in localhost test builds. Use the production projection and GPU passes
+// to review art independently of save data, story branches or the simulation clock.
+#[cfg(feature = "test-api")]
+#[derive(Resource, Default)]
+struct Preview(Option<virtual_life_render::RenderFrame>);
+
+#[cfg(feature = "test-api")]
+fn preview(preview: Res<Preview>, mut display: ResMut<DisplayFrame>) {
+    if let Some(frame) = &preview.0
+        && (preview.is_changed() || display.is_changed())
+    {
+        display.0 = Arc::new(frame.clone());
+    }
+}
+#[cfg(feature = "test-api")]
+fn review_frame(value: &Value, bytes: Vec<u8>) -> Option<virtual_life_render::RenderFrame> {
+    use virtual_life_render::{CameraState, Layer, RenderFrame, Role};
+    let scene = value["scene"].as_str()?;
+    if !scene.starts_with("event/") && !scene.starts_with("summary/") {
+        return None;
+    }
+    let style = serde_json::from_value(value["style"].clone()).ok()?;
+    let mut bank = virtual_life_2d::pixels::ImageBank::default();
+    bank.insert(scene.to_owned(), bytes);
+    let image = bank.image(scene, 0)?;
+    let (role, x, y) = if scene.starts_with("summary/") {
+        (Role::Summary, 0, 0)
+    } else if (image.width, image.height) == (500, 268) {
+        (Role::Event, 70, 31)
+    } else {
+        (Role::Event, 0, 0)
+    };
+    let mut layers = vec![];
+    if role == Role::Event {
+        layers.push(Layer {
+            name: "event-frame".into(),
+            role: Role::Panel,
+            ..Layer::fill([0, 0, 640, 480], [255; 4])
+        });
+    }
+    layers.push(Layer::raster(
+        role,
+        [x, y, image.width as i32, image.height as i32],
+        image,
+    ));
+    Some(RenderFrame {
+        review_ms: value["time"].as_u64().map(|n| n as u32),
+        style,
+        camera: CameraState::new(scene),
+        layers,
+        revision: u64::MAX,
+        ..Default::default()
+    })
+}
+
+#[derive(Resource)]
+struct GpuRestart;
+#[derive(Resource)]
+struct GpuStopped;
+fn on_gpu_error(
+    error: &bevy::render::error_handler::RenderError,
+    main: &mut World,
+    _render: &mut World,
+) -> bevy::render::error_handler::RenderErrorPolicy {
+    use bevy::render::error_handler::{ErrorType, RenderErrorPolicy};
+    if matches!(error.ty, ErrorType::DeviceLost) && !main.contains_resource::<GpuRestart>() {
+        main.insert_resource(GpuRestart);
+        return RenderErrorPolicy::Recover(Default::default());
+    }
+    if !main.contains_resource::<GpuStopped>() {
+        main.insert_resource(GpuStopped);
+        virtual_life_app::runtime::report_platform_failure(
+            main,
+            "WebGPU 设备不可用。请导出已有存档后重新加载游戏。",
+        );
+    }
+    RenderErrorPolicy::StopRendering
+}

@@ -17,4 +17,4 @@ runs:
       run: |
         printf '%s  %s\n' "$DIGEST" .cache/ci/browser-inputs.tar.zst | sha256sum --check -
         tar --zstd -xf .cache/ci/browser-inputs.tar.zst
-        cp -R output/test-site/assets/game/. assets/game/
+        node tools/resources/resolve.mjs --restore output/test-site

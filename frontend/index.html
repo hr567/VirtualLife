@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="虚拟人生浏览器移植，游戏数据保存在本机浏览器。" />
+    <link rel="icon" href="data:," />
+    <title>虚拟人生</title>
+    <style>
+      * { box-sizing: border-box }
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000; color: #eee }
+      body { height: 100dvh }
+      #app { width: 100%; height: 100%; position: relative }
+      #game-canvas { padding: 0; --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+        --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px) }
+      #game-canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; outline: none }
+      .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+      #boot-status:not([hidden]) {
+        position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 28rem);
+        place-content: safe center center; padding: clamp(.75rem, 4vmin, 2rem); overflow: auto;
+        overflow-wrap: anywhere; white-space: pre-line; background: #000; z-index: 2;
+      }
+      #notification {
+        position: fixed; z-index: 1; margin: 0; pointer-events: none;
+        top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right));
+        max-width: min(24rem, 100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+        padding: .5rem .8rem; border-radius: .4rem; background: #171513e6; color: #fff4de;
+        font: 500 .875rem/1.45 system-ui, sans-serif; overflow-wrap: anywhere;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #notification:not([hidden]) {
+          animation: appear 120ms ease-out, appear 120ms ease-in calc(var(--duration) - 120ms) reverse forwards;
+        }
+        @keyframes appear { from { opacity: 0 } to { opacity: 1 } }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="game-canvas" tabindex="0" aria-label="虚拟人生，正在载入"></canvas>
+      <div id="boot-status" role="alert" hidden></div>
+      <div id="platform-status" class="sr-only" role="status" aria-live="polite"></div>
+    </main>
+    <p id="notification" role="status" hidden></p>
+    <script type="module" src="/src/bootstrap.js"></script>
+  </body>
+</html>

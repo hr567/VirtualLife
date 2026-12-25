@@ -1,0 +1,25 @@
+[package]
+name = "virtual-life-app"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+default = []
+test-api = []
+device-input = ["bevy/bevy_window", "bevy/bevy_input_focus", "bevy/keyboard", "bevy/mouse", "bevy/touch"]
+
+[dependencies]
+virtual-life-protocol = { path = "../protocol" }
+bevy = { workspace = true, features = ["std", "async_executor", "bevy_asset", "bevy_log", "bevy_state"] }
+serde.workspace = true
+serde_json.workspace = true
+virtual-life-core = { path = "../core" }
+encoding_rs = "=0.8.42"
+
+[dev-dependencies]
+sha2.workspace = true
+virtual-life-core = { path = "../core", features = ["test-support"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(framework_regression)"] }

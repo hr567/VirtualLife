@@ -2,19 +2,33 @@
 
 从 1999 年《虚拟人生》原光盘恢复的浏览器版本。Bevy 应用编译为 WebAssembly，统一管理游戏调度、原版界面、输入、像素合成、音频和资源生命周期，由 Rust 通过 Bevy WebGPU 管线绘制三种画风。游戏状态、随机数和存档在设备本地运行，网站只分发静态文件。
 
-[在线试玩](https://virtual-life.app/) · [项目仓库](https://github.com/hr567/VirtualLife) · [存档说明](docs/storage.md)
+[在线试玩](https://virtual-life.app/) · [项目仓库](https://github.com/hr567/VirtualLife) · [存档说明](docs/architecture/storage.md)
 
-已实现建角、人生阶段、事件与职业、六种小游戏、学生大赛、普通与最终战斗、物品装备、房产关系、参数页、结局和轮回。还原依据及原程序未定义行为见 [保真边界](docs/fidelity.md)。机器码样本、原素材像素检查和浏览器流程测试各自覆盖不同范围，不代表已完成原 Windows 游戏全部 GUI、所有分支和设备的对照验收。
+已实现建角、人生阶段、事件与职业、六种小游戏、学生大赛、普通与最终战斗、物品装备、房产关系、参数页、结局和轮回。还原依据及原程序未定义行为见 [保真边界](docs/reference/fidelity.md)。机器码样本、原素材像素检查和浏览器流程测试各自覆盖不同范围，不代表已完成原 Windows 游戏全部 GUI、所有分支和设备的对照验收。
 
 ## 游戏风格
 
 在「主菜单 → 游戏选项」或「系统操作 → 游戏选项」中选择 **2D 原版**、**2DHD 高清** 或 **3D 像素立体**。在含有画风选择器的页面也可以按数字键 1、2、3。默认使用 2D，浏览器会单独记住偏好。现有存档可以跨画风使用。
 
-2DHD 将像素角色放入实时三维环境，使用独立的光照、投影、景深和剧情镜头。3D 使用 Blender 制作的骨骼角色、微缩棋盘和高清剧情插画。三种画风均保留原版影片。详见[画面说明](docs/graphics.md)及[美术工程](artwork/README.md)。
+2DHD 将像素角色放入实时三维环境，使用独立的光照、投影、景深和剧情镜头。3D 使用 Blender 制作的骨骼角色、微缩棋盘和高清剧情插画。三种画风均保留原版影片。详见[画面说明](docs/graphics/graphics.md)及[美术工程](docs/artwork/README.md)。
+
+## 项目结构
+
+| 目录 | 职责 |
+|---|---|
+| [framework](framework/) | 规则与数据、Bevy 无窗口运行时、场景、输入时序和通用协议 |
+| [frontend](frontend/) | 页面、浏览器适配、游戏客户端、共享 WebGPU 渲染和边缘服务 |
+| [graphics-2d](graphics-2d/) | 原版素材、解码、字形和像素合成 |
+| [graphics-2dhd](graphics-2dhd/) | 像素图集、舞台、镜头和 2DHD 渲染 |
+| [graphics-3d](graphics-3d/) | 插画、Blender 工程、模型和 3D 渲染 |
+| [tests](tests/) | 外部样本、Rust 集成测试、浏览器回归和审查工具 |
+| [docs](docs/) | 开发文档、说明书和美术资料 |
+
+根级 `tools/` 负责跨组件构建、校验和发布。运行 `pnpm check:boundaries` 检查组件依赖，工具归属和测试入口见[开发与构建](docs/development/development.md#文件归属与入口)。运行 `pnpm verify:framework` 可单独验证框架，无需下载画面素材或生成路线样本。接口和数据流见[运行架构](docs/architecture/architecture.md)。
 
 ## 本地构建
 
-需要 Git LFS、Node.js、pnpm、Rust 和与 `Cargo.lock` 一致的 `wasm-bindgen-cli`。Rust 与 WASM target 由 `rust-toolchain.toml` 固定，Node.js/pnpm 要求由 `package.json` 固定，Rust 和 JavaScript 依赖分别由两份 lockfile 固定。版本记录见 [依赖基线](docs/dependencies.md)。
+需要 Git LFS、Node.js、pnpm、Rust 和与 `Cargo.lock` 一致的 `wasm-bindgen-cli`。Rust 与 WASM target 由 `rust-toolchain.toml` 固定，Node.js/pnpm 要求由 `package.json` 固定，Rust 和 JavaScript 依赖分别由两份 lockfile 固定。版本记录见 [依赖基线](docs/development/dependencies.md)。
 
 ```sh
 git lfs install
@@ -24,14 +38,14 @@ git lfs pull
 git lfs fsck
 npm install --global pnpm@12.16.1
 pnpm install --frozen-lockfile
-cargo install wasm-bindgen-cli --version "$(node tools/wasm-bindgen-version.mjs)" --locked
+cargo install wasm-bindgen-cli --version "$(node tools/dependencies/wasm-bindgen-version.mjs)" --locked
 pnpm verify:assets
 pnpm build
 pnpm verify:dist
 pnpm preview
 ```
 
-打开 `http://127.0.0.1:4173/VirtualLife/`。开发模式使用 `pnpm dev`；修改 Rust 后需要重新生成 WASM。构建与调试步骤见 [开发说明](docs/development.md)。
+打开 `http://127.0.0.1:4173/VirtualLife/`。开发模式使用 `pnpm dev`；修改 Rust 后需要重新生成 WASM。构建与调试步骤见 [开发说明](docs/development/development.md)。
 
 请在 HTTPS 或 localhost 环境中打开。所有画风需要 WebGPU 并共用同一个可见画布。设备不支持时，可从提示页导出已有存档。Bevy 继续负责游戏调度、窗口输入和音频。手机可直接竖屏操作，旋转屏幕后地图和操作栏会重新排布。
 
@@ -45,17 +59,18 @@ pnpm preview
 
 启动时播放原版片头，建角后播放带旁白和字幕的开场剧情。按 `Escape` 可跳过；触屏点按影片可执行同一操作。事件对白支持点击整个画面继续。人物进场、背景特效、生日、发薪、升降职和临终提醒按原顺序显示；完整演出结束、回到稳定地图后方可保存。
 
-存档使用原版八槽与 `save0.n2` 至 `save7.n2` 二进制格式，支持与 Windows 原版互相读取，没有投骰前自动存档。本地存储暂不可用时，可在稳定地图的存档界面选择「导出当前进度」。旧 Bevy 网页槽位和 JSON 文件先建立不可变备份，再恢复中途状态并在合法保存点转换；旧原件继续保留。清除网站数据会删除本地存档，重要进度应导出保存。格式、校验、迁移和原机器码互操作证据见 [存档说明](docs/storage.md)。
+存档使用原版八槽与 `save0.n2` 至 `save7.n2` 二进制格式，支持与 Windows 原版互相读取，没有投骰前自动存档。本地存储暂不可用时，可在稳定地图的存档界面选择「导出当前进度」。旧 Bevy 网页槽位和 JSON 文件先建立不可变备份，再恢复中途状态并在合法保存点转换；旧原件继续保留。清除网站数据会删除本地存档，重要进度应导出保存。格式、校验、迁移和原机器码互操作证据见 [存档说明](docs/architecture/storage.md)。
 
 客户端按当前场景和临近人生阶段预测下载素材，后台最多并发两个请求，并优先让出前台读取。隐藏页面、离线、省流量和 2G 网络会暂停启动预下载。资源校验后持久缓存；尚未缓存的内容仍需联网。新版本等待旧页面关闭后接管。
 
 ## 验证与发布
 
 ```sh
+pnpm verify:framework
 pnpm verify:quick
 pnpm verify:manual
 pnpm test:core
-cargo run --locked --release -p virtual-life-core --example validate_assets -- assets/game/objects
+cargo run --locked --release -p virtual-life-integration --example validate_assets -- graphics-2d/assets/game/objects
 pnpm build:test
 pnpm exec playwright install chromium
 pnpm test:web
@@ -65,8 +80,8 @@ pnpm test:production
 
 `test:core` 会先生成路线探针和浏览器场景，首次检出也可直接使用。测试站点位于 `output/test-site/`，独立编译确定性输入和时间接口。生产站点位于 `dist/`，不启用测试输入接口。`pnpm test:graphics` 复核原版像素、横竖屏布局、设备像素密度、触摸、风格切换、存档恢复和降级。
 
-[CI](.github/workflows/ci.yml) 自动验证拉取请求和 `main` 推送。当前 `main` 的推送 CI 成功后，[部署工作流](.github/workflows/deploy.yml)自动发布到生产环境，直接复用该次 CI 的已验证产物，保留期 7 天。预览、重试和回滚可手动触发。首次配置可用 `pnpm check:deploy-env` 检查生产环境。详见[发布与回滚](docs/maintenance.md)和[贡献指南](CONTRIBUTING.md)。生成的 WASM 绑定、`dist/`、测试报告和研究数据库不提交。验收层次与复核方法见 [验证说明](docs/validation.md)。
+[CI](.github/workflows/ci.yml) 自动验证拉取请求和 `main` 推送。当前 `main` 的推送 CI 成功后，[部署工作流](.github/workflows/deploy.yml)自动发布到生产环境，直接复用该次 CI 的已验证产物，保留期 7 天。预览、重试和回滚可手动触发。首次配置可用 `pnpm check:deploy-env` 检查生产环境。详见[发布与回滚](docs/development/maintenance.md)和[贡献指南](CONTRIBUTING.md)。生成的 WASM 绑定、`dist/`、测试报告和研究数据库不提交。验收层次与复核方法见 [验证说明](docs/development/validation.md)。
 
-更多细节：[运行架构](docs/architecture.md) · [资源格式与提取](docs/resources.md) · [依赖冻结](docs/dependencies.md) · [音频时钟](docs/audio.md) · [保真边界](docs/fidelity.md)。
+更多细节：[运行架构](docs/architecture/architecture.md) · [资源格式与提取](docs/reference/resources.md) · [依赖冻结](docs/development/dependencies.md) · [音频时钟](docs/architecture/audio.md) · [保真边界](docs/reference/fidelity.md)。
 
-[已复核的网页体验](docs/web-experience.md) · [光盘审查档案](docs/disc-audit-2026-11-18.md)
+[已复核的网页体验](docs/reference/web-experience.md) · [光盘审查档案](docs/research/disc-audit-2026-11-18.md)

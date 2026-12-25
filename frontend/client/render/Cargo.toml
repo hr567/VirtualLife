@@ -1,0 +1,28 @@
+[package]
+name = "virtual-life-render"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+gpu = [
+    "dep:virtual-life-protocol",
+    "virtual-life-3d/gpu",
+    "virtual-life-2dhd/gpu",
+    "virtual-life-render-common/gpu",
+    "bevy/bevy_render",
+    "bevy/webgpu",
+    "dep:wgpu",
+    "dep:bytemuck",
+]
+
+[dependencies]
+virtual-life-protocol = { path = "../../../framework/protocol", optional = true }
+virtual-life-render-common = { path = "../render-common" }
+virtual-life-3d = { path = "../../../graphics-3d" }
+virtual-life-2dhd = { path = "../../../graphics-2dhd" }
+bevy = { workspace = true, features = ["std"] }
+serde.workspace = true
+serde_json.workspace = true
+bytemuck = { workspace = true, optional = true }
+wgpu = { workspace = true, optional = true }

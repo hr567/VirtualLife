@@ -1,0 +1,11 @@
+pub(crate) mod battle_help_compat_tests;
+pub(crate) mod battle_help_draws_tests;
+pub(crate) mod card_draws_tests;
+pub(crate) mod damage_text_tests;
+pub(crate) mod final_battle_draws_tests;
+pub(crate) mod hud_draws_tests;
+pub(crate) mod phase_draws_tests;
+pub(crate) mod portraits_gdi_tests;
+pub(crate) mod retained_gdi_tests;
+pub(crate) mod tests;
+pub(crate) mod versus_gdi_tests;

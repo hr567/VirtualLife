@@ -1,0 +1,269 @@
+//! Original 00420840 reward preview and 00420250 button/bitmap-font allocation.
+use super::*;
+
+const FIELDS: [&str; 4] = ["intelligence", "morality", "charm", "stamina"];
+
+fn state(snapshot: &Value, ui: &PresentationState) -> Value {
+    let scope = format!(
+        "{}:{}:{}",
+        n(snapshot, "/revision"),
+        n(snapshot, "/turn"),
+        n(snapshot, "/pending/points")
+    );
+    if s(&ui.profile, "/_allocation/scope") == scope {
+        return ui.profile["_allocation"].clone();
+    }
+    json!({"scope":scope,"phase":"preview","elapsed":0})
+}
+fn remaining(snapshot: &Value, ui: &PresentationState) -> i64 {
+    let allocated = ui
+        .allocations
+        .as_object()
+        .map(|allocation| allocation.values().filter_map(Value::as_i64).sum::<i64>())
+        .unwrap_or(0);
+    i64::from(n(snapshot, "/pending/points")) - allocated
+}
+
+pub(crate) fn adjust_allocation(
+    snapshot: &Value,
+    ui: &mut PresentationState,
+    field: &str,
+    delta: i32,
+) {
+    let value = ui.allocations[field].as_i64().unwrap_or(0);
+    if delta < 0 && value > 0 || delta > 0 && remaining(snapshot, ui) > 0 {
+        ui.allocations[field] = json!((value + i64::from(delta)).max(0));
+    }
+}
+
+fn prepare_state(snapshot: &Value, ui: &mut PresentationState) -> Value {
+    let current = state(snapshot, ui);
+    if ui.profile["_allocation"]["scope"] != current["scope"] {
+        ui.allocations = json!({"intelligence":0,"morality":0,"charm":0,"stamina":0});
+    }
+    current
+}
+
+fn enter_allocation(current: &mut Value) {
+    current["phase"] = json!("allocate");
+    current["elapsed"] = json!(0);
+}
+
+pub(crate) fn confirm_allocation(snapshot: &Value, ui: &mut PresentationState) -> bool {
+    if ui.screen != Screen::Game || s(snapshot, "/pending/kind") != "allocation" {
+        return false;
+    }
+    let mut current = prepare_state(snapshot, ui);
+    if s(&current, "/phase") == "preview" {
+        enter_allocation(&mut current);
+        ui.profile["_allocation"] = current;
+        return false;
+    }
+    s(&current, "/phase") == "allocate" && remaining(snapshot, ui) <= 0
+}
+pub(super) fn update(
+    _c: &SceneContent<'_>,
+    snapshot: &Value,
+    ui: &mut PresentationState,
+    elapsed: u32,
+) {
+    if ui.screen != Screen::Game || s(snapshot, "/pending/kind") != "allocation" {
+        ui.runtime.allocation_held = None;
+        return;
+    }
+    let mut current = prepare_state(snapshot, ui);
+    current["elapsed"] = json!(current["elapsed"].as_u64().unwrap_or(0) + u64::from(elapsed));
+    if s(&current, "/phase") == "preview" && n(&current, "/elapsed") >= 5001 {
+        enter_allocation(&mut current);
+    }
+    if ui.runtime.allocation_release.is_none() {
+        ui.runtime.allocation_held = None;
+    }
+    if s(&current, "/phase") == "allocate"
+        && ui.runtime.allocation_release.is_none()
+        && let Some(id) = ui.pressed.clone()
+    {
+        for (field, delta) in FIELDS
+            .into_iter()
+            .flat_map(|field| [(field, 1), (field, -1)])
+        {
+            if id == format!("allocation-{field}-{delta}") {
+                adjust_allocation(snapshot, ui, field, delta);
+                if ui.runtime.mouse_left_down {
+                    ui.runtime.allocation_held = Some(id);
+                }
+                break;
+            }
+        }
+    }
+    ui.profile["_allocation"] = current;
+}
+fn number(f: &mut SceneFrame, id: &str, value: impl ToString, x: i32, y: i32, palette: &str) {
+    text(
+        f,
+        id,
+        value.to_string(),
+        Rect::new(x, y, 80, 16),
+        [0, 0, 0, 255],
+    );
+    let text = f.texts.last_mut().unwrap();
+    text.font = TextFont::Original;
+    text.centered = true;
+    text.palette = Some(palette.into());
+    text.palette_index = Some(0);
+    text.z = 503;
+}
+fn ok(
+    f: &mut SceneFrame,
+    c: &SceneContent<'_>,
+    meta: &Value,
+    enabled: bool,
+    ui: &PresentationState,
+    phase: &str,
+) {
+    let hovered = usize::from(enabled && ui.hover.as_deref() == Some("allocation-confirm"));
+    // Each panel constructs both FLC objects. The disabled branch in 00459D89
+    // blits the current normal frame and skips both animation updates.
+    for (index, key) in ["/resource", "/hover"].into_iter().enumerate() {
+        let resource = s(meta, key);
+        if !f.required_resources.iter().any(|id| id == resource) {
+            f.required_resources.push(resource.into());
+        }
+        let i = sprite(
+            f,
+            &format!("allocation-confirm-{phase}-{index}"),
+            resource,
+            if index == hovered {
+                n(meta, "/x")
+            } else {
+                -1000
+            },
+            n(meta, "/y"),
+            505,
+        );
+        let sp = &mut f.sprites[i];
+        sp.playback_paused = !enabled;
+        sp.frame_count = Some(n(&c.media(resource), "/frameCount").max(1) as u32);
+        sp.playback = Some(Playback {
+            interval_ms: 114,
+            once: false,
+            max_advances: 1,
+            immediate: true,
+        });
+    }
+    control(
+        f,
+        "allocation-confirm",
+        "确定",
+        Rect::new(n(meta, "/x"), n(meta, "/y"), 62, 62),
+        Action::Ui(UiAction::ConfirmAllocation),
+        &[],
+    );
+    f.controls.last_mut().unwrap().enabled = enabled;
+    f.controls.last_mut().unwrap().z = 505;
+}
+pub(super) fn compose(
+    f: &mut SceneFrame,
+    c: &SceneContent<'_>,
+    snapshot: &Value,
+    ui: &PresentationState,
+) {
+    let metadata = c.native_allocation();
+    let local = state(snapshot, ui);
+    let preview = s(&local, "/phase") == "preview";
+    let meta = &metadata[if preview { "preview" } else { "allocation" }];
+    let resource = s(meta, "/resource");
+    if resource.is_empty() {
+        return;
+    }
+    f.sampled_mouse_release = true;
+    f.hold_while_loading |= !preview;
+    let x = n(meta, "/x");
+    let y = n(meta, "/y");
+    let i = sprite(f, "allocation-panel", resource, x, y, 500);
+    f.sprites[i].transparent = Transparency::Index(1);
+    if preview {
+        let view = &snapshot["nativeView"];
+        for (i, value) in [
+            n(view, "/battles").to_string(),
+            format!("{}%", n(view, "/winPercent")),
+            n(view, "/stageTurn").to_string(),
+            n(snapshot, "/pending/points").to_string(),
+            n(snapshot, "/pending/money").to_string(),
+        ]
+        .iter()
+        .enumerate()
+        {
+            number(
+                f,
+                &format!("allocation-preview-{i}"),
+                value,
+                x + 96,
+                y + 29 + i as i32 * 38,
+                resource,
+            );
+        }
+        ok(f, c, &meta["ok"], true, ui, "preview");
+    } else {
+        let remaining = remaining(snapshot, ui);
+        number(
+            f,
+            "allocation-remaining",
+            remaining,
+            x + 105,
+            y + 27,
+            resource,
+        );
+        for (row, key) in FIELDS.into_iter().enumerate() {
+            number(
+                f,
+                &format!("allocation-value-{key}"),
+                n(&ui.allocations, &format!("/{key}")),
+                x + 105,
+                y + 65 + row as i32 * 38,
+                resource,
+            );
+        }
+        for (index, button_meta) in a(metadata, "/buttons").iter().enumerate() {
+            let action = if index == 0 {
+                Action::Ui(UiAction::AutoAllocate)
+            } else {
+                Action::Ui(UiAction::AdjustAllocation {
+                    field: FIELDS[(index - 1) % 4].into(),
+                    delta: if index <= 4 { 1 } else { -1 },
+                })
+            };
+            let id = if index == 0 {
+                "allocation-auto".into()
+            } else {
+                format!(
+                    "allocation-{}-{}",
+                    FIELDS[(index - 1) % 4],
+                    if index <= 4 { 1 } else { -1 }
+                )
+            };
+            button(
+                f,
+                &id,
+                button_meta,
+                action,
+                if index == 0 {
+                    "自动分配"
+                } else if index <= 4 {
+                    "增加"
+                } else {
+                    "减少"
+                },
+                504,
+                ui,
+            );
+            if let Some(control) = f.controls.last_mut() {
+                control.z = 504;
+            }
+        }
+        ok(f, c, &meta["ok"], remaining <= 0, ui, "allocate");
+    }
+}
+
+#[cfg(all(test, framework_regression))]
+crate::regression!("presentation/native_allocation");

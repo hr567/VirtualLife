@@ -4908,6 +4908,43 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
+name = "virtual-life-2d"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "encoding_rs",
+ "serde",
+ "serde_json",
+ "sha2",
+ "virtual-life-protocol",
+ "virtual-life-render-common",
+]
+
+[[package]]
+name = "virtual-life-2dhd"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bytemuck",
+ "serde",
+ "serde_json",
+ "virtual-life-render-common",
+ "wgpu",
+]
+
+[[package]]
+name = "virtual-life-3d"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bytemuck",
+ "serde",
+ "serde_json",
+ "virtual-life-render-common",
+ "wgpu",
+]
+
+[[package]]
 name = "virtual-life-app"
 version = "0.1.0"
 dependencies = [
@@ -4917,7 +4954,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "virtual-life-core",
- "virtual-life-render",
+ "virtual-life-protocol",
 ]
 
 [[package]]
@@ -4927,7 +4964,7 @@ dependencies = [
  "encoding_rs",
  "serde_json",
  "swash",
- "virtual-life-core",
+ "virtual-life-2d",
 ]
 
 [[package]]
@@ -4941,6 +4978,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "virtual-life-integration"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "encoding_rs",
+ "serde",
+ "serde_json",
+ "sha2",
+ "virtual-life-2d",
+ "virtual-life-app",
+ "virtual-life-core",
+ "virtual-life-protocol",
+ "virtual-life-render",
+]
+
+[[package]]
+name = "virtual-life-protocol"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "virtual-life-render"
 version = "0.1.0"
 dependencies = [
@@ -4948,6 +5009,22 @@ dependencies = [
  "bytemuck",
  "serde",
  "serde_json",
+ "virtual-life-2dhd",
+ "virtual-life-3d",
+ "virtual-life-protocol",
+ "virtual-life-render-common",
+ "wgpu",
+]
+
+[[package]]
+name = "virtual-life-render-common"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bytemuck",
+ "serde",
+ "serde_json",
+ "virtual-life-protocol",
  "wgpu",
 ]
 
@@ -4960,6 +5037,7 @@ dependencies = [
  "serde",
  "serde-wasm-bindgen",
  "serde_json",
+ "virtual-life-2d",
  "virtual-life-app",
  "virtual-life-render",
  "wasm-bindgen",

@@ -1,8 +1,8 @@
 node_modules/
 dist/
 target/
-web/wasm/
-research/
+frontend/src/wasm/
+/research/
 output/
 .cache/
 .cloudflare/
@@ -11,4 +11,4 @@ output/
 __pycache__/
 *.pyc
 
-artwork/**/*.blend[0-9]*
+**/*.blend[0-9]*

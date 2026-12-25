@@ -1,0 +1,11 @@
+[package]
+name = "virtual-life-artwork"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+serde_json.workspace = true
+virtual-life-2d = { path = "../../../graphics-2d" }
+swash.workspace = true
+encoding_rs = "=0.8.42"

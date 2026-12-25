@@ -1,0 +1,30 @@
+{
+  "default": "framework/data",
+  "routes": [
+    {
+      "root": "graphics-2d/assets",
+      "prefix": "licenses/"
+    },
+    {
+      "root": "graphics-2d/assets",
+      "prefix": "game/",
+      "suffixes": [
+        ".bmp",
+        ".flc",
+        ".16",
+        ".ttf",
+        ".bin",
+        ".tar.gz"
+      ]
+    },
+    {
+      "root": "frontend/client/assets",
+      "prefix": "game/",
+      "suffixes": [
+        ".wav",
+        ".avi",
+        ".webm"
+      ]
+    }
+  ]
+}

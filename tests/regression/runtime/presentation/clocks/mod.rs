@@ -1,0 +1,10 @@
+pub(crate) mod audio_device_clock_tests;
+pub(crate) mod battle_audio_calls_tests;
+pub(crate) mod bonus_audio_tests;
+pub(crate) mod fire_audio_tests;
+pub(crate) mod firebee_audio_exit_tests;
+pub(crate) mod firebee_audio_tests;
+pub(crate) mod fist_audio_tests;
+pub(crate) mod gas_audio_tests;
+pub(crate) mod map_snapshot_tests;
+pub(crate) mod sound_tests;

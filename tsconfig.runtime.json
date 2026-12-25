@@ -15,12 +15,12 @@
     ]
   },
   "include": [
-    "web/*.js",
-    "web/runtime.d.ts",
-    "edge/*.js",
-    "public/sw.js"
+    "frontend/src/*.js",
+    "frontend/src/runtime.d.ts",
+    "frontend/edge/*.js",
+    "frontend/public/sw.js"
   ],
   "exclude": [
-    "web/wasm/**"
+    "frontend/src/wasm/**"
   ]
 }

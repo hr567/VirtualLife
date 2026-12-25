@@ -1,0 +1,22 @@
+[package]
+name = "virtual-life-core"
+version = "0.1.0"
+edition = "2024"
+description = "Evidence-backed Virtual Life game rules and save formats"
+publish = false
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+encoding_rs = "=0.8.42"
+
+[features]
+# Offline browser evidence generation only. Never enabled in the production WASM client.
+test-support = []
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(framework_regression)"] }

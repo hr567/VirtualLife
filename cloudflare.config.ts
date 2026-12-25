@@ -7,7 +7,7 @@ export default defineConfig(({mode}) => {
     worker: {
       name: production ? 'virtual-life' : 'virtual-life-preview',
       compatibilityDate: '2026-12-13',
-      entrypoint: './edge/worker.js',
+      entrypoint: './frontend/edge/worker.js',
       env: { ART: bindings.r2({name:production ? 'virtual-life-assets' : 'virtual-life-preview-assets'}) },
       assets: { notFoundHandling:'none' },
       domains: production ? ['virtual-life.app'] : [],

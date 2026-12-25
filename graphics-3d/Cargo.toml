@@ -1,0 +1,16 @@
+[package]
+name = "virtual-life-3d"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+gpu = ["virtual-life-render-common/gpu", "bevy/bevy_render", "bevy/webgpu", "dep:wgpu", "dep:bytemuck"]
+
+[dependencies]
+virtual-life-render-common = { path = "../frontend/client/render-common" }
+bevy = { workspace = true, features = ["std"] }
+serde.workspace = true
+serde_json.workspace = true
+bytemuck = { workspace = true, optional = true }
+wgpu = { workspace = true, optional = true }

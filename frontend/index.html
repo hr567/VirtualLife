@@ -2,6 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <base href="%BASE_URL%" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#000000" />
     <meta name="description" content="虚拟人生浏览器移植，游戏数据保存在本机浏览器。" />
@@ -21,6 +22,12 @@
         place-content: safe center center; padding: clamp(.75rem, 4vmin, 2rem); overflow: auto;
         overflow-wrap: anywhere; white-space: pre-line; background: #000; z-index: 2;
       }
+      #graphics-error { max-width: min(24rem, 90vw); padding: 1.25rem; border: 1px solid #998664;
+        border-radius: .5rem; text-align: center; background: #171513; color: #fff4de }
+      #graphics-error::backdrop { background: #0009 }
+      #graphics-error p { margin: 0 0 1rem }
+      #graphics-error button { font: inherit; min-width: 7rem; min-height: 44px; border: 0;
+        border-radius: .3rem; background: #efc282; color: #231c13; cursor: pointer }
       #notification {
         position: fixed; z-index: 1; margin: 0; pointer-events: none;
         top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right));
@@ -42,6 +49,10 @@
       <div id="boot-status" role="alert" hidden></div>
       <div id="platform-status" class="sr-only" role="status" aria-live="polite"></div>
     </main>
+    <dialog id="graphics-error" aria-labelledby="graphics-message">
+      <p id="graphics-message" role="alert"></p>
+      <button type="button" autofocus>重试</button>
+    </dialog>
     <p id="notification" role="status" hidden></p>
     <script type="module" src="/src/bootstrap.js"></script>
   </body>

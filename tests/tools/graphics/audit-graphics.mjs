@@ -34,10 +34,10 @@ try{
  const page=await browser.newPage({viewport:{width:640,height:480},serviceWorkers:'block'});
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(/validation error|uncaptured error|shader error/i.test(m.text()))errors.push(m.text());});
- await page.goto('http://127.0.0.1:'+server.address().port+'/VirtualLife/');
- await page.waitForFunction(()=>window.__virtualLifeBevy?.reviewScene && document.querySelector('canvas').dataset.ready==='true',null,{timeout:90000});
- await page.evaluate(()=>window.__virtualLifeBevy.input({frameMs:0}));
  for(const style of ['2dhd','2d','3d']){
+   await page.goto('http://127.0.0.1:'+server.address().port+'/VirtualLife/'+(style==='2d'?'':style));
+   await page.waitForFunction(()=>window.__virtualLifeBevy?.reviewScene && document.querySelector('canvas').dataset.ready==='true',null,{timeout:90000});
+   await page.evaluate(()=>window.__virtualLifeBevy.input({frameMs:0}));
    for(const scene of slots)for(const time of style==='2dhd'?[0,1200,2800]:[0]){
      const file=style+'-'+scene.replace('/','-').replace(/\.bmp$/i,'')+(time?'-'+time:'')+'.png';
      const [kind,name]=scene.split('/');
@@ -46,11 +46,11 @@ try{
      const resource=(ending?'cd/data/evaluate/bg/':card?'install/mission/':'install/bmp/')+name;
      const object=objects.get(manifest.resources[resource].sha256);
      const layout=await layoutFor(scene);
-     await page.evaluate(async ({scene,style,path,time})=>{
+     await page.evaluate(async ({scene,path,time})=>{
        const response=await fetch(path);
        if(!response.ok)throw Error('Failed to load '+path);
-       window.__virtualLifeBevy.reviewScene(scene,style,new Uint8Array(await response.arrayBuffer()),time);
-     },{scene,style,path:object.path,time});
+       window.__virtualLifeBevy.reviewScene(scene,new Uint8Array(await response.arrayBuffer()),time);
+     },{scene,path:object.path,time});
      await page.waitForFunction(({scene,style,time})=>{
        const d=document.querySelector('canvas').dataset;
        return d.graphicsMap===scene && d.graphicsStyle===style && d.graphicsStatus==='ready' && d.graphicsTime===String(time);

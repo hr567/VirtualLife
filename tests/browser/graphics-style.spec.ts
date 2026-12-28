@@ -1,57 +1,92 @@
 import { expect, test, type Page } from '@playwright/test';
-import { advancePresentationFrame, control, create, diagnostic, freeze, inspectState, open, importScenario } from './helpers';
+import { advancePresentationFrame, control, create, diagnostic, freeze, inspectState, open, importScenario, ready } from './helpers';
 
 async function selected(page: Page, style: string, status='ready') {
   const canvas=page.locator('#game-canvas');
   await expect(canvas).toHaveAttribute('data-graphics-style',style,{timeout:20000});
   await expect(canvas).toHaveAttribute('data-graphics-status',status,{timeout:20000});
 }
-test('both options screens use the same device preference without advancing a turn',async({page},info)=>{
-  test.setTimeout(360_000); // Three boots plus both style switches on software WebGPU.
-  const requests:string[]=[];
-  page.on('request',request=>{if(request.url().includes('/styles/objects/')) requests.push(request.url());});
-  const errors=await open(page);
-  const shot=async(name:string)=>page.locator('#game-canvas').screenshot({path:info.outputPath(name+'.png')});
-  await freeze(page); await selected(page,'2d');
-  await shot('original-menu');
-  await control(page,'游戏选项');
-  await shot('original-options');
-  expect(requests).toEqual([]);
-  await control(page,'2DHD 高清'); await selected(page,'2dhd');
-  await shot('hd-options');
-  await control(page,'返回'); await selected(page,'2dhd');
-  await shot('hd-menu');
-  expect(requests.some(url=>url.endsWith('.webp'))).toBe(true);
-  expect(requests.some(url=>/\.glb(?:\.gz)?$/.test(url))).toBe(true);
-  await open(page);await freeze(page);
+for (const [style, prefix] of [['2d','original'], ['2dhd','hd'], ['3d','pixel']] as const) {
+  test(style + ' locks both settings pages to the entry mode', async ({page}, info) => {
+    test.setTimeout(240_000);
+    const requests: string[] = [];
+    page.on('request', req => { if (req.url().includes('/styles/')) requests.push(req.url()); });
+    const errors = await open(page, {style});
+    const canvas = page.locator('#game-canvas');
+    const shot = (name: string) => canvas.screenshot({path:info.outputPath(prefix + '-' + name + '.png')});
+    async function checkSettings() {
+      const {controls} = await diagnostic(page);
+      expect(controls.some(c => c.id.startsWith('graphics-'))).toBe(false);
+      expect(controls.some(c => c.label === '总音量')).toBe(true);
+      for (const key of ['1','2','3']) {
+        await page.keyboard.press(key);
+        await selected(page, style);
+      }
+      await expect(canvas).toHaveAttribute('data-requested-style', style);
+    }
+    await freeze(page);
+    await selected(page,style);
+    await shot('menu');
+    await control(page,'游戏选项');
+    await checkSettings();
+    await shot('options');
+    await control(page,'返回');
+    await create(page);
+    await freeze(page);
+    await selected(page,style);
+    await shot('map');
+    const state = (await inspectState(page)).state;
+    await control(page,'系统操作');
+    await control(page,'音量设置');
+    await checkSettings();
+    await control(page,'返回');
+    await control(page,'返回');
+    await control(page,'地图浏览');
+    await selected(page,style);
+    await shot('overview');
+    await page.keyboard.down('Escape');
+    try { await expect.poll(async() => (await diagnostic(page)).screen).toBe('Game'); }
+    finally { await page.keyboard.up('Escape'); }
+    expect((await inspectState(page)).state).toEqual(state);
+    if (style === '2d') expect(requests).toEqual([]);
+    else {
+      expect(requests.some(url => url.endsWith('.webp'))).toBe(true);
+      expect(requests.some(url => url.endsWith('.glb.gz'))).toBe(true);
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test('a legacy preference cannot override any route or a reload', async ({page}) => {
+  test.setTimeout(240_000);
+  const errors = await open(page);
+  const preference = (write: boolean) => page.evaluate(write => new Promise((resolve, reject) => {
+    const db = indexedDB.open('virtual-life-bevy');
+    db.onsuccess = () => {
+      const tx = db.result.transaction('settings','readwrite');
+      const store = tx.objectStore('settings');
+      if (write) store.put('3d','graphicsStyle');
+      const value = store.get('graphicsStyle');
+      tx.oncomplete = () => { db.result.close(); resolve(value.result); };
+      tx.onabort = () => reject(tx.error);
+    };
+    db.onerror = () => reject(db.error);
+  }),write);
+  expect(await preference(true)).toBe('3d');
+  await page.reload(); await ready(page); await selected(page,'2d');
+  await open(page,{style:'2dhd'});
   await selected(page,'2dhd');
-  await create(page);await freeze(page);await selected(page,'2dhd');
-  const state=(await inspectState(page)).state;
-  await shot('hd-map');
-  await control(page,'系统操作');await control(page,'音量设置');
-  await control(page,'3D 像素立体'); await selected(page,'3d');
-  await shot('pixel-options');
-  await control(page,'返回');await control(page,'返回');
-  await selected(page,'3d'); await shot('pixel-map');
-  await control(page,'地图浏览');await selected(page,'3d');await shot('pixel-overview');
-  expect((await inspectState(page)).state).toEqual(state);
-  await page.keyboard.down('Escape');
-  try { await expect.poll(async()=>(await diagnostic(page)).screen).toBe('Game'); }
-  finally { await page.keyboard.up('Escape'); }
-  expect(requests.some(url=>/\.glb(?:\.gz)?$/.test(url))).toBe(true);
-  expect((await inspectState(page)).state).toEqual(state);
-  await control(page,'系统操作');await control(page,'音量设置');
-  await control(page,'2D 原版'); await selected(page,'2d');
-  await control(page,'返回');await control(page,'返回');
-  expect((await inspectState(page)).state).toEqual(state);
-  await shot('original-map');
+  await page.evaluate(() => history.pushState(null, '', '3d'));
+  await control(page,'游戏选项');
+  await selected(page,'2dhd');
+  await page.reload(); await ready(page); await selected(page,'3d');
+  expect(await preference(false)).toBe('3d');
   expect(errors).toEqual([]);
 });
 
-test('the original street and Blender actor render in the menu and creator and survives a display resize',async({page},info)=>{
-  const errors=await open(page);
-  await freeze(page);await control(page,'游戏选项');await control(page,'3D 像素立体');
-  await selected(page,'3d');await control(page,'返回');
+test('the original street and Blender actor render in the menu and creator and survive a display resize',async({page},info)=>{
+  const errors=await open(page,{style:'3d'});
+  await freeze(page);
   await expect(page.locator('#game-canvas')).toHaveAttribute('data-graphics-map','menu');
   await selected(page,'3d');
   await page.locator('#game-canvas').screenshot({path:info.outputPath('pixel-menu.png')});
@@ -115,55 +150,69 @@ for (const scenario of scenarios) {
       return {state,controls};
     };
     const baseline=await capture('2d');
-    for(const [label,style] of [['2DHD 高清','2dhd'],['3D 像素立体','3d']] as const) {
-      await open(page);await freeze(page);
-      await control(page,'游戏选项');await control(page,label);
-      await selected(page,style);await control(page,'返回');
+    for(const style of ['2dhd','3d'] as const) {
+      await open(page,{style});await freeze(page);
+      await selected(page,style);
       expect(await capture(style)).toEqual(baseline);
     }
     expect(errors).toEqual([]);
   });
 }
 
-test.describe('verified packs',()=>{
-  test.use({serviceWorkers:'block'});
-  test('broken pack falls back to the original without accepting unverified bytes',async({page})=>{
-    let attempts=0;
-    await page.route(/\/styles\/objects\/.*\.webp$/,route=>{
-      attempts++;
-      return route.fulfill({body:'corrupt'});
+test.describe('verified packs', () => {
+  test.use({ serviceWorkers: 'block' });
+  for (const style of ['2dhd','3d'] as const) {
+    test(style + ' blocks damaged resources and retries in place', async ({page}, info) => {
+      let failed = true;
+      let attempts = 0;
+      const url = style === '2dhd' ? /\/styles\/objects\/.*\.webp$/ : /\/styles\/objects\/.*\.glb\.gz$/;
+      await page.route(url, route => {
+        attempts++;
+        return failed ? route.fulfill({body:'broken'}) : route.continue();
+      });
+      const opened = open(page,{style});
+      const retry = page.getByRole('button',{name:'重试'});
+      await expect(retry).toBeVisible({timeout:90_000});
+      await selected(page,style,'error');
+      expect(attempts).toBeGreaterThan(0);
+      await page.screenshot({path:info.outputPath(style + '-error.png')});
+      const first = attempts;
+      await retry.click();
+      await expect.poll(() => attempts).toBeGreaterThan(first);
+      await expect(retry).toBeEnabled();
+      await selected(page,style,'error');
+      failed = false;
+      await retry.click();
+      expect(await opened).toEqual([]);
+      await expect(retry).toBeHidden();
+      await selected(page,style);
+      await control(page,'开始新游戏');
     });
-    const errors=await open(page);
-    await freeze(page);await control(page,'游戏选项');await control(page,'2DHD 高清');
-    await selected(page,'2d','fallback');
-    expect(attempts).toBeGreaterThan(0);
-    await control(page,'2D 原版');await selected(page,'2d');
-    expect(errors).toEqual([]);
-  });
-  test('damaged model kit falls back without replacing the preference or reloading',async({page})=>{
-    const images:string[]=[];
-    page.on('response',r=>{if(r.url().endsWith('.webp')) images.push(r.url());});
-    const catalog=await (await page.request.get('assets/styles/manifest.json')).json();
-    const modelHashes=new Set(Object.entries(catalog.resources)
-      .filter(([id])=>id.startsWith('model/')&&!id.startsWith('model/hd2d/'))
-      .map(([,value])=>(value as {sha256:string}).sha256));
-    await page.route('**/*.glb*', route=>modelHashes.has(route.request().url().split('/').at(-1)?.split('.')[0]??'')
-      ?route.fulfill({body:'bad glb'}):route.continue());
-    const errors=await open(page);
-    await freeze(page);await control(page,'游戏选项');await control(page,'3D 像素立体');
-    await selected(page,'2dhd','fallback');
-    await expect.poll(()=>images.length).toBeGreaterThan(0);
-    await expect(page.locator('#game-canvas')).toHaveAttribute('data-requested-style','3d');
-    await control(page,'2D 原版');await selected(page,'2d');
-    await control(page,'返回');
-    expect(errors).toEqual([]);
-  });
-  test('a missing pixel stage returns to the original without losing the selected style',async({page})=>{
-    await page.route('**/*.glb*',route=>route.fulfill({body:'damaged'}));
-    const errors=await open(page);
-    await freeze(page);await control(page,'游戏选项');await control(page,'2DHD 高清');
-    await selected(page,'2d','fallback');
-    await expect(page.locator('#game-canvas')).toHaveAttribute('data-requested-style','2dhd');
+  }
+
+  test('a network failure during play preserves the map and stops the clock until retry', async ({page}) => {
+    test.setTimeout(180_000);
+    const errors = await open(page,{style:'2dhd'});
+    await freeze(page);
+    await importScenario(page,'map-park');
+    const before = await inspectState(page);
+    await page.route('**/*.glb.gz',route => route.abort());
+    await page.setViewportSize({width:390,height:844});
+    const retry = page.getByRole('button',{name:'重试'});
+    await expect(retry).toBeVisible();
+    await selected(page,'2dhd','error');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__virtualLifeBevy!.input!({frameMs:1000}));
+    await expect(retry).toBeVisible();
+    const paused = await inspectState(page);
+    expect(paused.state).toEqual(before.state);
+    expect(paused.presentation.time_ms).toEqual(before.presentation.time_ms);
+    await page.unroute('**/*.glb.gz');
+    await retry.click();
+    await expect(retry).toBeHidden();
+    await selected(page,'2dhd');
+    expect((await inspectState(page)).state).toEqual(before.state);
+    await control(page,'系统操作');
     expect(errors).toEqual([]);
   });
 });

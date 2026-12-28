@@ -1,8 +1,10 @@
-import { installAudioContextTracking, SaveStorage, downloadSave, SAVE_SLOTS } from './platform.js';
+import { entryStyle, installAudioContextTracking, SaveStorage, downloadSave, SAVE_SLOTS } from './platform.js';
 import { startNotifications } from './notifications.js';
 
 const status = /** @type {HTMLElement} */ (document.querySelector('#boot-status'));
 const canvas = /** @type {HTMLCanvasElement} */ (document.querySelector('#game-canvas'));
+const graphicsStyle = entryStyle(location.pathname, import.meta.env.BASE_URL);
+Object.assign(canvas.dataset, { graphicsStyle, requestedStyle: graphicsStyle, graphicsStatus: 'loading' });
 installAudioContextTracking();
 const stopNotifications = startNotifications(document.querySelector('#notification'));
 let failed = false;
@@ -55,7 +57,6 @@ try {
   if (!window.isSecureContext) throw new Error('请通过 HTTPS 或 localhost 打开游戏。');
   if(!navigator.gpu || !(await navigator.gpu.requestAdapter())) throw new Error('无法使用 WebGPU。请更新浏览器和显卡驱动并开启硬件加速。您仍可导出已有存档。');
   canvas.dataset.renderer = 'webgpu';
-  canvas.dataset.graphicsStyle='2d';canvas.dataset.requestedStyle='2d';canvas.dataset.graphicsStatus='loading';
   // The wasm start function creates the sole Bevy application and event loop.
   // wasm-bindgen captures the AudioContext constructor when its module loads.
   // Import after installing the gesture gate so CPAL uses the tracked context.

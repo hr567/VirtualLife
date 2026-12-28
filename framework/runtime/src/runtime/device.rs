@@ -3,8 +3,17 @@ use super::*;
 use bevy::ecs::system::SystemParam;
 
 #[derive(SystemParam)]
-pub struct ClientClock<'w>(Res<'w, GameHost>);
+pub struct ClientClock<'w>(ResMut<'w, GameHost>);
 impl ClientClock<'_> {
+    pub fn graphics_style(&self) -> Option<GraphicsStyle> {
+        self.0.session.as_ref().map(|_| self.0.graphics_style)
+    }
+    pub fn wait_for_frame(&mut self, waiting: bool) {
+        if self.0.waiting_for_frame != waiting {
+            self.0.waiting_for_frame = waiting;
+            self.0.discard_next_frame = true;
+        }
+    }
     pub fn time_ms(&self) -> u64 {
         self.0.ui.time_ms
     }
@@ -32,7 +41,8 @@ impl AudioDevice<'_> {
     }
     pub fn paused(&self, sound: &SceneSound, playing: bool) -> bool {
         let host = &*self.0;
-        sound.paused
+        host.waiting_for_frame
+            || sound.paused
             || if sound.id.starts_with("ui-") || sound.id == "map-music" {
                 host.hidden
                     || host.loading

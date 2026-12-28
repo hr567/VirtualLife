@@ -275,7 +275,6 @@ pub(super) fn main_options(f: &mut SceneFrame, ui: &PresentationState) {
         );
         f.controls.last_mut().unwrap().on_press = Some(f.controls.last().unwrap().action.clone());
     }
-    shell::graphics_selector(f, ui, 204, 205);
     back(f, ui, r, "main-options-back");
 }
 fn back(f: &mut SceneFrame, ui: &PresentationState, r: &Value, id: &str) {

@@ -185,6 +185,9 @@ pub struct GameHost {
     pub catalogs: Value,
     pub snapshot: Value,
     pub ui: PresentationState,
+    // Owned by the page, independent of character creation and saved presentations.
+    pub(crate) graphics_style: GraphicsStyle,
+    pub(crate) waiting_for_frame: bool,
     pub hidden: bool,
     pub loading: bool,
     pub error: Option<String>,
@@ -233,6 +236,8 @@ impl Default for GameHost {
             catalogs: Value::Null,
             snapshot: Value::Null,
             ui: Default::default(),
+            graphics_style: GraphicsStyle::Original,
+            waiting_for_frame: false,
             hidden: false,
             loading: true,
             error: None,
@@ -623,17 +628,6 @@ impl GameHost {
         }
     }
 
-    fn set_graphics_style(&mut self, style: GraphicsStyle, requests: &mut PlatformRequests) {
-        if self.ui.graphics_style != style {
-            self.ui.graphics_style = style;
-            self.request(
-                requests,
-                "settingsSet",
-                json!({"key":"graphicsStyle","value":style}),
-            );
-        }
-    }
-
     fn set_volume(&mut self, level: i32, pixel: Option<i32>, requests: &mut PlatformRequests) {
         self.ui.runtime.volume_thumb_pixel = pixel;
         self.ui.volume = level.clamp(0, 100) as u8;
@@ -911,6 +905,10 @@ impl GameHost {
     }
 }
 
+pub(crate) fn frame_available(host: Res<GameHost>) -> bool {
+    !host.waiting_for_frame
+}
+
 #[derive(Default)]
 pub struct GamePlugin<T>(std::marker::PhantomData<T>);
 #[cfg(feature = "test-api")]
@@ -936,10 +934,10 @@ impl<T: crate::render::BevyFrameTarget> Plugin for GamePlugin<T> {
                 Update,
                 (
                     receive_platform,
-                    apply_actions,
+                    apply_actions.run_if(frame_available),
                     advance_game,
-                    prepare_scene,
-                    submit_frame::<T>,
+                    prepare_scene.run_if(frame_available),
+                    submit_frame::<T>.run_if(frame_available),
                     publish_scene,
                 )
                     .chain(),

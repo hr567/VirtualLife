@@ -1858,19 +1858,21 @@ fn invalid_native_import_cannot_commit_or_replace_live_progress() {
 }
 
 #[test]
-fn style_is_local_and_never_serialized_in_a_save() {
-    use virtual_life_app::scene::{GraphicsStyle, PresentationState};
-    let mut ui = PresentationState::default();
-    let before = serde_json::to_vec(&ui).unwrap();
+fn style_belongs_to_the_page_and_never_to_a_save_or_device_setting() {
+    use virtual_life_app::scene::GraphicsStyle;
+    let mut app = app();
     for (style, name) in [
-        (GraphicsStyle::Original, "2d"),
-        (GraphicsStyle::Hd, "2dhd"),
-        (GraphicsStyle::Diorama, "3d"),
+        (GraphicsStyle::Original, Value::Null),
+        (GraphicsStyle::Hd, json!("2dhd")),
+        (GraphicsStyle::Diorama, json!("3d")),
     ] {
-        ui.graphics_style = style;
-        assert_eq!(serde_json::to_vec(&ui).unwrap(), before);
-        assert_eq!(serde_json::to_value(style).unwrap(), name);
+        let mut init = catalog();
+        init["graphicsStyle"] = name;
+        init["settings"]["graphicsStyle"] = json!("2dhd");
+        event(&mut app, "init", init);
+        frame(&mut app, 0);
+        assert_eq!(app.world().resource::<PixelCanvas>().style, style);
+        let ui = serde_json::to_value(&app.world().resource::<GameHost>().ui).unwrap();
+        assert!(ui.get("graphics_style").is_none() && ui.get("graphicsStyle").is_none());
     }
-    let restored: PresentationState = serde_json::from_slice(&before).unwrap();
-    assert_eq!(restored.graphics_style, GraphicsStyle::Original);
 }

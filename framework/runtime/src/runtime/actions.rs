@@ -332,7 +332,6 @@ pub fn apply_actions(
                         host.storage_request = None;
                         host.notice.clear();
                         let volume = host.ui.volume;
-                        let graphics_style = host.ui.graphics_style;
                         let length = host.ui.profile["_lengthPreset"].clone();
                         let fps = presentation::MAP_FPS_PROFILE_KEYS
                             .into_iter()
@@ -362,7 +361,6 @@ pub fn apply_actions(
                         ui_sounds.retain(|sound| sound.id.starts_with("ui-"));
                         host.ui = PresentationState::default();
                         host.ui.volume = volume;
-                        host.ui.graphics_style = graphics_style;
                         host.ui.profile["_lengthPreset"] = length;
                         host.return_screen = Screen::Menu;
                         host.set_screen(Screen::Profile);
@@ -530,9 +528,6 @@ pub fn apply_actions(
                     }
                     UiAction::SetLengthPreset(length) => {
                         host.set_length_preset(length, &mut requests)
-                    }
-                    UiAction::SetGraphicsStyle(style) => {
-                        host.set_graphics_style(style, &mut requests)
                     }
                     UiAction::OpenManual => {
                         host.request(&mut requests, "manual", json!({}));

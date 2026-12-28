@@ -21,7 +21,6 @@ pub enum UiAction {
     Options,
     MainOptions,
     SetLengthPreset(u16),
-    SetGraphicsStyle(GraphicsStyle),
     OpenHelp,
     OpenManual,
     OpenMission,

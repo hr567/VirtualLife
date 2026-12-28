@@ -108,8 +108,8 @@ pub fn receive_platform(
                         host.snapshot = serde_json::to_value(session.snapshot()).unwrap();
                         host.session = Some(session);
                         host.seed = value["seed"].as_u64().unwrap_or(1);
-                        host.ui.graphics_style =
-                            serde_json::from_value(value["settings"]["graphicsStyle"].clone())
+                        host.graphics_style =
+                            serde_json::from_value(value["graphicsStyle"].clone())
                                 .unwrap_or_default();
                         host.ui.volume =
                             value["settings"]["volume"].as_u64().unwrap_or(50).min(100) as u8;

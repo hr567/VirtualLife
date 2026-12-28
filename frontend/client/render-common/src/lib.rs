@@ -71,7 +71,7 @@ pub struct Art {
     pub models: HashMap<String, Arc<Model>>,
     pub layouts: HashMap<String, Arc<Layout>>,
     pub selected: GraphicsStyle,
-    pub fallback: bool,
+    pub loading: bool,
 }
 #[derive(Deserialize, Default, Debug)]
 pub struct Layout {

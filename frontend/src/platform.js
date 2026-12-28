@@ -180,6 +180,12 @@ export function testInspectionView(payload) {
   return Object.freeze({ ...payload, audio: freeze(payload.audio), audioStops: freeze(payload.audioStops), presentation: freeze(presentation) });
 }
 
+export function entryStyle(pathname, base) {
+  if (!pathname.startsWith(base)) return '2d';
+  const route = pathname.slice(base.length).replace(/(?:\/|\.html)$/, '');
+  return route === '2dhd' || route === '3d' ? route : '2d';
+}
+
 export function createPlatform(callback) {
   let storage;
   const getStorage = async () => {
@@ -197,6 +203,17 @@ export function createPlatform(callback) {
   let audioUnlocked = false;
   /** @type {Readonly<{loading:boolean, error?:string}>} */
   let diagnostics = Object.freeze({ loading: true });
+  let graphicsBusy = false;
+  let loading = true;
+  function updateLoading() {
+    const busy = diagnostics.loading || graphicsBusy;
+    viewportCanvas?.setAttribute('aria-busy', String(busy));
+    const pending = busy && !diagnostics.error && !graphicsError?.open;
+    if (loading !== pending) {
+      loading = pending;
+      window.dispatchEvent(new CustomEvent('virtual-life-loading', { detail: pending }));
+    }
+  }
   let testApi = false;
   let inspectId = 1;
   const inspections = new Map();
@@ -209,14 +226,14 @@ export function createPlatform(callback) {
     target?.addEventListener(type, listener); cleanups.push(() => target?.removeEventListener(type, listener));
   };
   const publishDiagnostics = () => {
-    const api = { get diagnostics() { return diagnostics; } };
+    const api = { get diagnostics() { return graphicsBusy ? Object.freeze({ ...diagnostics, loading: true }) : diagnostics; } };
     if (testApi) api.inspect = () => new Promise((resolve, reject) => {
       const id = inspectId++;
       const timeout = setTimeout(() => { inspections.delete(id); reject(new Error('只读测试检查超时。')); }, 15_000);
       inspections.set(id, value => { clearTimeout(timeout); resolve(value); });
       emit(0, 'testInspect', { id });
     });
-  if (testApi) api.reviewScene = (scene,style,bytes,time=0) => emit(0,'reviewScene',{scene,style,time},bytes);
+    if (testApi) api.reviewScene = (scene, bytes, time=0) => emit(0, 'reviewScene', {scene,time}, bytes);
     if (testApi) api.input = value => {
       if (!value || typeof value !== 'object') throw new Error('测试输入无效。');
       const input = {};
@@ -232,6 +249,19 @@ export function createPlatform(callback) {
   };
   publishDiagnostics();
   const viewportCanvas = /** @type {HTMLCanvasElement} */ (document.querySelector('#game-canvas'));
+  const graphicsStyle = viewportCanvas?.dataset.requestedStyle ?? '2d';
+  const graphicsError = /** @type {HTMLDialogElement} */ (document.querySelector('#graphics-error'));
+  const retry = graphicsError?.querySelector('button');
+  const message = graphicsError?.querySelector('p');
+  let failedEpoch;
+  listen(graphicsError, 'cancel', event => event.preventDefault());
+  listen(retry, 'click', () => {
+    if (failedEpoch === undefined) return;
+    retry.disabled = true;
+    message.textContent = '正在重新加载画面资源…';
+    emit(failedEpoch, 'retryGraphics');
+    failedEpoch = undefined;
+  });
   const ariaStatus = /** @type {HTMLElement} */ (document.querySelector('#platform-status'));
   let marginPointer = null;
   const updateMarginPointer = point => {
@@ -316,27 +346,40 @@ export function createPlatform(callback) {
   listen(document, 'pointerdown', gestureUnlock); listen(document, 'keydown', gestureUnlock);
 
   let styles;
+  let reloadManifest = false;
   function disposeStyles(){
     void styles?.then(bank=>bank.dispose()).catch(()=>{});
     styles=undefined;
   }
   const operations = {
-  async graphicsStatus({requested,style,status,scene,bytes,time}){
-      if(viewportCanvas) Object.assign(viewportCanvas.dataset,{
-      requestedStyle:requested,graphicsStyle:style,graphicsStatus:status,graphicsMap:scene,textureBytes:String(bytes),graphicsTime:String(time??0)
+    async graphicsStatus({epoch, style, status, scene, bytes, time}) {
+      graphicsBusy = graphicsStyle !== '2d' && status !== 'ready';
+      if (viewportCanvas) Object.assign(viewportCanvas.dataset, {
+        graphicsStyle: style, graphicsStatus: status, graphicsMap: scene, textureBytes: String(bytes), graphicsTime: String(time ?? 0)
       });
+      if (status === 'error') {
+        failedEpoch = epoch;
+        message.textContent = graphicsStyle.toUpperCase() + ' 画面资源加载失败，游戏已暂停。请检查网络后重试。';
+        retry.disabled = false;
+        if (!graphicsError.open) graphicsError.showModal();
+        retry.focus();
+      } else if (status === 'ready' && graphicsError?.open) {
+        graphicsError.close();
+        viewportCanvas?.focus();
+      }
+      updateLoading();
       return null;
     },
     async styleAsset({resourceId}){
       if(!styles) {
-        styles=fetch(new URL('assets/styles/manifest.json',baseUrl)).then(async response=>{
+        styles=fetch(new URL('assets/styles/manifest.json',baseUrl), {cache: reloadManifest ? 'reload' : 'default', signal: AbortSignal.timeout(120_000)}).then(async response=>{
           if(!response.ok) throw new Error('增强资源目录不可用');
           const catalog=await response.json();
           if(catalog.version!==4)throw new Error('增强资源版本不匹配');
           return new VerifiedAssets(catalog,baseUrl);
         });
         const current=styles;
-        void current.catch(()=>{if(current===styles)styles=undefined;});
+        void current.catch(()=>{if(current===styles){styles=undefined;reloadManifest=true;}});
       }
       const bank=await styles;
       const data=await bank.bytes({resourceId});
@@ -375,17 +418,20 @@ export function createPlatform(callback) {
       if (manifest.formatVersion !== 1 || !Array.isArray(manifest.objects) || maps.formatVersion !== 1) throw new Error('不支持的资源目录。');
       disposeStyles(); assets?.dispose(); videos?.close(); assets = new VerifiedAssets(manifest, baseUrl); videos = new VideoFrames(assets);
       let settings = {}, storageError = null;
-      try { settings = await (await getStorage()).settings(); }
+      try {
+        const db = await getStorage();
+        const [volume, lengthPreset] = await Promise.all([db.setting('volume'), db.setting('lengthPreset')]);
+        settings = {volume, lengthPreset};
+      }
       catch (error) { storageError = failure(error); }
       storageWarning(storageError);
-      return { manifest, maps, rules, events, questionnaires, glyphs, settings, storageError, baseUrl, seed: Math.floor(Date.now() / 1000) >>> 0, audioDeviceAvailable: audioDeviceAvailable() };
+      return { manifest, maps, rules, events, questionnaires, glyphs, graphicsStyle, settings, storageError, baseUrl, seed: Math.floor(Date.now() / 1000) >>> 0, audioDeviceAvailable: audioDeviceAvailable() };
     },
     async testInspection(payload) {
       if (testApi) { inspections.get(payload.id)?.(testInspectionView(payload)); inspections.delete(payload.id); }
       return null;
     },
     async scene(payload) {
-      const wasLoading = diagnostics.loading && !diagnostics.error;
       diagnostics = Object.freeze(structuredClone(payload));
       const canvas = document.querySelector('canvas');
       if (canvas) {
@@ -394,14 +440,10 @@ export function createPlatform(callback) {
           window.dispatchEvent(new CustomEvent('virtual-life-startup-error', { detail: payload.error }));
         }
         canvas.setAttribute('aria-label', payload.description || '虚拟人生');
-        canvas.setAttribute('aria-busy', String(!!payload.loading));
         const labels = new Set((payload.controls ?? []).filter(control => control.enabled).map(control => control.label));
         canvas.setAttribute('aria-description', [...labels].join('，'));
       }
-      const loading = payload.loading && !payload.error;
-      if (loading !== wasLoading) {
-        window.dispatchEvent(new CustomEvent('virtual-life-loading', { detail: loading }));
-      }
+      updateLoading();
       const announcement = payload.error || (!payload.loading && (payload.notice || payload.description)) || '';
       if (ariaStatus && ariaStatus.textContent !== announcement) {
         ariaStatus.textContent = announcement;

@@ -61,8 +61,6 @@ pub(crate) struct SuspendedSystemBack {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PresentationState {
     #[serde(skip)]
-    pub graphics_style: GraphicsStyle,
-    #[serde(skip)]
     pub saves: SaveMenuState,
     pub screen: Screen,
     pub time_ms: u64,
@@ -79,7 +77,6 @@ pub struct PresentationState {
 impl Default for PresentationState {
     fn default() -> Self {
         Self {
-            graphics_style: GraphicsStyle::Original,
             saves: SaveMenuState::default(),
             screen: Screen::Menu,
             time_ms: 0,

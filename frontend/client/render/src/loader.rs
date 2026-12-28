@@ -1,4 +1,4 @@
-//! One generation per scene or style change. Drop late responses before decoding.
+//! One generation per scene or retry. Drop late responses before decoding.
 use super::*;
 use bevy::prelude::*;
 use serde_json::json;
@@ -10,14 +10,22 @@ pub struct StyleLoader {
     started: u64,
     preview_ms: Option<u32>,
     scene: String,
-    requested: GraphicsStyle,
+    pass: GraphicsStyle,
     epoch: u32,
     pending: HashSet<String>,
-    failed: HashSet<String>,
+    failed: bool,
     status: Option<(u32, GraphicsStyle, &'static str)>,
 }
 
 impl StyleLoader {
+    pub fn retry(&mut self, epoch: u32) {
+        if self.failed && epoch == self.epoch {
+            self.epoch = self.epoch.wrapping_add(1);
+            self.pending.clear();
+            self.failed = false;
+        }
+    }
+
     pub fn receive(&mut self, event: PlatformEvent, art: &mut Art) {
         let Some(id) = event.value["resourceId"].as_str() else {
             return;
@@ -88,7 +96,7 @@ impl StyleLoader {
         if ok {
             art.generation += 1;
         } else {
-            self.failed.insert(id.into());
+            self.failed = true;
         }
     }
 }
@@ -101,7 +109,13 @@ pub struct StyleLoading<'w> {
     receipt: Res<'w, Receipt>,
 }
 impl StyleLoading<'_> {
-    pub fn update(self, clock: u64, mut request: impl FnMut(PlatformRequest)) {
+    /// Hold the simulation until the renderer has submitted the complete generation.
+    pub fn update(
+        self,
+        clock: u64,
+        mode: GraphicsStyle,
+        mut request: impl FnMut(PlatformRequest),
+    ) -> bool {
         let Self {
             display,
             mut loader,
@@ -110,46 +124,40 @@ impl StyleLoading<'_> {
         } = self;
         let frame = &display.0;
         let scene = &frame.camera.scene;
-        let requested = frame.style;
-        if &loader.scene != scene || loader.requested != requested {
+        // Movies and some transitions use shared bitmap frames in every mode.
+        // They need no enhanced assets and never change the page's selection.
+        let pass = frame.style;
+        if &loader.scene != scene || loader.pass != pass || art.selected != mode {
             loader.started = clock;
             loader.epoch = loader.epoch.wrapping_add(1);
             loader.scene.clone_from(scene);
-            loader.requested = requested;
+            loader.pass = pass;
             loader.pending.clear();
-            loader.failed.clear();
+            loader.failed = false;
             art.layouts.retain(|k, _| k == scene);
             art.images.retain(|k, _| {
-                requested != GraphicsStyle::Original
+                pass != GraphicsStyle::Original
                     && matches!(k.as_str(), "font" | "art/satin" | "art/hd2d/pixels")
             });
             art.models.clear();
-            art.selected = GraphicsStyle::Original;
-            art.fallback = false;
+            art.selected = mode;
             art.generation += 1;
         }
-        let mut selected = requested;
         let mut needed = HashSet::new();
-        if selected != GraphicsStyle::Original
-            && (!scene.is_empty() || selected == GraphicsStyle::Hd)
+        if !loader.failed
+            && pass != GraphicsStyle::Original
+            && (!scene.is_empty() || pass == GraphicsStyle::Hd)
         {
             let mut images = HashSet::from(["font".to_string()]);
             let mut models = HashSet::new();
             if let Some(layout) = art.layouts.get(scene) {
-                if selected == GraphicsStyle::Diorama {
+                if pass == GraphicsStyle::Diorama {
                     virtual_life_3d::resources(frame, layout, &mut images, &mut models);
                 }
             } else if !scene.is_empty() {
                 needed.insert(format!("map/{scene}"));
             }
-            if models.iter().any(|id| loader.failed.contains(id))
-                || loader.failed.contains("art/satin")
-            {
-                selected = GraphicsStyle::Hd;
-                models.clear();
-                images.retain(|id| id == "font");
-            }
-            if selected == GraphicsStyle::Hd {
+            if pass == GraphicsStyle::Hd {
                 virtual_life_2dhd::resources(
                     frame,
                     art.layouts.get(scene).map(|item| item.as_ref()),
@@ -165,10 +173,6 @@ impl StyleLoading<'_> {
             }
             needed.extend(images.into_iter().filter(|id| !art.images.contains_key(id)));
             needed.extend(models.into_iter().filter(|id| !art.models.contains_key(id)));
-            if needed.iter().any(|id| loader.failed.contains(id)) {
-                selected = GraphicsStyle::Original;
-                needed.clear();
-            }
             for id in needed {
                 if loader.pending.insert(id.clone()) {
                     request(PlatformRequest {
@@ -179,12 +183,12 @@ impl StyleLoading<'_> {
                 }
             }
         }
-        if loader.pending.is_empty() && art.selected != selected {
-            art.selected = selected;
-            art.fallback = requested != selected;
+        let loading = loader.failed || !loader.pending.is_empty();
+        if art.loading != loading {
+            art.loading = loading;
             art.generation += 1;
         }
-        if art.selected == GraphicsStyle::Hd {
+        if pass == GraphicsStyle::Hd {
             let time = frame
                 .review_ms
                 .unwrap_or_else(|| clock.saturating_sub(loader.started) as u32);
@@ -198,10 +202,10 @@ impl StyleLoading<'_> {
             loader.status = None;
         }
         let [_, generation, bytes, count] = *receipt.0.lock().unwrap();
-        let status = if !loader.pending.is_empty() || count == 0 || generation != art.generation {
+        let status = if loader.failed {
+            "error"
+        } else if loading || count == 0 || generation != art.generation {
             "loading"
-        } else if art.fallback || selected != requested {
-            "fallback"
         } else {
             "ready"
         };
@@ -210,8 +214,9 @@ impl StyleLoading<'_> {
             request(PlatformRequest {
                 id: 0,
                 operation: "graphicsStatus".into(),
-                payload: json!({"requested":requested,"style":art.selected,"status":status,"scene":scene,"bytes":bytes,"time":frame.review_ms}),
+                payload: json!({"epoch":loader.epoch,"style":art.selected,"status":status,"scene":scene,"bytes":bytes,"time":frame.review_ms}),
             });
         }
+        pass != GraphicsStyle::Original && status != "ready"
     }
 }

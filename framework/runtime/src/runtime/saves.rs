@@ -43,7 +43,6 @@ impl GameHost {
         // Original 0x40f330 leaves the FPS switch intact. The web length preset
         // likewise remains the user's next-game preference across either format.
         presentation.volume = self.ui.volume;
-        presentation.graphics_style = self.ui.graphics_style;
         for key in ["_lengthPreset", "_showFps"] {
             presentation.profile[key] = self.ui.profile[key].clone();
         }

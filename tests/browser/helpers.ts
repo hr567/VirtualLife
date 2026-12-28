@@ -80,13 +80,14 @@ export async function control(page: Page, label: string, waitForReady = true): P
   await page.evaluate(() => window.__gpuFrames?.drain());
   if (waitForReady) await ready(page);
 }
-export async function open(page: Page, { cacheOpening = false } = {}): Promise<string[]> {
+export async function open(page: Page, { cacheOpening = false, style = '2d' }:
+  { cacheOpening?: boolean; style?: '2d' | '2dhd' | '3d' } = {}): Promise<string[]> {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   // Rust's panic hook reports the cause before WASM traps with "unreachable".
   page.on('console', message => {
     if (message.type() === 'error' && message.text().startsWith('panicked at ')) console.error(message.text());
   });
-  await page.goto('./');
+  await page.goto(style === '2d' ? './' : './' + style);
   await expect.poll(async () => (await diagnostic(page))?.screen, { timeout: 90_000 }).toBe('Menu');
   // Skipping immediately can cancel an in-flight opening asset before it reaches
   // CacheStorage. Offline restart checks must visit it once while still online.

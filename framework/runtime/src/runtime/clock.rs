@@ -20,6 +20,11 @@ pub fn advance_game(
         now_ms.saturating_sub(previous_ms).min(u32::MAX as u128) as u32
     };
     let discard = std::mem::take(&mut host.discard_next_frame);
+    // Keep sampling real time, but never charge a stalled GPU frame to the game.
+    if host.waiting_for_frame {
+        host.frame_ms = 0;
+        return;
+    }
     if host.error.is_some() {
         host.save_completion = None;
     }

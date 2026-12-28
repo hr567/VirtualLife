@@ -36,7 +36,7 @@ flowchart LR
 
 - `framework/protocol/src` 按几何与视口、绘制、输入、声音、场景、平台、资源和帧提交划分模块。外部仍从协议包根路径使用公开类型。`FrameTarget` 接收普通数据，`BevyFrameTarget` 在运行时补充 ECS 约束。
 - `GamePlugin` 安装适配器声明的 `MediaPolicy`。`MetadataOnly` 从元数据确定时长，`LoadResources` 等待资源。新增无窗口目标可以选用同一策略。
-- `frontend/client/render` 只依赖协议、共享渲染库和两个增强画风包。网页适配器把 `ClientClock` 的时间和平台请求回调交给 `StyleLoading`。渲染层无需读取 `GameHost`。
+- `frontend/client/render` 只依赖协议、共享渲染库和两个增强画风包。网页适配器将启动路径对应的画风通过 `init.graphicsStyle` 交给运行时。它将 `ClientClock` 的时间和平台请求回调交给 `StyleLoading`，并根据加载状态和 GPU 提交回执暂停或恢复游戏。渲染层无需读取 `GameHost`。
 - 浏览器保管播放设备和音轨，`AudioDevice` 统一处理时钟、暂停、释放和读档末尾。`PlaybackFeedback` 通过音轨标识查找，还需匹配资源、重播序号与读档代次。过期反馈不能结束新一轮播放。
 
 ### 回归测试

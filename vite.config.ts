@@ -65,7 +65,10 @@ function discAssets(): Plugin {
       const worker = await readFile('frontend/public/sw.js', 'utf8');
       const buildHash = createHash('sha256').update(shell.join('\n')).update(worker);
       // The entry filename stays constant when inline CSS or markup changes.
-      buildHash.update(await readFile(path.join(destination, 'index.html')));
+      const entry = await readFile(path.join(destination, 'index.html'));
+      buildHash.update(entry);
+      // Workers Static Assets serves these files at /2dhd and /3d without a redirect.
+      for (const mode of ['2dhd', '3d']) await writeFile(path.join(destination, mode + '.html'), entry);
       const catalogs = ['assets/manifest.json', 'assets/catalog/maps.json', 'assets/catalog/rules.json', 'assets/catalog/events.json', 'assets/catalog/questionnaires.json', 'assets/catalog/glyphs.json', 'assets/catalog/native-ui.json', 'assets/catalog/native-housing.json', 'assets/catalog/native-fortune.json', 'assets/catalog/native-school.json', 'assets/catalog/native-allocation.json', 'assets/catalog/native-profile.json'];
       // Optional art and manual files are cached on demand. Their versions still invalidate the shell.
       buildHash.update(await readFile(path.resolve(destination, 'assets/styles/manifest.json')));

@@ -16,7 +16,9 @@ export function staticServer(directory, base, { redirectIndex = false } = {}) {
         response.writeHead(307, { Location: base + url.search }).end();
         return;
       }
-      const relative = decodeURIComponent(url.pathname.slice(base.length)) || 'index.html';
+      const route = url.pathname.slice(base.length);
+      const entry = /^(2dhd|3d)\/?$/.exec(route);
+      const relative = entry ? entry[1] + '.html' : decodeURIComponent(route) || 'index.html';
       const file = path.resolve(root, relative);
       if (!file.startsWith(root + path.sep)) { response.writeHead(403).end(); return; }
       const info = await stat(file);

@@ -385,9 +385,6 @@ pub fn prepare_scene(
                 Action::Ui(UiAction::SetLengthPreset(length)) => {
                     host.set_length_preset(length, &mut requests);
                 }
-                Action::Ui(UiAction::SetGraphicsStyle(style)) => {
-                    host.set_graphics_style(style, &mut requests);
-                }
                 Action::Ui(UiAction::EditName) => {
                     host.mark_ui_click(&control);
                     host.begin_name(&mut requests);

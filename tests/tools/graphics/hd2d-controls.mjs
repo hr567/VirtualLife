@@ -15,7 +15,7 @@ const shots=[];
 try{
  const page=await browser.newPage({baseURL:'http://127.0.0.1:'+server.address().port+'/VirtualLife/',
     serviceWorkers:'block',viewport:{width:820,height:620},deviceScaleFactor:2});
- const errors=await open(page);
+ const errors=await open(page,{style:'2dhd'});
  const canvas=page.locator('#game-canvas');
  async function shot(id){
   await ready(page);
@@ -34,7 +34,6 @@ try{
  }
  await freeze(page);
  await control(page,'游戏选项');
- await control(page,'2DHD 高清');
  await shot('preset');
  await control(page,'返回');await shot('menu');
  const target=(await diagnostic(page)).controls.find(c=>c.label==='开始新游戏');

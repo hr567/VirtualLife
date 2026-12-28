@@ -33,11 +33,13 @@ impl Plugin for InputPlugin {
                 )
                     .chain()
                     .after(InputSystems)
-                    .in_set(GameInputSystems),
+                    .in_set(GameInputSystems)
+                    .run_if(crate::runtime::frame_available),
             )
             .add_systems(
                 Update,
                 post_actions_lifecycle
+                    .run_if(crate::runtime::frame_available)
                     .after(crate::runtime::apply_actions)
                     .before(crate::runtime::advance_game),
             )

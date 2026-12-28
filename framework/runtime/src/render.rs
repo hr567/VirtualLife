@@ -252,7 +252,7 @@ pub fn submit_frame<T: BevyFrameTarget>(
         .is_some_and(|host| host.save_completion == Some(SaveCompletion::AwaitingFrame));
     let style = host
         .as_ref()
-        .map_or(GraphicsStyle::Original, |h| h.ui.graphics_style);
+        .map_or(GraphicsStyle::Original, |h| h.graphics_style);
     let drew = cache.changed(scene, revision);
     if drew || style != cache.style {
         cache.style = style;
@@ -347,7 +347,7 @@ fn compose_native_load_front<T: FrameTarget>(
         .as_ref()
         .is_some_and(|visual| visual.matches(scene))
     {
-        cache.style = host.ui.graphics_style;
+        cache.style = host.graphics_style;
         if !cache.submit(
             pixels,
             images,

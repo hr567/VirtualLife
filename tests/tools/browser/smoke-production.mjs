@@ -46,15 +46,32 @@ try {
   await control(page, '游戏选项');
   assert.ok((await diagnostic(page)).controls.some(control => control.enabled && control.label === '总音量'));
   assert.equal(await page.locator('nav,input[type="range"]').count(), 0);
+  assert.ok(!(await diagnostic(page)).controls.some(control => control.id.startsWith('graphics-')));
   await control(page, '返回');
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-  await page.context().setOffline(true);
-  const offline = await page.reload();
-  assert.ok(offline?.ok() && offline.fromServiceWorker(), 'Offline navigation did not use the Service Worker');
-  await ready(page);
-  assert.equal((await diagnostic(page)).screen, 'Menu');
+  for (const style of ['2d','2dhd','3d']) {
+    const url = new URL(style === '2d' ? './' : style,baseURL).href;
+    // Probe the server directly too. A previously installed SW could mask a missing HTML alias.
+    const entry = await page.request.get(url, {maxRedirects:0});
+    assert.equal(entry.status(), 200);
+    assert.match(entry.headers()['content-type'], /text\/html/);
+    if (style !== '2d') await open(page,{style,cacheOpening:true});
+    assert.equal(page.url(),url);
+    await page.waitForFunction(style => {
+      const d = document.querySelector('canvas').dataset;
+      return d.graphicsStyle === style && d.graphicsStatus === 'ready' && d.graphicsMap === 'menu';
+    },style);
+    await page.context().setOffline(true);
+    const offline = await page.reload();
+    assert.ok(offline?.ok() && offline.fromServiceWorker(), 'Offline navigation did not use the Service Worker');
+    await ready(page);
+    assert.equal((await diagnostic(page)).screen, 'Menu');
+    assert.equal(await page.locator('canvas').getAttribute('data-graphics-style'),style);
+    assert.equal(await page.locator('canvas').getAttribute('data-graphics-status'),'ready');
+    await page.context().setOffline(false);
+  }
   assert.deepEqual(errors, []);
-  console.log('Production build passed menu, settings, test API isolation and offline restart.');
+  console.log('Production build passed all three entry routes, settings, test API isolation and offline restart.');
 } catch (error) {
   console.error('Failed requests', failures);
   console.error('Outstanding requests', [...pending].slice(0, 10).map(request => new URL(request.url()).pathname));

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import test from 'node:test';
-import { testInspectionView, waitForVideoFrame, createPlatform } from '../../../frontend/src/platform.js';
+import { entryStyle, testInspectionView, waitForVideoFrame, createPlatform } from '../../../frontend/src/platform.js';
 import { SaveStorage, sha256, validateSave, VerifiedAssets, LEGACY_CONTENT_IDS, SAVE_SLOTS, nativeBytes, installAudioContextTracking } from '../../../frontend/src/platform.js';
 import { startNotifications } from '../../../frontend/src/notifications.js';
 
@@ -613,4 +613,16 @@ test('video fallback waits through presentation and cancels its animation callba
   fixture.video.dispatchEvent(new Event('seeked')); assert.equal(fixture.animations.size, 1);
   controller.abort(); await assert.rejects(cancelled, /取消/);
   assert.equal(fixture.animations.size, 0); assert.equal(fixture.timers.size, 0);
+});
+
+test('graphics modes are exact paths relative to the application root', () => {
+  for (const base of ['/', '/VirtualLife/']) {
+    for (const suffix of ['', 'index.html', '3D', 'nested/3d', '3d/other', '2dhd-extra']) {
+      assert.equal(entryStyle(base + suffix, base), '2d');
+    }
+    for (const style of ['2dhd','3d']) {
+      for (const suffix of ['', '/', '.html']) assert.equal(entryStyle(base + style + suffix,base),style);
+    }
+  }
+  assert.equal(entryStyle('/3d','/VirtualLife/'),'2d');
 });

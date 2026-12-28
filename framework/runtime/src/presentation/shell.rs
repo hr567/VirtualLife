@@ -287,96 +287,6 @@ pub(super) fn profile(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
     }
 }
 
-/// Use the gap between the baked-in headings. The original sliders, length
-/// buttons and Back artwork keep their exact positions and hit rectangles.
-pub(super) fn graphics_selector(f: &mut SceneFrame, ui: &PresentationState, x: i32, y: i32) {
-    let label = |f: &mut SceneFrame, id: &str, rect: Rect, value: &str, color| {
-        f.texts.push(SceneText {
-            id: id.into(),
-            text: value.into(),
-            bounds: rect,
-            color,
-            centered: true,
-            z: 10,
-            font: TextFont::Gdi {
-                size: 14,
-                bold: false,
-            },
-            line_height: 15,
-            ..Default::default()
-        });
-    };
-    label(
-        f,
-        "graphics-label",
-        Rect::new(x, y + 7, 59, 17),
-        "游戏风格",
-        [255, 242, 201, 255],
-    );
-    for (i, (style, code, title)) in [
-        (GraphicsStyle::Original, "2D", "2D 原版"),
-        (GraphicsStyle::Hd, "2DHD", "2DHD 高清"),
-        (GraphicsStyle::Diorama, "3D", "3D 像素立体"),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let left = x + 64 + i as i32 * 55;
-        let id = format!("graphics-{code}");
-        let selected = style == ui.graphics_style;
-        let hot = ui.hover.as_deref() == Some(&id) || ui.pressed.as_deref() == Some(&id);
-        let bounds = Rect::new(left, y, 51, 28);
-        let gold = [255, 204, 100, 255];
-        let ink = [19, 32, 62, 255];
-        for (z, rect, color) in [
-            (
-                8,
-                bounds,
-                if selected || hot {
-                    gold
-                } else {
-                    [140, 157, 184, 255]
-                },
-            ),
-            (
-                9,
-                Rect::new(left + 1, y + 1, 49, 26),
-                if selected {
-                    gold
-                } else if hot {
-                    [50, 80, 130, 255]
-                } else {
-                    ink
-                },
-            ),
-        ] {
-            f.fills.push(SceneFill {
-                id: format!("{id}-{z}"),
-                bounds: rect,
-                color,
-                z,
-                ..Default::default()
-            });
-        }
-        label(
-            f,
-            &id,
-            Rect::new(left, y + 7, 51, 17),
-            code,
-            if selected { ink } else { [255; 4] },
-        );
-        control(
-            f,
-            &id,
-            title,
-            bounds,
-            Action::Ui(UiAction::SetGraphicsStyle(style)),
-            &[["Digit1", "Digit2", "Digit3"][i]],
-        );
-        f.controls.last_mut().unwrap().enabled = !selected;
-    }
-}
-
 pub(super) fn options(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &PresentationState) {
     f.hold_while_loading = true;
     f.sampled_mouse_release = true;
@@ -403,7 +313,6 @@ pub(super) fn options(f: &mut SceneFrame, c: &SceneContent<'_>, ui: &Presentatio
         .as_str()
         .map(str::to_owned);
     if page == "volume" {
-        graphics_selector(f, ui, 192, 263);
         image(f, "volume-track", &r["volume"]["track"], 1);
         let mut thumb = r["volume"]["thumb"].clone();
         let track = &r["volume"]["track"];

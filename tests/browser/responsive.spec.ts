@@ -123,18 +123,13 @@ for (const deviceScaleFactor of [1.5, 3]) {
   });
 }
 
-for (const [style, label] of [['2dhd', '2DHD 高清'], ['3d', '3D 像素立体']] as const) {
+for (const style of ['2dhd', '3d'] as const) {
   test(style + ' keeps the same map across portrait and ultrawide layouts', async ({ page }, info) => {
-    // SwiftShader also renders the options panel and the returning map at
-    // 2560x1080. Keep per-control readiness checks and bound the whole route.
     test.setTimeout(300_000);
-    const errors = await open(page);
+    const errors = await open(page, {style});
     await freeze(page);
-    await control(page, '游戏选项');
-    await control(page, label);
     const canvas = page.locator('#game-canvas');
     await expect(canvas).toHaveAttribute('data-graphics-style', style);
-    await control(page, '返回');
     await importScenario(page, 'map-play');
     const before = (await inspectState(page)).state;
     for (const [width, height] of [[390, 844], [2560, 1080]] as const) {
@@ -154,13 +149,10 @@ for (const [style, label] of [['2dhd', '2DHD 高清'], ['3d', '3D 像素立体']
 test('Blender models follow the viewport and keep the same turn at all nine sizes', async ({page},info)=>{
   test.setTimeout(210_000);
   await page.addInitScript(()=>performance.setResourceTimingBufferSize(5000));
-  const errors=await open(page);
+  const errors=await open(page, {style:'3d'});
   await freeze(page);
-  await control(page,'游戏选项');
-  await control(page,'3D 像素立体');
   const canvas=page.locator('#game-canvas');
   await expect(canvas).toHaveAttribute('data-graphics-style','3d');
-  await control(page,'返回');
   await importScenario(page,'map-play');
   await expect(canvas).toHaveAttribute('data-graphics-map','play');
   await expect(canvas).toHaveAttribute('data-graphics-status','ready');

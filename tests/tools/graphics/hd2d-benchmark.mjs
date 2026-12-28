@@ -2,7 +2,7 @@
 import { chromium } from '@playwright/test';
 import { mkdir,writeFile } from 'node:fs/promises';
 import { browserOptions } from '../../browser/browser.ts';
-import { open,control,importScenario } from '../../browser/helpers.ts';
+import { open,importScenario } from '../../browser/helpers.ts';
 import { staticServer } from '../browser/serve-test-site.mjs';
 const server=staticServer(process.env.TEST_SITE_ROOT??'output/test-site','/VirtualLife/');
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -19,7 +19,7 @@ try{
    console.error(msg.text());result.errors.push(msg.text());
   }
  });
- const errors=await open(page);
+ const errors=await open(page,{style:'2dhd'});
  result.adapter=await page.evaluate(async()=>{
    const gpu=await navigator.gpu.requestAdapter();
    if(!gpu)return null;
@@ -27,12 +27,11 @@ try{
    return {vendor,architecture,device,description,isFallbackAdapter};
  });
  console.log(result.adapter);
- await control(page,'游戏选项');await control(page,'2DHD 高清');
  const wait=async()=>page.waitForFunction(()=>{
    const el=document.querySelector('#game-canvas');
    return el.dataset.graphicsStyle==='2dhd'&&el.dataset.graphicsStatus==='ready';
  },null,{timeout:30000});
- await wait();await control(page,'返回');await wait();
+ await wait();
  const canvas=page.locator('#game-canvas');
  await canvas.screenshot({path:root+'/menu.png'});
  await importScenario(page,'map-park');await wait();

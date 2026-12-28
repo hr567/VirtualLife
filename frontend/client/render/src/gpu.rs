@@ -52,14 +52,19 @@ fn extract(
     if size.is_changed() {
         commands.insert_resource(**size);
     }
-    if frame.is_changed() {
+    if receipt.is_added() {
+        commands.insert_resource(receipt.clone());
+    }
+    // Keep the last complete frame and its matching resources in the render world.
+    // Re-extract both after a stall even if only the asset generation changed.
+    if art.loading {
+        return;
+    }
+    if frame.is_changed() || art.is_changed() {
         commands.insert_resource(frame.clone());
     }
     if art.is_changed() {
         commands.insert_resource(art.clone());
-    }
-    if receipt.is_added() {
-        commands.insert_resource(receipt.clone());
     }
 }
 fn initialize(mut commands: Commands, device: Res<RenderDevice>) {
@@ -263,10 +268,7 @@ impl Renderer {
                     &mut layers,
                 )
             } else {
-                // Keep compiled pipelines across a temporary loading frame.
-                if f.style != GraphicsStyle::Hd || art.fallback {
-                    self.hd = None;
-                }
+                self.hd = None;
                 self.world
                     .render(d, &mut encoder, f, art, scale, &mut layers)
             };

@@ -179,7 +179,9 @@ fn receive_events(
                 review.0 = review_frame(&event.value, event.bytes);
                 continue;
             }
-            if event.operation == "styleAsset" {
+            if event.operation == "retryGraphics" {
+                loader.retry(event.id);
+            } else if event.operation == "styleAsset" {
                 loader.receive(event, &mut art);
             } else if event.operation == "viewportSize" {
                 if let (Some(width), Some(height)) = (
@@ -258,11 +260,17 @@ use virtual_life_render::DisplayFrame;
 use virtual_life_render::{Art, StyleLoader, StyleLoading};
 
 fn load_style(
-    clock: virtual_life_app::runtime::ClientClock,
+    mut clock: virtual_life_app::runtime::ClientClock,
     loading: StyleLoading,
     mut requests: ResMut<PlatformRequests>,
 ) {
-    loading.update(clock.time_ms(), |request| requests.0.push_back(request));
+    let Some(mode) = clock.graphics_style() else {
+        return;
+    };
+    let waiting = loading.update(clock.time_ms(), mode, |request| {
+        requests.0.push_back(request)
+    });
+    clock.wait_for_frame(waiting);
 }
 
 // Only available in localhost test builds. Use the production projection and GPU passes
@@ -272,11 +280,17 @@ fn load_style(
 struct Preview(Option<virtual_life_render::RenderFrame>);
 
 #[cfg(feature = "test-api")]
-fn preview(preview: Res<Preview>, mut display: ResMut<DisplayFrame>) {
+fn preview(
+    preview: Res<Preview>,
+    mut display: ResMut<DisplayFrame>,
+    clock: virtual_life_app::runtime::ClientClock,
+) {
     if let Some(frame) = &preview.0
         && (preview.is_changed() || display.is_changed())
     {
-        display.0 = Arc::new(frame.clone());
+        let mut frame = frame.clone();
+        frame.style = clock.graphics_style().unwrap_or_default();
+        display.0 = Arc::new(frame);
     }
 }
 #[cfg(feature = "test-api")]
@@ -286,7 +300,6 @@ fn review_frame(value: &Value, bytes: Vec<u8>) -> Option<virtual_life_render::Re
     if !scene.starts_with("event/") && !scene.starts_with("summary/") {
         return None;
     }
-    let style = serde_json::from_value(value["style"].clone()).ok()?;
     let mut bank = virtual_life_2d::pixels::ImageBank::default();
     bank.insert(scene.to_owned(), bytes);
     let image = bank.image(scene, 0)?;
@@ -312,7 +325,6 @@ fn review_frame(value: &Value, bytes: Vec<u8>) -> Option<virtual_life_render::Re
     ));
     Some(RenderFrame {
         review_ms: value["time"].as_u64().map(|n| n as u32),
-        style,
         camera: CameraState::new(scene),
         layers,
         revision: u64::MAX,

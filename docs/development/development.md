@@ -9,7 +9,7 @@
 ```sh
 git lfs pull
 git lfs fsck
-npm install --global pnpm@12.16.1
+npm install --global pnpm@12.31.0
 pnpm install --frozen-lockfile
 cargo install wasm-bindgen-cli --version "$(node tools/dependencies/wasm-bindgen-version.mjs)" --locked
 pnpm verify:assets

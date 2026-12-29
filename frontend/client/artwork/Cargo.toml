@@ -8,4 +8,4 @@ publish = false
 serde_json.workspace = true
 virtual-life-2d = { path = "../../../graphics-2d" }
 swash.workspace = true
-encoding_rs = "=0.8.42"
+encoding_rs = "=0.8.44"

@@ -10,7 +10,7 @@ bevy = { workspace = true, features = ["std"] }
 serde.workspace = true
 serde_json.workspace = true
 virtual-life-protocol = { path = "../framework/protocol" }
-encoding_rs = "=0.8.42"
+encoding_rs = "=0.8.44"
 
 [dev-dependencies]
 sha2.workspace = true

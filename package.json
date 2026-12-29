@@ -44,16 +44,16 @@
     "verify:dist": "node tools/validation/verify-assets.mjs --dist"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "2.0.3",
-    "@playwright/test": "1.64.1",
-    "@types/node": "26.6.6",
-    "cf": "1.1.0",
+    "@cloudflare/vite-plugin": "2.2.3",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "cf": "1.4.0",
     "sharp": "0.35.6",
-    "typescript": "7.0.2",
-    "vite": "8.3.5"
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
   },
-  "packageManager": "pnpm@12.16.1",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
-    "node": ">=26.13.0 <27"
+    "node": ">=26.15.1 <27"
   }
 }

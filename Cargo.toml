@@ -16,17 +16,17 @@ resolver = "3"
 
 [workspace.dependencies]
 bevy = { version = "=0.20.1", default-features = false }
-swash = "=0.2.10"
-wgpu = { version = "=30.0.1", default-features = false, features = ["webgpu", "wgsl"] }
+swash = "=0.2.11"
+wgpu = { version = "=30.0.2", default-features = false, features = ["webgpu", "wgsl"] }
 bytemuck = { version = "=1.25.2", features = ["derive"] }
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
-sha2 = "=0.11.1"
-wasm-bindgen = "=0.2.129"
-wasm-bindgen-futures = "=0.4.79"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
+sha2 = "=0.11.3"
+wasm-bindgen = "=0.2.131"
+wasm-bindgen-futures = "=0.4.81"
 serde-wasm-bindgen = "=0.6.5"
-js-sys = "=0.3.106"
-web-sys = "=0.3.106"
+js-sys = "=0.3.108"
+web-sys = "=0.3.108"
 
 [profile.release]
 lto = true

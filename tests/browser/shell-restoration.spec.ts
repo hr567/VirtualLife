@@ -8,10 +8,6 @@ test.describe('system menu frame transitions', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('holds the map while options load and returns without an intermediate clear', async ({ page }) => {
-    const errors = await open(page);
-    await freeze(page);
-    await importScenario(page, 'map-seed-1');
-    const before = (await inspectState(page)).state;
     const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8'));
     const hash = manifest.resources['install/bmp/pm06e01.bmp'].sha256;
     const background = bmp(readFileSync(`assets/game/objects/${hash.slice(0, 2)}/${hash}.bmp`));
@@ -23,12 +19,17 @@ test.describe('system menu frame transitions', () => {
     let release!: () => void;
     const held = new Promise<void>(resolve => { release = resolve; });
     let requested = false;
+    // The map can prefetch the options background before the first click.
     await page.route(url => url.pathname.endsWith(`/${hash}.bmp`), async route => {
       requested = true;
       await held;
       await route.continue();
     });
 
+    const errors = await open(page);
+    await freeze(page);
+    await importScenario(page, 'map-seed-1');
+    const before = (await inspectState(page)).state;
     const canvas = page.locator('#game-canvas');
     const snapshot = () => canvas.evaluate(element => window.__gpuFrames.read((element as HTMLCanvasElement)).canvas.toDataURL());
     const submissions = await page.evaluateHandle(() => {

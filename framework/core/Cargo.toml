@@ -12,7 +12,7 @@ crate-type = ["rlib"]
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
-encoding_rs = "=0.8.42"
+encoding_rs = "=0.8.44"
 
 [features]
 # Offline browser evidence generation only. Never enabled in the production WASM client.

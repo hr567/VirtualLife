@@ -21,7 +21,7 @@ virtual-life-protocol = { path = "../../framework/protocol" }
 virtual-life-render = { path = "../../frontend/client/render" }
 bevy = { workspace = true, features = ["std", "async_executor", "bevy_asset", "bevy_log", "bevy_state"] }
 sha2.workspace = true
-encoding_rs = "=0.8.42"
+encoding_rs = "=0.8.44"
 
 [[example]]
 name = "complete_life"

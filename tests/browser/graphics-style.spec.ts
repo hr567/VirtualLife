@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { advancePresentationFrame, control, create, diagnostic, freeze, inspectState, open, importScenario, ready } from './helpers';
+import { advancePresentationFrame, control, diagnostic, freeze, inspectState, open, importScenario, ready } from './helpers';
 
 async function selected(page: Page, style: string, status='ready') {
   const canvas=page.locator('#game-canvas');
@@ -31,8 +31,9 @@ for (const [style, prefix] of [['2d','original'], ['2dhd','hd'], ['3d','pixel']]
     await checkSettings();
     await shot('options');
     await control(page,'返回');
-    await create(page);
-    await freeze(page);
+    // Stay on the same entry route, without stepping through the new-game
+    // cinematic frame by frame on the CI software renderer.
+    await importScenario(page, 'map-park');
     await selected(page,style);
     await shot('map');
     const state = (await inspectState(page)).state;

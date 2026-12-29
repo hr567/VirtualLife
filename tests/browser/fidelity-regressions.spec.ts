@@ -707,9 +707,6 @@ test.describe('inventory tab loading', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('inventory holds the full list while loading another tab', async ({ page }, info) => {
-    const errors = await open(page);
-    await freeze(page);
-    await importScenario(page, 'inventory');
     const manifest = JSON.parse(readFileSync('assets/manifest.json', 'utf8'));
     const rules = JSON.parse(readFileSync('assets/catalog/rules.json', 'utf8'));
     const resource = rules.inventory.rendering.backgrounds[1].resource;
@@ -718,11 +715,15 @@ test.describe('inventory tab loading', () => {
     let release!: () => void;
     const blocked = new Promise<void>(resolve => { release = resolve; });
     let active: Promise<void> | undefined;
+    // Hold the first request, including a speculative read during import.
     await page.route(pattern, route => {
       active = blocked.then(() => route.continue());
       return active;
     });
     try {
+      const errors = await open(page);
+      await freeze(page);
+      await importScenario(page, 'inventory');
       const tab = (await diagnostic(page)).controls.find(control => control.id === 'inventory-tab-special')!;
       await move(page, tab.bounds.x + 5, tab.bounds.y + 5);
       await page.mouse.down();
@@ -731,8 +732,7 @@ test.describe('inventory tab loading', () => {
       const picture = () => canvas.evaluate((canvas: HTMLCanvasElement) => window.__gpuFrames.read(canvas).canvas.toDataURL());
       const before = await picture();
       await page.mouse.up();
-      await expect.poll(() => active !== undefined).toBe(true);
-      expect((await diagnostic(page)).loading).toBe(true);
+      await expect.poll(async () => [active !== undefined, (await diagnostic(page)).loading]).toEqual([true, true]);
       expect(await picture() === before, 'the waiting canvas matches the previous list').toBe(true);
       release();
       await ready(page);

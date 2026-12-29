@@ -19,7 +19,9 @@ test('the game fits the viewport without page controls or cropped edges', async 
     expect(box.y).toBeCloseTo((height - box.height) / 2, 1);
     await expect(canvas).toHaveCSS('outline-style', 'none');
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
-    await expect(page.locator('nav, button, input, #mobile-panel')).toHaveCount(0);
+    await expect(page.locator('nav, button:not(#graphics-error > button), input, #mobile-panel')).toHaveCount(0);
+    await expect(page.locator('#graphics-error')).toBeHidden();
+    await expect(page.locator('#graphics-error > button')).toBeHidden();
     await expect(page.locator('#notification')).toBeHidden();
     expect(await page.evaluate(() => [document.fullscreenElement, document.documentElement.scrollWidth,
       document.documentElement.scrollHeight])).toEqual([null, width, height]);

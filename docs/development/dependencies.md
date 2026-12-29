@@ -6,40 +6,42 @@
 
 | 工具 | 固定版本与来源 |
 |---|---|
-| Rust | `1.99.1`；`rust-toolchain.toml` 同时安装 `wasm32-unknown-unknown` target |
-| Node.js | `.node-version` 与 CI 固定 `26.13.0` LTS；`package.json.engines` 要求至少该版本。参见 [Node.js 官方发布记录](https://nodejs.org/en/blog/release/v26.13.0) |
-| pnpm | `12.16.1`；由 `packageManager` 与 CI 配置固定 |
-| wasm-bindgen-cli | `0.2.129`；必须与 `Cargo.lock` 中的 `wasm-bindgen` crate 完全同版 |
+| Rust | `1.101.0`，`rust-toolchain.toml` 同时安装 `wasm32-unknown-unknown` target |
+| Node.js | `.node-version` 与 CI 固定 `26.15.1` LTS，`package.json.engines` 要求至少该版本。参见 [Node.js 官方发布记录](https://nodejs.org/en/blog/release/v26.15.1) |
+| pnpm | `12.31.0`；由 `packageManager` 与 CI 配置固定 |
+| wasm-bindgen-cli | `0.2.131`；必须与 `Cargo.lock` 中的 `wasm-bindgen` crate 完全同版 |
 
 | Rust 直接依赖 | 冻结版本 |
 |---|---|
 | bevy | 0.20.1 |
 | bytemuck | 1.25.2 |
-| wgpu | 30.0.1 |
-| swash | 0.2.10 |
-| serde | 1.0.229 |
-| serde_json | 1.0.154 |
-| sha2 | 0.11.1 |
-| encoding_rs | 0.8.42 |
-| wasm-bindgen | 0.2.129 |
-| wasm-bindgen-futures | 0.4.79 |
+| wgpu | 30.0.2 |
+| swash | 0.2.11 |
+| serde | 1.0.230 |
+| serde_json | 1.0.157 |
+| sha2 | 0.11.3 |
+| encoding_rs | 0.8.44 |
+| wasm-bindgen | 0.2.131 |
+| wasm-bindgen-futures | 0.4.81 |
 | serde-wasm-bindgen | 0.6.5 |
-| js-sys | 0.3.106 |
-| web-sys | 0.3.106 |
+| js-sys | 0.3.108 |
+| web-sys | 0.3.108 |
 
-2026-12-14 增补的 bytemuck、wgpu 和 swash 由 Cargo.lock 与本地注册表归档逐项核对 SHA-256。Bevy 默认功能关闭，浏览器由 virtual-life-render 启用 bevy_render 和 webgpu。swash 只用于 Rust 离线字形生成。
+Bevy 默认功能关闭，浏览器由 virtual-life-render 启用 bevy_render 和 webgpu。渲染器直接使用 Bevy 提供的设备、队列和表面纹理，需要和 bevy_render 0.20.1 共用 wgpu 30。升级时用 `cargo tree --locked --target wasm32-unknown-unknown -i wgpu` 核对。swash 只用于 Rust 离线字形生成。
 
 | npm 直接开发依赖 | 冻结版本 |
 |---|---|
-| @playwright/test | 1.64.1 |
-| @types/node | 26.6.6 |
-| typescript | 7.0.2 |
-| vite | 8.3.5 |
+| @playwright/test | 1.66.1 |
+| @types/node | 26.6.12 |
+| typescript | 7.1.2 |
+| vite | 8.4.6 |
 | sharp | 0.35.6 |
-| cf | 1.1.0 |
-| @cloudflare/vite-plugin | 2.0.3 |
+| cf | 1.4.0 |
+| @cloudflare/vite-plugin | 2.2.3 |
 
 sharp 用于离线 WebP 编码。Cloudflare 工具用于预览与正式构建。模型生成和运行时显示由 Rust 负责。
+
+2026-12-29 更新了 Node 26 LTS、Rust 稳定版、pnpm 和两份锁文件。升级的直接依赖在快照中记录各自的来源、核对时间和完整性摘要。wgpu 的版本和校验值单独从 [crates.io](https://crates.io/api/v1/crates/wgpu/30.0.2) 核对。升级 Playwright 时同步移植 Windows Edge 启动补丁，保留原有的浏览器启动参数。
 
 初始 npm 记录核对了官方 registry 的 `latest` 标签。npm 增补沿用仓库记录，以 `addedInCommit` 和 `lockVerifiedOn` 标记提交与锁文件核对日期，没有补写历史查询时间。`pnpm verify:dependencies` 离线比较清单、锁文件和快照的版本及完整性摘要，涵盖 pnpm 本身。Node 类型声明包的版本独立于 Node.js 可执行文件的版本。
 

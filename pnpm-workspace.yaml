@@ -1,8 +1,5 @@
 verifyDepsBeforeRun: false
 allowBuilds:
-  esbuild: true
-  workerd@1.20261208.1: true
-minimumReleaseAgeExclude:
-  - '@types/node@26.6.6'
+  workerd@1.20261217.1: true
 patchedDependencies:
-  playwright-core@1.64.1: patches/playwright-core@1.64.1.patch
+  playwright-core@1.66.1: patches/playwright-core@1.66.1.patch

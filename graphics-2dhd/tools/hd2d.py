@@ -97,9 +97,6 @@ def kit(kind,c):
 maps.kit=kit
 stages.kit=kit
 arenas.kit=kit
-board.NAVY='312632'
-for k,(c,ids) in board.EVENTS.items():
-    board.EVENTS[k]=(tint(c,.84),ids)
 for key,c in {'park':'71914d','study':'7e935a','desert':'c69753','play':'414868','social':'617e64','acient':'83915b','business':'40475d','lost':'7f8064'}.items():
     districts.PALETTES[key]=(c,'ad926c','867361',green,rose)
 

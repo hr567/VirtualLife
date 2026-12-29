@@ -144,20 +144,20 @@ impl StyleLoading<'_> {
             art.generation += 1;
         }
         let mut needed = HashSet::new();
-        if !loader.failed
-            && pass != GraphicsStyle::Original
-            && (!scene.is_empty() || pass == GraphicsStyle::Hd)
-        {
+        if !loader.failed && pass != GraphicsStyle::Original {
             let mut images = HashSet::from(["font".to_string()]);
             let mut models = HashSet::new();
+            // Settings labels and slider markings are baked into the UI bitmap.
+            // A mixer model would cover them. Text-only panels also need just the font.
+            let has_stage = !matches!(scene.as_str(), "" | "main-options" | "options");
             if let Some(layout) = art.layouts.get(scene) {
                 if pass == GraphicsStyle::Diorama {
                     virtual_life_3d::resources(frame, layout, &mut images, &mut models);
                 }
-            } else if !scene.is_empty() {
+            } else if has_stage {
                 needed.insert(format!("map/{scene}"));
             }
-            if pass == GraphicsStyle::Hd {
+            if has_stage && pass == GraphicsStyle::Hd {
                 virtual_life_2dhd::resources(
                     frame,
                     art.layouts.get(scene).map(|item| item.as_ref()),

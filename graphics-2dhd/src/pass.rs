@@ -37,13 +37,12 @@ pub struct HdPass {
     targets: Targets,
     meshes: HashMap<String, Cached>,
     pixels: Option<(Arc<PixelImage>, w::Buffer)>,
-    portraits: HashMap<Box2, Arc<PixelImage>>,
     quad: w::Buffer,
     order: w::Buffer,
 }
 
 mod animation;
-pub use animation::*;
+use animation::*;
 
 impl HdPass {
     pub fn new(d: &w::Device) -> Self {
@@ -73,7 +72,6 @@ impl HdPass {
             targets: Targets::new(d, 1, 1, 1),
             meshes: HashMap::new(),
             pixels: None,
-            portraits: HashMap::new(),
             quad: gpu::buffer(d, bytemuck::cast_slice(&quad)),
             order: d.create_buffer_init(&w::util::BufferInitDescriptor {
                 label: Some("pixel cutouts"),
@@ -110,17 +108,7 @@ impl HdPass {
             .as_ref()
             .is_none_or(|(im, _)| !Arc::ptr_eq(im, image))
         {
-            self.portraits.clear();
             self.pixels = Some((image.clone(), gpu::buffer(d, &image.rgba)));
-        }
-        for layer in layers.iter_mut().filter(|l| l.name == "pixel-portrait") {
-            let portrait = self
-                .portraits
-                .entry(layer.source)
-                .or_insert_with(|| Arc::new(crop_portrait(image, layer.source)));
-            layer.image = Some(portrait.clone());
-            layer.source[0] = 0;
-            layer.source[1] = 0;
         }
         let pixels = &self.pixels.as_ref().unwrap().1;
         let page = f.camera.view.page;
@@ -278,34 +266,6 @@ impl HdPass {
                 batches.push((part.indices.clone(), first..end));
             }
         }
-        // The spinning cabinet can be opened on a live map. Its frame uses
-        // the same projection as the retained board and sits in front of it.
-        let mut bezel = Vec::new();
-        let reel_key = f.model_key("hd2d/reels");
-        let reel_model = art.models.get(&reel_key);
-        if board
-            && shot.model == "reels"
-            && stage.key != reel_key
-            && let Some(rim) = reel_model
-            && let Some(panel) = layers
-                .iter()
-                .find(|l| l.name == "spirit-panel" || l.group == "spirit-panel")
-        {
-            let [x, y, w, h] = panel.destination.map(|v| v as f32);
-            for part in &rim.parts {
-                let start = transforms.len() as u32 / 44;
-                for &matrix in &part.instances {
-                    append(
-                        &mut transforms,
-                        matrix,
-                        [x, y, w / 640., h / 480.],
-                        [0.; 4],
-                        10.,
-                    );
-                }
-                bezel.push((part.indices.clone(), start..transforms.len() as u32 / 44));
-            }
-        }
         let first = transforms.len() as u32 / 44;
         transforms.extend(cast);
         let end = transforms.len() as u32 / 44;
@@ -325,13 +285,6 @@ impl HdPass {
         self.meshes
             .entry(stage.key.clone())
             .or_insert_with(|| cache(model));
-        if !bezel.is_empty()
-            && let Some(rim) = reel_model
-        {
-            self.meshes
-                .entry(reel_key.clone())
-                .or_insert_with(|| cache(rim));
-        }
         let mesh = &self.meshes[&stage.key];
         for (step, (pipe, depth)) in [(&self.sun, &shadow), (&self.scene, &z)]
             .into_iter()
@@ -384,15 +337,6 @@ impl HdPass {
             pass.set_index_buffer(mesh.indices.slice(..), w::IndexFormat::Uint32);
             for (idx, range) in &batches {
                 pass.draw_indexed(idx.clone(), 0, range.clone());
-            }
-            if step == 1 && !bezel.is_empty() {
-                let rim = &self.meshes[&reel_key];
-                let binding = group(&rim.geometry);
-                pass.set_bind_group(0, &binding, &[]);
-                pass.set_index_buffer(rim.indices.slice(..), w::IndexFormat::Uint32);
-                for (idx, range) in &bezel {
-                    pass.draw_indexed(idx.clone(), 0, range.clone());
-                }
             }
             if first < end {
                 pass.set_bind_group(0, &actors, &[]);
@@ -448,21 +392,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn hud_crop_preserves_ink_and_transparency() {
-        let sheet = PixelImage {
-            width: 6,
-            height: 5,
-            indices: None,
-            rgba: (0..120).collect(),
-        };
-        let cut = crop_portrait(&sheet, [2, 1, 3, 2]);
-        assert_eq!((cut.width, cut.height), (3, 2));
-        assert_eq!(
-            cut.rgba,
-            [&sheet.rgba[32..44], &sheet.rgba[56..68]].concat()
-        );
-    }
     #[test]
     fn live_cels_use_visible_bounds_and_current_palette() {
         let mut colors = [[0u8; 4]; 256];

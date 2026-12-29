@@ -23,12 +23,26 @@ fn texel(p:vec2i,i:u32)->vec4f{
 }
 fn soft(p:vec2f,i:u32)->vec4f{
     let a=vec2i(floor(p));let t=fract(p);
-    let hi=vec2i(textureDimensions(source))-1;
-    let u=clamp(a,vec2i(0),hi);let v=clamp(a+1,vec2i(0),hi);
+    let src=draws[i].src;
+    let hi=src.xy+src.zw-1;
+    let u=clamp(a,src.xy,hi);let v=clamp(a+1,src.xy,hi);
     return mix(mix(texel(u,i),texel(vec2i(v.x,u.y),i),t.x),mix(texel(vec2i(u.x,v.y),i),texel(v,i),t.x),t.y);
 }
 fn associated(p:vec4f)->vec4f{return vec4f(p.rgb*p.a,p.a);}
 fn modEdge(x:f32,size:f32)->f32{return size*(1.-abs(fract(x/(2.*size))*2.-1.));}
+
+// pm0201 has no alpha channel. Mask the nameplate, tilted bar and round
+// seal in source coordinates so the original lettering and shading survive.
+fn signCoverage(p:vec2f)->f32{
+    let plate=abs(p-vec2f(531.,101.5))-vec2f(63.,30.5);
+    let seal=length(p-vec2f(591.,66.5))-18.5;
+    let q=p-vec2f(535.,40.5);
+    let axis=normalize(vec2f(1.,.176));
+    let local=vec2f(dot(q,axis),dot(q,vec2f(-axis.y,axis.x)));
+    let bar=length(max(abs(local)-vec2f(58.,9.),vec2f(0.)))-3.5;
+    let edge=min(max(plate.x,plate.y),min(seal,bar));
+    return 1.-smoothstep(-.45,.45,edge);
+}
 fn bitmap(i:u32,pt:vec2f)->vec4f{
     let f=draws[i].flags;let d=draws[i].dst;let src=draws[i].src;
     let pix=vec2i(floor(pt));
@@ -89,48 +103,11 @@ fn unscaled_layer(v:Vertex)->vec4f{
     let d=draws[i].dst;let src=draws[i].src;
     let pt=v.position.xy/f32(f.w)-vec2f(d.xy);
     let uv=pt/vec2f(d.zw);
-    let modern=draws[i].extent.z==1;
-    let hd=draws[i].extent.z==2;
-    let panel=draws[i].extent.w;
-    if hd && f.x==9 {
-        let line=fract((pt.x+.43*pt.y)*.024);
-        return vec4f(mix(vec3f(.028,.061,.118),vec3f(.09,.21,.32),1.-uv.y)+.012*step(.976,line),1.);
-    }
-    if hd && f.x==2 {
-        let edge=min(min(pt.x,pt.y),min(f32(d.z)-pt.x,f32(d.w)-pt.y));
-        let down=draws[i].options.z==2;
-        let lit=down||draws[i].options.z==1||col.g>col.b;
-        let accent=select(vec3f(.46,.67,.73),vec3f(.97,.75,.39),lit);
-        let main=mix(vec3f(.073,.17,.26),vec3f(.035,.075,.15),uv.y);
-        if edge<1. {return vec4f(accent,.97);}
-        if pt.x<3.5&&uv.y>.23&&uv.y<.77{return vec4f(accent,1.);}
-        let highlight=select(vec3f(.09,.17,.18),vec3f(.27,.15,.05),down);
-        return vec4f(main+select(vec3f(0.),highlight,lit),.96);
-    }
-    if hd && panel==5 {
-        let t=f32(draws[i].options.z)*.28;
-        let axis=(uv-.5)*vec2f(1.,1.13);
-        let u=floor((axis+vec2f(.055*sin(t),.031*cos(t)))*24.)+.5;
-        let p=abs(u);
-        if max(p.x,p.y)>9.||p.x+p.y>16.{discard;}
-        let pip=length(u)<2.||length(p-vec2f(5.))<1.8;
-        let color=select(vec3f(1.,.86,.62),vec3f(.09,.18,.28),pip);
-        return vec4f(select(color,vec3f(.68,.46,.23),u.y>7.),1.);
-    }
-    if modern && f.x==9 {
-        let grid=fract(vec2f(pt.x+pt.y,pt.x-pt.y)/48.);
-        let emboss=.032*(1.-smoothstep(.008,.046,min(grid.x,grid.y)));
-        let wash=1.-smoothstep(.03,.89,distance(uv,vec2f(.37,.19)));
-        return vec4f(mix(vec3f(.06,.105,.217),vec3f(.15,.32,.51),wash)+emboss,1.);
-    }
-    if modern && panel==1 {
-        let edge=min(min(pt.x,pt.y),min(f32(d.z)-pt.x,f32(d.w)-pt.y));
-        var body=mix(vec3f(.19,.36,.55),vec3f(.073,.139,.29),uv.y);
-        if edge<2. {body=vec3f(.33,.8,.87);}
-        if edge<.85 {body=vec3f(.96,.94,.8);}
-        return vec4f(body,1.);
-    }
     if f.x==10 {
+        if src.z<640 && draws[i].options.y==1 {
+            let p=vec2f(src.xy)+uv*vec2f(src.zw);
+            return vec4f(soft(p-.5,i).rgb,signCoverage(p));
+        }
         let tall=draws[i].options.z==1;
         var pos=(pt-vec2f(d.zw)*.5)*480./f32(d.w)+vec2f(320.,240.);
         if tall {
@@ -156,11 +133,6 @@ fn unscaled_layer(v:Vertex)->vec4f{
         let delta=abs(pt-vec2f(d.zw)*0.5)-vec2f(d.zw)*0.5+radius;
         let edge=length(max(delta,vec2f(0.)))+min(max(delta.x,delta.y),0.)-radius;
         if edge>0.{discard;}
-        if modern {
-            if edge> -1.65 {return vec4f(.54,.91,.96,1.);}
-            let shine=select(0.,.19,edge> -3. && uv.y<.45);
-            return vec4f(col.rgb*(1.34-.56*uv.y)+shine,1.);
-        }
         let border=select(vec3f(.43,.27,.14),vec3f(.97,.81,.50),edge< -0.55);
         if edge> -1.55{return vec4f(border,1.);}
         let shine=select(0.,.08,edge> -2.6);
@@ -183,26 +155,7 @@ fn unscaled_layer(v:Vertex)->vec4f{
         if dist.x+dist.y>1.{discard;}
         if dist.x+dist.y>.915{return select(vec4f(.43,.28,.18,1.),vec4f(.98,.86,.65,1.),dist.x+dist.y<.96);}
     }
-    let base=bitmap(i,pt);
-    if hd && panel==7 {
-        // These scrolls carry the original text in the same indexed BMP as
-        // the chrome. Keep bright neutral ink and the transparent corners.
-        let luma=dot(base.rgb,vec3f(.25,.62,.13));
-        let ink=smoothstep(.69,.91,min(base.r,min(base.g,base.b)));
-        let brass=smoothstep(.15,.46,base.r-base.b)*smoothstep(.24,.57,luma);
-        let paper=mix(vec3f(.018,.049,.105),vec3f(.09,.2,.29),luma);
-        let colour=mix(paper,vec3f(.31,.63,.71),brass);
-        return vec4f(mix(colour,vec3f(1.,.94,.82),ink),base.a);
-    }
-    if hd && (panel==3||panel==6){
-        let luma=dot(base.rgb,vec3f(.25,.62,.13));
-        let dark=mix(vec3f(.023,.044,.104),vec3f(.115,.28,.395),luma);
-        let bright=mix(vec3f(.41,.73,.77),vec3f(1.,.94,.81),luma);
-        let mapped=mix(dark,bright,smoothstep(.63,.92,luma));
-        return vec4f(mapped,base.a);
-    }
-    if hd{return base;}
-    if draws[i].options.y!=1 || f.z!=0 {return base;}
+    if draws[i].options.y!=1 || f.z!=0 {return bitmap(i,pt);}
     // Palette animation and colour-keyed sprites cannot use the offline HD
     // plates. Reconstruct after palette lookup. A sprite sheet's next frame
     // must never bleed into the current one, even when scaled down.

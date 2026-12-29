@@ -80,7 +80,7 @@ def kit(kind,c):
     if kind=='tile':
         return board.base()
     if kind.startswith('badge-'):
-        return board.icon(kind[6:])
+        return board.icon(kind[6:],c)
     if kind in ('garden','avenue','promenade','sedan','rock'):
         return districts.feature(kind,c)
     m=Mesh()
@@ -300,8 +300,8 @@ def scene(name):
         x=data['chipOrigin']['x']+w*i//2-i//2
         y=data['chipOrigin']['y']+h*j//2
         centers[i-1,j-1]=(x/4,y/4)
-        for kind in ('tile','badge-'+board.ICONS[chip['eventId']]):
-            put(kind,x/4,y/4,w/4,25,'f8eac3',h/(4*TILT))
+        put('tile',x/4,y/4,w/4,25,'f8eac3',h/(4*TILT))
+        put('badge-'+board.ICONS[chip['eventId']],x/4,y/4,w/4,25,board.PALETTES[name],h/(4*TILT))
     districts.district(name,data,put,occupied.copy(),centers)
 
 

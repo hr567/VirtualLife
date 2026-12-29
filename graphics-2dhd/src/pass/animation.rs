@@ -65,25 +65,6 @@ pub(super) fn billboard(person: &str, dir: u32, frame: u32) -> Option<[f32; 4]> 
     let n = unit * 16 + frame % 16;
     Some([(n % 60 * 64) as f32, (2784 + n / 60 * 64) as f32, 64., 64.])
 }
-pub fn portrait(id: &str) -> Option<Box2> {
-    let [x, y, _, _] = billboard(id, 0, 60)?;
-    Some([x as i32 + 6, y as i32, 27, 27])
-}
-// The world reads a storage buffer. The UI uses sampled textures, so passing
-// the atlas through as a HUD sprite would allocate a second 60 MiB GPU copy.
-pub(super) fn crop_portrait(sheet: &PixelImage, [x, y, w, h]: Box2) -> PixelImage {
-    let mut rgba = Vec::with_capacity((w * h * 4) as usize);
-    for row in y..y + h {
-        let first = (row as usize * sheet.width as usize + x as usize) * 4;
-        rgba.extend_from_slice(&sheet.rgba[first..first + w as usize * 4]);
-    }
-    PixelImage {
-        width: w as u32,
-        height: h as u32,
-        rgba,
-        indices: None,
-    }
-}
 pub(super) fn append(
     data: &mut Vec<f32>,
     transform: Mat4,

@@ -8,19 +8,16 @@ pub fn resources(
 ) {
     let scene = &frame.camera.scene;
     images.extend(frame.layers.iter().filter_map(|d| d.plate(layout)));
-    if frame.camera.view.page == viewport::Page::Map {
-        models.insert(frame.model_key("toolbar"));
-        if scene == "spiritSlots"
-            && let Some((name, _, _)) = frame.layers.iter().find_map(|d| d.board_tile())
-        {
-            models.insert(frame.model_key(name));
-        }
+    if frame.camera.view.page == viewport::Page::Map
+        && scene == "spiritSlots"
+        && let Some((name, _, _)) = frame.layers.iter().find_map(|d| d.board_tile())
+    {
+        models.insert(frame.model_key(name));
+    } else if let Some(model) = layout.model.as_deref() {
+        models.insert(frame.model_key(model));
     }
     if scene == "menu" {
         models.insert(frame.model_key("m27"));
-    }
-    if let Some(model) = layout.model.as_deref() {
-        models.insert(frame.model_key(model));
     }
     models.extend(
         frame

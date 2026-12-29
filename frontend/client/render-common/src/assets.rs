@@ -5,6 +5,18 @@ impl Layer {
         let Some(im) = self.image.as_ref() else {
             return None;
         };
+        // UI bitmaps include button strips, icons and text baked into their
+        // backgrounds. Their colours come from the active palette, which a
+        // precomputed RGB plate cannot reproduce.
+        if matches!(
+            self.role,
+            Role::Control(_) | Role::Hud | Role::Status | Role::Panel | Role::Sprite
+        ) || (self.role == Role::Backdrop
+            && !layout.id.starts_with("battle-")
+            && layout.id != "final")
+        {
+            return None;
+        }
         if self.repeat
             || self.key.is_some()
             || self.live_palette
@@ -197,7 +209,8 @@ mod tests {
 
     #[test]
     fn keyed_and_tiled_sprites_keep_original_alpha_and_repeat() {
-        let mut sprite = layer("install/bmp/pm0201.bmp");
+        let mut sprite = layer("install/bmp/bg228.bmp");
+        sprite.role = Role::Event;
         let layout = Layout::default();
         assert!(sprite.plate(&layout).is_some());
         sprite.key = Some(0);
@@ -224,6 +237,9 @@ mod tests {
             source: "install/bmp/bg228.bmp".into(),
             ..Default::default()
         };
-        assert_eq!(card.plate(&layout), layer(&layout.source).plate(&layout));
+        let mut scene = layer(&layout.source);
+        scene.role = Role::Event;
+        assert!(card.plate(&layout).is_some());
+        assert_eq!(card.plate(&layout), scene.plate(&layout));
     }
 }

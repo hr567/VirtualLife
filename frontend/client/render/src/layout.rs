@@ -30,27 +30,15 @@ fn cover(src: Box2, dst: Box2) -> Area {
         dst: [x + (w - dw) / 2, y + (h - dh) / 2, dw, dh],
     }
 }
-fn panel(out: &mut Vec<Layer>, b: Box2, style: GraphicsStyle) {
-    let [x, y, w, h] = b;
-    let (edge, body) = match style {
-        GraphicsStyle::Original => ([241, 183, 87, 255], [69, 32, 20, 251]),
-        GraphicsStyle::Hd => ([246, 198, 117, 255], [22, 45, 65, 248]),
-        GraphicsStyle::Diorama => ([236, 174, 102, 255], [46, 42, 72, 248]),
-    };
+// Every mode uses the same frame, shadow and surround as the original UI.
+fn panel(out: &mut Vec<Layer>, [x, y, w, h]: Box2) {
     out.push(Layer::fill([x + 2, y + 3, w, h], [9, 11, 24, 96]));
-    if style == GraphicsStyle::Diorama {
-        out.push(Layer {
-            role: Role::Panel,
-            ..Layer::fill(b, [31, 54, 91, 255])
-        });
-        return;
-    }
-    out.push(Layer::fill(b, edge));
-    out.push(Layer::fill([x + 1, y + 1, w - 2, h - 2], body));
+    out.push(Layer::fill([x, y, w, h], [241, 183, 87, 255]));
+    out.push(Layer::fill([x + 1, y + 1, w - 2, h - 2], [69, 32, 20, 251]));
 }
-fn frame(out: &mut Vec<Layer>, a: Area, style: GraphicsStyle, pad: i32) {
+fn frame(out: &mut Vec<Layer>, a: Area, pad: i32) {
     let [x, y, w, h] = a.dst;
-    panel(out, [x - pad, y - pad, w + 2 * pad, h + 2 * pad], style);
+    panel(out, [x - pad, y - pad, w + 2 * pad, h + 2 * pad]);
 }
 fn name(d: &Layer) -> &str {
     if d.group.is_empty() {
@@ -65,22 +53,11 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>, selected: GraphicsSty
     let [x, y, w, h] = v.safe;
     let [width, height] = v.size;
     let full = [0, 0, width, height];
-    let style = if selected == GraphicsStyle::Hd && f.style != GraphicsStyle::Original
-        || selected == GraphicsStyle::Diorama && f.style == selected
-    {
-        selected
-    } else {
-        GraphicsStyle::Original
-    };
+    let enhanced = selected != GraphicsStyle::Original && f.style == selected;
     let mut out = Vec::with_capacity(layers.len() + 20);
     let mut backdrop = Layer {
         role: Role::Surround,
-        color: match style {
-            GraphicsStyle::Original => [75, 46, 32, 255],
-            GraphicsStyle::Hd => [24, 57, 78, 255],
-            GraphicsStyle::Diorama => [50, 43, 77, 255],
-        },
-        ..Layer::fill(full, [255; 4])
+        ..Layer::fill(full, [75, 46, 32, 255])
     };
     if let Some(image) = layers.iter().find(|d| {
         d.image.is_some()
@@ -139,17 +116,32 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>, selected: GraphicsSty
                     scenery.destination = v.safe;
                     scenery.clip = full;
                     out.push(scenery);
-                    if v.portrait() && style == GraphicsStyle::Original {
-                        let title = Area::fit(
-                            [463, 20, 149, 110],
-                            [
-                                x + w / 2 - 101,
-                                y + 7,
-                                202,
-                                (parts[0].dst[1] - y - 44).max(1),
-                            ],
-                        );
-                        frame(&mut out, title, style, 3);
+                    let above = [
+                        x + w / 2 - 101,
+                        y + 7,
+                        202,
+                        (parts[0].dst[1] - y - 44).max(1),
+                    ];
+                    if enhanced {
+                        // The stage covers the street. Place just its original sign
+                        // over the new scenery, keeping the indexed artwork intact.
+                        let sign = [467, 17, 144, 116];
+                        let bounds = if v.portrait() {
+                            above
+                        } else {
+                            v.base.project(sign)
+                        };
+                        let dst = Area::fit(sign, bounds).dst;
+                        out.push(Layer {
+                            role: Role::MenuArt,
+                            source: sign,
+                            destination: dst,
+                            clip: dst,
+                            ..d.clone()
+                        });
+                    } else if v.portrait() {
+                        let title = Area::fit([463, 20, 149, 110], above);
+                        frame(&mut out, title, 3);
                         place(&mut out, d, title, true);
                     }
                 } else if id == "menu-background" {
@@ -165,7 +157,7 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>, selected: GraphicsSty
                         let [ax, ay, aw, _] = parts[0].dst;
                         let bottom = parts[3].dst[1] + parts[3].dst[3];
                         let top = ay - 20;
-                        panel(&mut out, [ax - 9, top, aw + 18, bottom - top + 20], style);
+                        panel(&mut out, [ax - 9, top, aw + 18, bottom - top + 20]);
                         menu = true;
                     }
                     let i = id
@@ -180,7 +172,7 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>, selected: GraphicsSty
             Page::Profile => {
                 if id == "profile-background" && (background || d.role == Role::Fill) {
                     for a in &parts[..3] {
-                        frame(&mut out, *a, style, 2);
+                        frame(&mut out, *a, 2);
                         place(&mut out, d, *a, true);
                     }
                 } else if id.starts_with("profile-") || id == "profile-background" {
@@ -202,7 +194,7 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>, selected: GraphicsSty
             Page::Inventory | Page::Status | Page::Saves | Page::Counter => {
                 if dw >= 635 && dh >= 460 && (id.contains("background") || d.key.is_none()) {
                     for a in parts {
-                        frame(&mut out, *a, style, 1);
+                        frame(&mut out, *a, 1);
                         place(&mut out, d, *a, true);
                     }
                 } else if id.contains("confirm") || id.starts_with("notice") {
@@ -251,11 +243,11 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>, selected: GraphicsSty
                 ) && !hud
                 {
                     let [_, fy, fw, fh] = world.dst;
-                    panel(&mut out, [x, y, w, fy - y], style);
+                    panel(&mut out, [x, y, w, fy - y]);
                     if tall {
-                        panel(&mut out, [x, fy + fh, w, y + h - fy - fh], style);
+                        panel(&mut out, [x, fy + fh, w, y + h - fy - fh]);
                     } else {
-                        panel(&mut out, [x + fw, fy, w - fw, fh], style);
+                        panel(&mut out, [x + fw, fy, w - fw, fh]);
                     }
                     hud = true;
                 }
@@ -295,7 +287,7 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>, selected: GraphicsSty
             }
             Page::Overview => {
                 if id == "overview-back" {
-                    frame(&mut out, parts[0], style, 1);
+                    frame(&mut out, parts[0], 1);
                     place(&mut out, d, parts[0], false);
                 } else if id == "overview-player" || id.starts_with("overview-spirit-") {
                     let src = d.destination;
@@ -320,25 +312,14 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>, selected: GraphicsSty
                 }
             }
             Page::Arcade => {
-                let modern = style != GraphicsStyle::Original;
-                if modern && id == "fire-bottom" {
-                    continue;
-                }
-                if background || (modern && d.role == Role::Backdrop && dw >= 600) {
-                    // The score and title are painted onto the original backdrop.
-                    let start = if modern && f.camera.scene == "fire" {
-                        3
-                    } else if modern {
-                        2
-                    } else {
-                        1
-                    };
-                    for a in &parts[start..] {
+                if background {
+                    // Score, instructions and title are printed on the same bitmap.
+                    for a in &parts[1..] {
                         place(&mut out, d, *a, true);
                     }
                 } else {
                     if !arena {
-                        frame(&mut out, parts[0], style, 3);
+                        frame(&mut out, parts[0], 3);
                         arena = true;
                     }
                     let a = if t >= 414
@@ -353,13 +334,13 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>, selected: GraphicsSty
                         parts[0]
                     };
                     // The old lower strip hid the entering silhouette below the stage.
-                    place(&mut out, d, a, modern && id == "fire-actor");
+                    place(&mut out, d, a, enhanced && id == "fire-actor");
                 }
             }
             Page::Story => {
                 if !story {
                     for a in &parts[..2] {
-                        frame(&mut out, *a, style, 4);
+                        frame(&mut out, *a, 4);
                     }
                     story = true;
                 }
@@ -387,9 +368,13 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>, selected: GraphicsSty
                 place(&mut out, d, a, true);
             }
             Page::Summary if v.portrait() => {
-                if background || (style == GraphicsStyle::Hd && d.role == Role::Summary) {
+                if background || (enhanced && d.role == Role::Summary) {
                     place(&mut out, d, parts[0], true);
-                    frame(&mut out, parts[1], style, 2);
+                    frame(&mut out, parts[1], 2);
+                    if d.role == Role::Summary {
+                        let column = Area::fit([86, 10, 290, 445], parts[1].dst);
+                        place(&mut out, &scroll_background(d), column, true);
+                    }
                 } else if l >= 380 {
                     place(&mut out, d, parts[0], false);
                 } else {
@@ -402,20 +387,24 @@ pub(super) fn arrange(f: &RenderFrame, layers: Vec<Layer>, selected: GraphicsSty
                 }
             }
             Page::Summary
-                if style == GraphicsStyle::Hd
-                    && !background
-                    && d.role != Role::Summary
-                    && l < 380
-                    && dw < 600 =>
+                if enhanced && selected == GraphicsStyle::Hd && d.role == Role::Summary =>
             {
-                // The scrolling copy originally occupied x=100..356. Keep its
-                // line spacing, timing and clip together inside the left pane.
-                let mut column = v.base;
-                column.src[0] += 81;
-                place(&mut out, d, column, false);
+                place(&mut out, d, v.base, false);
+                let column = [0, 0, 370, 480];
+                let area = Area::fit(column, v.base.project(column));
+                place(&mut out, &scroll_background(d), area, true);
             }
             _ => place(&mut out, d, v.base, false),
         }
     }
     out
+}
+
+// Only the illustration is replaced by the 2DHD stage. Keep the native
+// backing and palette under the scroll, in the same coordinates as its text.
+fn scroll_background(d: &Layer) -> Layer {
+    Layer {
+        role: Role::Sprite,
+        ..d.clone()
+    }
 }

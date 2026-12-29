@@ -92,11 +92,6 @@ impl WorldPass {
                 }
             }
             let board = !draws.is_empty() && layers.iter().any(|l| l.role == Role::Terrain);
-            let portrait = layers
-                .iter()
-                .find(|l| l.name == "map-player")
-                .and_then(Layer::actor)
-                .map(|s| f.model_key(s));
             let arcade = !draws.is_empty() && f.camera.view.page == viewport::Page::Arcade;
             let mut kept = 0;
             layers.retain(|layer| {
@@ -125,88 +120,8 @@ impl WorldPass {
                 }
             });
             if board && f.camera.view.page == viewport::Page::Map {
-                // The board, portrait and each HUD icon share the depth and colour
-                // targets but occupy disjoint scissors. Composite at the old layer
-                // positions so popups and tooltips still cover the controls.
-                if f.camera.scene == "spiritSlots"
-                    && let Some(panel) = layers.iter().find(|d| d.name == "spirit-panel")
-                    && art.models.contains_key(&f.model_key("reels"))
-                {
-                    let [x, y, w, h] = panel.destination.map(|v| v as f32);
-                    draws.push(Draw {
-                        key: f.model_key("reels"),
-                        placement: [x, y, w / 640., h / 480.],
-                        yaw: 0.,
-                        pose: 0,
-                        actor: true,
-                        slot: None,
-                        scissor: None,
-                    });
-                }
                 for draw in &mut draws {
                     draw.scissor = Some(clip);
-                }
-                for l in layers.iter_mut() {
-                    let slot = match l.name.as_str() {
-                        "hud-0" => Some(0),
-                        "hud-1" => Some(1),
-                        "hud-2" => Some(2),
-                        "hud-3" => Some(3),
-                        "dice-cannon" => Some(4),
-                        "hud-help" => Some(5),
-                        "portrait" => None,
-                        _ => continue,
-                    };
-                    let [x, y, width, height] = l.destination.map(|v| v as f32);
-                    let [cx, cy] = [x + width * 0.5, y + height * 0.5];
-                    let (key, placement, yaw) = if let Some(n) = slot {
-                        let mut size = if n < 4 {
-                            (width / 97.).min(height / 61.)
-                        } else {
-                            width.min(height) / 90.
-                        };
-                        let yaw = if n == 4 {
-                            (l.frame as f32 * 0.22).sin() * 0.23
-                        } else {
-                            0.
-                        };
-                        if n != 4 && l.frame == 2 {
-                            size *= 0.9;
-                        }
-                        let offset = n as f32 * 120. * size;
-                        (
-                            f.model_key("toolbar"),
-                            [
-                                cx - offset * yaw.cos(),
-                                cy + offset * yaw.sin() * 0.56,
-                                size,
-                                size,
-                            ],
-                            yaw,
-                        )
-                    } else if let Some(key) = &portrait {
-                        let size = (width / 68.).min(height / 69.);
-                        (key.clone(), [cx, cy + size * 55., size, size], -0.18)
-                    } else {
-                        continue;
-                    };
-                    if !art.models.contains_key(&key) {
-                        continue;
-                    }
-                    draws.push(Draw {
-                        key,
-                        slot,
-                        placement,
-                        yaw,
-                        pose: 0,
-                        actor: true,
-                        scissor: Some(l.clip),
-                    });
-                    *l = Layer {
-                        role: Role::World,
-                        clip: l.clip,
-                        ..Layer::fill([0, 0, w, h], [255; 4])
-                    };
                 }
             }
         }

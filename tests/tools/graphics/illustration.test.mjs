@@ -170,6 +170,40 @@ test('diorama models cover every scene and keep the original map anchors in both
   }
 });
 
+test('both map styles preserve the original game-square orientation, scale and palette in both LODs',async()=>{
+  // The original game icon (manual 5-5) has dark blocks in three corners
+  // and a smaller cross at the upper right. All eight maps use this tile.
+  for(const folder of ['graphics-2dhd/assets/stages','graphics-3d/assets/exported']){
+    for(const {id} of scenes().filter(s=>s.cells)) for(const suffix of ['','.mobile']){
+      const path=folder+'/'+id+suffix+'.glb';
+      const file=await readFile(path), doc=gltf(file);
+      const mesh=doc.meshes.find(m=>m.name==='badge-game');
+      const {POSITION,COLOR_0}=mesh.primitives[0].attributes;
+      const pos=doc.accessors[POSITION], color=doc.accessors[COLOR_0];
+      const address=(accessor,i,size)=>{
+        const view=doc.bufferViews[accessor.bufferView];
+        return 28+file.readUInt32LE(12)+(view.byteOffset??0)+(accessor.byteOffset??0)+i*(view.byteStride??size);
+      };
+      assert.equal(color.componentType,5123); // Normalized linear RGB16 from Blender.
+      const corners=new Set(), palette=new Set();
+      for(let i=0;i<pos.count;i++){
+        const offset=address(pos,i,12);
+        if(file.readFloatLE(offset+4)<4)continue; // Skip the diamond below the relief.
+        const x=file.readFloatLE(offset), z=file.readFloatLE(offset+8);
+        const across=(x+z)*Math.SQRT1_2, down=(z-x)*Math.SQRT1_2;
+        assert.ok(Math.max(Math.abs(across),Math.abs(down))<=30,path);
+        if(Math.min(Math.abs(across),Math.abs(down))>26)
+          corners.add([Math.sign(across),Math.sign(down)].join(','));
+        const rgb=[0,2,4].map(c=>file.readUInt16LE(address(color,i,8)+c)/65535);
+        palette.add(Buffer.from(rgb.map(v=>Math.round(255*(1.055*v**(1/2.4)-.055)))).toString('hex'));
+      }
+      assert.deepEqual(corners,new Set(['-1,-1','-1,1','1,1']),path);
+      assert.equal(palette.size,4,path);
+      assert.ok(palette.has(({park:'ff9cde',study:'ce9cff'})[id]??'c69cff'),path);
+    }
+  }
+});
+
 test('the browser adapter verifies style objects and only decodes approved formats',async()=>{
   const source=await readFile('frontend/src/platform.js','utf8');
   const start=source.indexOf('async styleAsset(');

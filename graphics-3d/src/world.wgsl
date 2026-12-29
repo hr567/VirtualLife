@@ -102,6 +102,12 @@ fn visibility(coord:vec3f,n:f32)->f32{
     }
     let halo=select(0.,.18,v.kind==6u&&pigment.r>.74);
     let occlusion=mix(vec3f(.67,.73,.86),vec3f(1.),lit);
+    // Flat enamel tops use the board's sRGB ink under direct light. Retain
+    // cast shadows here and the full material lighting on sides and bevels.
+    if v.kind==9u && n.y>.999 {
+        let ink=select(v.color.rgb*12.92,1.055*pow(v.color.rgb,vec3f(1./2.4))-.055,v.color.rgb>vec3f(.0031308));
+        return vec4f(ink*occlusion,1.);
+    }
     let rgb=pigment*shade*occlusion+halo;
     let bounce=vec3f(.087,.049,.033)*smoothstep(.05,.85,-n.y)
         +mix(vec3f(.021,.039,.073),vec3f(.25,.19,.11),lit)*rim;

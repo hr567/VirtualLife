@@ -78,8 +78,9 @@ def finish_project():
 
 
 class Mesh:
-    def __init__(self):
+    def __init__(self, *, cap_gain=1.025):
         self.points, self.faces, self.uvs, self.colors, self.smooth, self.groups = [], [], [], [], [], {}
+        self.cap_gain = cap_gain
         self.bone = 'Body'
         self.surface = 'porcelain'
 
@@ -94,7 +95,7 @@ class Mesh:
         # Paint soft occlusion under each form. A discrete ramp keeps both
         # LODs consistent without baking lighting in camera space.
         for j in range(len(rows)):
-            gain = (.89,.97,1.,1.025)[round(3*j/(len(rows)-1))]
+            gain = (.89,.97,1.,self.cap_gain)[round(3*j/(len(rows)-1))]
             self.colors.extend([tuple(min(1,c*gain) for c in rgb[:3])+(1,)]*n)
         self.groups.setdefault(self.bone,[]).extend(range(start,start+count))
         for j in range(len(rows)-1):

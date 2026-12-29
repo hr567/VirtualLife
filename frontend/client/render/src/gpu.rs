@@ -290,7 +290,7 @@ impl Renderer {
                 let id = self.cache(d, q, image);
                 let kind = match layer.role {
                     Role::Fill => 1,
-                    Role::Panel => 2,
+                    Role::Panel if original || layer.image.is_none() => 2,
                     Role::World => 3,
                     Role::Shadow => 4,
                     Role::Light => 5,
@@ -302,34 +302,7 @@ impl Renderer {
                     _ if layer.refined => 7,
                     _ => 0,
                 };
-                let modern =
-                    f.style == GraphicsStyle::Diorama && art.selected == GraphicsStyle::Diorama;
-                let label = if layer.group.is_empty() {
-                    layer.name.as_str()
-                } else {
-                    layer.group.as_str()
-                };
-                let panel = match label {
-                    "pixel-portrait" if hd => 4,
-                    "dice-cannon" if hd => 5,
-                    "hud-help" if hd => 6,
-                    "spirit-description" | "spirit-die-help" if hd => 7,
-                    _ if hd && (label.ends_with("-goal") || label.ends_with("-help")) => 6,
-                    _ if hd
-                        && (label.contains("background")
-                            || label.contains("panel")
-                            || label.contains("button")
-                            || matches!(
-                                layer.role,
-                                Role::Control(_) | Role::Hud | Role::Status | Role::Backdrop
-                            )) =>
-                    {
-                        3
-                    }
-                    "pm06a012" | "pm06a010" | "hud-faceback" => 1,
-                    _ => 0,
-                };
-                commands.extend([w, h, if hd { 2 } else { i32::from(modern) }, panel]);
+                commands.extend([w, h, 0, 0]);
                 commands.extend(layer.destination);
                 commands.extend(layer.clip);
                 commands.extend(layer.source);

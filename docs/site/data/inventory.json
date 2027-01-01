@@ -1,0 +1,3914 @@
+[
+  {
+    "id": "m27",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男学生",
+    "description": "幼儿和小学阶段",
+    "source": "cd/data/charani/m27/m27w1a.flc",
+    "reference": "reference/m27.webp"
+  },
+  {
+    "id": "w27",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女学生",
+    "description": "幼儿和小学阶段",
+    "source": "cd/data/charani/w27/w27w1a.flc",
+    "reference": "reference/w27.webp"
+  },
+  {
+    "id": "mos15",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "莽撞狂魔",
+    "description": "招式 · 双峰贯耳。同时在拳击小游戏中出场。",
+    "source": "cd/data/n222/mflc/mos15a.flc",
+    "reference": "reference/mos15.webp"
+  },
+  {
+    "id": "night",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "阿修罗王",
+    "description": "在最终之战中迎战主角。",
+    "source": "cd/data/endfight/xma01.flc",
+    "reference": "reference/night.webp"
+  },
+  {
+    "id": "1dl",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "大力神 · 1",
+    "description": "大力神可以帮你战无不胜，攻无不克，在他附身的十五回合内，你在所有战斗中，他都会帮你痛打怪兽。",
+    "source": "cd/data/spirit/1dl3a.flc",
+    "reference": "reference/1dl.webp"
+  },
+  {
+    "id": "wheel",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "摩天轮",
+    "description": "游乐园 · 1 处主要地标",
+    "source": "maps.py#wheel",
+    "reference": "reference/wheel.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "chapel",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "双塔教堂",
+    "description": "社会 · 1 处主要地标",
+    "source": "maps.py#chapel",
+    "reference": "reference/chapel.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "vad02",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "亮银甲",
+    "description": "战斗时，能将怪兽攻击等待时间延长2秒的精致盔甲，这样上乘的货色，也只不过5000块钱，有了它，您就别计较经验值下降20%啦！",
+    "source": "install/q/vad02.bmp",
+    "reference": "reference/vad02.webp"
+  },
+  {
+    "id": "m01",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男医生",
+    "description": "职业造型 · 医生",
+    "source": "cd/data/charani/m01/m01w1a.flc",
+    "reference": "reference/m01.webp"
+  },
+  {
+    "id": "m02",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男教师",
+    "description": "职业造型 · 教师",
+    "source": "cd/data/charani/m02/m02w1a.flc",
+    "reference": "reference/m02.webp"
+  },
+  {
+    "id": "m03",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男研究生",
+    "description": "职业造型 · 研究生",
+    "source": "cd/data/charani/m03/m03w1a.flc",
+    "reference": "reference/m03.webp"
+  },
+  {
+    "id": "m04",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男作家",
+    "description": "职业造型 · 作家",
+    "source": "cd/data/charani/m04/m04w1a.flc",
+    "reference": "reference/m04.webp"
+  },
+  {
+    "id": "m05",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男士兵",
+    "description": "职业造型 · 士兵",
+    "source": "cd/data/charani/m05/m05w1a.flc",
+    "reference": "reference/m05.webp"
+  },
+  {
+    "id": "m06",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男警察",
+    "description": "职业造型 · 警察",
+    "source": "cd/data/charani/m06/m06w1a.flc",
+    "reference": "reference/m06.webp"
+  },
+  {
+    "id": "m07",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男间谍",
+    "description": "职业造型 · 间谍",
+    "source": "cd/data/charani/m07/m07w1a.flc",
+    "reference": "reference/m07.webp"
+  },
+  {
+    "id": "m08",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男公务员",
+    "description": "职业造型 · 公务员",
+    "source": "cd/data/charani/m08/m08w1a.flc",
+    "reference": "reference/m08.webp"
+  },
+  {
+    "id": "m09",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男职员",
+    "description": "职业造型 · 职员",
+    "source": "cd/data/charani/m09/m09w1a.flc",
+    "reference": "reference/m09.webp"
+  },
+  {
+    "id": "m10",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男牧师",
+    "description": "职业造型 · 牧师",
+    "source": "cd/data/charani/m10/m10w1a.flc",
+    "reference": "reference/m10.webp"
+  },
+  {
+    "id": "m11",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男运动员",
+    "description": "职业造型 · 运动员",
+    "source": "cd/data/charani/m11/m11w1a.flc",
+    "reference": "reference/m11.webp"
+  },
+  {
+    "id": "m12",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男演员",
+    "description": "职业造型 · 演员",
+    "source": "cd/data/charani/m12/m12w1a.flc",
+    "reference": "reference/m12.webp"
+  },
+  {
+    "id": "m13",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男美术人员",
+    "description": "职业造型 · 美术人员",
+    "source": "cd/data/charani/m13/m13w1a.flc",
+    "reference": "reference/m13.webp"
+  },
+  {
+    "id": "m14",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男模特",
+    "description": "职业造型 · 模特",
+    "source": "cd/data/charani/m14/m14w1a.flc",
+    "reference": "reference/m14.webp"
+  },
+  {
+    "id": "m15",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男歌手",
+    "description": "职业造型 · 歌手",
+    "source": "cd/data/charani/m15/m15w1a.flc",
+    "reference": "reference/m15.webp"
+  },
+  {
+    "id": "m16",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男旅行家",
+    "description": "职业造型 · 旅行家",
+    "source": "cd/data/charani/m16/m16w1a.flc",
+    "reference": "reference/m16.webp"
+  },
+  {
+    "id": "m17",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男流氓",
+    "description": "职业造型 · 流氓",
+    "source": "cd/data/charani/m17/m17w1a.flc",
+    "reference": "reference/m17.webp"
+  },
+  {
+    "id": "m18",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男律师",
+    "description": "职业造型 · 律师",
+    "source": "cd/data/charani/m18/m18w1a.flc",
+    "reference": "reference/m18.webp"
+  },
+  {
+    "id": "m19",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男记者",
+    "description": "职业造型 · 记者",
+    "source": "cd/data/charani/m19/m19w1a.flc",
+    "reference": "reference/m19.webp"
+  },
+  {
+    "id": "m20",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男公司董事长",
+    "description": "职业造型 · 公司董事长",
+    "source": "cd/data/charani/m20/m20w1a.flc",
+    "reference": "reference/m20.webp"
+  },
+  {
+    "id": "m21",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男银行总裁",
+    "description": "职业造型 · 银行总裁",
+    "source": "cd/data/charani/m21/m21w1a.flc",
+    "reference": "reference/m21.webp"
+  },
+  {
+    "id": "m22",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男超人",
+    "description": "职业造型 · 超人",
+    "source": "cd/data/charani/m22/m22w1a.flc",
+    "reference": "reference/m22.webp"
+  },
+  {
+    "id": "m23",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男勇士",
+    "description": "职业造型 · 勇士",
+    "source": "cd/data/charani/m23/m23w1a.flc",
+    "reference": "reference/m23.webp"
+  },
+  {
+    "id": "m24",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男程序员",
+    "description": "职业造型 · 程序员",
+    "source": "cd/data/charani/m24/m24w1a.flc",
+    "reference": "reference/m24.webp"
+  },
+  {
+    "id": "m25",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男囚犯",
+    "description": "职业造型 · 囚犯",
+    "source": "cd/data/charani/m25/m25w1a.flc",
+    "reference": "reference/m25.webp"
+  },
+  {
+    "id": "m26",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男无业",
+    "description": "无业阶段",
+    "source": "cd/data/charani/m26/m26w1a.flc",
+    "reference": "reference/m26.webp"
+  },
+  {
+    "id": "m28",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男中学生",
+    "description": "初中和高中阶段",
+    "source": "cd/data/charani/m28/m28w1a.flc",
+    "reference": "reference/m28.webp"
+  },
+  {
+    "id": "m29",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "男大学生",
+    "description": "大学阶段",
+    "source": "cd/data/charani/m29/m29w1a.flc",
+    "reference": "reference/m29.webp"
+  },
+  {
+    "id": "w01",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女医生",
+    "description": "职业造型 · 医生",
+    "source": "cd/data/charani/w01/w01w1a.flc",
+    "reference": "reference/w01.webp"
+  },
+  {
+    "id": "w02",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女教师",
+    "description": "职业造型 · 教师",
+    "source": "cd/data/charani/w02/w02w1a.flc",
+    "reference": "reference/w02.webp"
+  },
+  {
+    "id": "w03",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女研究生",
+    "description": "职业造型 · 研究生",
+    "source": "cd/data/charani/w03/w03w1a.flc",
+    "reference": "reference/w03.webp"
+  },
+  {
+    "id": "w04",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女作家",
+    "description": "职业造型 · 作家",
+    "source": "cd/data/charani/w04/w04w1a.flc",
+    "reference": "reference/w04.webp"
+  },
+  {
+    "id": "w05",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女士兵",
+    "description": "职业造型 · 士兵",
+    "source": "cd/data/charani/w05/w05w1a.flc",
+    "reference": "reference/w05.webp"
+  },
+  {
+    "id": "w06",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女警察",
+    "description": "职业造型 · 警察",
+    "source": "cd/data/charani/w06/w06w1a.flc",
+    "reference": "reference/w06.webp"
+  },
+  {
+    "id": "w07",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女间谍",
+    "description": "职业造型 · 间谍",
+    "source": "cd/data/charani/w07/w07w1a.flc",
+    "reference": "reference/w07.webp"
+  },
+  {
+    "id": "w08",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女公务员",
+    "description": "职业造型 · 公务员",
+    "source": "cd/data/charani/w08/w08w1a.flc",
+    "reference": "reference/w08.webp"
+  },
+  {
+    "id": "w09",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女职员",
+    "description": "职业造型 · 职员",
+    "source": "cd/data/charani/w09/w09w1a.flc",
+    "reference": "reference/w09.webp"
+  },
+  {
+    "id": "w10",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女牧师",
+    "description": "职业造型 · 牧师",
+    "source": "cd/data/charani/w10/w10w1a.flc",
+    "reference": "reference/w10.webp"
+  },
+  {
+    "id": "w11",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女运动员",
+    "description": "职业造型 · 运动员",
+    "source": "cd/data/charani/w11/w11w1a.flc",
+    "reference": "reference/w11.webp"
+  },
+  {
+    "id": "w12",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女演员",
+    "description": "职业造型 · 演员",
+    "source": "cd/data/charani/w12/w12w1a.flc",
+    "reference": "reference/w12.webp"
+  },
+  {
+    "id": "w13",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女美术人员",
+    "description": "职业造型 · 美术人员",
+    "source": "cd/data/charani/w13/w13w1a.flc",
+    "reference": "reference/w13.webp"
+  },
+  {
+    "id": "w14",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女模特",
+    "description": "职业造型 · 模特",
+    "source": "cd/data/charani/w14/w14w1a.flc",
+    "reference": "reference/w14.webp"
+  },
+  {
+    "id": "w15",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女歌手",
+    "description": "职业造型 · 歌手",
+    "source": "cd/data/charani/w15/w15w1a.flc",
+    "reference": "reference/w15.webp"
+  },
+  {
+    "id": "w16",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女旅行家",
+    "description": "职业造型 · 旅行家",
+    "source": "cd/data/charani/w16/w16w1a.flc",
+    "reference": "reference/w16.webp"
+  },
+  {
+    "id": "w17",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女流氓",
+    "description": "职业造型 · 流氓",
+    "source": "cd/data/charani/w17/w17w1a.flc",
+    "reference": "reference/w17.webp"
+  },
+  {
+    "id": "w18",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女律师",
+    "description": "职业造型 · 律师",
+    "source": "cd/data/charani/w18/w18w1a.flc",
+    "reference": "reference/w18.webp"
+  },
+  {
+    "id": "w19",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女记者",
+    "description": "职业造型 · 记者",
+    "source": "cd/data/charani/w19/w19w1a.flc",
+    "reference": "reference/w19.webp"
+  },
+  {
+    "id": "w20",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女公司董事长",
+    "description": "职业造型 · 公司董事长",
+    "source": "cd/data/charani/w20/w20w1a.flc",
+    "reference": "reference/w20.webp"
+  },
+  {
+    "id": "w21",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女银行总裁",
+    "description": "职业造型 · 银行总裁",
+    "source": "cd/data/charani/w21/w21w1a.flc",
+    "reference": "reference/w21.webp"
+  },
+  {
+    "id": "w22",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女超人",
+    "description": "职业造型 · 超人",
+    "source": "cd/data/charani/w22/w22w1a.flc",
+    "reference": "reference/w22.webp"
+  },
+  {
+    "id": "w23",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女勇士",
+    "description": "职业造型 · 勇士",
+    "source": "cd/data/charani/w23/w23w1a.flc",
+    "reference": "reference/w23.webp"
+  },
+  {
+    "id": "w24",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女程序员",
+    "description": "职业造型 · 程序员",
+    "source": "cd/data/charani/w24/w24w1a.flc",
+    "reference": "reference/w24.webp"
+  },
+  {
+    "id": "w25",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女囚犯",
+    "description": "职业造型 · 囚犯",
+    "source": "cd/data/charani/w25/w25w1a.flc",
+    "reference": "reference/w25.webp"
+  },
+  {
+    "id": "w26",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女无业",
+    "description": "无业阶段",
+    "source": "cd/data/charani/w26/w26w1a.flc",
+    "reference": "reference/w26.webp"
+  },
+  {
+    "id": "w28",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女中学生",
+    "description": "初中和高中阶段",
+    "source": "cd/data/charani/w28/w28w1a.flc",
+    "reference": "reference/w28.webp"
+  },
+  {
+    "id": "w29",
+    "category": "characters",
+    "group": "人物与职业",
+    "name": "女大学生",
+    "description": "大学阶段",
+    "source": "cd/data/charani/w29/w29w1a.flc",
+    "reference": "reference/w29.webp"
+  },
+  {
+    "id": "mos01",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "欲望怪兽",
+    "description": "招式 · 怒海惊澜",
+    "source": "cd/data/n222/mflc/mos01a.flc",
+    "reference": "reference/mos01.webp"
+  },
+  {
+    "id": "mos02",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "倦怠怪兽",
+    "description": "招式 · 夺命连环",
+    "source": "cd/data/n222/mflc/mos02a.flc",
+    "reference": "reference/mos02.webp"
+  },
+  {
+    "id": "mos03",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "暴食魔神",
+    "description": "招式 · 天人通吃",
+    "source": "cd/data/n222/mflc/mos03a.flc",
+    "reference": "reference/mos03.webp"
+  },
+  {
+    "id": "mos04",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "贪心小鬼",
+    "description": "招式 · 浑水摸鱼",
+    "source": "cd/data/n222/mflc/mos04a.flc",
+    "reference": "reference/mos04.webp"
+  },
+  {
+    "id": "mos05",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "忌妒女巫",
+    "description": "招式 · 吸心摄魂",
+    "source": "cd/data/n222/mflc/mos05a.flc",
+    "reference": "reference/mos05.webp"
+  },
+  {
+    "id": "mos14",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "厌学恶鬼",
+    "description": "招式 · 逃学魔斩",
+    "source": "cd/data/n222/mflc/mos14a.flc",
+    "reference": "reference/mos14.webp"
+  },
+  {
+    "id": "mos07",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "疾病幽灵",
+    "description": "招式 · 绝命飞天",
+    "source": "cd/data/n222/mflc/mos07a.flc",
+    "reference": "reference/mos07.webp"
+  },
+  {
+    "id": "mos08",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "愤怒狂兽",
+    "description": "招式 · 怒火焚身",
+    "source": "cd/data/n222/mflc/mos08a.flc",
+    "reference": "reference/mos08.webp"
+  },
+  {
+    "id": "mos09",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "猜疑怪兽",
+    "description": "招式 · 南辕北辙",
+    "source": "cd/data/n222/mflc/mos09a.flc",
+    "reference": "reference/mos09.webp"
+  },
+  {
+    "id": "mos10",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "无情妖魔",
+    "description": "招式 · 绝情夺命",
+    "source": "cd/data/n222/mflc/mos10a.flc",
+    "reference": "reference/mos10.webp"
+  },
+  {
+    "id": "mos11",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "欺诈怪兽",
+    "description": "招式 · 笑里藏刀",
+    "source": "cd/data/n222/mflc/mos11a.flc",
+    "reference": "reference/mos11.webp"
+  },
+  {
+    "id": "mos12",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "忧郁魔影",
+    "description": "招式 · 愁风夺命",
+    "source": "cd/data/n222/mflc/mos12a.flc",
+    "reference": "reference/mos12.webp"
+  },
+  {
+    "id": "mos13",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "马虎恶兽",
+    "description": "招式 · 虎头豹尾",
+    "source": "cd/data/n222/mflc/mos13a.flc",
+    "reference": "reference/mos13.webp"
+  },
+  {
+    "id": "mos06",
+    "category": "monsters",
+    "group": "怪物与首领",
+    "name": "花心魔王",
+    "description": "招式 · 弄情大法",
+    "source": "cd/data/n222/mflc/mos06a.flc",
+    "reference": "reference/mos06.webp"
+  },
+  {
+    "id": "1sa",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "散财老道 · 1",
+    "description": "散财老道会让你发财，也会帮你破财消灾。在他帮助下的十回合内，扔骰子扔出单数，有机会加钱。如果扔骰子扔出双数，有机会破财消灾。",
+    "source": "cd/data/spirit/1sa3a.flc",
+    "reference": "reference/1sa.webp"
+  },
+  {
+    "id": "1xr",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "小如意 · 1",
+    "description": "小如意会帮你如意走天下，在八回合内，你可以自行确定行走步数。",
+    "source": "cd/data/spirit/1xr3a.flc",
+    "reference": "reference/1xr.webp"
+  },
+  {
+    "id": "1fd",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯癫婆 · 1",
+    "description": "疯癫婆是个好心的老太太，在六回合内你每次进入某格子都可以用老虎机调整一个参数，这就是增加的参数值。",
+    "source": "cd/data/spirit/1fd3a.flc",
+    "reference": "reference/1fd.webp"
+  },
+  {
+    "id": "1yb",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯狂猪 · 1",
+    "description": "疯狂猪是个小糊涂虫，他会帮些倒忙。六回合内你每次进入格子都会减一个参数，你可不要损失太大呀。",
+    "source": "cd/data/spirit/1yb3a.flc",
+    "reference": "reference/1yb.webp"
+  },
+  {
+    "id": "2sa",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "散财老道 · 2",
+    "description": "散财老道会让你发财，也会帮你破财消灾。在他帮助下的十回合内，扔骰子扔出单数，有机会加钱。如果扔骰子扔出双数，有机会破财消灾。",
+    "source": "cd/data/spirit/2sa3a.flc",
+    "reference": "reference/2sa.webp"
+  },
+  {
+    "id": "2dl",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "大力神 · 2",
+    "description": "大力神可以帮你战无不胜，攻无不克，在他附身的十五回合内，你在所有战斗中，他都会帮你痛打怪兽。",
+    "source": "cd/data/spirit/2dl3a.flc",
+    "reference": "reference/2dl.webp"
+  },
+  {
+    "id": "2xr",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "小如意 · 2",
+    "description": "小如意会帮你如意走天下，在八回合内，你可以自行确定行走步数。",
+    "source": "cd/data/spirit/2xr3a.flc",
+    "reference": "reference/2xr.webp"
+  },
+  {
+    "id": "2fd",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯癫婆 · 2",
+    "description": "疯癫婆是个好心的老太太，在六回合内你每次进入某格子都可以用老虎机调整一个参数，这就是增加的参数值。",
+    "source": "cd/data/spirit/2fd3a.flc",
+    "reference": "reference/2fd.webp"
+  },
+  {
+    "id": "2yb",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯狂猪 · 2",
+    "description": "疯狂猪是个小糊涂虫，他会帮些倒忙。六回合内你每次进入格子都会减一个参数，你可不要损失太大呀。",
+    "source": "cd/data/spirit/2yb3a.flc",
+    "reference": "reference/2yb.webp"
+  },
+  {
+    "id": "3sa",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "散财老道 · 3",
+    "description": "散财老道会让你发财，也会帮你破财消灾。在他帮助下的十回合内，扔骰子扔出单数，有机会加钱。如果扔骰子扔出双数，有机会破财消灾。",
+    "source": "cd/data/spirit/3sa3a.flc",
+    "reference": "reference/3sa.webp"
+  },
+  {
+    "id": "3dl",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "大力神 · 3",
+    "description": "大力神可以帮你战无不胜，攻无不克，在他附身的十五回合内，你在所有战斗中，他都会帮你痛打怪兽。",
+    "source": "cd/data/spirit/3dl3a.flc",
+    "reference": "reference/3dl.webp"
+  },
+  {
+    "id": "3xr",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "小如意 · 3",
+    "description": "小如意会帮你如意走天下，在八回合内，你可以自行确定行走步数。",
+    "source": "cd/data/spirit/3xr3a.flc",
+    "reference": "reference/3xr.webp"
+  },
+  {
+    "id": "3fd",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯癫婆 · 3",
+    "description": "疯癫婆是个好心的老太太，在六回合内你每次进入某格子都可以用老虎机调整一个参数，这就是增加的参数值。",
+    "source": "cd/data/spirit/3fd3a.flc",
+    "reference": "reference/3fd.webp"
+  },
+  {
+    "id": "3yb",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯狂猪 · 3",
+    "description": "疯狂猪是个小糊涂虫，他会帮些倒忙。六回合内你每次进入格子都会减一个参数，你可不要损失太大呀。",
+    "source": "cd/data/spirit/3yb3a.flc",
+    "reference": "reference/3yb.webp"
+  },
+  {
+    "id": "4sa",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "散财老道 · 4",
+    "description": "散财老道会让你发财，也会帮你破财消灾。在他帮助下的十回合内，扔骰子扔出单数，有机会加钱。如果扔骰子扔出双数，有机会破财消灾。",
+    "source": "cd/data/spirit/4sa3a.flc",
+    "reference": "reference/4sa.webp"
+  },
+  {
+    "id": "4dl",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "大力神 · 4",
+    "description": "大力神可以帮你战无不胜，攻无不克，在他附身的十五回合内，你在所有战斗中，他都会帮你痛打怪兽。",
+    "source": "cd/data/spirit/4dl3a.flc",
+    "reference": "reference/4dl.webp"
+  },
+  {
+    "id": "4xr",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "小如意 · 4",
+    "description": "小如意会帮你如意走天下，在八回合内，你可以自行确定行走步数。",
+    "source": "cd/data/spirit/4xr3a.flc",
+    "reference": "reference/4xr.webp"
+  },
+  {
+    "id": "4fd",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯癫婆 · 4",
+    "description": "疯癫婆是个好心的老太太，在六回合内你每次进入某格子都可以用老虎机调整一个参数，这就是增加的参数值。",
+    "source": "cd/data/spirit/4fd3a.flc",
+    "reference": "reference/4fd.webp"
+  },
+  {
+    "id": "4yb",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯狂猪 · 4",
+    "description": "疯狂猪是个小糊涂虫，他会帮些倒忙。六回合内你每次进入格子都会减一个参数，你可不要损失太大呀。",
+    "source": "cd/data/spirit/4yb3a.flc",
+    "reference": "reference/4yb.webp"
+  },
+  {
+    "id": "5sa",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "散财老道 · 5",
+    "description": "散财老道会让你发财，也会帮你破财消灾。在他帮助下的十回合内，扔骰子扔出单数，有机会加钱。如果扔骰子扔出双数，有机会破财消灾。",
+    "source": "cd/data/spirit/5sa3a.flc",
+    "reference": "reference/5sa.webp"
+  },
+  {
+    "id": "5dl",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "大力神 · 5",
+    "description": "大力神可以帮你战无不胜，攻无不克，在他附身的十五回合内，你在所有战斗中，他都会帮你痛打怪兽。",
+    "source": "cd/data/spirit/5dl3a.flc",
+    "reference": "reference/5dl.webp"
+  },
+  {
+    "id": "5xr",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "小如意 · 5",
+    "description": "小如意会帮你如意走天下，在八回合内，你可以自行确定行走步数。",
+    "source": "cd/data/spirit/5xr3a.flc",
+    "reference": "reference/5xr.webp"
+  },
+  {
+    "id": "5fd",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯癫婆 · 5",
+    "description": "疯癫婆是个好心的老太太，在六回合内你每次进入某格子都可以用老虎机调整一个参数，这就是增加的参数值。",
+    "source": "cd/data/spirit/5fd3a.flc",
+    "reference": "reference/5fd.webp"
+  },
+  {
+    "id": "5yb",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯狂猪 · 5",
+    "description": "疯狂猪是个小糊涂虫，他会帮些倒忙。六回合内你每次进入格子都会减一个参数，你可不要损失太大呀。",
+    "source": "cd/data/spirit/5yb3a.flc",
+    "reference": "reference/5yb.webp"
+  },
+  {
+    "id": "6sa",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "散财老道 · 6",
+    "description": "散财老道会让你发财，也会帮你破财消灾。在他帮助下的十回合内，扔骰子扔出单数，有机会加钱。如果扔骰子扔出双数，有机会破财消灾。",
+    "source": "cd/data/spirit/6sa3a.flc",
+    "reference": "reference/6sa.webp"
+  },
+  {
+    "id": "6dl",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "大力神 · 6",
+    "description": "大力神可以帮你战无不胜，攻无不克，在他附身的十五回合内，你在所有战斗中，他都会帮你痛打怪兽。",
+    "source": "cd/data/spirit/6dl3a.flc",
+    "reference": "reference/6dl.webp"
+  },
+  {
+    "id": "6xr",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "小如意 · 6",
+    "description": "小如意会帮你如意走天下，在八回合内，你可以自行确定行走步数。",
+    "source": "cd/data/spirit/6xr3a.flc",
+    "reference": "reference/6xr.webp"
+  },
+  {
+    "id": "6fd",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯癫婆 · 6",
+    "description": "疯癫婆是个好心的老太太，在六回合内你每次进入某格子都可以用老虎机调整一个参数，这就是增加的参数值。",
+    "source": "cd/data/spirit/6fd3a.flc",
+    "reference": "reference/6fd.webp"
+  },
+  {
+    "id": "6yb",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯狂猪 · 6",
+    "description": "疯狂猪是个小糊涂虫，他会帮些倒忙。六回合内你每次进入格子都会减一个参数，你可不要损失太大呀。",
+    "source": "cd/data/spirit/6yb3a.flc",
+    "reference": "reference/6yb.webp"
+  },
+  {
+    "id": "7sa",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "散财老道 · 7",
+    "description": "散财老道会让你发财，也会帮你破财消灾。在他帮助下的十回合内，扔骰子扔出单数，有机会加钱。如果扔骰子扔出双数，有机会破财消灾。",
+    "source": "cd/data/spirit/7sa3a.flc",
+    "reference": "reference/7sa.webp"
+  },
+  {
+    "id": "7dl",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "大力神 · 7",
+    "description": "大力神可以帮你战无不胜，攻无不克，在他附身的十五回合内，你在所有战斗中，他都会帮你痛打怪兽。",
+    "source": "cd/data/spirit/7dl3a.flc",
+    "reference": "reference/7dl.webp"
+  },
+  {
+    "id": "7xr",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "小如意 · 7",
+    "description": "小如意会帮你如意走天下，在八回合内，你可以自行确定行走步数。",
+    "source": "cd/data/spirit/7xr3a.flc",
+    "reference": "reference/7xr.webp"
+  },
+  {
+    "id": "7fd",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯癫婆 · 7",
+    "description": "疯癫婆是个好心的老太太，在六回合内你每次进入某格子都可以用老虎机调整一个参数，这就是增加的参数值。",
+    "source": "cd/data/spirit/7fd3a.flc",
+    "reference": "reference/7fd.webp"
+  },
+  {
+    "id": "7yb",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯狂猪 · 7",
+    "description": "疯狂猪是个小糊涂虫，他会帮些倒忙。六回合内你每次进入格子都会减一个参数，你可不要损失太大呀。",
+    "source": "cd/data/spirit/7yb3a.flc",
+    "reference": "reference/7yb.webp"
+  },
+  {
+    "id": "8sa",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "散财老道 · 8",
+    "description": "散财老道会让你发财，也会帮你破财消灾。在他帮助下的十回合内，扔骰子扔出单数，有机会加钱。如果扔骰子扔出双数，有机会破财消灾。",
+    "source": "cd/data/spirit/8sa3a.flc",
+    "reference": "reference/8sa.webp"
+  },
+  {
+    "id": "8dl",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "大力神 · 8",
+    "description": "大力神可以帮你战无不胜，攻无不克，在他附身的十五回合内，你在所有战斗中，他都会帮你痛打怪兽。",
+    "source": "cd/data/spirit/8dl3a.flc",
+    "reference": "reference/8dl.webp"
+  },
+  {
+    "id": "8xr",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "小如意 · 8",
+    "description": "小如意会帮你如意走天下，在八回合内，你可以自行确定行走步数。",
+    "source": "cd/data/spirit/8xr3a.flc",
+    "reference": "reference/8xr.webp"
+  },
+  {
+    "id": "8fd",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯癫婆 · 8",
+    "description": "疯癫婆是个好心的老太太，在六回合内你每次进入某格子都可以用老虎机调整一个参数，这就是增加的参数值。",
+    "source": "cd/data/spirit/8fd3a.flc",
+    "reference": "reference/8fd.webp"
+  },
+  {
+    "id": "8yb",
+    "category": "spirits",
+    "group": "神祇与精灵",
+    "name": "疯狂猪 · 8",
+    "description": "疯狂猪是个小糊涂虫，他会帮些倒忙。六回合内你每次进入格子都会减一个参数，你可不要损失太大呀。",
+    "source": "cd/data/spirit/8yb3a.flc",
+    "reference": "reference/8yb.webp"
+  },
+  {
+    "id": "clock",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "红色立钟",
+    "description": "公园 · 2 处主要地标",
+    "source": "maps.py#clock",
+    "reference": "reference/clock.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "office",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "多层楼宇",
+    "description": "商业区、迷途、沙漠、校园、社会 · 15 处主要地标",
+    "source": "maps.py#office",
+    "reference": "reference/office.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "rotunda",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "圆顶大厅",
+    "description": "社会 · 4 处主要地标",
+    "source": "maps.py#rotunda",
+    "reference": "reference/rotunda.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "tent",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "帐篷",
+    "description": "游乐园、沙漠 · 2 处主要地标",
+    "source": "maps.py#tent",
+    "reference": "reference/tent.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "ruin",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "断柱遗迹",
+    "description": "古迹 · 2 处主要地标",
+    "source": "maps.py#ruin",
+    "reference": "reference/ruin.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "arch",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "圆环拱门",
+    "description": "公园 · 3 处主要地标",
+    "source": "maps.py#arch",
+    "reference": "reference/arch.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "hall",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "拱顶场馆",
+    "description": "游乐园、商业区、迷途、校园、社会 · 13 处主要地标",
+    "source": "maps.py#hall",
+    "reference": "reference/hall.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "villa",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "坡顶住宅",
+    "description": "迷途、沙漠 · 6 处主要地标",
+    "source": "maps.py#villa",
+    "reference": "reference/villa.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "cart",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "积木手推车",
+    "description": "公园 · 1 处主要地标",
+    "source": "maps.py#cart",
+    "reference": "reference/cart.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "van",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "救护车",
+    "description": "公园 · 1 处主要地标",
+    "source": "maps.py#van",
+    "reference": "reference/van.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "kiosk",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "小亭",
+    "description": "公园、校园 · 2 处主要地标",
+    "source": "maps.py#kiosk",
+    "reference": "reference/kiosk.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "pool",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "水池",
+    "description": "公园、商业区、沙漠、校园、社会 · 5 处主要地标",
+    "source": "maps.py#pool",
+    "reference": "reference/pool.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "slide",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "拱形攀爬架",
+    "description": "公园 · 2 处主要地标",
+    "source": "maps.py#slide",
+    "reference": "reference/slide.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "obelisk",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "方尖碑",
+    "description": "沙漠、古迹 · 4 处主要地标",
+    "source": "maps.py#obelisk",
+    "reference": "reference/obelisk.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "bridge",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "拱桥",
+    "description": "古迹 · 1 处主要地标",
+    "source": "maps.py#bridge",
+    "reference": "reference/bridge.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "balloon",
+    "category": "landmarks",
+    "group": "建筑与地标",
+    "name": "气球",
+    "description": "公园 · 1 处主要地标",
+    "source": "maps.py#balloon",
+    "reference": "reference/balloon.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "mouse",
+    "category": "arcade",
+    "group": "小游戏",
+    "name": "地鼠",
+    "description": "小游戏中的独立角色或道具。",
+    "source": "install/hammer/mouse01.bmp",
+    "reference": "reference/mouse.webp"
+  },
+  {
+    "id": "mouse-grey",
+    "category": "arcade",
+    "group": "小游戏",
+    "name": "灰色地鼠",
+    "description": "小游戏中的独立角色或道具。",
+    "source": "install/hammer/mouse02.bmp",
+    "reference": "reference/mouse-grey.webp"
+  },
+  {
+    "id": "mouse-pink",
+    "category": "arcade",
+    "group": "小游戏",
+    "name": "粉色地鼠",
+    "description": "小游戏中的独立角色或道具。",
+    "source": "install/hammer/mouse03.bmp",
+    "reference": "reference/mouse-pink.webp"
+  },
+  {
+    "id": "mallet",
+    "category": "arcade",
+    "group": "小游戏",
+    "name": "木槌",
+    "description": "小游戏中的独立角色或道具。",
+    "source": "install/hammer/ham.bmp",
+    "reference": "reference/mallet.webp"
+  },
+  {
+    "id": "cub",
+    "category": "arcade",
+    "group": "小游戏",
+    "name": "小熊",
+    "description": "小游戏中的独立角色或道具。",
+    "source": "install/gas/gau01.flc",
+    "reference": "reference/cub.webp"
+  },
+  {
+    "id": "fish",
+    "category": "arcade",
+    "group": "小游戏",
+    "name": "小鱼",
+    "description": "小游戏中的独立角色或道具。",
+    "source": "install/gas/fish.flc",
+    "reference": "reference/fish.webp"
+  },
+  {
+    "id": "skater",
+    "category": "arcade",
+    "group": "小游戏",
+    "name": "滑行角色",
+    "description": "小游戏中的独立角色或道具。",
+    "source": "install/gbs/gbu01.flc",
+    "reference": "reference/skater.webp"
+  },
+  {
+    "id": "tinder",
+    "category": "arcade",
+    "group": "小游戏",
+    "name": "红发角色",
+    "description": "小游戏中的独立角色或道具。",
+    "source": "install/fire/yao3.bmp",
+    "reference": "reference/tinder.webp"
+  },
+  {
+    "id": "comet",
+    "category": "arcade",
+    "group": "小游戏",
+    "name": "飞行器",
+    "description": "小游戏中的独立角色或道具。",
+    "source": "install/firebee/plane.bmp",
+    "reference": "reference/comet.webp"
+  },
+  {
+    "id": "ember",
+    "category": "arcade",
+    "group": "小游戏",
+    "name": "火球",
+    "description": "小游戏中的独立角色或道具。",
+    "source": "install/fire/1.flc",
+    "reference": "reference/ember.webp"
+  },
+  {
+    "id": "house-0",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲住宅",
+    "description": "豪华气派的欧洲风格住宅是成功人士的首选，价格60000元，不过家具要您自己配。就买欧洲住宅吗？",
+    "source": "install/pm0i/e1.flc",
+    "reference": "reference/house-0.webp"
+  },
+  {
+    "id": "house-1",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国住宅",
+    "description": "这是个充分展现现代美学的美国风格住宅，单价40000元，家具嘛，还得您自个儿买。美国住宅是您合适的居室，怎么样，快做决定吧！",
+    "source": "install/pm0i/a1.flc",
+    "reference": "reference/house-1.webp"
+  },
+  {
+    "id": "house-2",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本住宅",
+    "description": "日本式住宅宁静舒适，单价60000元，不含家具。您动心了吧？",
+    "source": "install/pm0i/j1.flc",
+    "reference": "reference/house-2.webp"
+  },
+  {
+    "id": "house-3",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国住宅",
+    "description": "这套不含家具的中国式住宅古色古香，优惠价也是50000元。买下它吧！",
+    "source": "install/pm0i/c1.flc",
+    "reference": "reference/house-3.webp"
+  },
+  {
+    "id": "hfe01",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 挂钟",
+    "description": "自从十六世纪发明了钟之后，挂钟一直是欧洲室内家具的重要部分，新搬家的您也应该花上3800元，气派气派！",
+    "source": "install/pm0h/hfe01.flc",
+    "reference": "reference/hfe01.webp"
+  },
+  {
+    "id": "hfe02",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 骑士面具",
+    "description": "欢迎再次挑选家具，这个骑士面具放在客厅是多么气派，立刻能升级您的自宅，价格只要4000元！",
+    "source": "install/pm0h/hfe02.flc",
+    "reference": "reference/hfe02.webp"
+  },
+  {
+    "id": "hfe03",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 长剑",
+    "description": "买下这对长剑只花3500元，但是能让您祖先的骑士风范，永远留在您的居室中！",
+    "source": "install/pm0h/hfe03.flc",
+    "reference": "reference/hfe03.webp"
+  },
+  {
+    "id": "hfe04",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 窗帘",
+    "description": "4250块钱就买精美窗帘，居室升级好机会您怎么能够错过！",
+    "source": "install/pm0h/hfe04.flc",
+    "reference": "reference/hfe04.webp"
+  },
+  {
+    "id": "hfe05",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 橡木柜",
+    "description": "来自英格兰的老橡树柜，古色古香，您的所有漂亮衣物都配得上这个柜子，售价3800，绝不还价！",
+    "source": "install/pm0h/hfe05.flc",
+    "reference": "reference/hfe05.webp"
+  },
+  {
+    "id": "hfe06",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 雕塑",
+    "description": "这是意大利近代著名雕塑，售价4000元，提高住宅文化品味全倚仗它了！",
+    "source": "install/pm0h/hfe06.flc",
+    "reference": "reference/hfe06.webp"
+  },
+  {
+    "id": "hfe07",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 烛台",
+    "description": "来自苏格兰中部平原古老庄园的传家宝，国王的命令曾经藏在这个蜡烛台中带到法国，现在拍卖价3500元，您想买吗？",
+    "source": "install/pm0h/hfe07.flc",
+    "reference": "reference/hfe07.webp"
+  },
+  {
+    "id": "hfe08",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 橡木椅",
+    "description": "橡木椅子，十八世纪的精工，精美绝伦，为了它，花上4250元算什么！",
+    "source": "install/pm0h/hfe08.flc",
+    "reference": "reference/hfe08.webp"
+  },
+  {
+    "id": "hfe09",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 宫廷陈设",
+    "description": "法国十六世纪风格，充满太阳王路易十四时期的宫廷特征，现今售价3800元！以后还要往上涨，您不会错过机会吧。",
+    "source": "install/pm0h/hfe09.flc",
+    "reference": "reference/hfe09.webp"
+  },
+  {
+    "id": "hfe10",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 沙发",
+    "description": "沙发将是您劳累一天后的第一个落脚点，舒坦！享受的代价是3500元，不过还是买一个吧。",
+    "source": "install/pm0h/hfe10.flc",
+    "reference": "reference/hfe10.webp"
+  },
+  {
+    "id": "hfe11",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 阅读灯",
+    "description": "有了这盏灯，阅读文件又怎么会感到眼睛疲劳，获得光明的代价是4250元，您难道愿意继续在黑暗中摸索吗！",
+    "source": "install/pm0h/hfe11.flc",
+    "reference": "reference/hfe11.webp"
+  },
+  {
+    "id": "hfe12",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 花台",
+    "description": "放些花在这个花台上，是多么浪漫的西班牙风格啊， 4000元当然物有所值！",
+    "source": "install/pm0h/hfe12.flc",
+    "reference": "reference/hfe12.webp"
+  },
+  {
+    "id": "hfe13",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 壁炉",
+    "description": "瑞士风格的壁炉充满浪漫情调，3500元就能体验中欧小国的情趣！",
+    "source": "install/pm0h/hfe13.flc",
+    "reference": "reference/hfe13.webp"
+  },
+  {
+    "id": "hfe14",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 茶几",
+    "description": "意大利北部盛产大理石，这张茶几就来自那儿，运费全免，单价4250元，您不买一个吗？",
+    "source": "install/pm0h/hfe14.flc",
+    "reference": "reference/hfe14.webp"
+  },
+  {
+    "id": "hfe15",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "欧洲 · 电话",
+    "description": "想在家工作吗，用德国制全新功能电话就够了，全球统一价3800元！",
+    "source": "install/pm0h/hfe15.flc",
+    "reference": "reference/hfe15.webp"
+  },
+  {
+    "id": "hfa01",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 挂钟",
+    "description": "典型的美国式挂钟，完全配合您居室的美国风格，3500元一个不算贵吧！",
+    "source": "install/pm0h/hfa01.flc",
+    "reference": "reference/hfa01.webp"
+  },
+  {
+    "id": "hfa02",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 长枪",
+    "description": "这是开拓西部时的长枪，保存得很好，装上子弹还能用，也可挂在墙上做装饰，这样的东西我只卖4250元！",
+    "source": "install/pm0h/hfa02.flc",
+    "reference": "reference/hfa02.webp"
+  },
+  {
+    "id": "hfa03",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 鹿角",
+    "description": "全美国一共有一亿只枪，猎鹿人不计其数，而拥有这样大鹿角的猎人却屈指可数，您不想要一个吗？当然，请付3800元。",
+    "source": "install/pm0h/hfa03.flc",
+    "reference": "reference/hfa03.webp"
+  },
+  {
+    "id": "hfa04",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 电话",
+    "description": "加拿大通讯产品全球第一，这台电话是消费电子展的明星，4150元的售价将给您独特的享受！",
+    "source": "install/pm0h/hfa04.flc",
+    "reference": "reference/hfa04.webp"
+  },
+  {
+    "id": "hfa05",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 飞机气球",
+    "description": "庆祝美国空军建军的特制飞机气球，很有纪念意义，限量发售一万套，每套售价3650元，您肯定喜欢，是吗？",
+    "source": "install/pm0h/hfa05.flc",
+    "reference": "reference/hfa05.webp"
+  },
+  {
+    "id": "hfa06",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 沙发",
+    "description": "美国式沙发又大又宽，坐在上面是一种真正的享受，而这种每天都能有的享受，只要您付出区区4000元，想一想，买或不买！",
+    "source": "install/pm0h/hfa06.flc",
+    "reference": "reference/hfa06.webp"
+  },
+  {
+    "id": "hfa07",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 音响",
+    "description": "这对音响来自北欧，其完美的声音还原性能让所有其他音响黯然失色，您想在居室中欣赏交响乐吗，这对音响就是您的首选，对伟大的艺术而言，4000块钱算什么！",
+    "source": "install/pm0h/hfa07.flc",
+    "reference": "reference/hfa07.webp"
+  },
+  {
+    "id": "hfa08",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 红杉柜",
+    "description": "这个柜子的木料采用了美国红杉的主干木料，加上现代化的造型，所以相当名贵，不过感恩节期间我们只售3500元，您快些买吧！",
+    "source": "install/pm0h/hfa08.flc",
+    "reference": "reference/hfa08.webp"
+  },
+  {
+    "id": "hfa09",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 灯具",
+    "description": "合适的灯光能保护您的眼睛，在这个医疗费用猛涨的时代，还有什么比保护您的眼睛更重要，这4250元的投资能让您终身受益！",
+    "source": "install/pm0h/hfa09.flc",
+    "reference": "reference/hfa09.webp"
+  },
+  {
+    "id": "hfa10",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 电视",
+    "description": "高清晰度电视，尽情展现大自然的各种色彩。正好今天转播NBA总决赛，您一定要一台吧，不贵，只要3800元！",
+    "source": "install/pm0h/hfa10.flc",
+    "reference": "reference/hfa10.webp"
+  },
+  {
+    "id": "hfa11",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 仿古壁炉",
+    "description": "纽约，美好的城市，现代与古典并存，这个仿古壁炉就来自第五大街，上市价4150元，我不能再便宜了。",
+    "source": "install/pm0h/hfa11.flc",
+    "reference": "reference/hfa11.webp"
+  },
+  {
+    "id": "hfa12",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 吸顶灯",
+    "description": "人多的日子，用上这盏吸顶灯能让居室内灯火辉煌，仅仅3650元喔！",
+    "source": "install/pm0h/hfa12.flc",
+    "reference": "reference/hfa12.webp"
+  },
+  {
+    "id": "hfa13",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 法典藏书",
+    "description": "美国法典有两百年历史，收藏这样多的典籍您需要一个大书架，这个书架来自某位州长的办公室，只售4250元！",
+    "source": "install/pm0h/hfa13.flc",
+    "reference": "reference/hfa13.webp"
+  },
+  {
+    "id": "hfa14",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 地毯",
+    "description": "请注意这块地毯，它的花色与白宫总统办公室用的完全一样，全世界只有这两块，单价4200元！",
+    "source": "install/pm0h/hfa14.flc",
+    "reference": "reference/hfa14.webp"
+  },
+  {
+    "id": "hfa15",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "美国 · 窗帘",
+    "description": "这是与五角大楼一样的防窃听窗帘，经过ＦＢＩ极度测试，售价3800元，买一块保护您的商业秘密！",
+    "source": "install/pm0h/hfa15.flc",
+    "reference": "reference/hfa15.webp"
+  },
+  {
+    "id": "hfj01",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 武士刀",
+    "description": "为祝贺您乔迁之喜，我这儿准备了份礼物。堂堂的武士当然要有把武士刀，您只要象征性付4000元就行了！",
+    "source": "install/pm0h/hfj01.flc",
+    "reference": "reference/hfj01.webp"
+  },
+  {
+    "id": "hfj02",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 小木桌",
+    "description": "上次的武士刀您还满意吧，这次这张小木桌放在您的房间中正合适，请花3500元买下它吧！",
+    "source": "install/pm0h/hfj02.flc",
+    "reference": "reference/hfj02.webp"
+  },
+  {
+    "id": "hfj03",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 方灯",
+    "description": "尊重传统的您请使用这只传统方灯，多么具有大和民族的气息，售价4200元，不算贵吧。",
+    "source": "install/pm0h/hfj03.flc",
+    "reference": "reference/hfj03.webp"
+  },
+  {
+    "id": "hfj04",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 屏风",
+    "description": "看看这屏风，多么精致，与您的居室是那么的相配，花上3800元买上一个，您绝不会后悔！",
+    "source": "install/pm0h/hfj04.flc",
+    "reference": "reference/hfj04.webp"
+  },
+  {
+    "id": "hfj05",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 忍字书法",
+    "description": "瞧这个“忍”字，出自书道高手之笔，实在是难得的佳品，请您仔细欣赏，这幅字售价是4100元。",
+    "source": "install/pm0h/hfj05.flc",
+    "reference": "reference/hfj05.webp"
+  },
+  {
+    "id": "hfj06",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 竹地板",
+    "description": "这是冬暖夏凉的竹地板，铺在居室中一定会产生画龙点睛的效果，铺一次需要3700元，倒是不贵啊。",
+    "source": "install/pm0h/hfj06.flc",
+    "reference": "reference/hfj06.webp"
+  },
+  {
+    "id": "hfj07",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 榻榻米",
+    "description": "这张榻榻米可是纯手工制作，定价4000元，您买了一定不会后悔！",
+    "source": "install/pm0h/hfj07.flc",
+    "reference": "reference/hfj07.webp"
+  },
+  {
+    "id": "hfj08",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 隔板",
+    "description": "拆卸方便的轻便隔板，让您根据自己的意愿自由分割房间，这样的好东西只要4000元，您还犹豫什么！",
+    "source": "install/pm0h/hfj08.flc",
+    "reference": "reference/hfj08.webp"
+  },
+  {
+    "id": "hfj09",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 纸灯笼",
+    "description": "日本传统形式的纸灯笼，既可放在室外也可放在室内作装饰品，这一个售价3500元，本城最低价！",
+    "source": "install/pm0h/hfj09.flc",
+    "reference": "reference/hfj09.webp"
+  },
+  {
+    "id": "hfj10",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 沙发",
+    "description": "您别累着自己，买个沙发舒服一下，怎样？只要4200元！",
+    "source": "install/pm0h/hfj10.flc",
+    "reference": "reference/hfj10.webp"
+  },
+  {
+    "id": "hfj11",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 木制躺椅",
+    "description": "您说的对，大夏天坐沙发上也不太合适，所以，我早预备了木制躺椅一个，夏天在这上面休息，真爽！价格嘛，好！打七折！只要3800元。",
+    "source": "install/pm0h/hfj11.flc",
+    "reference": "reference/hfj11.webp"
+  },
+  {
+    "id": "hfj12",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 漆盒",
+    "description": "漆盒是日本传统的装饭菜器皿，您别再整天提着购物带，显着您没文化似的，花上4100元，就能衬托您的气质！",
+    "source": "install/pm0h/hfj12.flc",
+    "reference": "reference/hfj12.webp"
+  },
+  {
+    "id": "hfj13",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 坐垫",
+    "description": "为了您的好人缘，我早替您预备几个小座垫，访客坐上会有宾至如归的感觉，一共4100元！",
+    "source": "install/pm0h/hfj13.flc",
+    "reference": "reference/hfj13.webp"
+  },
+  {
+    "id": "hfj14",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 文具盒",
+    "description": "瞧！日本人的玩意儿多么精致，听说是装文具的，不过往家中一放，也显得有点文化气息，所以，3700元很值得！",
+    "source": "install/pm0h/hfj14.flc",
+    "reference": "reference/hfj14.webp"
+  },
+  {
+    "id": "hfj15",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "日本 · 挂扇",
+    "description": "您可别装土，这扇子不是扇风的，是让您挂在墙上的，装饰品的价格，一律4000元！",
+    "source": "install/pm0h/hfj15.flc",
+    "reference": "reference/hfj15.webp"
+  },
+  {
+    "id": "hfc01",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国 · 太师椅",
+    "description": "听说您买了中国风格的住宅，为恭贺您乔迁，我特地优惠供应太师椅一套，只售4100元！",
+    "source": "install/pm0h/hfc01.flc",
+    "reference": "reference/hfc01.webp"
+  },
+  {
+    "id": "hfc02",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国 · 八仙桌",
+    "description": "欢迎再次挑选家具，这张八仙桌放在您的客厅是多么气派，立刻能升级您的自宅，价格只要4000元！",
+    "source": "install/pm0h/hfc02.flc",
+    "reference": "reference/hfc02.webp"
+  },
+  {
+    "id": "hfc03",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国 · 龙泉剑",
+    "description": "买下这把龙泉剑只花3500元，但是能让您自宅的品味提升不少！您要买吗？",
+    "source": "install/pm0h/hfc03.flc",
+    "reference": "reference/hfc03.webp"
+  },
+  {
+    "id": "hfc04",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国 · 宫廷青纱灯",
+    "description": "4000块钱宫廷青纱灯，居室升级没问题！",
+    "source": "install/pm0h/hfc04.flc",
+    "reference": "reference/hfc04.webp"
+  },
+  {
+    "id": "hfc09",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国 · 香案",
+    "description": "这就是古色古香的香案，如此提升生活情趣的物件只售3500元，只有本宝号才有！",
+    "source": "install/pm0h/hfc09.flc",
+    "reference": "reference/hfc09.webp"
+  },
+  {
+    "id": "hfc10",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国 · 书桌",
+    "description": "自春秋起，名人雅士吟诗作画都需这样的书桌，看您对传统文化如此尊重，就收4250元好了。",
+    "source": "install/pm0h/hfc10.flc",
+    "reference": "reference/hfc10.webp"
+  },
+  {
+    "id": "hfc07",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国 · 镜子",
+    "description": "个人形象很重要，所以小镜子的位置很能提高居室的风水，别犹豫，花3800元买下它！",
+    "source": "install/pm0h/hfc07.flc",
+    "reference": "reference/hfc07.webp"
+  },
+  {
+    "id": "hfc08",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国 · 花架",
+    "description": "屋内放置花卉是有品味的象征，现在花架与花一同出售，只售4000元，您还犹豫什么！",
+    "source": "install/pm0h/hfc08.flc",
+    "reference": "reference/hfc08.webp"
+  },
+  {
+    "id": "hfc06",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国 · 文房四宝",
+    "description": "端砚、湖笔、宣纸、徽墨，文房四宝连体售价3500元，提高住宅文化品味全倚仗它了！",
+    "source": "install/pm0h/hfc06.flc",
+    "reference": "reference/hfc06.webp"
+  },
+  {
+    "id": "hfc05",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国 · 茶壶",
+    "description": "来自宜兴，古色古香，居室升级，全靠此壶，售价4250，绝不还价！",
+    "source": "install/pm0h/hfc05.flc",
+    "reference": "reference/hfc05.webp"
+  },
+  {
+    "id": "hfc11",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国 · 金字匾额",
+    "description": "庆贺您的自宅已经升级到10级，现在特地为您订做金字匾额一块，放在厅堂之上，可以继续升级，匾额成本费3800元！",
+    "source": "install/pm0h/hfc11.flc",
+    "reference": "reference/hfc11.webp"
+  },
+  {
+    "id": "hfc13",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国 · 字画",
+    "description": "名家名作，气势磅礴，只要花上3800元，它就属于您了！",
+    "source": "install/pm0h/hfc13.flc",
+    "reference": "reference/hfc13.webp"
+  },
+  {
+    "id": "hfc14",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国 · 对联",
+    "description": "千古绝对，加上书法大师亲自挥毫，自然身价不凡，3500元的定价可说是合情合理！",
+    "source": "install/pm0h/hfc14.flc",
+    "reference": "reference/hfc14.webp"
+  },
+  {
+    "id": "hfc15",
+    "category": "housing",
+    "group": "住宅与家具",
+    "name": "中国 · 古董",
+    "description": "看似简单粗陋，实则历史悠久，此一类文物售价4250元，独具慧眼的收藏者可是应该有一个啊！",
+    "source": "install/pm0h/hfc15.flc",
+    "reference": "reference/hfc15.webp"
+  },
+  {
+    "id": "vad01",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "夜行衣",
+    "description": "只需要2000块钱，战斗时任何怪兽的蓄力时间会延长1秒，提高您的战胜率，但是，它的副作用是你的经验值会下降10%。您觉得满意吗？",
+    "source": "install/q/vad01.bmp",
+    "reference": "reference/vad01.webp"
+  },
+  {
+    "id": "vad03",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "隐身衣",
+    "description": "传说中才有的东西，当然是我的杰作，要价固然高到12000块，可绝对划算，能令您的对手攻击等待时间延长4秒，它唯一的缺陷是令您在战斗中获得的经验值下降50%而已。别犹豫了！",
+    "source": "install/q/vad03.bmp",
+    "reference": "reference/vad03.webp"
+  },
+  {
+    "id": "vad04",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "赤金链",
+    "description": "这可不是普通的金链子，它可是能让你在战斗中获得多20%奖金的神秘武器，拥有它的代价仅仅是损失10%的经验值而已，怎么样，5000块钱，您还看得上吗？",
+    "source": "install/q/vad04.bmp",
+    "reference": "reference/vad04.webp"
+  },
+  {
+    "id": "vad05",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "玉石链",
+    "description": "天然的玉石，经过巧夺天工的设计，终于成为了在战斗中可提高奖金30%的宝物，也只有您这样的人物才配拥有它，不过9000块钱而已，当然，您可要做好准备，它会降低您15%的战斗时获得的经验喔！",
+    "source": "install/q/vad05.bmp",
+    "reference": "reference/vad05.webp"
+  },
+  {
+    "id": "vad06",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "满天星钻石链",
+    "description": "满天星钻石链，出自南非的天然钻石，恒久珍贵，45000块的要价说明了它的身份，在战斗中可连续攻击2次则证明了它的价值。这样的宝物，它仅仅减少您60%的攻击力，您会忍心不接受它吗？",
+    "source": "install/q/vad06.bmp",
+    "reference": "reference/vad06.webp"
+  },
+  {
+    "id": "vad07",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "维京戒指",
+    "description": "我想要提醒您的是，您如果在使用它时发现自己的战斗所得金钱减少了5%，那是再正常不过的了，因为您的战斗经验将增加10%，2000块的低价您应该承受得起，是吗？",
+    "source": "install/q/vad07.bmp",
+    "reference": "reference/vad07.webp"
+  },
+  {
+    "id": "vad08",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "骷髅戒指",
+    "description": "这枚价值5000块的戒指将减少您10%的战斗奖金，而增加您20%的战斗经验，您自己决定取舍吧！",
+    "source": "install/q/vad08.bmp",
+    "reference": "reference/vad08.webp"
+  },
+  {
+    "id": "vad09",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "帝国戒指",
+    "description": "这可是至高无上的权力象征，看在您的面上，12000块就卖给您了。不过，您可要准备好减少15%的战斗奖金，但另一方面，您会增加40%的战斗经验值，这样算下来，您一定会觉得价钱公道合理的！",
+    "source": "install/q/vad09.bmp",
+    "reference": "reference/vad09.webp"
+  },
+  {
+    "id": "vad10",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "草上飞",
+    "description": "这当然不是普通的鞋子，您穿上它，发动攻击的时间就会缩短1秒，而它低廉的价格，2000块，您肯定不会心疼的吧？要说到它的缺陷嘛，就在于您从战斗中获得的经验值会下降10%，不过，您一定不会在意的！",
+    "source": "install/q/vad10.bmp",
+    "reference": "reference/vad10.webp"
+  },
+  {
+    "id": "vad11",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "水上飘",
+    "description": "光听名字好像只能用在水上，可实际上这是无所不能的鞋子，5000块的价格对您来说还是可以承受的，它可以加快您进攻节奏2秒，同时只降低您在战斗中获得经验值的20%！",
+    "source": "install/q/vad11.bmp",
+    "reference": "reference/vad11.webp"
+  },
+  {
+    "id": "vad12",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "风火轮",
+    "description": "风风火火，好像蛮有意思的，将您的攻击等待时间缩短3秒，虽然会在战斗后降低40%的所得经验值，可也已经令您大出风头了不是？所以，千万别小气，10000块，您也该明白，好货不便宜，便宜没好货嘛！",
+    "source": "install/q/vad12.bmp",
+    "reference": "reference/vad12.webp"
+  },
+  {
+    "id": "vad13",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "清风剑",
+    "description": "好像有点仙风道骨的样子，您可别小看它，它可以上升您20%的攻击力，此宝物没有任何副作用，您放心吧，5000块，一手交钱一手交货！",
+    "source": "install/q/vad13.bmp",
+    "reference": "reference/vad13.webp"
+  },
+  {
+    "id": "vad14",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "流星锤",
+    "description": "横扫千军无往不利的神兵利器，攻击力上升40%，标价10000块。您的对手无论多么刀枪不入，对您来说都是小意思，到时候就看您的身手了！",
+    "source": "install/q/vad14.bmp",
+    "reference": "reference/vad14.webp"
+  },
+  {
+    "id": "vad15",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "霸王戟",
+    "description": "说实在话，这样好的东西我一般可不出让给人的，不过，看在您是常客的份上，好吧，就卖您24000，不能再低了。它可是上升您80%的攻击力，足以令您降妖除魔！",
+    "source": "install/q/vad15.bmp",
+    "reference": "reference/vad15.webp"
+  },
+  {
+    "id": "vad16",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "离子盾",
+    "description": "打不过就闪嘛！有什么好客气的！向您推荐这个离子盾，只要5000块钱，就能增加您20%的防护力，让您好歹可以抵挡一下！",
+    "source": "install/q/vad16.bmp",
+    "reference": "reference/vad16.webp"
+  },
+  {
+    "id": "vad17",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "蓝十字星盾",
+    "description": "这个十字星盾当然比较好看，也比较实用，它能增加您40%的防护力，原价12000，不过给您打个折，算10000吧！怎么样，够给您面子了吧！",
+    "source": "install/q/vad17.bmp",
+    "reference": "reference/vad17.webp"
+  },
+  {
+    "id": "vad18",
+    "category": "equipment",
+    "group": "战斗装备",
+    "name": "宙斯盾",
+    "description": "这个宙斯盾当然不是希腊神话里天神留下来的，而是我多年研究的心血，它能增加您80%的防护力，您拥有了它，就不用害怕任何妖魔鬼怪了。您就给25000吧，这就叫做物有所值！",
+    "source": "install/q/vad18.bmp",
+    "reference": "reference/vad18.webp"
+  },
+  {
+    "id": "vb01",
+    "category": "items",
+    "group": "背包物品",
+    "name": "回力宝",
+    "description": "作用：补充 HP 10%。价格：500元",
+    "source": "install/pm0h/vb01.flc",
+    "reference": "reference/vb01.webp"
+  },
+  {
+    "id": "vb02",
+    "category": "items",
+    "group": "背包物品",
+    "name": "舒筋活络散",
+    "description": "作用：补充 HP 20%。价格：1000元",
+    "source": "install/pm0h/vb02.flc",
+    "reference": "reference/vb02.webp"
+  },
+  {
+    "id": "vb03",
+    "category": "items",
+    "group": "背包物品",
+    "name": "麝香虎骨丸",
+    "description": "作用：补充 HP 25%。价格：1200元",
+    "source": "install/pm0h/vb03.flc",
+    "reference": "reference/vb03.webp"
+  },
+  {
+    "id": "vb04",
+    "category": "items",
+    "group": "背包物品",
+    "name": "金丹",
+    "description": "作用：补充 HP 30%。价格：1600元",
+    "source": "install/pm0h/vb04.flc",
+    "reference": "reference/vb04.webp"
+  },
+  {
+    "id": "vb05",
+    "category": "items",
+    "group": "背包物品",
+    "name": "血箱",
+    "description": "作用：补充 HP 50%。价格：2800元",
+    "source": "install/pm0h/vb05.flc",
+    "reference": "reference/vb05.webp"
+  },
+  {
+    "id": "vb06",
+    "category": "items",
+    "group": "背包物品",
+    "name": "葡萄糖口服液",
+    "description": "作用：补充 HP 70%。价格：4500元",
+    "source": "install/pm0h/vb06.flc",
+    "reference": "reference/vb06.webp"
+  },
+  {
+    "id": "vb07",
+    "category": "items",
+    "group": "背包物品",
+    "name": "满血糖球",
+    "description": "作用：HP 加到满。价格：6000元",
+    "source": "install/pm0h/vb07.flc",
+    "reference": "reference/vb07.webp"
+  },
+  {
+    "id": "vb08",
+    "category": "items",
+    "group": "背包物品",
+    "name": "地形跟踪器",
+    "description": "作用：补充 HP 15%。价格：800元",
+    "source": "install/pm0h/vb08.flc",
+    "reference": "reference/vb08.webp"
+  },
+  {
+    "id": "vb09",
+    "category": "items",
+    "group": "背包物品",
+    "name": "全球定位系统",
+    "description": "作用：补充 HP 35%。价格：2000元",
+    "source": "install/pm0h/vb09.flc",
+    "reference": "reference/vb09.webp"
+  },
+  {
+    "id": "vb10",
+    "category": "items",
+    "group": "背包物品",
+    "name": "加力喷口装置",
+    "description": "作用：补充 HP 80%。价格：5000元",
+    "source": "install/pm0h/vb10.flc",
+    "reference": "reference/vb10.webp"
+  },
+  {
+    "id": "vb11",
+    "category": "items",
+    "group": "背包物品",
+    "name": "维他命口服液",
+    "description": "作用：补充 HP 10%。价格：500元",
+    "source": "install/pm0h/vb11.flc",
+    "reference": "reference/vb11.webp"
+  },
+  {
+    "id": "vb12",
+    "category": "items",
+    "group": "背包物品",
+    "name": "新活力口服液",
+    "description": "作用：补充 HP 20%。价格：1000元",
+    "source": "install/pm0h/vb12.flc",
+    "reference": "reference/vb12.webp"
+  },
+  {
+    "id": "vb13",
+    "category": "items",
+    "group": "背包物品",
+    "name": "冒险王口服液",
+    "description": "作用：补充 HP 25%。价格：1200元",
+    "source": "install/pm0h/vb13.flc",
+    "reference": "reference/vb13.webp"
+  },
+  {
+    "id": "vc01",
+    "category": "items",
+    "group": "背包物品",
+    "name": "显微镜",
+    "description": "作用：医生的必备之物。价格：3000元",
+    "source": "install/pm0h/vc01.flc",
+    "reference": "reference/vc01.webp"
+  },
+  {
+    "id": "vc02",
+    "category": "items",
+    "group": "背包物品",
+    "name": "牛津辞典",
+    "description": "作用：教师的必备之物。价格：3500元",
+    "source": "install/pm0h/vc02.flc",
+    "reference": "reference/vc02.webp"
+  },
+  {
+    "id": "vc03",
+    "category": "items",
+    "group": "背包物品",
+    "name": "望远镜",
+    "description": "作用：研究生的必备之物。价格：2800元",
+    "source": "install/pm0h/vc03.flc",
+    "reference": "reference/vc03.webp"
+  },
+  {
+    "id": "vc04",
+    "category": "items",
+    "group": "背包物品",
+    "name": "世界名著",
+    "description": "作用：作家的必备之物。价格：3200元",
+    "source": "install/pm0h/vc04.flc",
+    "reference": "reference/vc04.webp"
+  },
+  {
+    "id": "vc05",
+    "category": "items",
+    "group": "背包物品",
+    "name": "迷彩服",
+    "description": "作用：士兵的必备之物。价格：3500元",
+    "source": "install/pm0h/vc05.flc",
+    "reference": "reference/vc05.webp"
+  },
+  {
+    "id": "vc06",
+    "category": "items",
+    "group": "背包物品",
+    "name": "警械",
+    "description": "作用：警官的必备之物。价格：3400元",
+    "source": "install/pm0h/vc06.flc",
+    "reference": "reference/vc06.webp"
+  },
+  {
+    "id": "vc07",
+    "category": "items",
+    "group": "背包物品",
+    "name": "万能手表",
+    "description": "作用：间谍的必备之物。价格：3600元",
+    "source": "install/pm0h/vc07.flc",
+    "reference": "reference/vc07.webp"
+  },
+  {
+    "id": "vc08",
+    "category": "items",
+    "group": "背包物品",
+    "name": "公文包",
+    "description": "作用：公务员的必备之物。价格：3200元",
+    "source": "install/pm0h/vc08.flc",
+    "reference": "reference/vc08.webp"
+  },
+  {
+    "id": "vc09",
+    "category": "items",
+    "group": "背包物品",
+    "name": "书写纸",
+    "description": "作用：职员的必备之物。价格：2600元",
+    "source": "install/pm0h/vc09.flc",
+    "reference": "reference/vc09.webp"
+  },
+  {
+    "id": "vc10",
+    "category": "items",
+    "group": "背包物品",
+    "name": "墨水盒",
+    "description": "作用：职员的必备之物。价格：3000元",
+    "source": "install/pm0h/vc10.flc",
+    "reference": "reference/vc10.webp"
+  },
+  {
+    "id": "vc11",
+    "category": "items",
+    "group": "背包物品",
+    "name": "圣经",
+    "description": "作用：牧师的必备之物。价格：4000元",
+    "source": "install/pm0h/vc11.flc",
+    "reference": "reference/vc11.webp"
+  },
+  {
+    "id": "vc12",
+    "category": "items",
+    "group": "背包物品",
+    "name": "拳击手套",
+    "description": "作用：运动员的必备之物。价格：3300元",
+    "source": "install/pm0h/vc12.flc",
+    "reference": "reference/vc12.webp"
+  },
+  {
+    "id": "vc13",
+    "category": "items",
+    "group": "背包物品",
+    "name": "面具",
+    "description": "作用：演员的必备之物。价格：3000元",
+    "source": "install/pm0h/vc13.flc",
+    "reference": "reference/vc13.webp"
+  },
+  {
+    "id": "vc14",
+    "category": "items",
+    "group": "背包物品",
+    "name": "画具",
+    "description": "作用：画家的必备之物。价格：3300元",
+    "source": "install/pm0h/vc14.flc",
+    "reference": "reference/vc14.webp"
+  },
+  {
+    "id": "vc15",
+    "category": "items",
+    "group": "背包物品",
+    "name": "比基尼泳装",
+    "description": "作用：女模特的必备之物。价格：3500元",
+    "source": "install/pm0h/vc15.flc",
+    "reference": "reference/vc15.webp"
+  },
+  {
+    "id": "vc16",
+    "category": "items",
+    "group": "背包物品",
+    "name": "雷朋太阳镜",
+    "description": "作用：男模特的必备之物。价格：3500元",
+    "source": "install/pm0h/vc16.flc",
+    "reference": "reference/vc16.webp"
+  },
+  {
+    "id": "vc17",
+    "category": "items",
+    "group": "背包物品",
+    "name": "歌星的ＣＤ",
+    "description": "作用：歌手的必备之物。价格：3300元",
+    "source": "install/pm0h/vc17.flc",
+    "reference": "reference/vc17.webp"
+  },
+  {
+    "id": "vc18",
+    "category": "items",
+    "group": "背包物品",
+    "name": "指南针",
+    "description": "作用：旅行家的必备之物。价格：2800元",
+    "source": "install/pm0h/vc18.flc",
+    "reference": "reference/vc18.webp"
+  },
+  {
+    "id": "vc19",
+    "category": "items",
+    "group": "背包物品",
+    "name": "小刀",
+    "description": "作用：旅行家的必备之物。价格：3000元",
+    "source": "install/pm0h/vc19.flc",
+    "reference": "reference/vc19.webp"
+  },
+  {
+    "id": "vc20",
+    "category": "items",
+    "group": "背包物品",
+    "name": "柔道黑腰带",
+    "description": "作用：流氓的必备之物。价格：2800元",
+    "source": "install/pm0h/vc20.flc",
+    "reference": "reference/vc20.webp"
+  },
+  {
+    "id": "vc21",
+    "category": "items",
+    "group": "背包物品",
+    "name": "打字机",
+    "description": "作用：律师的必备之物。价格：3500元",
+    "source": "install/pm0h/vc21.flc",
+    "reference": "reference/vc21.webp"
+  },
+  {
+    "id": "vc22",
+    "category": "items",
+    "group": "背包物品",
+    "name": "摄影机",
+    "description": "作用：记者的必备之物。价格：3000元",
+    "source": "install/pm0h/vc22.flc",
+    "reference": "reference/vc22.webp"
+  },
+  {
+    "id": "vc23",
+    "category": "items",
+    "group": "背包物品",
+    "name": "大哥大",
+    "description": "作用：董事长必备之物。价格：3800元",
+    "source": "install/pm0h/vc23.flc",
+    "reference": "reference/vc23.webp"
+  },
+  {
+    "id": "vc24",
+    "category": "items",
+    "group": "背包物品",
+    "name": "信用卡",
+    "description": "作用：银行总裁必备之物。价格：4000元",
+    "source": "install/pm0h/vc24.flc",
+    "reference": "reference/vc24.webp"
+  },
+  {
+    "id": "vc25",
+    "category": "items",
+    "group": "背包物品",
+    "name": "超人能量块",
+    "description": "作用：超人的必备之物。价格：50000元",
+    "source": "install/pm0h/vc25.flc",
+    "reference": "reference/vc25.webp"
+  },
+  {
+    "id": "vc26",
+    "category": "items",
+    "group": "背包物品",
+    "name": "高能激光枪",
+    "description": "作用：勇士的必备之物。价格：30000元",
+    "source": "install/pm0h/vc26.flc",
+    "reference": "reference/vc26.webp"
+  },
+  {
+    "id": "vc27",
+    "category": "items",
+    "group": "背包物品",
+    "name": "电脑",
+    "description": "作用：程序员的必备之物。价格：3000元",
+    "source": "install/pm0h/vc27.flc",
+    "reference": "reference/vc27.webp"
+  },
+  {
+    "id": "friend-0-0",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小兰",
+    "description": "她叫小兰，是与你同龄的音乐家，专长是拉大提琴。她除了音乐还爱好园艺学，如果你的魅力值能达到300，你就有希望结识她。你愿意结识小兰吗？",
+    "source": "install/wo/plw201_1.bmp",
+    "reference": "reference/friend-0-0.webp"
+  },
+  {
+    "id": "friend-0-1",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小苇",
+    "description": "这是小苇，是一位眼科医生，她喜欢收集恐龙骨骼，只吃素，如果你有250的魅力值就有机会认识小苇。怎样，你愿意认识一下小苇吗？",
+    "source": "install/wo/plw202_1.bmp",
+    "reference": "reference/friend-0-1.webp"
+  },
+  {
+    "id": "friend-0-2",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小芳",
+    "description": "这是小芳，她是一位食品商，年纪轻轻已经积累了万贯家财。她的爱好是收集早期股票，只吃牛肉和鸡蛋。她对你的要求是魅力达到280的心理线。你愿意认识小芳吗？",
+    "source": "install/wo/plw203_1.bmp",
+    "reference": "reference/friend-0-2.webp"
+  },
+  {
+    "id": "friend-0-3",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小瑞",
+    "description": "小瑞是候选人之一，她是一位电视记者，爱好是收集总统或皇家的轶闻趣事，她只吃日本菜，对你的要求是具有340点的魅力值，小瑞你喜欢吗？",
+    "source": "install/wo/plw204_1.bmp",
+    "reference": "reference/friend-0-3.webp"
+  },
+  {
+    "id": "friend-0-4",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小艳",
+    "description": "这位是小艳，她还是学生，业余摔跤手，力大无穷，爱好赌马，下注很大，爱吃麻辣火锅，对你的要求是你的魅力值不能低于320。你愿意认识她吗？",
+    "source": "install/wo/plw205_1.bmp",
+    "reference": "reference/friend-0-4.webp"
+  },
+  {
+    "id": "friend-0-5",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小静",
+    "description": "这是小静，她是位作家，爱好写心情小语之类的文章和给少男少女写诗，喜欢吃澳洲龙虾，她认为你的魅力值无论如何不能低于330，你愿意认识小静吗？",
+    "source": "install/wo/plw206_1.bmp",
+    "reference": "reference/friend-0-5.webp"
+  },
+  {
+    "id": "friend-0-6",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小蓉",
+    "description": "这是小蓉，她是地方检察官，爱好是打高尔夫球和骑马，她爱吃法国大菜，爱穿意大利时装，她对你的要求也不高，只需要280的魅力值，你想很快认识小蓉吗？",
+    "source": "install/wo/plw207_1.bmp",
+    "reference": "reference/friend-0-6.webp"
+  },
+  {
+    "id": "friend-0-7",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小倩",
+    "description": "她是小倩，她可是一位电影明星呀，她平时喜欢修理自家花园，最爱吃中国四川菜，越辣越好。她对你的要求是魅力一定达到300点，你想结识小倩吗？",
+    "source": "install/wo/plw208_1.bmp",
+    "reference": "reference/friend-0-7.webp"
+  },
+  {
+    "id": "friend-1-0",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小冲",
+    "description": "他叫小冲，是与你同龄的音乐家，专长是拉大提琴。他除了音乐还爱好植物学，如果你的魅力值能达到270，你就有希望结识他。你愿意结识小冲吗？",
+    "source": "install/wo/plm201_1.bmp",
+    "reference": "reference/friend-1-0.webp"
+  },
+  {
+    "id": "friend-1-1",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小宝",
+    "description": "这是小宝，是一位海洋生物学家，他喜欢飞行，喜欢吃汉堡包，如果你有260的魅力值就有机会认识小宝。怎样，你愿意认识一下小宝吗？",
+    "source": "install/wo/plm202_1.bmp",
+    "reference": "reference/friend-1-1.webp"
+  },
+  {
+    "id": "friend-1-2",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小光",
+    "description": "这是小光，他是一位太空人，年纪轻轻已经七次登上月球。他的爱好是收集名牌汽车，爱吃牛肉和鸡蛋。他对你的要求是魅力达到380。你愿意认识小光吗？",
+    "source": "install/wo/plm203_1.bmp",
+    "reference": "reference/friend-1-2.webp"
+  },
+  {
+    "id": "friend-1-3",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小海",
+    "description": "小海是候选人之一，他是一位战地记者，去过非洲和南美，爱好是攀登8000米以上的山峰，他只吃日本菜，对你的要求是具有300点的魅力值，小海你喜欢吗？",
+    "source": "install/wo/plm204_1.bmp",
+    "reference": "reference/friend-1-3.webp"
+  },
+  {
+    "id": "friend-1-4",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小军",
+    "description": "这位是小军，他还是学生，业余歌手，出过两张专辑，爱好收集各种小提琴，喜欢中国潮州菜，对你的要求是你的魅力值不能低于280。你愿意认识他吗？",
+    "source": "install/wo/plm205_1.bmp",
+    "reference": "reference/friend-1-4.webp"
+  },
+  {
+    "id": "friend-1-5",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小建",
+    "description": "这是小建，他是位篮球运动员，是著名的前锋，爱好海底的探险活动，喜欢吃澳洲龙虾，他认为你的魅力值无论如何不能低于260，你愿意认识小建吗？",
+    "source": "install/wo/plm206_1.bmp",
+    "reference": "reference/friend-1-5.webp"
+  },
+  {
+    "id": "friend-1-6",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小宁",
+    "description": "这是小宁，他是陶艺专家，作品曾经得过冠军，平时喜欢拍摄异国风景，他对你的要求倒不低，只需要360的魅力值，你想很快认识小宁吗？",
+    "source": "install/wo/plm207_1.bmp",
+    "reference": "reference/friend-1-6.webp"
+  },
+  {
+    "id": "friend-1-7",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "小羽",
+    "description": "他是小羽，他是一位心理医生，他最大的专长是会烧一手好菜，平时喜欢修理自家花园，喜欢在海边冲浪。他对你的要求是魅力一定达到330点，你想结识小羽吗？",
+    "source": "install/wo/plm208_1.bmp",
+    "reference": "reference/friend-1-7.webp"
+  },
+  {
+    "id": "aa01",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "公主装",
+    "description": "参数商店 · 8200 元",
+    "source": "install/q/aa01.bmp",
+    "reference": "reference/aa01.webp"
+  },
+  {
+    "id": "aa02",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "贵族装",
+    "description": "参数商店 · 4400 元",
+    "source": "install/q/aa02.bmp",
+    "reference": "reference/aa02.webp"
+  },
+  {
+    "id": "aa03",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "休闲装",
+    "description": "参数商店 · 1000 元",
+    "source": "install/q/aa03.bmp",
+    "reference": "reference/aa03.webp"
+  },
+  {
+    "id": "aa04",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "劳力士",
+    "description": "参数商店 · 22000 元",
+    "source": "install/q/aa04.bmp",
+    "reference": "reference/aa04.webp"
+  },
+  {
+    "id": "aa05",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "雷达表",
+    "description": "参数商店 · 12600 元",
+    "source": "install/q/aa05.bmp",
+    "reference": "reference/aa05.webp"
+  },
+  {
+    "id": "aa06",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "卡西欧",
+    "description": "参数商店 · 4000 元",
+    "source": "install/q/aa06.bmp",
+    "reference": "reference/aa06.webp"
+  },
+  {
+    "id": "aa07",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "神秘香水",
+    "description": "参数商店 · 6200 元",
+    "source": "install/q/aa07.bmp",
+    "reference": "reference/aa07.webp"
+  },
+  {
+    "id": "aa08",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "完美护肤霜",
+    "description": "参数商店 · 3400 元",
+    "source": "install/q/aa08.bmp",
+    "reference": "reference/aa08.webp"
+  },
+  {
+    "id": "aa09",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "娇丽唇膏",
+    "description": "参数商店 · 2000 元",
+    "source": "install/q/aa09.bmp",
+    "reference": "reference/aa09.webp"
+  },
+  {
+    "id": "aa10",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "钻石项链",
+    "description": "参数商店 · 22000 元",
+    "source": "install/q/aa10.bmp",
+    "reference": "reference/aa10.webp"
+  },
+  {
+    "id": "aa11",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "白银手镯",
+    "description": "参数商店 · 4400 元",
+    "source": "install/q/aa11.bmp",
+    "reference": "reference/aa11.webp"
+  },
+  {
+    "id": "aa12",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "珍珠耳环",
+    "description": "参数商店 · 2200 元",
+    "source": "install/q/aa12.bmp",
+    "reference": "reference/aa12.webp"
+  },
+  {
+    "id": "aa13",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "高尔夫金卡",
+    "description": "参数商店 · 16400 元",
+    "source": "install/q/aa13.bmp",
+    "reference": "reference/aa13.webp"
+  },
+  {
+    "id": "aa14",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "健美会员卡",
+    "description": "参数商店 · 4000 元",
+    "source": "install/q/aa14.bmp",
+    "reference": "reference/aa14.webp"
+  },
+  {
+    "id": "aa15",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "自然博物馆",
+    "description": "参数商店 · 2400 元",
+    "source": "install/q/aa15.bmp",
+    "reference": "reference/aa15.webp"
+  },
+  {
+    "id": "aa16",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "历史博物馆",
+    "description": "参数商店 · 3800 元",
+    "source": "install/q/aa16.bmp",
+    "reference": "reference/aa16.webp"
+  },
+  {
+    "id": "aa17",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "太空博物馆",
+    "description": "参数商店 · 16400 元",
+    "source": "install/q/aa17.bmp",
+    "reference": "reference/aa17.webp"
+  },
+  {
+    "id": "aa18",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "国家图书馆",
+    "description": "参数商店 · 9000 元",
+    "source": "install/q/aa18.bmp",
+    "reference": "reference/aa18.webp"
+  },
+  {
+    "id": "aa19",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "网络电脑",
+    "description": "参数商店 · 12200 元",
+    "source": "install/q/aa19.bmp",
+    "reference": "reference/aa19.webp"
+  },
+  {
+    "id": "aa20",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "无锡排骨",
+    "description": "参数商店 · 6200 元",
+    "source": "install/q/aa20.bmp",
+    "reference": "reference/aa20.webp"
+  },
+  {
+    "id": "aa21",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "汉堡",
+    "description": "参数商店 · 2400 元",
+    "source": "install/q/aa21.bmp",
+    "reference": "reference/aa21.webp"
+  },
+  {
+    "id": "aa22",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "桃酥",
+    "description": "参数商店 · 1160 元",
+    "source": "install/q/aa22.bmp",
+    "reference": "reference/aa22.webp"
+  },
+  {
+    "id": "aa23",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "苹果",
+    "description": "参数商店 · 1800 元",
+    "source": "install/q/aa23.bmp",
+    "reference": "reference/aa23.webp"
+  },
+  {
+    "id": "aa24",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "香蕉",
+    "description": "参数商店 · 1100 元",
+    "source": "install/q/aa24.bmp",
+    "reference": "reference/aa24.webp"
+  },
+  {
+    "id": "aa25",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "西洋参",
+    "description": "参数商店 · 8200 元",
+    "source": "install/q/aa25.bmp",
+    "reference": "reference/aa25.webp"
+  },
+  {
+    "id": "aa26",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "龟鳖丸",
+    "description": "参数商店 · 4000 元",
+    "source": "install/q/aa26.bmp",
+    "reference": "reference/aa26.webp"
+  },
+  {
+    "id": "aa27",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "鸡精",
+    "description": "参数商店 · 3000 元",
+    "source": "install/q/aa27.bmp",
+    "reference": "reference/aa27.webp"
+  },
+  {
+    "id": "aa28",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "超级马力",
+    "description": "参数商店 · 24000 元",
+    "source": "install/q/aa28.bmp",
+    "reference": "reference/aa28.webp"
+  },
+  {
+    "id": "aa29",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "魔力ESP",
+    "description": "参数商店 · 12600 元",
+    "source": "install/q/aa29.bmp",
+    "reference": "reference/aa29.webp"
+  },
+  {
+    "id": "aa30",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "圣经",
+    "description": "参数商店 · 24000 元",
+    "source": "install/q/aa30.bmp",
+    "reference": "reference/aa30.webp"
+  },
+  {
+    "id": "aa31",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "十字架",
+    "description": "参数商店 · 5000 元",
+    "source": "install/q/aa31.bmp",
+    "reference": "reference/aa31.webp"
+  },
+  {
+    "id": "aa32",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "忏悔卡",
+    "description": "参数商店 · 1800 元",
+    "source": "install/q/aa32.bmp",
+    "reference": "reference/aa32.webp"
+  },
+  {
+    "id": "aa33",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "红十字志愿卡",
+    "description": "参数商店 · 8400 元",
+    "source": "install/q/aa33.bmp",
+    "reference": "reference/aa33.webp"
+  },
+  {
+    "id": "aa34",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "善心捐助证",
+    "description": "参数商店 · 12600 元",
+    "source": "install/q/aa34.bmp",
+    "reference": "reference/aa34.webp"
+  },
+  {
+    "id": "aa35",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "玫瑰",
+    "description": "参数商店 · 9000 元",
+    "source": "install/q/aa35.bmp",
+    "reference": "reference/aa35.webp"
+  },
+  {
+    "id": "aa36",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "马蹄莲",
+    "description": "参数商店 · 6000 元",
+    "source": "install/q/aa36.bmp",
+    "reference": "reference/aa36.webp"
+  },
+  {
+    "id": "aa37",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "康乃馨",
+    "description": "参数商店 · 3000 元",
+    "source": "install/q/aa37.bmp",
+    "reference": "reference/aa37.webp"
+  },
+  {
+    "id": "aa38",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "生日贺卡",
+    "description": "参数商店 · 4000 元",
+    "source": "install/q/aa38.bmp",
+    "reference": "reference/aa38.webp"
+  },
+  {
+    "id": "aa39",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "问候贺卡",
+    "description": "参数商店 · 3000 元",
+    "source": "install/q/aa39.bmp",
+    "reference": "reference/aa39.webp"
+  },
+  {
+    "id": "aa40",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "节日贺卡",
+    "description": "参数商店 · 1600 元",
+    "source": "install/q/aa40.bmp",
+    "reference": "reference/aa40.webp"
+  },
+  {
+    "id": "aa41",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "小狗",
+    "description": "参数商店 · 6000 元",
+    "source": "install/q/aa41.bmp",
+    "reference": "reference/aa41.webp"
+  },
+  {
+    "id": "aa42",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "天竺鼠",
+    "description": "参数商店 · 4000 元",
+    "source": "install/q/aa42.bmp",
+    "reference": "reference/aa42.webp"
+  },
+  {
+    "id": "aa43",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "订婚戒指",
+    "description": "参数商店 · 12000 元",
+    "source": "install/q/aa43.bmp",
+    "reference": "reference/aa43.webp"
+  },
+  {
+    "id": "aa44",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "结婚戒指",
+    "description": "参数商店 · 20000 元",
+    "source": "install/q/aa44.bmp",
+    "reference": "reference/aa44.webp"
+  },
+  {
+    "id": "aa45",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "友谊卡",
+    "description": "参数商店 · 3000 元",
+    "source": "install/q/aa45.bmp",
+    "reference": "reference/aa45.webp"
+  },
+  {
+    "id": "aa46",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "快乐卡",
+    "description": "参数商店 · 8200 元",
+    "source": "install/q/aa46.bmp",
+    "reference": "reference/aa46.webp"
+  },
+  {
+    "id": "aa47",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "三字经",
+    "description": "参数商店 · 17000 元",
+    "source": "install/q/aa47.bmp",
+    "reference": "reference/aa47.webp"
+  },
+  {
+    "id": "aa48",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "精灵魔棒",
+    "description": "参数商店 · 2200 元",
+    "source": "install/q/aa48.bmp",
+    "reference": "reference/aa48.webp"
+  },
+  {
+    "id": "aa49",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "玩具狗",
+    "description": "参数商店 · 4600 元",
+    "source": "install/q/aa49.bmp",
+    "reference": "reference/aa49.webp"
+  },
+  {
+    "id": "aa50",
+    "category": "stats",
+    "group": "参数道具",
+    "name": "小叮当",
+    "description": "参数商店 · 7800 元",
+    "source": "install/q/aa50.bmp",
+    "reference": "reference/aa50.webp"
+  },
+  {
+    "id": "final-01",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "速冻血浆",
+    "description": "速冻血浆：超级补血200",
+    "source": "original/images/32_1.jpg",
+    "reference": "original/images/32_1.jpg"
+  },
+  {
+    "id": "final-02",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "血液可乐",
+    "description": "血液可乐：超级补血1050",
+    "source": "original/images/32_2.jpg",
+    "reference": "original/images/32_2.jpg"
+  },
+  {
+    "id": "final-03",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "通天斩",
+    "description": "通天斩：附加在任意一张卡上，攻击力乘３",
+    "source": "original/images/32_3.jpg",
+    "reference": "original/images/32_3.jpg"
+  },
+  {
+    "id": "final-04",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "碧血斩",
+    "description": "碧血斩：附加在任意一张卡上，防御力乘３",
+    "source": "original/images/32_4.jpg",
+    "reference": "original/images/32_4.jpg"
+  },
+  {
+    "id": "final-05",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "达摩斩",
+    "description": "达摩斩：附加在同花两张卡上，攻击力乘3",
+    "source": "original/images/32_5.jpg",
+    "reference": "original/images/32_5.jpg"
+  },
+  {
+    "id": "final-06",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "辟邪斩",
+    "description": "辟邪斩：附加在同花两张卡上，防护力乘3",
+    "source": "original/images/32_6.jpg",
+    "reference": "original/images/32_6.jpg"
+  },
+  {
+    "id": "final-07",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "阎罗斩",
+    "description": "阎罗斩：附加在同花色卡上，防御力转为攻击力",
+    "source": "original/images/32_7.jpg",
+    "reference": "original/images/32_7.jpg"
+  },
+  {
+    "id": "final-08",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "般若斩",
+    "description": "般若斩：附加在同花色卡上，攻击力转为防御力",
+    "source": "original/images/32_8.jpg",
+    "reference": "original/images/32_8.jpg"
+  },
+  {
+    "id": "final-09",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "无相斩",
+    "description": "无相斩：五张卡换成同花色打出，攻击力防御力不变",
+    "source": "original/images/32_9.jpg",
+    "reference": "original/images/32_9.jpg"
+  },
+  {
+    "id": "final-10",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "梵天斩",
+    "description": "梵天斩：变换五张卡片为同花色，攻击力每张300",
+    "source": "original/images/32_10.jpg",
+    "reference": "original/images/32_10.jpg"
+  },
+  {
+    "id": "card-01",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "圣剑",
+    "description": "战斗卡片 · 圣剑系列",
+    "source": "install/pm0e/kba01.bmp",
+    "reference": "reference/card-01.webp"
+  },
+  {
+    "id": "card-02",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "霹雳",
+    "description": "战斗卡片 · 霹雳系列",
+    "source": "install/pm0e/kbb01.bmp",
+    "reference": "reference/card-02.webp"
+  },
+  {
+    "id": "card-03",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "天刀",
+    "description": "战斗卡片 · 天刀系列",
+    "source": "install/pm0e/kbc01.bmp",
+    "reference": "reference/card-03.webp"
+  },
+  {
+    "id": "card-04",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "赤盾",
+    "description": "战斗卡片 · 赤盾系列",
+    "source": "install/pm0e/kbd01.bmp",
+    "reference": "reference/card-04.webp"
+  },
+  {
+    "id": "card-05",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "魔瓶 01",
+    "description": "攻击力＋100%，防御力＋100%",
+    "source": "install/pm0e/kbe11.bmp",
+    "reference": "reference/card-05.webp"
+  },
+  {
+    "id": "card-06",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "魔瓶 02",
+    "description": "攻击力＋80%，防御力＋80%",
+    "source": "install/pm0e/kbe10.bmp",
+    "reference": "reference/card-06.webp"
+  },
+  {
+    "id": "card-07",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "魔瓶 03",
+    "description": "攻击力＋50%，防御力＋50%",
+    "source": "install/pm0e/kbe09.bmp",
+    "reference": "reference/card-07.webp"
+  },
+  {
+    "id": "card-08",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "魔瓶 04",
+    "description": "防御力＋50%",
+    "source": "install/pm0e/kbe08.bmp",
+    "reference": "reference/card-08.webp"
+  },
+  {
+    "id": "card-09",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "魔瓶 05",
+    "description": "防御力＋40%",
+    "source": "install/pm0e/kbe07.bmp",
+    "reference": "reference/card-09.webp"
+  },
+  {
+    "id": "card-10",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "魔瓶 06",
+    "description": "防御力＋30%",
+    "source": "install/pm0e/kbe06.bmp",
+    "reference": "reference/card-10.webp"
+  },
+  {
+    "id": "card-11",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "魔瓶 07",
+    "description": "攻击力＋60%",
+    "source": "install/pm0e/kbe05.bmp",
+    "reference": "reference/card-11.webp"
+  },
+  {
+    "id": "card-12",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "魔瓶 08",
+    "description": "攻击力＋50%",
+    "source": "install/pm0e/kbe04.bmp",
+    "reference": "reference/card-12.webp"
+  },
+  {
+    "id": "card-13",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "魔瓶 09",
+    "description": "攻击力＋40%",
+    "source": "install/pm0e/kbe03.bmp",
+    "reference": "reference/card-13.webp"
+  },
+  {
+    "id": "card-14",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "魔瓶 10",
+    "description": "攻击力＋30%",
+    "source": "install/pm0e/kbe02.bmp",
+    "reference": "reference/card-14.webp"
+  },
+  {
+    "id": "card-15",
+    "category": "battle",
+    "group": "战斗道具",
+    "name": "魔瓶 11",
+    "description": "攻击力＋20%",
+    "source": "install/pm0e/kbe01.bmp",
+    "reference": "reference/card-15.webp"
+  },
+  {
+    "id": "beauty-1",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "徐天汉 / 徐紫臻",
+    "description": "选美比赛对手，同一造型在两组比赛中使用。",
+    "source": "install/newharvest/c_m04wr.flc",
+    "reference": "reference/beauty-1.webp"
+  },
+  {
+    "id": "beauty-2",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "洪天超 / 杨佳玟",
+    "description": "选美比赛对手，同一造型在两组比赛中使用。",
+    "source": "install/newharvest/c_m26no.flc",
+    "reference": "reference/beauty-2.webp"
+  },
+  {
+    "id": "beauty-3",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "江文安 / 江冰馨",
+    "description": "选美比赛对手，同一造型在两组比赛中使用。",
+    "source": "install/newharvest/c_w19rp.flc",
+    "reference": "reference/beauty-3.webp"
+  },
+  {
+    "id": "running-1",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "林达平 / 林秋旭",
+    "description": "赛跑对手，同一造型在两组比赛中使用。",
+    "source": "install/newharvest/run/1run1.flc",
+    "reference": "reference/running-1.webp"
+  },
+  {
+    "id": "running-2",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "白驭风 / 江莎莉",
+    "description": "赛跑对手，同一造型在两组比赛中使用。",
+    "source": "install/newharvest/run/3run1.flc",
+    "reference": "reference/running-2.webp"
+  },
+  {
+    "id": "running-3",
+    "category": "people",
+    "group": "交往与比赛",
+    "name": "钟清田 / 钟艳华",
+    "description": "赛跑对手，同一造型在两组比赛中使用。",
+    "source": "install/newharvest/run/5run1.flc",
+    "reference": "reference/running-3.webp"
+  },
+  {
+    "id": "prop-arcade",
+    "category": "props",
+    "group": "场景物件",
+    "name": "街机",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#arcade",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-arcade.webp"
+  },
+  {
+    "id": "prop-awning",
+    "category": "props",
+    "group": "场景物件",
+    "name": "遮阳篷",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#awning",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-awning.webp"
+  },
+  {
+    "id": "prop-bank",
+    "category": "props",
+    "group": "场景物件",
+    "name": "银行",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#bank",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-bank.webp"
+  },
+  {
+    "id": "prop-barre",
+    "category": "props",
+    "group": "场景物件",
+    "name": "练功把杆",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#barre",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-barre.webp"
+  },
+  {
+    "id": "prop-bars",
+    "category": "props",
+    "group": "场景物件",
+    "name": "栏杆",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#bars",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-bars.webp"
+  },
+  {
+    "id": "prop-bed",
+    "category": "props",
+    "group": "场景物件",
+    "name": "床",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#bed",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-bed.webp"
+  },
+  {
+    "id": "prop-bench",
+    "category": "props",
+    "group": "场景物件",
+    "name": "长椅",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#bench",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-bench.webp"
+  },
+  {
+    "id": "prop-blocks",
+    "category": "props",
+    "group": "场景物件",
+    "name": "积木",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#blocks",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-blocks.webp"
+  },
+  {
+    "id": "prop-blossom",
+    "category": "props",
+    "group": "场景物件",
+    "name": "花树",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#blossom",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-blossom.webp"
+  },
+  {
+    "id": "prop-boat",
+    "category": "props",
+    "group": "场景物件",
+    "name": "小船",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#boat",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-boat.webp"
+  },
+  {
+    "id": "prop-bookcase",
+    "category": "props",
+    "group": "场景物件",
+    "name": "书柜",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#bookcase",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-bookcase.webp"
+  },
+  {
+    "id": "prop-buoy",
+    "category": "props",
+    "group": "场景物件",
+    "name": "救生浮标",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#buoy",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-buoy.webp"
+  },
+  {
+    "id": "prop-cabinet",
+    "category": "props",
+    "group": "场景物件",
+    "name": "储物柜",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#cabinet",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-cabinet.webp"
+  },
+  {
+    "id": "prop-cactus",
+    "category": "props",
+    "group": "场景物件",
+    "name": "仙人掌",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#cactus",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-cactus.webp"
+  },
+  {
+    "id": "prop-cake",
+    "category": "props",
+    "group": "场景物件",
+    "name": "生日蛋糕",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#cake",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-cake.webp"
+  },
+  {
+    "id": "prop-camera",
+    "category": "props",
+    "group": "场景物件",
+    "name": "相机",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#camera",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-camera.webp"
+  },
+  {
+    "id": "prop-castle",
+    "category": "props",
+    "group": "场景物件",
+    "name": "城堡",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#castle",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-castle.webp"
+  },
+  {
+    "id": "prop-chair",
+    "category": "props",
+    "group": "场景物件",
+    "name": "椅子",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#chair",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-chair.webp"
+  },
+  {
+    "id": "prop-chest",
+    "category": "props",
+    "group": "场景物件",
+    "name": "宝箱",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#chest",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-chest.webp"
+  },
+  {
+    "id": "prop-clinic",
+    "category": "props",
+    "group": "场景物件",
+    "name": "诊所",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#clinic",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-clinic.webp"
+  },
+  {
+    "id": "prop-coconut",
+    "category": "props",
+    "group": "场景物件",
+    "name": "椰子树",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#coconut",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-coconut.webp"
+  },
+  {
+    "id": "prop-coffee",
+    "category": "props",
+    "group": "场景物件",
+    "name": "咖啡杯",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#coffee",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-coffee.webp"
+  },
+  {
+    "id": "prop-desk",
+    "category": "props",
+    "group": "场景物件",
+    "name": "课桌",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#desk",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-desk.webp"
+  },
+  {
+    "id": "prop-donation",
+    "category": "props",
+    "group": "场景物件",
+    "name": "捐款箱",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#donation",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-donation.webp"
+  },
+  {
+    "id": "prop-easel",
+    "category": "props",
+    "group": "场景物件",
+    "name": "画架",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#easel",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-easel.webp"
+  },
+  {
+    "id": "prop-fence",
+    "category": "props",
+    "group": "场景物件",
+    "name": "围栏",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#fence",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-fence.webp"
+  },
+  {
+    "id": "prop-flasks",
+    "category": "props",
+    "group": "场景物件",
+    "name": "烧瓶",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#flasks",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-flasks.webp"
+  },
+  {
+    "id": "prop-flowers",
+    "category": "props",
+    "group": "场景物件",
+    "name": "花丛",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#flowers",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-flowers.webp"
+  },
+  {
+    "id": "prop-fountain",
+    "category": "props",
+    "group": "场景物件",
+    "name": "喷泉",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#fountain",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-fountain.webp"
+  },
+  {
+    "id": "prop-gift",
+    "category": "props",
+    "group": "场景物件",
+    "name": "礼盒",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#gift",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-gift.webp"
+  },
+  {
+    "id": "prop-globe",
+    "category": "props",
+    "group": "场景物件",
+    "name": "地球仪",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#globe",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-globe.webp"
+  },
+  {
+    "id": "prop-graph",
+    "category": "props",
+    "group": "场景物件",
+    "name": "图表板",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#graph",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-graph.webp"
+  },
+  {
+    "id": "prop-highrise",
+    "category": "props",
+    "group": "场景物件",
+    "name": "高层大厦",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#highrise",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-highrise.webp"
+  },
+  {
+    "id": "prop-hoop",
+    "category": "props",
+    "group": "场景物件",
+    "name": "球架",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#hoop",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-hoop.webp"
+  },
+  {
+    "id": "prop-lamp",
+    "category": "props",
+    "group": "场景物件",
+    "name": "路灯",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#lamp",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-lamp.webp"
+  },
+  {
+    "id": "prop-lectern",
+    "category": "props",
+    "group": "场景物件",
+    "name": "讲台",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#lectern",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-lectern.webp"
+  },
+  {
+    "id": "prop-lights",
+    "category": "props",
+    "group": "场景物件",
+    "name": "舞台灯",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#lights",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-lights.webp"
+  },
+  {
+    "id": "prop-maple",
+    "category": "props",
+    "group": "场景物件",
+    "name": "枫树",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#maple",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-maple.webp"
+  },
+  {
+    "id": "prop-medical",
+    "category": "props",
+    "group": "场景物件",
+    "name": "医疗器具",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#medical",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-medical.webp"
+  },
+  {
+    "id": "prop-mesa",
+    "category": "props",
+    "group": "场景物件",
+    "name": "台地",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#mesa",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-mesa.webp"
+  },
+  {
+    "id": "prop-peak",
+    "category": "props",
+    "group": "场景物件",
+    "name": "山峰",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#peak",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-peak.webp"
+  },
+  {
+    "id": "prop-piano",
+    "category": "props",
+    "group": "场景物件",
+    "name": "钢琴",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#piano",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-piano.webp"
+  },
+  {
+    "id": "prop-pine",
+    "category": "props",
+    "group": "场景物件",
+    "name": "松树",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#pine",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-pine.webp"
+  },
+  {
+    "id": "prop-plane",
+    "category": "props",
+    "group": "场景物件",
+    "name": "飞机",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#plane",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-plane.webp"
+  },
+  {
+    "id": "prop-podium",
+    "category": "props",
+    "group": "场景物件",
+    "name": "领奖台",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#podium",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-podium.webp"
+  },
+  {
+    "id": "prop-rock",
+    "category": "props",
+    "group": "场景物件",
+    "name": "岩石",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#rock",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-rock.webp"
+  },
+  {
+    "id": "prop-scales",
+    "category": "props",
+    "group": "场景物件",
+    "name": "天平",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#scales",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-scales.webp"
+  },
+  {
+    "id": "prop-school",
+    "category": "props",
+    "group": "场景物件",
+    "name": "校舍",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#school",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-school.webp"
+  },
+  {
+    "id": "prop-shop",
+    "category": "props",
+    "group": "场景物件",
+    "name": "店铺",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#shop",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-shop.webp"
+  },
+  {
+    "id": "prop-snowman",
+    "category": "props",
+    "group": "场景物件",
+    "name": "雪人",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#snowman",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-snowman.webp"
+  },
+  {
+    "id": "prop-sofa",
+    "category": "props",
+    "group": "场景物件",
+    "name": "沙发",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#sofa",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-sofa.webp"
+  },
+  {
+    "id": "prop-speaker",
+    "category": "props",
+    "group": "场景物件",
+    "name": "扬声器",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#speaker",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-speaker.webp"
+  },
+  {
+    "id": "prop-stool",
+    "category": "props",
+    "group": "场景物件",
+    "name": "圆凳",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#stool",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-stool.webp"
+  },
+  {
+    "id": "prop-table",
+    "category": "props",
+    "group": "场景物件",
+    "name": "桌子",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#table",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-table.webp"
+  },
+  {
+    "id": "prop-tower",
+    "category": "props",
+    "group": "场景物件",
+    "name": "高塔",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#tower",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-tower.webp"
+  },
+  {
+    "id": "prop-train",
+    "category": "props",
+    "group": "场景物件",
+    "name": "列车",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#train",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-train.webp"
+  },
+  {
+    "id": "prop-tree",
+    "category": "props",
+    "group": "场景物件",
+    "name": "树木",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#tree",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-tree.webp"
+  },
+  {
+    "id": "prop-vault",
+    "category": "props",
+    "group": "场景物件",
+    "name": "金库",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#vault",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-vault.webp"
+  },
+  {
+    "id": "prop-writing",
+    "category": "props",
+    "group": "场景物件",
+    "name": "书写工具",
+    "description": "剧情及结局舞台中的场景物件。",
+    "source": "themes.json#writing",
+    "referenceKind": "项目场景参考",
+    "reference": "reference/prop-writing.webp"
+  },
+  {
+    "id": "die",
+    "category": "props",
+    "group": "场景物件",
+    "name": "骰子",
+    "description": "菜单、地图或战斗场景中的独立物件。",
+    "source": "artwork/tools#die"
+  },
+  {
+    "id": "podium",
+    "category": "props",
+    "group": "场景物件",
+    "name": "角色展示台",
+    "description": "菜单、地图或战斗场景中的独立物件。",
+    "source": "artwork/tools#podium"
+  },
+  {
+    "id": "sedan",
+    "category": "props",
+    "group": "场景物件",
+    "name": "轿车",
+    "description": "菜单、地图或战斗场景中的独立物件。",
+    "source": "artwork/tools#sedan"
+  },
+  {
+    "id": "palm",
+    "category": "props",
+    "group": "场景物件",
+    "name": "棕榈树",
+    "description": "菜单、地图或战斗场景中的独立物件。",
+    "source": "artwork/tools#palm"
+  },
+  {
+    "id": "toy",
+    "category": "props",
+    "group": "场景物件",
+    "name": "玩具屋",
+    "description": "菜单、地图或战斗场景中的独立物件。",
+    "source": "artwork/tools#toy"
+  },
+  {
+    "id": "signal",
+    "category": "props",
+    "group": "场景物件",
+    "name": "交通信号灯",
+    "description": "菜单、地图或战斗场景中的独立物件。",
+    "source": "artwork/tools#signal"
+  },
+  {
+    "id": "coral",
+    "category": "props",
+    "group": "场景物件",
+    "name": "珊瑚",
+    "description": "菜单、地图或战斗场景中的独立物件。",
+    "source": "artwork/tools#coral"
+  },
+  {
+    "id": "post",
+    "category": "props",
+    "group": "场景物件",
+    "name": "立柱",
+    "description": "菜单、地图或战斗场景中的独立物件。",
+    "source": "artwork/tools#post"
+  }
+]

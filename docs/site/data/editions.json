@@ -1,0 +1,659 @@
+{
+  "1dl": {
+    "id": "1dl",
+    "name": "大力神 · 1",
+    "version": "art-001",
+    "source": "cd/data/spirit/1dl3a.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "b4e52a9bf5067823ae16bddb16faf5a6c136d8771db70559e8cb154ea0272aa1",
+        "bytes": 1157034,
+        "preview": "cc9d451432a816ed7001b30438944ae903e5f91b2cea3fe36c951144686a2e76"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "b59dc9fe6ecec892834606d8cba10ce6d520f1d1db8f7f7b7cd40dc8e3fcc608",
+        "bytes": 1183749,
+        "preview": "0f9a0c82cfbdfb5af6902db62bfa30f380c1f0371254fb60d2b71f3215e15b51"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "b0904933553cba5c44a5b4bfc35f7e27492815df9276bb42bdb7a895f0fabbb2",
+        "bytes": 928823,
+        "preview": "c8a05ff1934513988051e061fb832531bb81c4e16019e7c359621a396ae11e02"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "793846386c96360655eab24b80beef0fb7129a95059be1faba698b80bb65dbdf",
+        "bytes": 936623,
+        "preview": "369082765e4db37debe05675bc449fec32de3d3022e4372abf10b2e92d0489f8"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "9bb889ff826e6b852b52a58e3e3868788ecf93f50196732c9cfe49948a33816a",
+        "bytes": 1278610,
+        "preview": "12b3075662a7cb2d11bd1b3bf16f60ac821bfd2d90e9669b6d80c70398da82b6"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "9e98f09fad1bbcf993bf43da7731274d5dd58092c2b5c606e5b6dab5ff88e07b",
+        "bytes": 1228785,
+        "preview": "2ff89781393dc344a64b98d4e2571eee79d9a77f7ce5384451171e7dde1b1fd4"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "46f9a6f9bcb0d7b9b95254f96befe68dcd68c025a51246a964060e25804e2fb2",
+        "bytes": 1072601,
+        "preview": "ce5568ef9d81228ea3bedc17c1906e67aede309737d9b2f4d515230ea10af814"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "c9e7f25f0b126f1f18d23f12b6caf7a4a062dd0b2f0188a2402cfa77a52f6e37",
+        "bytes": 1069607,
+        "preview": "275c04f489d5690451f8c8417c1c031a62c36101f0729d75a6ff77304b8ac966"
+      }
+    },
+    "overview": "d14ef8cdfc382b7ff73ed6f26449c4445c2768417aca05566ac1b51a1e292219",
+    "thumb": "7391f366a7cf78fc154411ca50e342def7d46d0442d3982475bffdf725d76ee7",
+    "originalHashes": {
+      "front.png": "b4e52a9bf5067823ae16bddb16faf5a6c136d8771db70559e8cb154ea0272aa1",
+      "back.png": "b59dc9fe6ecec892834606d8cba10ce6d520f1d1db8f7f7b7cd40dc8e3fcc608",
+      "left.png": "b0904933553cba5c44a5b4bfc35f7e27492815df9276bb42bdb7a895f0fabbb2",
+      "right.png": "793846386c96360655eab24b80beef0fb7129a95059be1faba698b80bb65dbdf",
+      "top.png": "9bb889ff826e6b852b52a58e3e3868788ecf93f50196732c9cfe49948a33816a",
+      "bottom.png": "9e98f09fad1bbcf993bf43da7731274d5dd58092c2b5c606e5b6dab5ff88e07b",
+      "left_front.png": "46f9a6f9bcb0d7b9b95254f96befe68dcd68c025a51246a964060e25804e2fb2",
+      "right_front.png": "c9e7f25f0b126f1f18d23f12b6caf7a4a062dd0b2f0188a2402cfa77a52f6e37",
+      "overview.png": "1e9840aed5b27a34208a9e7338a7529057dc0cf02970cd3c8e5c6be79ed6bdfd"
+    },
+    "zip": "1dl-art-001.zip",
+    "sha256": "5206ed96cdbd84ded45405dbfea14622fcdfe908da906066eb81b8038f89b983",
+    "bytes": 22138741
+  },
+  "chapel": {
+    "id": "chapel",
+    "name": "双塔教堂",
+    "version": "art-001",
+    "source": "maps.py#chapel",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "29c3499deedb3dac2ff2917574d9b68353cace86771da81593f463db46d9a562",
+        "bytes": 1591399,
+        "preview": "af91320f8915f56af351a2e0c26b108e96cb7e8c3b1b497413ce177b80666ca5"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "234c3eca28b23f59928b4d07f22834580feacd0472b6a8f2ca61dc98687891c2",
+        "bytes": 1534793,
+        "preview": "21b9404a0dad39af1133e246c3d85c8aa775edf64ac63ab07a5f6458fbb2c6b5"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "64ef0b0bd2f80af4bf9f6df8e04120e7efa3b8c31dda39a91159c747200370ca",
+        "bytes": 1423447,
+        "preview": "087bdc3a1d4f0d4dd33a55ac7fc3cbe11e0ea232ff85ca363bed0448831705d7"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "0d97b3c26f9de5c2c56372ffc08a835cb061778f2b545e6861c479273c4207d6",
+        "bytes": 1334482,
+        "preview": "9c02bebd803942d531e7033a8aeb9c1da5d25449fe99557ebf07af691fbbc873"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "222e62ca4f06f69eea8762aecf33ed173ffd06d495e36f77da99c9f82499a1e3",
+        "bytes": 1710194,
+        "preview": "e28c2223ba6295976d75b294c9a9ad603fdfb7cef570feca06fc54d758d6607f"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "88c364fea9fba057a195e52cf019e5cb06c83173cb5616533595f68118ec62d5",
+        "bytes": 1706861,
+        "preview": "0d3eb727b6bc75e1dbcfca6999a03d9667b461003383df2dfbede1b9b9f35465"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "7dad258c8a31726ac09755a302bdf5c8c997b560409deb49110bb6e7b6bb07fd",
+        "bytes": 1489684,
+        "preview": "9522229ddcb193894ca5e55b1cfb4e737e07d2240c2a26e6fda5f587bc55caed"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "00af5fd385efae3e55b5daba4fb723f6c2ccb7b5e55504a0b1d0c29c8e42ffbc",
+        "bytes": 1615201,
+        "preview": "a7cd2a9af7c21b91849c60b9e3d1ab8f5bf6d1b37d118ce98a2d3a0868023b19"
+      }
+    },
+    "overview": "59a0d80605e6102912d7269235e02a0ec43154421f35a939d21046a8b4bee9b3",
+    "thumb": "81c3e32a81bf8830c576036109c6bf351c5d56301917ea4ad2bbb31dd7c8abaf",
+    "originalHashes": {
+      "front.png": "29c3499deedb3dac2ff2917574d9b68353cace86771da81593f463db46d9a562",
+      "back.png": "234c3eca28b23f59928b4d07f22834580feacd0472b6a8f2ca61dc98687891c2",
+      "left.png": "64ef0b0bd2f80af4bf9f6df8e04120e7efa3b8c31dda39a91159c747200370ca",
+      "right.png": "0d97b3c26f9de5c2c56372ffc08a835cb061778f2b545e6861c479273c4207d6",
+      "top.png": "222e62ca4f06f69eea8762aecf33ed173ffd06d495e36f77da99c9f82499a1e3",
+      "bottom.png": "88c364fea9fba057a195e52cf019e5cb06c83173cb5616533595f68118ec62d5",
+      "left_front.png": "7dad258c8a31726ac09755a302bdf5c8c997b560409deb49110bb6e7b6bb07fd",
+      "right_front.png": "00af5fd385efae3e55b5daba4fb723f6c2ccb7b5e55504a0b1d0c29c8e42ffbc",
+      "overview.png": "d41804ab9e45027de9c8d0bc8a4c2d749cbfe01756f98a8b07d58ea85f6f2e78"
+    },
+    "zip": "chapel-art-001.zip",
+    "sha256": "88b24cf3c2c60793261b372dc86bd7eae5f217f1693cc8073003e28aebcb660f",
+    "bytes": 27192995
+  },
+  "m27": {
+    "id": "m27",
+    "name": "男学生",
+    "version": "art-001",
+    "source": "cd/data/charani/m27/m27w1a.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "470714004c8f1179774843ecaf9256760f90866f7375b7faa5dc4aef09229021",
+        "bytes": 1318723,
+        "preview": "a5469303acd576e215b23075a9a9703de6b674061f843ed2d278b2b8e4eebc72"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "271fba3c2cd5aca4648ef5cce353beffa42d9d69429ec0b8c5a2971b5700227a",
+        "bytes": 1258420,
+        "preview": "8f99ce2b3fc20eef0b92895a1bb9a38ad3772dc9cd11f23c0cf4b0558c02207e"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "3bc8b06e35b21f73768e4f4907cadebb0888db9ac7ea0a1387b6b5af970dc9d3",
+        "bytes": 1219680,
+        "preview": "c2d184b1f61921ab5965d8558b33233ec0b9ee3a2ecfbb5b1c33491c7c40f260"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "1dba01b1c6645ff8aa44f9fd684c4920829eb7cdb3fee8ee27792745b4008a62",
+        "bytes": 1259510,
+        "preview": "9e319b2221dfae208b058ea8cc6be34536744449091de3b58539ba9195b40eda"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "3eb9afd6f6320f9f498162481dad56d3f90cacce37adea32b200a473418e8695",
+        "bytes": 1266188,
+        "preview": "0c56270f8dc419d44755752b78a243f2e0c97b1a19875623dab6306a72a76d4c"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "e19e05b71455d68854df734477ae094372e5b61c4a3724236b1bd88288014980",
+        "bytes": 1069350,
+        "preview": "0af5e374e7897b414b3ad26e94d212906ce9e5a5d99d36f488434e3a9a26807e"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "56debf4fe75463c34fe5fda652bcebe7e3742e8e374dda7e50a4523316c7aa9f",
+        "bytes": 1260992,
+        "preview": "668b805dfb416c1f2a7bdbb54ba17cb121add7dc651b1d1eeb7e1fe7957c542c"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "ff9bf45361d3857211ee2cd0e5f782f9a03f9d2901839b81cab51583756913b8",
+        "bytes": 1265617,
+        "preview": "88d5266085690b374ac54d175cc5cda1e3a96ad178b589c7ac3fa7631761bdf9"
+      }
+    },
+    "overview": "f502cf8e6ad65ccc36f74661f318fdfe53c4e3d061800351ec7031a6a21a3713",
+    "thumb": "ebdb93cc1afdf171961207c5e73c1b9fcdf3fc37511056d62de51ed46bca2c61",
+    "originalHashes": {
+      "front.png": "470714004c8f1179774843ecaf9256760f90866f7375b7faa5dc4aef09229021",
+      "back.png": "271fba3c2cd5aca4648ef5cce353beffa42d9d69429ec0b8c5a2971b5700227a",
+      "left.png": "3bc8b06e35b21f73768e4f4907cadebb0888db9ac7ea0a1387b6b5af970dc9d3",
+      "right.png": "1dba01b1c6645ff8aa44f9fd684c4920829eb7cdb3fee8ee27792745b4008a62",
+      "top.png": "3eb9afd6f6320f9f498162481dad56d3f90cacce37adea32b200a473418e8695",
+      "bottom.png": "e19e05b71455d68854df734477ae094372e5b61c4a3724236b1bd88288014980",
+      "left_front.png": "56debf4fe75463c34fe5fda652bcebe7e3742e8e374dda7e50a4523316c7aa9f",
+      "right_front.png": "ff9bf45361d3857211ee2cd0e5f782f9a03f9d2901839b81cab51583756913b8",
+      "overview.png": "457ed906960135f50242f3c112d39c7f1435c41d5a0e5b9dbca85d3745c7b0e1",
+      "concept.png": "12c49d027d23d053ac7b4e8c4794b35216be7c2a7386ee4e6a28e4245c1f48c3"
+    },
+    "zip": "m27-art-001.zip",
+    "sha256": "692a4bc033f7558a9cb79a7700be4e44f75c942a343a609b71603a8bc2f9a6e0",
+    "bytes": 22999084
+  },
+  "mos15": {
+    "id": "mos15",
+    "name": "莽撞狂魔",
+    "version": "art-001",
+    "source": "cd/data/n222/mflc/mos15a.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "13e0342d8729ed1b41fd321c68071ca941db839ce50f9d65cc8c2b0a4531ac71",
+        "bytes": 791618,
+        "preview": "4666e3a9f2c80cc457139a0c5a784fe66cc2afed669d31a71c279689dbe0da49"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "38a3b072198b1b8e71190a05254bc5bd7dc7ca9f71cdaa569b70ad27feda1792",
+        "bytes": 725224,
+        "preview": "03173fcd5ce31f83705f7a31ca7a1d471d04924f48cbaad2aa7c087078f3053a"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "c1d9ddac875e8aa5de346736b73b7ac2558ed724a3d064a66d6612c3dd2678c4",
+        "bytes": 723760,
+        "preview": "d7f6fdda3ba1551878620f89b6603e537dc6eb2752f5fcc381a21b95027a067a"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "182cc9445bba49aaea40e53879b8b87d03bf6685165b8f68eb7d331c14d03352",
+        "bytes": 696167,
+        "preview": "478e7ea76d7f482c6c49fc6b0032727dc60145c7f23f261c7ef82abe7690568f"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "c754d62315607a0477bbdb20515940e50951438fbcf4f01197c78f7d74421528",
+        "bytes": 735498,
+        "preview": "44fe52058d0f1e9bef215768ca13cf46da339e24b7a01785b1af2f6f2f2c5daa"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "55feda3bf500039f1fa12fabf0b26337002d80816de516cd7c12d2e0ee4b4eb7",
+        "bytes": 853488,
+        "preview": "bb94ab22949b1aabbff58bf428ab5a794aec6e6791521a2d9edad746fec012b3"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "c34274e0cf191ca23c9503b93bfe8cac54b56e64bd0a60b31887d8226dcecd74",
+        "bytes": 767432,
+        "preview": "4ce0cf521318f5f2d1e0af87a6f0a09c2b78d126acc7b12020294f0bdfaf2c00"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "2ca9dfd105845ea1bfae9237982e57d826ff68e100af3ff5c08fcbfc66445dd9",
+        "bytes": 775453,
+        "preview": "4e15204e4cf33dc42dd9fa916a46cea484fa4adf99a7334ee9e4b88c251925fc"
+      }
+    },
+    "overview": "1bb7bb54214bb1426198447460d6987883e44fef7f79dc082a8d86803ecb8cb1",
+    "thumb": "c696d5c1c87d34b8cdaf8b7f22c8a4b7b95d8176c964164ed4c5e2b0e7912917",
+    "originalHashes": {
+      "front.png": "13e0342d8729ed1b41fd321c68071ca941db839ce50f9d65cc8c2b0a4531ac71",
+      "back.png": "38a3b072198b1b8e71190a05254bc5bd7dc7ca9f71cdaa569b70ad27feda1792",
+      "left.png": "c1d9ddac875e8aa5de346736b73b7ac2558ed724a3d064a66d6612c3dd2678c4",
+      "right.png": "182cc9445bba49aaea40e53879b8b87d03bf6685165b8f68eb7d331c14d03352",
+      "top.png": "c754d62315607a0477bbdb20515940e50951438fbcf4f01197c78f7d74421528",
+      "bottom.png": "55feda3bf500039f1fa12fabf0b26337002d80816de516cd7c12d2e0ee4b4eb7",
+      "left_front.png": "c34274e0cf191ca23c9503b93bfe8cac54b56e64bd0a60b31887d8226dcecd74",
+      "right_front.png": "2ca9dfd105845ea1bfae9237982e57d826ff68e100af3ff5c08fcbfc66445dd9",
+      "overview.png": "b53a25f1d376a64497b46e10a8ea7bef36d80d76af56447170a5c479c3845e15"
+    },
+    "zip": "mos15-art-001.zip",
+    "sha256": "c62a27118bed10cabca40ab8d069c5b9d71ebd334cf0aaeeeee23efcbb3b1126",
+    "bytes": 14211681
+  },
+  "night": {
+    "id": "night",
+    "name": "阿修罗王",
+    "version": "art-001",
+    "source": "cd/data/endfight/xma01.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "283ab7b8b4ab18317f8f18c32bb300f0bd42147980f3a6a326abeb20b2d300b3",
+        "bytes": 963398,
+        "preview": "1ef0241f29199437fb6b01baf77cbb7a803a23c0c43f78cfe66f202bb04eb22b"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "9139d5514c6e03b8615e6a0850182d3c84e810e0fa54ca866983ec81d47766a7",
+        "bytes": 952721,
+        "preview": "1fd94ffe8c521e29cf367ff5c2bccd0932d711354929465ff2ce88a59ca21c86"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "64444e7c1e77f9c98ae6db4ffbf4499ad683202eb08a3e2b4e7b5cdc0695371c",
+        "bytes": 777872,
+        "preview": "2cc4b54c7ab777961188951cfa2f1caca1231463b9e02ca2b84e233c4029068b"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "1d3626c2ccf50d425287e03507dc1c3679d88943ecd93f3e960d56d5aa61149c",
+        "bytes": 787530,
+        "preview": "b91b93f17349d2ede5d1c657b204fcc716116c99d0dbec98b4d5d2fc9b2a1706"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "74ecb4a4bc125de6fa7326022b94eb6d4a17b0fccc1af41352f33da22887a8a1",
+        "bytes": 797651,
+        "preview": "744988c7999e87dfe2b319397bc8b29b2db4026923edea9fdfbe105496da381e"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "75dcc14273b5a531c3b1883b8632bbd11d4b611e173fa1cb71e8ed6dbb12a5e8",
+        "bytes": 955898,
+        "preview": "f49a8cd3b4f42dfbdc908cc42e2cb2551b3d3c865415c98005231abf6d7c8ed7"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "e1299de060076e8b70f13577ee52de99b13d3040e02dd78eb829c356f17d8ca9",
+        "bytes": 946554,
+        "preview": "57f2014bc6d6204e05153f0e7f155382de6f1fc385ce25c1376ef4e8fe3d1fd6"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "1c04eaf46254c8e87889d84fa07b40be5c31d322b85304efcaeb429e1a71f4c4",
+        "bytes": 938565,
+        "preview": "ef8a53b79ec8a12c8ce53200805f587c327441c986f09ebffd7887e141773081"
+      }
+    },
+    "overview": "0fa0b8af0cd9fdeb6e008ad31c0cb563d6fee1a0585d0b81b04a8d9a5a3ca6f6",
+    "thumb": "241381d98ae908bf905dfd6e03adb57d74af17a356ce27eacaaa762bc9242cfc",
+    "originalHashes": {
+      "front.png": "283ab7b8b4ab18317f8f18c32bb300f0bd42147980f3a6a326abeb20b2d300b3",
+      "back.png": "9139d5514c6e03b8615e6a0850182d3c84e810e0fa54ca866983ec81d47766a7",
+      "left.png": "64444e7c1e77f9c98ae6db4ffbf4499ad683202eb08a3e2b4e7b5cdc0695371c",
+      "right.png": "1d3626c2ccf50d425287e03507dc1c3679d88943ecd93f3e960d56d5aa61149c",
+      "top.png": "74ecb4a4bc125de6fa7326022b94eb6d4a17b0fccc1af41352f33da22887a8a1",
+      "bottom.png": "75dcc14273b5a531c3b1883b8632bbd11d4b611e173fa1cb71e8ed6dbb12a5e8",
+      "left_front.png": "e1299de060076e8b70f13577ee52de99b13d3040e02dd78eb829c356f17d8ca9",
+      "right_front.png": "1c04eaf46254c8e87889d84fa07b40be5c31d322b85304efcaeb429e1a71f4c4",
+      "overview.png": "9016167561c00a68a28da61a283d3d2078f82073209bc7c91c43729e9d650515"
+    },
+    "zip": "night-art-001.zip",
+    "sha256": "25987b942ec3da7e51882df411fcda5290f6aee31dfb451874adaeb861b64f65",
+    "bytes": 16537658
+  },
+  "vad02": {
+    "id": "vad02",
+    "name": "亮银甲",
+    "version": "art-001",
+    "source": "install/q/vad02.bmp",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "80e68ea1776cde316dc4f5829ce8af9e5a5c98a0b996fc1798bb9e0aee32a9b0",
+        "bytes": 1385487,
+        "preview": "0e98a4e4b26ffeef8c2645368d57cf2c454d61bb90803a3d6254665518697e4c"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "9c947c39deddb5fc4e1aa466d79aa6b60544d28c3ca9ba4f9cb4f9c5846ef24d",
+        "bytes": 997362,
+        "preview": "ab5174835252031424e736d093fc99c65d13f20e774b235023bad785daf0b36c"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "477a6e06061824338afb80a91beb74773fb7f63e76d44f832e07480f67646729",
+        "bytes": 913573,
+        "preview": "94a1db556206fe1d5706889d2572acb2aa7a4ed10a42e6f9410316308bcd2475"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "c3684d41b5ccf9e4433ba5e63a0b0c5fc77cbec184d91a09c4682e192e06c74b",
+        "bytes": 940101,
+        "preview": "73d6cf62c889c24facec87fb0b817af4e13faf792fbef18efe17519186217b89"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "5d3accf9773847cb7f495388a964c4443913ed468e8c101073a5f350e2a286e3",
+        "bytes": 1481231,
+        "preview": "039c70f404666f862746b1c126f81065b53f3283bfc4d0e6fdf5713d2c0b79be"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "41d2d5076a73b49a2006c332b945b0428c80d04f01d3a46cd6dd5716923a0fab",
+        "bytes": 1584205,
+        "preview": "555b861e6992feef0201b7662f715fa67c9eac7b3a5cbbaa066c5a8fe753d316"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "aec9192f3bde4f3d8455b9058a624546a8588ae3121223b90e6aec923ac5c56c",
+        "bytes": 1179106,
+        "preview": "f8a94b081d10c7dbff912f16ea9dfa5751332489db6ce5b687c734286dd48efa"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "8ad02d5e01efcc8baac698f39b39593b90804b5e02f08b67f9cbd8bcf570a910",
+        "bytes": 1454570,
+        "preview": "7b4bf5303601be0a8302a5c5068fd6f65a5cfd176a8c22c07b1472882effc8fe"
+      }
+    },
+    "overview": "8105298f57ad4b18b4aa158884a627ec9c6aaa972a1e1551b4376834caf6e0e9",
+    "thumb": "6b3aff220621351339102c64b31950e36d58a789edd0691f7a8b3956cd81d078",
+    "originalHashes": {
+      "front.png": "80e68ea1776cde316dc4f5829ce8af9e5a5c98a0b996fc1798bb9e0aee32a9b0",
+      "back.png": "9c947c39deddb5fc4e1aa466d79aa6b60544d28c3ca9ba4f9cb4f9c5846ef24d",
+      "left.png": "477a6e06061824338afb80a91beb74773fb7f63e76d44f832e07480f67646729",
+      "right.png": "c3684d41b5ccf9e4433ba5e63a0b0c5fc77cbec184d91a09c4682e192e06c74b",
+      "top.png": "5d3accf9773847cb7f495388a964c4443913ed468e8c101073a5f350e2a286e3",
+      "bottom.png": "41d2d5076a73b49a2006c332b945b0428c80d04f01d3a46cd6dd5716923a0fab",
+      "left_front.png": "aec9192f3bde4f3d8455b9058a624546a8588ae3121223b90e6aec923ac5c56c",
+      "right_front.png": "8ad02d5e01efcc8baac698f39b39593b90804b5e02f08b67f9cbd8bcf570a910",
+      "overview.png": "a9b9bbcd462351bd23bc34d6005fff534d67c329f375f5d9bb80823b864c4a98"
+    },
+    "zip": "vad02-art-001.zip",
+    "sha256": "2c22f0b965d711e4f28eb67e9a20e116984f85feac1aeace73ba58f7c38146b0",
+    "bytes": 22297229
+  },
+  "w27": {
+    "id": "w27",
+    "name": "女学生",
+    "version": "art-001",
+    "source": "cd/data/charani/w27/w27w1a.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "dc31e3ceed96198209e4f3166b3ad3487a90a8635eab1d7348b3ee56e7d63224",
+        "bytes": 778837,
+        "preview": "d1e3499739fad4f68369be20f7fb832123da24d8b0e442fb35d05e9e8e4c65cb"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "b040b323ccd9c6d8e2bb5930c95317acddecc10a9cabb79e2004d92baecde61d",
+        "bytes": 750931,
+        "preview": "041bb859d541af643c4a2c54813a7094ad239c589c6b45535ed060c7f79449fd"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "cd8c1f560e02b02178f64ae88858481086511dcc817daecc20f0630b08d2c60d",
+        "bytes": 672488,
+        "preview": "80f8fd65b5b9e68c437843ab77a0ca618974ee66ea17ccbbc79dbef31ade47e6"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "7a1a1eed41ec547054c8f747e4aa65865908e9dc9d7b8931c3069b074b010a81",
+        "bytes": 723116,
+        "preview": "fbf8333852f6cc76ce014c2a8200ec11012c6368df74cf17bc2e3a1558464bf1"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "fa0c5bee80de5ca03d3ba4448d714563be12e2d1ae5e04e8cdac05ce8ecea258",
+        "bytes": 772827,
+        "preview": "f98fa1cc24136c6ea5102cdad82cbe9d06d2b4b77d43253f5c07551815a09d3a"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "b802b4cef7b406bae7f1836b475d8857dad6424e8cf8d6579473144211c27c57",
+        "bytes": 896055,
+        "preview": "3e82913b4b16222e2d214ca235abaccf8ea32a8701234864ca3fed7de374e09c"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "b2e4ebcb74855977b9eff06c476dc267fdec49e541213c2b5758a974a8227b05",
+        "bytes": 787018,
+        "preview": "7ef49f1b0b5cf5be803a0150ddaa3015cbfcc7195e9c261363aac7fef8770939"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "adc6c23eba6e32fea402e81bcd0e4911bd410970aacd814d95046329ba751ddf",
+        "bytes": 772628,
+        "preview": "c63877dc1347225b9c0904bd117c6f43e274fca11bdd62f60f47e85e47ebf93d"
+      }
+    },
+    "overview": "acf0e40c3276069441f267da22a25bf6de593292cb310648230c58d1e0494c55",
+    "thumb": "0214d6ab90c45c298d170b2483e4776e31489c361547772acae74218368793b6",
+    "originalHashes": {
+      "front.png": "dc31e3ceed96198209e4f3166b3ad3487a90a8635eab1d7348b3ee56e7d63224",
+      "back.png": "b040b323ccd9c6d8e2bb5930c95317acddecc10a9cabb79e2004d92baecde61d",
+      "left.png": "cd8c1f560e02b02178f64ae88858481086511dcc817daecc20f0630b08d2c60d",
+      "right.png": "7a1a1eed41ec547054c8f747e4aa65865908e9dc9d7b8931c3069b074b010a81",
+      "top.png": "fa0c5bee80de5ca03d3ba4448d714563be12e2d1ae5e04e8cdac05ce8ecea258",
+      "bottom.png": "b802b4cef7b406bae7f1836b475d8857dad6424e8cf8d6579473144211c27c57",
+      "left_front.png": "b2e4ebcb74855977b9eff06c476dc267fdec49e541213c2b5758a974a8227b05",
+      "right_front.png": "adc6c23eba6e32fea402e81bcd0e4911bd410970aacd814d95046329ba751ddf",
+      "overview.png": "ddd7a822639252146b04cae97d87d2bd3ca1c386ecc29452ba6500803abe3ce8"
+    },
+    "zip": "w27-art-001.zip",
+    "sha256": "232e758124385843dcb8fc6d0308175024d0a567bd6eafde0c3928a51168c5fd",
+    "bytes": 14778492
+  },
+  "wheel": {
+    "id": "wheel",
+    "name": "摩天轮",
+    "version": "art-001",
+    "source": "maps.py#wheel",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "5e79a2bc73bd95bb99730892ddfefd1ae1b3c4069bdad47c0811d177fea5f43b",
+        "bytes": 920289,
+        "preview": "ea50b14c5af8ad695aaf204e7dc23ab7df450d9ec0bf4a4dd6aa83e823aab900"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "f3c0fdd87d24a002e207d45e6ad520ed7b41e4ccbaef47ef97384875257c7d55",
+        "bytes": 891616,
+        "preview": "2a0afcbc456c349be65dfe8c658e0ddc8de4c37ea4433ce6f9f88d20ef9a8278"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "7cc12343a566ddb893236d14d7dcfcbec2c34036737f390ff72145ac0f29b934",
+        "bytes": 649988,
+        "preview": "ecedff7d1b3149f6535928a5d2e2a773035dae70d4869dc2db0a6bcb58f1a2cd"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "574d15519c036a2f7ba2646f5e6a619c37d39786bd8043a611f07260a8d39621",
+        "bytes": 662827,
+        "preview": "c5f27dc157b7651b77f9539323925d8b7a272d09c2834ea343ed867c9c62de45"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "ba4ffd259588c01b51817f13fc75bf2adcbdc3b44c58b5c6c973b56b05ee75b1",
+        "bytes": 559154,
+        "preview": "3861096d7601d3142aebe2bb0e2f120cbe31d4390d8b41110425ffd190acd771"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "eae71933bceab8a0306ab0a798e0ea8c661980a6c3cd71144061d3eabe549075",
+        "bytes": 557353,
+        "preview": "4adc8626d902521f19e69bb81cb963db7dc4a7f0f5ab1cae039779006b59dc8f"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "2b6d2d7f20f1d28e033513f9492d71137584103b562e8a91d35622bc4e8abc4d",
+        "bytes": 866974,
+        "preview": "9a2ff6fa35c4da4bb9e4c767cf816f8b5c5898ef468e27ec544de313b933ec72"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "a359967aed1d9f31934b8b620d7bdc7cda3ae0799dc39952843a3ad3d5952ef2",
+        "bytes": 852719,
+        "preview": "f4740cd08a60d2c9cd4be989b0f7feebcef846fdb8e667f6f362af042dec16c9"
+      }
+    },
+    "overview": "dc3a968e094e0da2ce18db7d3f61c74d7a5a90da03c5b73da2ba9ad620a6370c",
+    "thumb": "2a821b69b8ef40ccb4d3e5143b6781975709a951ac792fab58738ae978020736",
+    "originalHashes": {
+      "front.png": "5e79a2bc73bd95bb99730892ddfefd1ae1b3c4069bdad47c0811d177fea5f43b",
+      "back.png": "f3c0fdd87d24a002e207d45e6ad520ed7b41e4ccbaef47ef97384875257c7d55",
+      "left.png": "7cc12343a566ddb893236d14d7dcfcbec2c34036737f390ff72145ac0f29b934",
+      "right.png": "574d15519c036a2f7ba2646f5e6a619c37d39786bd8043a611f07260a8d39621",
+      "top.png": "ba4ffd259588c01b51817f13fc75bf2adcbdc3b44c58b5c6c973b56b05ee75b1",
+      "bottom.png": "eae71933bceab8a0306ab0a798e0ea8c661980a6c3cd71144061d3eabe549075",
+      "left_front.png": "2b6d2d7f20f1d28e033513f9492d71137584103b562e8a91d35622bc4e8abc4d",
+      "right_front.png": "a359967aed1d9f31934b8b620d7bdc7cda3ae0799dc39952843a3ad3d5952ef2",
+      "overview.png": "7bc30ee49d358ea43f45b690ca0a9c5e7c6c03463f7861c92f7002283b39dc31"
+    },
+    "zip": "wheel-art-001.zip",
+    "sha256": "09dd627100bb4c0b40af1dbde5a38cfe39d327cd2176930503814b67834b2561",
+    "bytes": 12742997
+  }
+}

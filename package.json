@@ -41,7 +41,17 @@
     "test:formats": "node --test tests/tools/fixtures/legacy-formats.test.mjs tests/tools/fixtures/verify-assets.test.mjs",
     "verify:assets": "node tools/validation/verify-assets.mjs",
     "verify:dependencies": "node tools/dependencies/verify-dependency-freeze.mjs",
-    "verify:dist": "node tools/validation/verify-assets.mjs --dist"
+    "verify:dist": "node tools/validation/verify-assets.mjs --dist",
+    "docs:dev": "node docs/site/tools/manual.mjs && pnpm --dir docs/site exec vitepress dev",
+    "docs:build": "node docs/site/tools/manual.mjs && pnpm --dir docs/site exec vitepress build",
+    "docs:test": "node docs/site/tools/browser.mjs",
+    "docs:preview": "pnpm --dir docs/site exec vitepress preview",
+    "docs:verify": "pnpm verify:manual && pnpm gallery:verify && node docs/site/tools/verify.mjs",
+    "gallery:inventory": "node docs/site/tools/inventory.mjs",
+    "gallery:queue": "node docs/site/tools/queue.mjs",
+    "gallery:release": "pnpm gallery:verify && node docs/site/tools/release.mjs",
+    "gallery:verify": "node docs/site/tools/package.mjs verify",
+    "gallery:package": "node docs/site/tools/package.mjs pack"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.2.3",

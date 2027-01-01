@@ -32,10 +32,11 @@ fn main() {
             (d.width, d.height, d.frame_count, rgba)
         } else if name.ends_with(".bmp")
             || name.contains(".m")
-                && name
-                    .split('.')
-                    .next_back()
-                    .is_some_and(|s| s.len() == 3 && s.starts_with('m'))
+                && name.split('.').next_back().is_some_and(|s| {
+                    s.len() == 3
+                        && s.starts_with('m')
+                        && s.as_bytes()[1..].iter().all(u8::is_ascii_digit)
+                })
         {
             let Ok(i) = bmp::decode(&data()) else {
                 continue;

@@ -1,0 +1,7 @@
+.vitepress/cache/
+.vitepress/dist/
+guide/
+archive/
+gallery/*/
+public/original/
+public/photos/

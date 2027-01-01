@@ -1,0 +1,42 @@
+{
+  "1dl": {
+    "state": "已验收",
+    "sha256": "5206ed96cdbd84ded45405dbfea14622fcdfe908da906066eb81b8038f89b983",
+    "version": "art-001"
+  },
+  "chapel": {
+    "state": "已验收",
+    "sha256": "88b24cf3c2c60793261b372dc86bd7eae5f217f1693cc8073003e28aebcb660f",
+    "version": "art-001"
+  },
+  "m27": {
+    "state": "已验收",
+    "sha256": "692a4bc033f7558a9cb79a7700be4e44f75c942a343a609b71603a8bc2f9a6e0",
+    "version": "art-001"
+  },
+  "mos15": {
+    "state": "已验收",
+    "sha256": "c62a27118bed10cabca40ab8d069c5b9d71ebd334cf0aaeeeee23efcbb3b1126",
+    "version": "art-001"
+  },
+  "night": {
+    "state": "已验收",
+    "sha256": "25987b942ec3da7e51882df411fcda5290f6aee31dfb451874adaeb861b64f65",
+    "version": "art-001"
+  },
+  "vad02": {
+    "state": "已验收",
+    "sha256": "2c22f0b965d711e4f28eb67e9a20e116984f85feac1aeace73ba58f7c38146b0",
+    "version": "art-001"
+  },
+  "w27": {
+    "state": "已验收",
+    "sha256": "232e758124385843dcb8fc6d0308175024d0a567bd6eafde0c3928a51168c5fd",
+    "version": "art-001"
+  },
+  "wheel": {
+    "state": "已验收",
+    "sha256": "09dd627100bb4c0b40af1dbde5a38cfe39d327cd2176930503814b67834b2561",
+    "version": "art-001"
+  }
+}

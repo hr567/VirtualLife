@@ -2,7 +2,7 @@
 
 从 1999 年《虚拟人生》原光盘恢复的浏览器版本。Bevy 应用编译为 WebAssembly，统一管理游戏调度、原版界面、输入、像素合成、音频和资源生命周期，由 Rust 通过 Bevy WebGPU 管线绘制三种画风。游戏状态、随机数和存档在设备本地运行，网站只分发静态文件。
 
-[在线试玩](https://virtual-life.app/) · [项目仓库](https://github.com/hr567/VirtualLife) · [存档说明](docs/architecture/storage.md)
+[在线试玩](https://virtual-life.app/) · [项目仓库](https://github.com/hr567/VirtualLife) · [存档说明](docs/architecture/storage.md) · [说明书与 AI 图鉴](docs/development/handbook.md)
 
 已实现建角、人生阶段、事件与职业、六种小游戏、学生大赛、普通与最终战斗、物品装备、房产关系、参数页、结局和轮回。还原依据及原程序未定义行为见 [保真边界](docs/reference/fidelity.md)。机器码样本、原素材像素检查和浏览器流程测试各自覆盖不同范围，不代表已完成原 Windows 游戏全部 GUI、所有分支和设备的对照验收。
 

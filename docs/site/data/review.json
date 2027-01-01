@@ -38,5 +38,55 @@
     "state": "已验收",
     "sha256": "09dd627100bb4c0b40af1dbde5a38cfe39d327cd2176930503814b67834b2561",
     "version": "art-001"
+  },
+  "m01": {
+    "state": "已验收",
+    "sha256": "020c43cb245ba7e4950c3c8d1e51ca8104970d787b773f1efe748b84cea3e2d5",
+    "version": "art-002"
+  },
+  "m02": {
+    "state": "已验收",
+    "sha256": "222600ed7502dac628124b674b507f4929a872d9667eff52960ce4c9bcad22a2",
+    "version": "art-002"
+  },
+  "m03": {
+    "state": "已验收",
+    "sha256": "0b03375b5e29de3436d23f83edc1e462c9ff9270836de8025e70d3c805fa6a2c",
+    "version": "art-002"
+  },
+  "m04": {
+    "state": "已验收",
+    "sha256": "dfb16dcf6463998b133e7a185f9cb979ef168c30ee3b3ddb29b7c5d199a19210",
+    "version": "art-002"
+  },
+  "m05": {
+    "state": "已验收",
+    "sha256": "b4c7daed092fdb74848687a6922dd6cdaf32aee101842c78e22b325934db8bc7",
+    "version": "art-002"
+  },
+  "m06": {
+    "state": "已验收",
+    "sha256": "fadde433f2c036d00fa22ce5451f56c16ac5121ca4e1219199c179fa7bbba850",
+    "version": "art-002"
+  },
+  "m07": {
+    "state": "已验收",
+    "sha256": "0503c025c51692d3820eed010f104611e20566c7ea0d10424d63d8f76a000b56",
+    "version": "art-002"
+  },
+  "m08": {
+    "state": "已验收",
+    "sha256": "6eb866dda755446d1ef4e77d8de6d8625761560bf69d6af5287e81fbd9d489aa",
+    "version": "art-002"
+  },
+  "m09": {
+    "state": "已验收",
+    "sha256": "eee3286ea9db713b75fe10f4085a00fb2b98b6a61d3a9044c326476e83ec93a3",
+    "version": "art-002"
+  },
+  "m10": {
+    "state": "已验收",
+    "sha256": "8e0fe60bb77d700662d5903ed570cab4c7b68ca57d46a2a4692a5eb242699908",
+    "version": "art-002"
   }
 }

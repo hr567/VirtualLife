@@ -655,5 +655,825 @@
     "zip": "wheel-art-001.zip",
     "sha256": "09dd627100bb4c0b40af1dbde5a38cfe39d327cd2176930503814b67834b2561",
     "bytes": 12742997
+  },
+  "m01": {
+    "id": "m01",
+    "name": "男医生",
+    "version": "art-002",
+    "source": "cd/data/charani/m01/m01w1a.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "d1964004d1457c05e16a43e55f135760a282d7e299326e4da0fc85c833b879d6",
+        "bytes": 1176975,
+        "preview": "a4d3cf6c102280cdc0afc9d820b7385db17ba28bd97ee111a11695a3433eabce"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "7303ce699eedc193c6cd12d8c462350331d89ee2ec96da027818b1016e94405b",
+        "bytes": 792721,
+        "preview": "1ee24833779f1f24a7e95484c6e14353d21e8d20d64fd51099431eaf749bf369"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "468f07eec8f76525e0b78f11c2fd065e956a950dd0fa616af7f90d7f721156bd",
+        "bytes": 752518,
+        "preview": "829569c35ce395aa0421e8ca25e96ca737d48799a40040b39b5aa2e215e71e92"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "e9e8a0bffc52f15132a350d16dc486038897f5e3d31d52f30c3ccfaed43d2e11",
+        "bytes": 748393,
+        "preview": "c7b8e4008f7e5e7a23063d12fd165c24abedce5b6ec451b3ad4df06ea82e4076"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "6a135b80c51354a23b7b34d7ecda7c4562d9065dee05924846bae0b4910d948e",
+        "bytes": 828990,
+        "preview": "f04358e8466147c9cfe74de955b980d0130633367c8cff9c7e324395192b5714"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "861e6a00bb216f03cdf8ee8d368f8ea077b01e90acd9f60c27f4f15a1d1afa7c",
+        "bytes": 891022,
+        "preview": "c3bed0b1411a76b64e0e1ce4f5ae9e7240bb89112a020527efb96ac6cb271f36"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "52fe199d5b1b9763c63c608fde48720fe762bac52e9a96b9ba540dc5803c753b",
+        "bytes": 782607,
+        "preview": "73dd0a36fc1638048c8b4135e944e950fcffa50647d7d593d5b71f262e588724"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "64900e805f3647aba5710d283218f490eebd00a747f6c167fad1b0dafbd0b391",
+        "bytes": 798240,
+        "preview": "2efbd63cac84e6c97919d60fe5e7f78364af78631b47ec007b0d9d431bed2d52"
+      }
+    },
+    "overview": "c21bed862ad013bd438bf36a2f02003842132a33e55e39d6aea20452af9b4e70",
+    "thumb": "d7125407f352d278a5ee7c3eb8ed24e459fa0fa19f6dbef6797b5c2b891d4bb3",
+    "originalHashes": {
+      "front.png": "d1964004d1457c05e16a43e55f135760a282d7e299326e4da0fc85c833b879d6",
+      "back.png": "7303ce699eedc193c6cd12d8c462350331d89ee2ec96da027818b1016e94405b",
+      "left.png": "468f07eec8f76525e0b78f11c2fd065e956a950dd0fa616af7f90d7f721156bd",
+      "right.png": "e9e8a0bffc52f15132a350d16dc486038897f5e3d31d52f30c3ccfaed43d2e11",
+      "top.png": "6a135b80c51354a23b7b34d7ecda7c4562d9065dee05924846bae0b4910d948e",
+      "bottom.png": "861e6a00bb216f03cdf8ee8d368f8ea077b01e90acd9f60c27f4f15a1d1afa7c",
+      "left_front.png": "52fe199d5b1b9763c63c608fde48720fe762bac52e9a96b9ba540dc5803c753b",
+      "right_front.png": "64900e805f3647aba5710d283218f490eebd00a747f6c167fad1b0dafbd0b391",
+      "overview.png": "5f491ff6e310cf32bb471db14fa041596cbffb62fd5d93b9b5e27f3c4d6b420e"
+    },
+    "zip": "m01-art-002.zip",
+    "sha256": "020c43cb245ba7e4950c3c8d1e51ca8104970d787b773f1efe748b84cea3e2d5",
+    "bytes": 14887544
+  },
+  "m02": {
+    "id": "m02",
+    "name": "男教师",
+    "version": "art-002",
+    "source": "cd/data/charani/m02/m02w1a.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "ac396ef94879428bdcc0084de66609e3e548958f826b074d6946e25f12c4e385",
+        "bytes": 824842,
+        "preview": "b8e63fc01ded90e2a02bca61ac581c3013ee18fe5789a0a018feae7874ec9290"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "b10bcfeffbb947152457534284b6ac6b046e0b58facc552212a6f67f07982490",
+        "bytes": 775056,
+        "preview": "5097b65591a3dd9115d7e9042162c5bf749e9598f737940555ee18c0d82dc7e1"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "887cbbfe2d4c0174fd92cfa63089166a8c52042189723a781a5ad880a57042a2",
+        "bytes": 738638,
+        "preview": "aadac23eb6e8aaf6f853501f304daf6a39630aadfda5188980ef2059fc0f84c1"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "a4204b482db68327f85906a69b2d1bc5d1113f3d75f4e408ea2e6e19e5c1dd69",
+        "bytes": 741248,
+        "preview": "571156d703f796aa845d1d967cbcde729ef992f3b31902fade7fced68927e013"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "0f06b08c6b8c88b5338d1eb9f9095e74f6b1254f93b4a221a8ffb19c86cdeb4d",
+        "bytes": 859765,
+        "preview": "28a0f074e439496170acc429feb6a9e22dc90f96eca1cc585b66453f0bbba14b"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "aa74424aca5a5dc83da24844e2605b025ee2f534eae47c0cdeaff871896738f7",
+        "bytes": 899343,
+        "preview": "cf754a691854fc9d2f26f8b9d05804359f4fa60ba907f15a5c7bacb41ca2804f"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "9e5c8579195ba3c563ef3dafe5e05abc7d223eab98cd75c04b15e38ed34414d7",
+        "bytes": 792167,
+        "preview": "6200f9d066e98c9958d888ba7008c625fa168c0d0705769cf714eb68395a4940"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "79d293536ca7375a75bff33971e1e51fcccb356d01dcfb9181dff47f3fc5d5d9",
+        "bytes": 784597,
+        "preview": "f9f1f3dd2a6904f58c02f1ffb7b20e40d4fa137a8417a07932c5dde7797f1065"
+      }
+    },
+    "overview": "ce44bd99d717ec7f17f4cd61cec08a40b1df7b48eda136995f254f8b0a57b18a",
+    "thumb": "768acee4a685e7b4254f2d39b9daf37c616b2212dc6f878dcb53c87456aa4a5c",
+    "originalHashes": {
+      "front.png": "ac396ef94879428bdcc0084de66609e3e548958f826b074d6946e25f12c4e385",
+      "back.png": "b10bcfeffbb947152457534284b6ac6b046e0b58facc552212a6f67f07982490",
+      "left.png": "887cbbfe2d4c0174fd92cfa63089166a8c52042189723a781a5ad880a57042a2",
+      "right.png": "a4204b482db68327f85906a69b2d1bc5d1113f3d75f4e408ea2e6e19e5c1dd69",
+      "top.png": "0f06b08c6b8c88b5338d1eb9f9095e74f6b1254f93b4a221a8ffb19c86cdeb4d",
+      "bottom.png": "aa74424aca5a5dc83da24844e2605b025ee2f534eae47c0cdeaff871896738f7",
+      "left_front.png": "9e5c8579195ba3c563ef3dafe5e05abc7d223eab98cd75c04b15e38ed34414d7",
+      "right_front.png": "79d293536ca7375a75bff33971e1e51fcccb356d01dcfb9181dff47f3fc5d5d9",
+      "overview.png": "5a9e7fb349884d8eaa99aa3276ed741637ec8ac336c31b717e9cad41a9bebcd5"
+    },
+    "zip": "m02-art-002.zip",
+    "sha256": "222600ed7502dac628124b674b507f4929a872d9667eff52960ce4c9bcad22a2",
+    "bytes": 14736537
+  },
+  "m03": {
+    "id": "m03",
+    "name": "男研究生",
+    "version": "art-002",
+    "source": "cd/data/charani/m03/m03w1a.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "23c87ed6c51d72d5f531f2aa9d6abd07b4e862e3e0e1f4fbefa4c98580e49c63",
+        "bytes": 1295992,
+        "preview": "0d6aa60cb4594184e7a0779e912a0e1086260380145d86c34531dca8f311485c"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "e00ce60a6784491c192f3a7a8536330d66026c825ba34ff505d20506c2690b8b",
+        "bytes": 932869,
+        "preview": "e77449942ebff5f5a23f6d6b6e2947a1c380e0d75296d16d53a116ec1199b267"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "0e20dd98ca6718fdc418fccb7dfe09b652b5b589336a29fb6f24a92efbfd8fc2",
+        "bytes": 864248,
+        "preview": "9b49e695816403c4864a8448507914ec052404a7a682afd979037fc4f7d78cbc"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "7ea423df394973d1e3708279f1fe64b5ffd8637971d9aaf036e48d8ab8ab73d8",
+        "bytes": 905809,
+        "preview": "571a94de0d8c4cc66abdabd529b0722abaa3a3614cf49718da72cbe95fdc8606"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "4fc92c55880d7c9278720d218e2724c653f1826fb4448ec23cd3d633304b6037",
+        "bytes": 896677,
+        "preview": "d41c52f459d0e92b237b1ca5bd8ea0409ba3c5c76598d656b82b20cba999b9f9"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "9afb1319625b7255ac7ba587528a444ef1712e67bb0511c3a634974db344f858",
+        "bytes": 1061029,
+        "preview": "98fa6005691413f8b16bdfba0ce16a13b968cbae7a409b6f01560cd39116f267"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "06badba7516ca4f00d7f710c7fabc42108901389402870e6319516a9db1b480a",
+        "bytes": 887284,
+        "preview": "88ce6dcf94a5620e23f3d173d2f913412c40061cd38547b12e68da9ea58e774a"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "631d094b62a7a5c89e9b83238160260ae097ea218f2f32ca787ac48a5f72a2c4",
+        "bytes": 1283851,
+        "preview": "0f3597fdc82316a5652e2aba3ceac7a8357d2e4ce2f7ee0f3b53e7aed3af999f"
+      }
+    },
+    "overview": "9026a38e4f32177783a6afb00785c5f5baa2e1296369d8e502d237a40a92dc89",
+    "thumb": "ba95e66a6c22604b661ea7f1d89fb8fbaf1ae62cf2a31c5553e93ff7d2010a24",
+    "originalHashes": {
+      "front.png": "23c87ed6c51d72d5f531f2aa9d6abd07b4e862e3e0e1f4fbefa4c98580e49c63",
+      "back.png": "e00ce60a6784491c192f3a7a8536330d66026c825ba34ff505d20506c2690b8b",
+      "left.png": "0e20dd98ca6718fdc418fccb7dfe09b652b5b589336a29fb6f24a92efbfd8fc2",
+      "right.png": "7ea423df394973d1e3708279f1fe64b5ffd8637971d9aaf036e48d8ab8ab73d8",
+      "top.png": "4fc92c55880d7c9278720d218e2724c653f1826fb4448ec23cd3d633304b6037",
+      "bottom.png": "9afb1319625b7255ac7ba587528a444ef1712e67bb0511c3a634974db344f858",
+      "left_front.png": "06badba7516ca4f00d7f710c7fabc42108901389402870e6319516a9db1b480a",
+      "right_front.png": "631d094b62a7a5c89e9b83238160260ae097ea218f2f32ca787ac48a5f72a2c4",
+      "overview.png": "d407e7799f169550419cbe5c1201fe57cbce881d3bd94a2f2ca16915e14739a2"
+    },
+    "zip": "m03-art-002.zip",
+    "sha256": "0b03375b5e29de3436d23f83edc1e462c9ff9270836de8025e70d3c805fa6a2c",
+    "bytes": 18237320
+  },
+  "m04": {
+    "id": "m04",
+    "name": "男作家",
+    "version": "art-002",
+    "source": "cd/data/charani/m04/m04w1a.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "84cd719af22688b20b614c1e487f70a6c7beebfedd721235e77f1e515ccfc06a",
+        "bytes": 1258752,
+        "preview": "ced6e33f1c0933d372d5e318405f225d3d4887669d3dd9356a4712b56b12ca5c"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "b1756bbbc549a72a26c02fb244ab6166faea0ef77bf9945e85faad04a49f63db",
+        "bytes": 889411,
+        "preview": "71a0d17922cfd2a982a60327eda58c00cd607fc1eccacae9c722beb28a0eaa7a"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "ed5deaa0f81b2e9dd04b6633d6983b0dea860ea0aaf35a001abf129e3c756c09",
+        "bytes": 809541,
+        "preview": "2e6957914552767c3e52f9385340b0a883f5ddf4f83f70eb3b27062f0eaf740d"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "f9f3d2fa930a08f03eeb16d643167d17b4a430a1be2611ef2c05cad1434b23e3",
+        "bytes": 793237,
+        "preview": "b66eba226982441cba9f6d41ca716ea5e79d6efa29dc6ef7698c974a9350440c"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "061e4248b900b593633f787479510db65d179cef268ad490d56be2a3e2b3a600",
+        "bytes": 840013,
+        "preview": "0308447d41afc619178316216ab5f146d1a10e85e5b5dc96ddee21052a503036"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "383797ee65599ae32d85d3b24ec657d9c607e1df56b90be6dafe16ce6479a37e",
+        "bytes": 899325,
+        "preview": "df28acbe295e577ab11a925565dfb82c3e705fd02eaad13aa68bd2e0accf541d"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "ae7426644db45b347a29667baadd331ed26c1de89cb1d240924769ae25cbd32e",
+        "bytes": 856163,
+        "preview": "aba88cac53b2112b07375857658bda004392fc55590b66197d3a4c0c4b5f6664"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "ebc4f050a8b38749d8b8f64c22121294f4a21ed0ad4796b4d017bd1e8bd85fae",
+        "bytes": 859594,
+        "preview": "e08dd3451aee45c1f01b2af759bf51436ed616b5c3a43ffbf44fb1d01adee33b"
+      }
+    },
+    "overview": "a973fd0836512580ef8d15237ebc64e052f662368df27df210671ca3b5214e6f",
+    "thumb": "1f1c22f42201a5b27d2bd746dd40ff5bef20a479c525e5dcabd5cfe656157974",
+    "originalHashes": {
+      "front.png": "84cd719af22688b20b614c1e487f70a6c7beebfedd721235e77f1e515ccfc06a",
+      "back.png": "b1756bbbc549a72a26c02fb244ab6166faea0ef77bf9945e85faad04a49f63db",
+      "left.png": "ed5deaa0f81b2e9dd04b6633d6983b0dea860ea0aaf35a001abf129e3c756c09",
+      "right.png": "f9f3d2fa930a08f03eeb16d643167d17b4a430a1be2611ef2c05cad1434b23e3",
+      "top.png": "061e4248b900b593633f787479510db65d179cef268ad490d56be2a3e2b3a600",
+      "bottom.png": "383797ee65599ae32d85d3b24ec657d9c607e1df56b90be6dafe16ce6479a37e",
+      "left_front.png": "ae7426644db45b347a29667baadd331ed26c1de89cb1d240924769ae25cbd32e",
+      "right_front.png": "ebc4f050a8b38749d8b8f64c22121294f4a21ed0ad4796b4d017bd1e8bd85fae",
+      "overview.png": "e2677da01ed34a85468529b13e45a72ff0dbdb7478b8b0bd661f32f450adaf9d"
+    },
+    "zip": "m04-art-002.zip",
+    "sha256": "dfb16dcf6463998b133e7a185f9cb979ef168c30ee3b3ddb29b7c5d199a19210",
+    "bytes": 16214756
+  },
+  "m05": {
+    "id": "m05",
+    "name": "男士兵",
+    "version": "art-002",
+    "source": "cd/data/charani/m05/m05w1a.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "427150a558525d8cccd8b631c5fe02de35b538523365be8df77f3d63e1253655",
+        "bytes": 1274931,
+        "preview": "144ea750cefe6221939ce22278dc29aae50e8717348c3a2ee42a98c2a8c76b2c"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "af4b3f64902e16bf2bd435e382f39b61639c7e6fbac292954d2b4c9d8c63c318",
+        "bytes": 886866,
+        "preview": "63bac312df3d4abf2f0db8dadfc742a433e4f42e261d1810505bd77569268a7d"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "604c72f357f6060e3fdf1bf6b058f628295e4944b84ab81b5d03242f954b5df6",
+        "bytes": 811340,
+        "preview": "91f1782f00cb4e2b97c9570fddba89bd1ab93fbf307f1e3aec6b8cf6348a9203"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "49bcc5fc783df4ab00ad1dede13f49c467b1ee91a5a98cd46f68c185e128a40b",
+        "bytes": 812005,
+        "preview": "06f2178144496536da1ba942f496aa45d09874af787f366a5dcb2225501f79b3"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "9668d5e6c60d26751b607f1d9fd936b6055eeb401c0fb993f980d8011051ebbf",
+        "bytes": 861069,
+        "preview": "25cb9fda5cf064801c6dc8475d9531513991bb8c9918688d8cda90d3699195e3"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "b74e460202fb9404bd3ebebedd2a069c21d2786ba51da5a865402f26ad641e43",
+        "bytes": 946351,
+        "preview": "924f897c418d48f1ffd8f272f7b295f2aa8a7699a62eea8f46e00fdce5434e55"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "c0fb5a17262992bf3f7ea8b2b30aac39b177e74c86251d7214c7e536ed7ea43e",
+        "bytes": 848135,
+        "preview": "419e9b48fda6ad3a43fce4d5e5e77293d7c2f354a9d3dddef476513ef56a2a84"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "2d27d5f57102cfeaa3c4ad76b865a34d25ca4d4332baaa07c257032eeb897770",
+        "bytes": 844443,
+        "preview": "490140c80d174a44090890df5aa0c4a8e4a5f9d57c598988c8f52b12d8c02898"
+      }
+    },
+    "overview": "1bb92522db3086f75767cc5779cc5357111e2bfb3dc69b1619202f9499baa52c",
+    "thumb": "d980ece6c0b9b003d11f1c122e9b2d3712d6935c134a59231594b02ef0699946",
+    "originalHashes": {
+      "front.png": "427150a558525d8cccd8b631c5fe02de35b538523365be8df77f3d63e1253655",
+      "back.png": "af4b3f64902e16bf2bd435e382f39b61639c7e6fbac292954d2b4c9d8c63c318",
+      "left.png": "604c72f357f6060e3fdf1bf6b058f628295e4944b84ab81b5d03242f954b5df6",
+      "right.png": "49bcc5fc783df4ab00ad1dede13f49c467b1ee91a5a98cd46f68c185e128a40b",
+      "top.png": "9668d5e6c60d26751b607f1d9fd936b6055eeb401c0fb993f980d8011051ebbf",
+      "bottom.png": "b74e460202fb9404bd3ebebedd2a069c21d2786ba51da5a865402f26ad641e43",
+      "left_front.png": "c0fb5a17262992bf3f7ea8b2b30aac39b177e74c86251d7214c7e536ed7ea43e",
+      "right_front.png": "2d27d5f57102cfeaa3c4ad76b865a34d25ca4d4332baaa07c257032eeb897770",
+      "overview.png": "8e956ba369f093cc265866efece583bc5e80de858469fe396a04cf50e00ad9ab"
+    },
+    "zip": "m05-art-002.zip",
+    "sha256": "b4c7daed092fdb74848687a6922dd6cdaf32aee101842c78e22b325934db8bc7",
+    "bytes": 15641550
+  },
+  "m06": {
+    "id": "m06",
+    "name": "男警察",
+    "version": "art-002",
+    "source": "cd/data/charani/m06/m06w1a.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "6671520b05d818797a44c29d5c4651dc7667f9bab3c803f304f5f2d2555accdc",
+        "bytes": 829628,
+        "preview": "9df3290a12d1bbebf2c3626ea9713f69f8209fdbd387d3bb27f4662d4c18c2fc"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "f565310a5af13994fcfac1a9993f6cf8fd3dcca5afff5a37f39ba33bb5d99fd5",
+        "bytes": 811689,
+        "preview": "0777bd494d03f267059bb85975f3abab99f3f1fa71580be0afafdc66f663da3c"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "fbb60b399b8266bf8e721d13e497d7318dfcadae5add22bdf98972dc8c32f5ae",
+        "bytes": 770799,
+        "preview": "46b2649b7e8e4cd25c2def2f3b9ab37e606db397613f01fb00733167baa0fdec"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "7408b70a91f6c020d19ac51449fd2055af030e62e66c94a6060e885f8c104e63",
+        "bytes": 774005,
+        "preview": "f4a29b12ab3d885a4427ce5abdb1abc07459be77a408f9eb12421f7c59a28bb6"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "26b5fbe167f345785497400aa5717872380f3d49abe88db3236a515baa517754",
+        "bytes": 838441,
+        "preview": "f619164fbd18b25654a8b5b25f177c8b169c086c00a8841150899df2448001f5"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "d0b5c6c6023b8fce4325520d6769df20dac1728b07b9e5d7ee683f424319e1d5",
+        "bytes": 872890,
+        "preview": "23bfe33a0e7108038c4f2c9508686c57e559fa8d0bc42f1abceab3bd76348823"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "e2910b961080b5b6559e3063172d807b538fdfec38ac2d92375265da53955c59",
+        "bytes": 828358,
+        "preview": "a0f45a79c0bcc6b568adab4a81648688fdcb6f6248610ed70b0b1d99c7fc4c46"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "d8301f6a8aa391ff6cb3bb7f496b6e7e9be67a96baa95edcb865813f2ad228dd",
+        "bytes": 816810,
+        "preview": "a92e9690f14c5f2219021d3e0446179df5ffb11f8a5972e437755159754d3120"
+      }
+    },
+    "overview": "1a5e96ae31d48815af8da7e5534d095cb95f0f3d886de75f2ec1123f987c1e99",
+    "thumb": "08fe094e50cd7516dd7001d599de28e893dd8a3fd06b4c6a6e5740edd67ca332",
+    "originalHashes": {
+      "front.png": "6671520b05d818797a44c29d5c4651dc7667f9bab3c803f304f5f2d2555accdc",
+      "back.png": "f565310a5af13994fcfac1a9993f6cf8fd3dcca5afff5a37f39ba33bb5d99fd5",
+      "left.png": "fbb60b399b8266bf8e721d13e497d7318dfcadae5add22bdf98972dc8c32f5ae",
+      "right.png": "7408b70a91f6c020d19ac51449fd2055af030e62e66c94a6060e885f8c104e63",
+      "top.png": "26b5fbe167f345785497400aa5717872380f3d49abe88db3236a515baa517754",
+      "bottom.png": "d0b5c6c6023b8fce4325520d6769df20dac1728b07b9e5d7ee683f424319e1d5",
+      "left_front.png": "e2910b961080b5b6559e3063172d807b538fdfec38ac2d92375265da53955c59",
+      "right_front.png": "d8301f6a8aa391ff6cb3bb7f496b6e7e9be67a96baa95edcb865813f2ad228dd",
+      "overview.png": "4c4d1ce54ef8fb0055f2010609a8c23c03d09220ed5bc8d1ba0e16f601d3ee2a"
+    },
+    "zip": "m06-art-002.zip",
+    "sha256": "fadde433f2c036d00fa22ce5451f56c16ac5121ca4e1219199c179fa7bbba850",
+    "bytes": 13828221
+  },
+  "m07": {
+    "id": "m07",
+    "name": "男间谍",
+    "version": "art-002",
+    "source": "cd/data/charani/m07/m07w1a.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "34a262a0666703520136f4f2553837154b88012ad7713e7f63707e0092b2b181",
+        "bytes": 831294,
+        "preview": "2bf1f4c27aba1d4bd6759c00065c213d91f4d11f233ddfe7c761d190e57d0c94"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "905dcaaa736cb1fa2864c5ad73535440ce663ccdb2d83b72ad320242f09f5c18",
+        "bytes": 869614,
+        "preview": "4e9872030b3daa0fbcc9b699ae3c38379fa7b044600418091963102207f745fd"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "c39af118e408e1a8e75c3ef38affcdc1ed2311ac25d6fea991fb5087786874b9",
+        "bytes": 777946,
+        "preview": "80a1c1bdead788533b21f2cfbf7003129cfb46a3856771f958ae6c6d83c35c92"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "b8cc15fdafe2bcd5cfe9b9acd483ab20fbc616da836ee979f5294df49574515b",
+        "bytes": 757407,
+        "preview": "57d5608fb659c9b128f0eb29f63b194e93b41ec7a294ead1f9382fa81e35817d"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "8844ee8b72ea5b78e4e41fa451ca5129be9cf6600ff579577d2e66375343b9da",
+        "bytes": 861191,
+        "preview": "c1b1a80e83eda1b1cf1fd612681ec06fe486e68d3951fec384475b57f94399d0"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "16db1be6c4c4f71302689e48b43419d7f4e0c7fa136554cb212d425d0ee254ef",
+        "bytes": 987988,
+        "preview": "122a0e75866804510684a1eb25612db8ffcad0383f1c6b1af20512587ee10a7b"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "755c373792c7bc2b04c384109ada840479793bf6b294e2306cddf4f296758d41",
+        "bytes": 835534,
+        "preview": "ec2843b657a7fe5f5fc94b9466c918fe117ed3fc510f7b9d156000907c386ce8"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "798e1d6e15fe5996c9ba9d0d9ac61df4c5ab19bad73ee4b60a9a31b58ae088ff",
+        "bytes": 840936,
+        "preview": "aed6dc87b31fefdcba07d47dd494b45cda89a10e32641d9d2862121b2035a3b9"
+      }
+    },
+    "overview": "62c33afeeda6d9aea24199b234d3a8c67a806acd1ee013c8a98500df777373bd",
+    "thumb": "5f5d82180fc4632fdad1be1f33b64af46a8f1379389b33811cadd7a3c6131925",
+    "originalHashes": {
+      "front.png": "34a262a0666703520136f4f2553837154b88012ad7713e7f63707e0092b2b181",
+      "back.png": "905dcaaa736cb1fa2864c5ad73535440ce663ccdb2d83b72ad320242f09f5c18",
+      "left.png": "c39af118e408e1a8e75c3ef38affcdc1ed2311ac25d6fea991fb5087786874b9",
+      "right.png": "b8cc15fdafe2bcd5cfe9b9acd483ab20fbc616da836ee979f5294df49574515b",
+      "top.png": "8844ee8b72ea5b78e4e41fa451ca5129be9cf6600ff579577d2e66375343b9da",
+      "bottom.png": "16db1be6c4c4f71302689e48b43419d7f4e0c7fa136554cb212d425d0ee254ef",
+      "left_front.png": "755c373792c7bc2b04c384109ada840479793bf6b294e2306cddf4f296758d41",
+      "right_front.png": "798e1d6e15fe5996c9ba9d0d9ac61df4c5ab19bad73ee4b60a9a31b58ae088ff",
+      "overview.png": "860fbaed059880e41f65736684e6e62aef64adf3ad4c4cc60673c446b23d8ff0"
+    },
+    "zip": "m07-art-002.zip",
+    "sha256": "0503c025c51692d3820eed010f104611e20566c7ea0d10424d63d8f76a000b56",
+    "bytes": 14782562
+  },
+  "m08": {
+    "id": "m08",
+    "name": "男公务员",
+    "version": "art-002",
+    "source": "cd/data/charani/m08/m08w1a.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "dfe4ef48b063105c35cab236b763b3097a49e2d6765ddc31f67d0436894f24f3",
+        "bytes": 1279921,
+        "preview": "3d3615ae2991f0355076acc5a65cb3cbe6f6eee7e26e234518e3b6003762dbd0"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "769a025bb21e47d9a7b5968da5cec592a9489401707b106d80ef6c8de34f8875",
+        "bytes": 874239,
+        "preview": "7bab766b0e33210f1b2d1d873de3fe4e273d491d72e5d69db5558183d6540b0b"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "1389276002c40fe743bfcd63ee992675b11492d46fa2330ce90723fe90f38abe",
+        "bytes": 776997,
+        "preview": "df8263a515d75ea637bc1eaf25b885a0270e7aa159633582bfe7d5eb5f03a795"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "e5c19c5d7b733120fc81b1b36c9ac2dfa93c5dc73894938b8c467618d0b554bc",
+        "bytes": 810875,
+        "preview": "a871acdc5fc0fd112cb10ea07228644942d6a1d71a78c791a318c35fd2dd95e8"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "6f3219b259cb6e4c8432ec901958426d950aee572e0980462f9f3875b7171f0e",
+        "bytes": 897948,
+        "preview": "adc2664c07265665b606c83db2401368ef8bcee04cf9c4c8130b97a5726a8ea2"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "417ce06767b793c601b20550bb084a7474162e757c50cb2c2e71bdd725acd7d3",
+        "bytes": 969671,
+        "preview": "5a29f5448dcd4cebea4e4b2cafdcd46e7f7ef9a9518702668c19c233dfc76f6c"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "bbc8bcf1dcb05234d8f493951ce203e3f21b5c596c72dbd67574efedc737f1ec",
+        "bytes": 827906,
+        "preview": "08417756954d7b939981cd1ee46fa23f863dd765051b4b07ba6bc3eec5cd9f9c"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "e633fdf325c1caa1dd7a76d849617c8459780251b891c67005c944b753caae66",
+        "bytes": 828088,
+        "preview": "7aa91d2915278ffaa10cc778dedd04cfdcee62a7db97b042297d6b6cdaa747e4"
+      }
+    },
+    "overview": "bc2f047300a9d19725334315fff3b8f9994b503f70643e0d2e5e4d2755f7141e",
+    "thumb": "0dd0051f2c698631b86ab04d5389fc1976d46bfcff5c82409eafb9aa0ec93f4f",
+    "originalHashes": {
+      "front.png": "dfe4ef48b063105c35cab236b763b3097a49e2d6765ddc31f67d0436894f24f3",
+      "back.png": "769a025bb21e47d9a7b5968da5cec592a9489401707b106d80ef6c8de34f8875",
+      "left.png": "1389276002c40fe743bfcd63ee992675b11492d46fa2330ce90723fe90f38abe",
+      "right.png": "e5c19c5d7b733120fc81b1b36c9ac2dfa93c5dc73894938b8c467618d0b554bc",
+      "top.png": "6f3219b259cb6e4c8432ec901958426d950aee572e0980462f9f3875b7171f0e",
+      "bottom.png": "417ce06767b793c601b20550bb084a7474162e757c50cb2c2e71bdd725acd7d3",
+      "left_front.png": "bbc8bcf1dcb05234d8f493951ce203e3f21b5c596c72dbd67574efedc737f1ec",
+      "right_front.png": "e633fdf325c1caa1dd7a76d849617c8459780251b891c67005c944b753caae66",
+      "overview.png": "e1fe30507c964d7ed0f28b3cc62a0cbaaafce7277ccf1c51b3253477ab0cd2fc"
+    },
+    "zip": "m08-art-002.zip",
+    "sha256": "6eb866dda755446d1ef4e77d8de6d8625761560bf69d6af5287e81fbd9d489aa",
+    "bytes": 16897790
+  },
+  "m09": {
+    "id": "m09",
+    "name": "男职员",
+    "version": "art-002",
+    "source": "cd/data/charani/m09/m09w1a.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "a61af37d6f2edd7ea694d809867077c8294290cc67ee362e4be281bf93960aeb",
+        "bytes": 792300,
+        "preview": "ccee36f3913d07fe714819c632768c077129d2e5ec4c221b48eddb12c205b0fb"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "f70cbd7e0b562d0017cf53e0eacac260d33000f7b91ba134d21ec3faea65ca68",
+        "bytes": 814982,
+        "preview": "bbbabe538caa2354b159940b880c95dacea63b2dd09c9b023076a040058d9eff"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "068db4d505b8641447bdd5d5f7d6c4e8791060581cf900eb96c1e41bffb752ac",
+        "bytes": 720849,
+        "preview": "ad2f98b80bcc165db160f4cc14d9773ed236693d49c34266f08bb69cccc98c88"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "1ecf70e4fcd915a0524cef04584fe19d43abaa1948315c65e6f80c4d6f96777f",
+        "bytes": 741203,
+        "preview": "70e38ac0f7aef1bf7129933373a37caaf852d1ca3363018ec2151737a301c1c7"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "9d1cd3e5879bceff2699117596943b61e229217995ca9bd630cd8eb5053e6ce9",
+        "bytes": 771844,
+        "preview": "8c2346c9fdb9a4b8699be833cf60d5b0d2fae264bdcf9a7e99cefd7e1ef942c0"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "df61f0d8f944f9e872a60ab9ba1653aa9223484ddf3e861144f82cb9da7b461a",
+        "bytes": 858761,
+        "preview": "021c3666e186011bb5962a103fe754671ec813e0597d044bc2653b6d5c3dae18"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "1b1052166ffe7647ffeef6b1e71e573fe8b4a97481950a2bc3ff1df65cf6d2ad",
+        "bytes": 792761,
+        "preview": "c3131afc95ec763a203844c65ee08852dcfb613900854eac1f7fdccb9a570825"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "a46f74f559e447cb2f2bce08ec14914391816b7aee0bb14a942d6ae9eaa08dac",
+        "bytes": 794001,
+        "preview": "8f7c669826f6303f6f2b5573960e06121f89997af1bf0bda13d8758fe35afd45"
+      }
+    },
+    "overview": "92281dfe46384dd2045b9d26f3c150c26296771dcb3a371c6630ca85355129f7",
+    "thumb": "d72e38526b3c747547a96d02c860a0409a8b84448082b1e89cd0ad232ac1ddc0",
+    "originalHashes": {
+      "front.png": "a61af37d6f2edd7ea694d809867077c8294290cc67ee362e4be281bf93960aeb",
+      "back.png": "f70cbd7e0b562d0017cf53e0eacac260d33000f7b91ba134d21ec3faea65ca68",
+      "left.png": "068db4d505b8641447bdd5d5f7d6c4e8791060581cf900eb96c1e41bffb752ac",
+      "right.png": "1ecf70e4fcd915a0524cef04584fe19d43abaa1948315c65e6f80c4d6f96777f",
+      "top.png": "9d1cd3e5879bceff2699117596943b61e229217995ca9bd630cd8eb5053e6ce9",
+      "bottom.png": "df61f0d8f944f9e872a60ab9ba1653aa9223484ddf3e861144f82cb9da7b461a",
+      "left_front.png": "1b1052166ffe7647ffeef6b1e71e573fe8b4a97481950a2bc3ff1df65cf6d2ad",
+      "right_front.png": "a46f74f559e447cb2f2bce08ec14914391816b7aee0bb14a942d6ae9eaa08dac",
+      "overview.png": "ac09eddb74e3f718a99e7d85041cabb0a46d06276e34720bbf3a8f6f65dd107b"
+    },
+    "zip": "m09-art-002.zip",
+    "sha256": "eee3286ea9db713b75fe10f4085a00fb2b98b6a61d3a9044c326476e83ec93a3",
+    "bytes": 14522018
+  },
+  "m10": {
+    "id": "m10",
+    "name": "男牧师",
+    "version": "art-002",
+    "source": "cd/data/charani/m10/m10w1a.flc",
+    "generator": "Codex ImageGen",
+    "orientation": "Object-relative. front is image_url, others are view_type.",
+    "views": {
+      "front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "ef849a257dbd5b4d629c0ee94f1ff04815924dd80f5e079c33ec79648f3f60fe",
+        "bytes": 1334084,
+        "preview": "f89b2329fe1d12e7ba2a31ab107ed73d23f051f2e6d737758f1f603d1ada9325"
+      },
+      "back": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "c0326b6401f19f66bcafce7fae3b5ffdc28353a26841905c73bfe0c07e24a0b3",
+        "bytes": 975190,
+        "preview": "2a2dc0c6b7edd06a9feb21fe5fdaeff41deeba0e8134579df5cf33ad6deef4c7"
+      },
+      "left": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "287ad40a50f0f01f049e06c8059410e88e8406d27e3954813cc4c7e629abc980",
+        "bytes": 877977,
+        "preview": "45706d1b8781a12996a36425decfd839bc86a83661dd9e9f08d5f78b08d43ae8"
+      },
+      "right": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "d91b1f51b2dbaf0fa8287696b97699d157448eb7fda6753f6a117056300ffab3",
+        "bytes": 888979,
+        "preview": "78b63181cc3a61de3e22c83fd9a6a6fa1585e9bba2ca951bdfa6507500597f73"
+      },
+      "top": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "62c9562a04adb7f6d4d58a8f85acf3fc95aeda81740cf8c412547b482e808c66",
+        "bytes": 1024549,
+        "preview": "a95a3f589cbc62c7de57b46832ac91272f6df5ae89e57c57b35c06ea511a2ccd"
+      },
+      "bottom": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "720214818be3c40ce6aef45921026237ab9d0965d86de0bb0b9fa06040b5a97a",
+        "bytes": 1132448,
+        "preview": "ca32a4ae9a0e9084db27a8992b3ec9c7ee44b89fdbc2128ffbb3a9b55ae3ff6c"
+      },
+      "left_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "e7a8b8dd680da7ad04f429767eb9e363e4d3b990a061db0f2c86df710ecd8353",
+        "bytes": 939086,
+        "preview": "857a368e610f9dcceb883c63e6f77d9750ef48bcf5af3bf2dd827a713ad10209"
+      },
+      "right_front": {
+        "width": 1254,
+        "height": 1254,
+        "sha256": "85efd1aad5fcc8952981290954df7bf3ca6b3d24914c9eed400a48ae93e17ff3",
+        "bytes": 958833,
+        "preview": "ac1fae62dc928836f62d389e1d87ae983ec3f669ab896e2c2894f448cb8e8e3a"
+      }
+    },
+    "overview": "29d712b9b2b5b5a195bc3e0ccd393b2ef49680d2c6574db0af09d56671c78bab",
+    "thumb": "525b5ad7820ca4cc0ff7c55130fba4170f9f2dca72c09735685a627b13ddfeec",
+    "originalHashes": {
+      "front.png": "ef849a257dbd5b4d629c0ee94f1ff04815924dd80f5e079c33ec79648f3f60fe",
+      "back.png": "c0326b6401f19f66bcafce7fae3b5ffdc28353a26841905c73bfe0c07e24a0b3",
+      "left.png": "287ad40a50f0f01f049e06c8059410e88e8406d27e3954813cc4c7e629abc980",
+      "right.png": "d91b1f51b2dbaf0fa8287696b97699d157448eb7fda6753f6a117056300ffab3",
+      "top.png": "62c9562a04adb7f6d4d58a8f85acf3fc95aeda81740cf8c412547b482e808c66",
+      "bottom.png": "720214818be3c40ce6aef45921026237ab9d0965d86de0bb0b9fa06040b5a97a",
+      "left_front.png": "e7a8b8dd680da7ad04f429767eb9e363e4d3b990a061db0f2c86df710ecd8353",
+      "right_front.png": "85efd1aad5fcc8952981290954df7bf3ca6b3d24914c9eed400a48ae93e17ff3",
+      "overview.png": "53add5c00c32b2d1fe84b419447258c05cb07cf0f204c9937cf9f1d64d84f9ae"
+    },
+    "zip": "m10-art-002.zip",
+    "sha256": "8e0fe60bb77d700662d5903ed570cab4c7b68ca57d46a2a4692a5eb242699908",
+    "bytes": 18267168
   }
 }

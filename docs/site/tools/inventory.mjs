@@ -101,8 +101,12 @@ if(exportRefs){
     write(site+'public/reference/'+x.id+'.webp',image)
   }
 }
-for(const x of list)if(x.source.startsWith('original/'))x.reference=x.source;else if(existsSync(site+'public/reference/'+x.id+'.webp'))x.reference='reference/'+x.id+'.webp'
 for(const x of list){
+  // Scene references are assigned below, whether or not an earlier run cached the WebP.
+  if(x.source.startsWith('original/'))x.reference=x.source
+  else if(!x.id.startsWith('prop-')&&existsSync(site+'public/reference/'+x.id+'.webp')){
+    x.reference='reference/'+x.id+'.webp'
+  }
   if(x.category==='landmarks')x.referenceKind='项目模型预览'
   if(!x.id.startsWith('prop-'))continue
   const tag=x.id.slice(5)

@@ -5,9 +5,9 @@
   "type": "module",
   "packageManager": "pnpm@12.31.0",
   "devDependencies": {
+    "fflate": "0.8.3",
+    "parse5": "8.1.1",
     "vitepress": "1.6.4",
-    "vue": "3.5.22",
-    "parse5": "7.3.0",
-    "fflate": "0.8.2"
+    "vue": "3.5.42"
   }
 }

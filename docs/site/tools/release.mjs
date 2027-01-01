@@ -21,7 +21,14 @@ for(const set of sets){
 assert.equal(readFileSync(folder+'SHA256SUMS','utf8').trim().split('\n').sort().join('\n'),
   sets.map(x=>x.sha256+'  '+x.zip).sort().join('\n'))
 const release=(op,...args)=>execFileSync('gh',['release',op,tag,'--repo',repo,...args],{encoding:'utf8'})
-const status=()=>JSON.parse(release('view','--json','isDraft,assets,url,tagName'))
+// Older gh release view versions omit the digest in the formatted asset list.
+const {apiUrl}=JSON.parse(release('view','--json','apiUrl'))
+const id=apiUrl.split('/').at(-1)
+assert(/^\d+$/.test(id))
+function status(){
+  const info=JSON.parse(execFileSync('gh',['api','repos/'+repo+'/releases/'+id],{encoding:'utf8'}))
+  return {isDraft:info.draft,assets:info.assets,url:info.html_url,tagName:info.tag_name}
+}
 const draft=status()
 assert.equal(draft.tagName,tag)
 for(const [name,digest] of hashes){

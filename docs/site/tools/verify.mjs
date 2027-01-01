@@ -20,6 +20,14 @@ function* walk(node){
 }
 const attr=(n,key)=>n.attrs?.find(a=>a.name===key)?.value
 const plain=n=>[...walk(n)].filter(c=>c.nodeName==='#text').map(c=>c.value).join('').replace(/\s/g,'')
+const help=json('framework/data/catalog/native-shell.json').help
+const entries=[...help.basics,...help.spirits,...help.items.map(item=>item.lines)]
+assert.equal(entries.length,24)
+const helpText=plain(parse(readFileSync(root+'archive/help.html','utf8')))
+for(const [title,...lines] of entries){
+  assert(helpText.includes(title.replace(/[【】\s]/g,'')),title)
+  for(const line of lines)assert(helpText.includes(line.replace(/\s/g,'')),line)
+}
 const errors=new Set()
 let links=0
 for(const path of files.filter(f=>f.endsWith('.html'))){
@@ -40,7 +48,7 @@ for(const path of files.filter(f=>f.endsWith('.html'))){
     const url=new URL(href,'https://example.org/VirtualLife/'+path)
     let target=decodeURIComponent(url.pathname)
     if(target.endsWith('/'))target+='index.html'
-    if(!target.startsWith('/VirtualLife/')||!existsSync(root+target.slice(13)))errors.add(path+' → '+href)
+    if(!target.startsWith('/VirtualLife/')||!existsSync(root+target.slice('/VirtualLife/'.length)))errors.add(path+' → '+href)
     links++
   }
 }

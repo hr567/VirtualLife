@@ -59,7 +59,7 @@ for i in range(1,16):
     build('creatures',f'mos{i:02}',creature)
 for resource in index['spirits']:
     build('creatures',Path(resource).stem[:3],creature)
-for name in ('mouse','mouse-grey','mouse-pink','fish','night','ember'):
+for name in ('mouse','mouse-grey','mouse-pink','fish','ember'):
     build('creatures',name,creature)
 import maps
 for name in maps.DATA:
@@ -73,3 +73,8 @@ for name in stages.SETS:
     build('arenas',name,stages.scene)
 for name in [f'battle-{i}' for i in range(9)]:
     build('arenas',name,arenas.scene)
+
+# The hand-authored boss has two matched meshes in one project.
+if not args or set(args).intersection({'night', 'creatures'}):
+    from night import export_night
+    export_night(ROOT/'blender/creatures/night.blend', ROOT/'exported')

@@ -312,28 +312,6 @@ def arcade(m,name):
         for side in (-1,1):
             for i in range(5):
                 m.oval((-20+i*7,side*(18+3*sin(i)),40+3*sin(i)),(3,2,3),'90b3c0',n=8)
-    elif name=='night':
-        m.oval((0,0,66),(21,18,20),'211934')
-        m.oval((0,0,34),(13,11,17),'383054')
-        flames(m,'191426',76,12,9)
-        for s in (-1,1):
-            m.oval((s*8,-16,65),(8,4,3.5),'e32245',(0,-s*.25,0))
-            m.oval((s*8,-19,65),(6,1.4,1.6),'ffd3be',(0,-s*.25,0),10)
-            m.bone=side_joint(s,'Boot')
-            m.rod((s*6,0,25),(s*13,0,7),6,VIOLET,4)
-            m.oval((s*13,-4,6),(6,9,5),RED)
-            m.bone=side_joint(s,'Sleeve')
-            for i in range(4):
-                m.sweep([(s*13,4,46),(s*33,4,59),(s*(36+i*10),4,26-i*3)],
-                        [7,13,1],'bb345e')
-                m.sweep([(s*13,-4,46),(s*33,-8,59),(s*(36+i*10),3,26-i*3)],
-                        [1.6,1.8,.6],INK)
-            for i in range(3):
-                m.sweep([(s*18,-6,49),(s*32,-10,58),(s*(39+i*10),-2,30-i*3)],
-                        [1.2,2.1,.5],'ff758e',12)
-            m.rod((s*10,0,42),(s*25,-12,36),3,VIOLET)
-            m.oval((s*25,-12,36),(5,5,4),IVORY)
-            m.bone='Head'
     elif name=='ember':
         m.oval((0,0,32),(34,29,30),'fa751b')
         flames(m,'ff8916',38,19,8)
@@ -352,7 +330,7 @@ def creature(name):
         arcade(m,name)
     shoulders={'mos03':(30,-10,34),'mos04':(9,0,53),'mos05':(14,0,42),'mos06':(20,0,29),
                'mos07':(15,0,40),'mos08':(16,0,33),'mos10':(20,2,66),'mos12':(23,0,49),
-               'mos15':(14,0,38),'mouse':(22,-26,17),'fish':(0,14,42),'night':(13,0,46)}
+               'mos15':(14,0,38),'mouse':(22,-26,17),'fish':(0,14,42)}
     if name.startswith('mouse'):
         shoulders[name]=shoulders['mouse']
     anchors={'Sleeve':shoulders[name]} if name in shoulders else {}

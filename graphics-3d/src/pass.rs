@@ -166,7 +166,19 @@ impl WorldPass {
             ],
         );
         let mut prepared = Vec::new();
-        for draw in draws {
+        for mut draw in draws {
+            let rotation =
+                if draw.actor && f.camera.scene == "final" && draw.key == f.model_key("night") {
+                    if let Some(rect) = crate::duel::placement(f.camera.view.safe, layers) {
+                        draw.placement = rect;
+                    }
+                    // One 24-pose hover cycle per 12-frame XMA01 animation.
+                    draw.pose = (draw.pose % 12) * 2;
+                    // Face the player in the head-on duel despite the board camera.
+                    Mat4::from_rotation_x(-0.48)
+                } else {
+                    Mat4::from_rotation_y(draw.yaw)
+                };
             let model = &art.models[&draw.key];
             let cached = self.cache.entry(draw.key).or_insert_with(|| Cached {
                 source: model.clone(),
@@ -188,7 +200,7 @@ impl WorldPass {
                 }
                 let first = transforms.len() as u32 / 40;
                 for &local in &part.instances {
-                    let m = Mat4::from_rotation_y(draw.yaw) * local;
+                    let m = rotation * local;
                     if !draw.actor {
                         // Conservative sphere in both camera and light projections.
                         let [x, y, sx, sy] = draw.placement;

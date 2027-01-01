@@ -11,7 +11,12 @@ projects = {p.stem:p for p in (root / "graphics-3d/assets/blender").glob("*/*.bl
 if names.difference(projects):
     raise ValueError("Unknown project names: " + str(names.difference(projects)))
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 for name in sorted(names or projects):
+    if name == 'night':
+        from night import export_night
+        export_night(projects[name], out)
+        continue
     bpy.ops.wm.open_mainfile(filepath=str(projects[name]), load_ui=False, use_scripts=False)
     scene = bpy.context.scene
     scene.frame_set(1)

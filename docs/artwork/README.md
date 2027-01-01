@@ -30,6 +30,18 @@ cargo test --locked -p virtual-life-render
 
 `build.py` 会重新生成目标工程并覆盖同名导出。手动修改的工程请先另存。文件名后可加 `-- characters`、`-- creatures`、`-- maps`、`-- arenas` 或 `-- m01 w01 park play` 缩小范围。预览脚本读取已有工程，省略模型名会渲染全部动态对象。模型表及线框位于 `output/style-review/index.html`。解码中间文件在 `.cache/references/`。原画拼图与地图定位图保存在 [reference](../../frontend/client/artwork/reference/) 下。
 
+### 阿修罗王
+
+3D 决战和射击小游戏的 `XMA01.FLC` 共用 [night.blend](../../graphics-3d/assets/blender/creatures/night.blend)。造型参考原版精灵，由 Codex 绘制八向设定图，经 OpenRouter 将正、背、左、右四张交给腾讯混元 3D 3.6 建模。在 Blender 中按部位减面，保留眼周、发梢、手指和翼尖。两档网格共用 6 根骨骼，`Sleeve.L/R` 控制双翼。决战将原动画的 12 帧映射到 24 帧悬浮循环。
+
+| 制作输入 | SHA-256 |
+|---|---|
+| 混元原始 GLB | `ee4b5e709bd1b93b62dd836021254756eae24fd5b31170b2041bde0d249fc393` |
+| 近景网格，120,000 个三角面 | `64320f8cbd09ec9db5089022c4f5b99953011fd14d95a95cc72e6e90872a6fdc` |
+| 轻量网格，34,000 个三角面 | `780207c82d752fd620d7b12f6747531d38ea0be3ee4e7f1eb2eb847bc4946fba` |
+
+`night.blend` 内嵌两档 PBR 贴图。编辑时保留 `night`、`night.mobile`、`night armature` 和贴图名称。用 `build.py -- night` 从现有工程重建两档正式 GLB，或用 `export.py -- night` 生成校样。两个命令都只读源工程。[导出脚本](../../graphics-3d/tools/night.py) 将底色和自发光烘入顶点颜色，根据金属度选择游戏材质图集中的分区。横屏加载常规版，竖屏加载轻量版。
+
 ### 从手工修订的工程导出
 
 保留已有的 `Paint` 属性、UV、节点名与骨骼结构。使用下列命令直接打开已有工程，导出常规网格并在副本上减面生成移动版。

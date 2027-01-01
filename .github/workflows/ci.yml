@@ -3,6 +3,10 @@ name: Verify Virtual Life
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/site/**'
+      - 'docs/development/handbook.md'
+      - '.github/workflows/docs.yml'
   pull_request:
 
 permissions:

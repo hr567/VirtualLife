@@ -1,0 +1,65 @@
+name: Virtual Life handbook
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &sources
+      - 'docs/site/**'
+      - 'docs/manual/**'
+      - 'docs/tools/verify-manual.mjs'
+      - 'framework/data/catalog/**'
+      - 'framework/data/manifest.json'
+      - 'frontend/client/artwork/reference/index.json'
+      - 'frontend/client/artwork/tools/maps.py'
+      - 'graphics-2dhd/assets/themes.json'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths: *sources
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          lfs: false
+      - uses: ./.github/actions/setup
+      - run: pnpm --dir docs/site install --frozen-lockfile --ignore-scripts
+      - name: Verify catalog and build site
+        run: |
+          pnpm gallery:inventory
+          git diff --exit-code -- docs/site/data/inventory.json
+          pnpm docs:build
+          pnpm docs:verify
+      - uses: ./.github/actions/chromium
+      - run: pnpm docs:test
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: docs/site/.vitepress/dist
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

@@ -3853,7 +3853,9 @@
     "group": "场景物件",
     "name": "骰子",
     "description": "菜单、地图或战斗场景中的独立物件。",
-    "source": "artwork/tools#die"
+    "source": "frontend/client/artwork/tools/stages.py#die",
+    "reference": "reference/die.webp",
+    "referenceKind": "项目模型预览"
   },
   {
     "id": "podium",
@@ -3861,7 +3863,9 @@
     "group": "场景物件",
     "name": "角色展示台",
     "description": "菜单、地图或战斗场景中的独立物件。",
-    "source": "artwork/tools#podium"
+    "source": "frontend/client/artwork/tools/stages.py#podium",
+    "reference": "reference/podium.webp",
+    "referenceKind": "项目模型预览"
   },
   {
     "id": "sedan",
@@ -3869,7 +3873,9 @@
     "group": "场景物件",
     "name": "轿车",
     "description": "菜单、地图或战斗场景中的独立物件。",
-    "source": "artwork/tools#sedan"
+    "source": "frontend/client/artwork/tools/districts.py#sedan",
+    "reference": "reference/sedan.webp",
+    "referenceKind": "项目模型预览"
   },
   {
     "id": "palm",
@@ -3877,7 +3883,9 @@
     "group": "场景物件",
     "name": "棕榈树",
     "description": "菜单、地图或战斗场景中的独立物件。",
-    "source": "artwork/tools#palm"
+    "source": "frontend/client/artwork/tools/maps.py#palm",
+    "reference": "reference/palm.webp",
+    "referenceKind": "项目模型预览"
   },
   {
     "id": "toy",
@@ -3885,7 +3893,9 @@
     "group": "场景物件",
     "name": "玩具屋",
     "description": "菜单、地图或战斗场景中的独立物件。",
-    "source": "artwork/tools#toy"
+    "source": "frontend/client/artwork/tools/maps.py#toy",
+    "reference": "reference/toy.webp",
+    "referenceKind": "项目模型预览"
   },
   {
     "id": "signal",
@@ -3893,22 +3903,38 @@
     "group": "场景物件",
     "name": "交通信号灯",
     "description": "菜单、地图或战斗场景中的独立物件。",
-    "source": "artwork/tools#signal"
-  },
-  {
-    "id": "coral",
-    "category": "props",
-    "group": "场景物件",
-    "name": "珊瑚",
-    "description": "菜单、地图或战斗场景中的独立物件。",
-    "source": "artwork/tools#coral"
+    "source": "frontend/client/artwork/tools/arenas.py#signal",
+    "reference": "reference/signal.webp",
+    "referenceKind": "项目模型预览"
   },
   {
     "id": "post",
     "category": "props",
     "group": "场景物件",
-    "name": "立柱",
+    "name": "金顶立柱",
     "description": "菜单、地图或战斗场景中的独立物件。",
-    "source": "artwork/tools#post"
+    "source": "frontend/client/artwork/tools/arenas.py#post",
+    "reference": "reference/post.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "bluff",
+    "category": "props",
+    "group": "场景物件",
+    "name": "岩壁",
+    "description": "菜单、地图或战斗场景中的独立物件。",
+    "source": "frontend/client/artwork/tools/arenas.py#bluff",
+    "reference": "reference/bluff.webp",
+    "referenceKind": "项目模型预览"
+  },
+  {
+    "id": "column",
+    "category": "props",
+    "group": "场景物件",
+    "name": "石柱",
+    "description": "菜单、地图或战斗场景中的独立物件。",
+    "source": "frontend/client/artwork/tools/arenas.py#column",
+    "reference": "reference/column.webp",
+    "referenceKind": "项目模型预览"
   }
 ]

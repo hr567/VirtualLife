@@ -84,7 +84,12 @@ for(const tag of new Set(themes.flatMap(x=>[x.feature,x.accent]).sort())){
   if(alias[tag]||tag==='fire')continue
   add('props','prop-'+tag,props[tag],'剧情及结局舞台中的场景物件。','themes.json#'+tag)
 }
-for(const [key,name] of Object.entries({die:'骰子',podium:'角色展示台',sedan:'轿车',palm:'棕榈树',toy:'玩具屋',signal:'交通信号灯',coral:'珊瑚',post:'立柱'}))add('props',key,name,'菜单、地图或战斗场景中的独立物件。','artwork/tools#'+key)
+for(const [key,name,module] of [
+  ['die','骰子','stages'],['podium','角色展示台','stages'],
+  ['sedan','轿车','districts'],['palm','棕榈树','maps'],['toy','玩具屋','maps'],
+  ['signal','交通信号灯','arenas'],['post','金顶立柱','arenas'],
+  ['bluff','岩壁','arenas'],['column','石柱','arenas']
+])add('props',key,name,'菜单、地图或战斗场景中的独立物件。','frontend/client/artwork/tools/'+module+'.py#'+key)
 const first=['m27','w27','mos15','night','1dl','wheel','chapel','vad02']
 const rank=x=>first.includes(x.id)?first.indexOf(x.id):first.length
 list.sort((a,b)=>rank(a)-rank(b))
@@ -107,7 +112,7 @@ for(const x of list){
   else if(!x.id.startsWith('prop-')&&existsSync(site+'public/reference/'+x.id+'.webp')){
     x.reference='reference/'+x.id+'.webp'
   }
-  if(x.category==='landmarks')x.referenceKind='项目模型预览'
+  if(x.category==='landmarks'||(x.category==='props'&&!x.id.startsWith('prop-')))x.referenceKind='项目模型预览'
   if(!x.id.startsWith('prop-'))continue
   const tag=x.id.slice(5)
   const [atlas,cols,rows,index]=themes.find(t=>t.feature===tag||t.accent===tag).art
@@ -124,4 +129,4 @@ for(const x of list){
 }
 save(site+'data/inventory.json',list)
 console.log(list.length,'unique entries;',list.filter(x=>x.reference).length,'references')
-console.log(list.filter(x=>!x.reference&&!x.source.includes('#')).map(x=>x.source).slice(0,10))
+assert.deepEqual(list.filter(x=>!x.reference).map(x=>x.id),[],'Missing reference images')

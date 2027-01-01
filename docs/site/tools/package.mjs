@@ -11,7 +11,7 @@ const editions=existsSync(index)?json(index):{}
 const catalog=new Map(objects.map(obj=>[obj.id,obj]))
 const publicDir=site+'public/gallery/'
 const review=json(site+'data/review.json')
-assert(catalog.size===objects.length&&catalog.size>=427)
+assert(catalog.size===objects.length&&catalog.size>=428)
 assert.equal(objects.filter(x=>x.category==='spirits').length,40)
 const target='output/gallery/'
 const [operation,source,version]=process.argv.slice(2)
@@ -72,7 +72,7 @@ if(operation==='pack'){
   save(index,editions)
 }
 for(const x of objects){
-  if(x.reference)assert(existsSync(site+'public/'+x.reference))
+  assert(x.reference&&existsSync(site+'public/'+x.reference),'Missing reference for '+x.id)
   const e=editions[x.id]
   if(!e)continue
   assert.equal(e.id,x.id)
